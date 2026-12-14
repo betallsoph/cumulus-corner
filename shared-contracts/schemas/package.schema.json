@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "package.schema.json",
+  "$defs": {
+    "Minutes": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "shoot": { "type": "integer", "minimum": 1 },
+        "select": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["total", "shoot", "select"],
+      "additionalProperties": false
+    },
+    "PositiveIntegerOrNull": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "null" }
+      ]
+    },
+    "Package": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "tier": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "name": { "$ref": "common.schema.json#/$defs/Text" },
+        "priceVnd": { "type": "integer", "minimum": 1 },
+        "minutes": { "$ref": "#/$defs/Minutes" },
+        "poses": { "$ref": "#/$defs/PositiveIntegerOrNull" },
+        "outputs": { "$ref": "common.schema.json#/$defs/Text" },
+        "digital": { "type": "boolean" },
+        "highlight": { "type": "boolean" },
+        "maxPeople": { "$ref": "#/$defs/PositiveIntegerOrNull" }
+      },
+      "required": [
+        "id",
+        "tier",
+        "name",
+        "priceVnd",
+        "minutes",
+        "poses",
+        "outputs",
+        "digital",
+        "highlight",
+        "maxPeople"
+      ],
+      "additionalProperties": false
+    },
+    "Catalog": {
+      "type": "object",
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Package" }
+        }
+      },
+      "required": ["packages"],
+      "additionalProperties": false
+    }
+  }
+}

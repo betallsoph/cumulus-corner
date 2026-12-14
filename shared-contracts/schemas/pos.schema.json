@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pos.schema.json",
+  "$defs": {
+    "ZaloPhone": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^84[0-9]{9}$"
+        },
+        { "type": "null" }
+      ]
+    },
+    "Queue": {
+      "type": "object",
+      "properties": {
+        "groupsWaiting": { "type": "integer", "minimum": 0 },
+        "estimatedMinutes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["groupsWaiting", "estimatedMinutes"],
+      "additionalProperties": false
+    },
+    "PosStatus": {
+      "type": "object",
+      "properties": {
+        "queue": {
+          "oneOf": [{ "$ref": "#/$defs/Queue" }, { "type": "null" }]
+        },
+        "paymentOnline": { "type": "boolean" },
+        "serverTime": { "type": "string", "format": "date-time" }
+      },
+      "required": ["queue", "paymentOnline", "serverTime"],
+      "additionalProperties": false
+    },
+    "OrderStatus": {
+      "type": "string",
+      "enum": [
+        "awaiting_payment",
+        "awaiting_cash",
+        "paid",
+        "paid_late",
+        "duplicate",
+        "wrong_amount",
+        "expired",
+        "cancelled"
+      ]
+    },
+    "Bank": {
+      "type": "object",
+      "properties": {
+        "qrPayload": { "type": "string" },
+        "transferNote": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["qrPayload", "transferNote", "expiresAt"],
+      "additionalProperties": false
+    },
+    "Ticket": {
+      "type": "object",
+      "properties": {
+        "queueNumber": { "type": "string" },
+        "pin": {
+          "type": "string",
+          "pattern": "^[0-9]{6}$"
+        },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["queueNumber", "pin", "issuedAt", "expiresAt"],
+      "additionalProperties": false
+    },
+    "Order": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/OrderStatus" },
+        "method": { "type": "string", "enum": ["bank", "cash"] },
+        "packageId": { "type": "string", "minLength": 1 },
+        "people": { "type": "integer", "minimum": 1 },
+        "amountVnd": { "type": "integer", "minimum": 1 },
+        "lang": { "$ref": "common.schema.json#/$defs/Lang" },
+        "zaloPhone": { "$ref": "#/$defs/ZaloPhone" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "bank": {
+          "oneOf": [{ "$ref": "#/$defs/Bank" }, { "type": "null" }]
+        },
+        "ticket": {
+          "oneOf": [{ "$ref": "#/$defs/Ticket" }, { "type": "null" }]
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "status",
+        "method",
+        "packageId",
+        "people",
+        "amountVnd",
+        "lang",
+        "zaloPhone",
+        "createdAt",
+        "expiresAt",
+        "bank",
+        "ticket"
+      ],
+      "additionalProperties": false
+    },
+    "CreateOrderRequest": {
+      "type": "object",
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1 },
+        "people": { "type": "integer", "minimum": 1 },
+        "zaloPhone": { "$ref": "#/$defs/ZaloPhone" },
+        "zaloConsent": { "type": "boolean" },
+        "lang": { "$ref": "common.schema.json#/$defs/Lang" },
+        "method": { "type": "string", "enum": ["bank", "cash"] }
+      },
+      "required": [
+        "packageId",
+        "people",
+        "zaloPhone",
+        "zaloConsent",
+        "lang",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "Screen": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "package",
+        "info",
+        "payment",
+        "done",
+        "cash",
+        "counter",
+        "paused"
+      ]
+    },
+    "Heartbeat": {
+      "type": "object",
+      "properties": {
+        "screen": { "$ref": "#/$defs/Screen" },
+        "lang": { "$ref": "common.schema.json#/$defs/Lang" },
+        "orderId": {
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "build": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["screen", "lang", "orderId", "build", "at"],
+      "additionalProperties": false
+    },
+    "ErrorBody": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" }
+          },
+          "required": ["code", "message"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["error"],
+      "additionalProperties": false
+    }
+  }
+}
