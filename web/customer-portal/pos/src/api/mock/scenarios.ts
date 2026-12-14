@@ -113,7 +113,7 @@ export function resolveScenario(name: string): ScenarioConfig {
     case "bank-off":
       return { ...base, paymentOnline: false, payAfterMs: null };
     case "bank-drop":
-      return { ...base, bankDropAfterMs: 5000 };
+      return { ...base, payAfterMs: null, bankDropAfterMs: 5000 };
     case "hub-down":
       return {
         ...base,

@@ -24,6 +24,8 @@ const landscapeOnly = (projectName: string) =>
   test.skip(projectName !== "ipad-ngang", "Luồng kịch bản chỉ chạy ở ipad-ngang");
 
 test.describe("Luồng kiosk (giai đoạn 8)", () => {
+  // Playwright cần pattern {} trên tham số đầu; không dùng fixture nào.
+  // eslint-disable-next-line no-empty-pattern -- Playwright fixture tuple
   test.beforeEach(({}, testInfo: TestInfo) => {
     landscapeOnly(testInfo.project.name);
   });

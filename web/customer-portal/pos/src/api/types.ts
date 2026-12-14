@@ -130,4 +130,6 @@ export interface PosMockControls {
   stream(up: boolean): void;
   queue(delta: number): void;
   heartbeats(): Heartbeat[];
+  renewOrder(id: string): Promise<Order>;
+  getOrder(id: string): Promise<Order>;
 }

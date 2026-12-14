@@ -114,7 +114,15 @@ export function PaymentScreen({
             <AutoReturn lang={lang} secondsLeft={qrExpiredReturnSecLeft} />
           ) : null}
           <div className="pos-btn-row">
-            <Button onClick={onRenew}>{t(lang, "pay.renew")}</Button>
+            <Button
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                onRenew();
+              }}
+            >
+              {t(lang, "pay.renew")}
+            </Button>
             <Button variant="secondary" onClick={onPayCash}>
               {t(lang, "pay.cash")}
             </Button>

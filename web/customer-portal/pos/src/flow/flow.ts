@@ -12,6 +12,7 @@ import {
   qrExpiredReturnSec,
 } from "../config.ts";
 import { isValidVnMobile, toZaloFormat } from "../phone.ts";
+import { readCurrentOrderId } from "../storage.ts";
 
 /** Thời gian khôi phục vé / tiền mặt — mục 6.3 kế hoạch */
 const TICKET_RECOVERY_MS = 30_000;
@@ -67,6 +68,8 @@ export interface FlowState {
   zaloSkipped: boolean;
   /** Mốc thử khôi phục tiếp theo khi đang màn phụ C (pausedRetrySec) */
   nextPausedRetryAt: number | null;
+  /** Đang chờ máy chủ trả mã QR mới (renewQr) — không coi bank cũ là hết hạn */
+  renewInFlightUntil: number | null;
 }
 
 export type FlowEvent =
@@ -158,6 +161,7 @@ export function initialFlowState(now: number): FlowState {
     doneReturnRemainingSec: null,
     zaloSkipped: false,
     nextPausedRetryAt: null,
+    renewInFlightUntil: null,
   };
 }
 
@@ -210,6 +214,7 @@ function goIdle(state: FlowState, now: number, effects: FlowEffect[]): StepResul
       doneReturnRemainingSec: null,
       zaloSkipped: false,
       nextPausedRetryAt: null,
+      renewInFlightUntil: null,
       screenEnteredAt: now,
       lastTouchAt: now,
     },
@@ -416,7 +421,10 @@ export function step(
       state.screen === "payment" &&
       state.paymentPhase === "4a" &&
       state.order?.bank &&
-      new Date(state.order.bank.expiresAt).getTime() <= now
+      new Date(state.order.bank.expiresAt).getTime() <= now &&
+      !(
+        state.renewInFlightUntil != null && now < state.renewInFlightUntil
+      )
     ) {
       state = { ...state, paymentPhase: "4b", qrExpiredIdleAt: now };
     }
@@ -548,6 +556,18 @@ export function step(
   }
 
   if (event.type === "renewQr") {
+    state = touch(state, now);
+    state = {
+      ...state,
+      paymentPhase: "4a",
+      qrExpiredIdleAt: null,
+      renewInFlightUntil: now + 15_000,
+      screenEnteredAt: now,
+    };
+    const storedId = readCurrentOrderId();
+    if (storedId && state.order?.id !== storedId) {
+      effects.push({ type: "fetchOrder", id: storedId });
+    }
     effects.push({ type: "renewOrder" });
     return { state, effects };
   }
@@ -641,11 +661,27 @@ export function step(
 
   if (event.type === "orderUpdated") {
     const order = event.order;
-    if (state.order && state.order.id !== order.id) return { state, effects };
     const prevScreen = state.screen;
+    const prevPhase = state.paymentPhase;
     state = onOrderChange({ ...state, order }, order, now);
-    if (state.paymentPhase === "4b" && prevScreen === "payment") {
+  const bankLive =
+      order.bank && new Date(order.bank.expiresAt).getTime() > now;
+    if (order.status === "awaiting_payment" && bankLive) {
+      state = {
+        ...state,
+        paymentPhase: "4a",
+        qrExpiredIdleAt: null,
+        renewInFlightUntil: null,
+        screenEnteredAt: now,
+      };
+    } else if (state.paymentPhase === "4b" && prevScreen === "payment") {
       state = { ...state, qrExpiredIdleAt: state.qrExpiredIdleAt ?? now };
+    } else if (
+      prevPhase === "4b" &&
+      state.paymentPhase === "4a" &&
+      bankLive
+    ) {
+      state = { ...state, qrExpiredIdleAt: null };
     }
     return { state, effects };
   }
@@ -673,7 +709,13 @@ export function step(
   }
 
   if (event.type === "apiNetworkError") {
-    return { state: handleNetworkFail(state, now), effects };
+    return {
+      state: {
+        ...handleNetworkFail(state, now),
+        renewInFlightUntil: null,
+      },
+      effects,
+    };
   }
 
   if (event.type === "apiUnauthorized") {
@@ -729,13 +771,14 @@ export function step(
       state = onOrderChange({ ...state, order }, order, now);
       return { state, effects };
     }
-    if (
-      order.status === "awaiting_payment" &&
-      order.bank &&
-      new Date(order.bank.expiresAt).getTime() > now
-    ) {
+    if (order.status === "awaiting_payment") {
       state = onOrderChange({ ...state, order }, order, now);
-      state = { ...state, paymentPhase: "4a" };
+      if (
+        order.bank &&
+        new Date(order.bank.expiresAt).getTime() > now
+      ) {
+        state = { ...state, paymentPhase: "4a", qrExpiredIdleAt: null };
+      }
       return { state, effects };
     }
     effects.push({ type: "clearOrderId" });

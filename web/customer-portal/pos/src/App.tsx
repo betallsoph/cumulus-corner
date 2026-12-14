@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadPosApi, posApiBase } from "./api/index.ts";
+import { clearMockPersisted } from "./api/mock/persist.ts";
 import { readDemoFromLocation } from "./api/mock/scenarios.ts";
+import { clearCurrentOrderId } from "./storage.ts";
 import { MockPanel } from "./api/mock/Panel.tsx";
 import type { Catalog, Package, PosApi } from "./api/types.ts";
 import { now as clockNow } from "./clock.ts";
@@ -52,6 +54,34 @@ function PosApp({ api }: { api: PosApi }) {
   useEffect(() => {
     document.documentElement.lang = state.lang;
   }, [state.lang]);
+
+  useEffect(() => {
+    if (!mockMode) return;
+    const key = "pos.activeDemo";
+    try {
+      const params = new URLSearchParams(
+        typeof location !== "undefined" ? location.search : "",
+      );
+      const freshVisit = params.get("fresh") === "1";
+      if (freshVisit) {
+        params.delete("fresh");
+        const next = `${location.pathname}${params.toString() ? `?${params}` : ""}${location.hash}`;
+        history.replaceState(null, "", next);
+        clearCurrentOrderId();
+        clearMockPersisted();
+        sessionStorage.setItem(key, scenarioName);
+        return;
+      }
+      const prev = sessionStorage.getItem(key);
+      if (prev !== scenarioName) {
+        sessionStorage.setItem(key, scenarioName);
+        clearCurrentOrderId();
+        clearMockPersisted();
+      }
+    } catch {
+      // trang vẫn chạy
+    }
+  }, [mockMode, scenarioName]);
 
   const toggleLang = () => {
     const lang: Lang = state.lang === "vi" ? "en" : "vi";

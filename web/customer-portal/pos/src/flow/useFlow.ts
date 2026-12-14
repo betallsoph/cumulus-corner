@@ -56,7 +56,7 @@ export function useFlow(api: PosApi) {
   const flushEffects = useCallback(async function flushPendingEffects() {
     const batch = pendingEffects.current.splice(0);
     if (!batch.length) return;
-    await runFlowEffects(api, stateRef.current, batch, dispatch);
+    await runFlowEffects(api, () => stateRef.current, batch, dispatch);
     if (pendingEffects.current.length) await flushPendingEffects();
   }, [api, dispatch]);
 
@@ -83,18 +83,11 @@ export function useFlow(api: PosApi) {
   useEffect(() => {
     const unsub = api.subscribe({
       onOrder: (order: Order) => {
-        if (stateRef.current.order?.id === order.id || !stateRef.current.order) {
-          dispatch({ type: "orderUpdated", order });
-        }
+        dispatch({ type: "orderUpdated", order });
       },
       onStatus: (status) => dispatch({ type: "statusUpdated", status }),
       onCatalog: () => {
-        void runFlowEffects(
-          api,
-          stateRef.current,
-          [{ type: "loadCatalog" }],
-          dispatch,
-        );
+        void runFlowEffects(api, () => stateRef.current, [{ type: "loadCatalog" }], dispatch);
       },
       onReset: () => dispatch({ type: "staffReset" }),
       onConnection: (up) => {
@@ -126,12 +119,7 @@ export function useFlow(api: PosApi) {
     if (state.screen !== "idle") return;
     const ms = catalogRefreshMin * 60 * 1000;
     const id = setInterval(() => {
-      void runFlowEffects(
-        api,
-        stateRef.current,
-        [{ type: "loadCatalog" }],
-        dispatch,
-      );
+      void runFlowEffects(api, () => stateRef.current, [{ type: "loadCatalog" }], dispatch);
     }, ms);
     return () => clearInterval(id);
   }, [api, dispatch, state.screen]);
@@ -139,22 +127,12 @@ export function useFlow(api: PosApi) {
   useEffect(() => {
     if (state.streamConnected) return;
     const statusPoll = setInterval(() => {
-      void runFlowEffects(
-        api,
-        stateRef.current,
-        [{ type: "fetchStatus" }],
-        dispatch,
-      );
+      void runFlowEffects(api, () => stateRef.current, [{ type: "fetchStatus" }], dispatch);
     }, statusPollSec * 1000);
     const orderPoll = setInterval(() => {
       const o = stateRef.current.order;
       if (o?.status === "awaiting_payment") {
-        void runFlowEffects(
-          api,
-          stateRef.current,
-          [{ type: "fetchOrder", id: o.id }],
-          dispatch,
-        );
+        void runFlowEffects(api, () => stateRef.current, [{ type: "fetchOrder", id: o.id }], dispatch);
       }
     }, orderPollSec * 1000);
     return () => {

@@ -6,7 +6,6 @@ import {
   flowToPaymentHocSinh,
   flowToPaymentNhomBan,
   onDoneScreen,
-  onIdleScreen,
   openPos,
   shot,
   startEn,
@@ -65,7 +64,7 @@ test.describe("28 — Chụp màn báo cáo", () => {
     await shot(page, project, "vi", "payment-4b");
 
     await openPos(page, "bank-off");
-    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await flowToPaymentBankOff(page);
     await shot(page, project, "vi", "payment-4c");
 
     await openPos(page, "bank-drop");
@@ -73,10 +72,10 @@ test.describe("28 — Chụp màn báo cáo", () => {
     await advance(page, 5_000);
     await shot(page, project, "vi", "payment-4c-drop");
 
-    await openPos(page, "demo");
+    await openPos(page, "slow");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await page.evaluate(() => window.__posMock?.hub(false));
-    await advance(page, 16_000);
+    await advance(page, 13_000);
     await shot(page, project, "vi", "payment-4d");
 
     await openPos(page, "demo");

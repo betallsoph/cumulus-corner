@@ -47,9 +47,20 @@ function expectStatus(data: unknown) {
   expect(validateStatus(data)).toBe(true);
 }
 
-async function advanceFake(ms: number, bumpNow: () => void) {
+async function advanceFake(
+  ms: number,
+  bumpNow: (n: number) => void,
+  api: { getStatus(): Promise<unknown> },
+) {
   bumpNow(ms);
-  await vi.advanceTimersByTimeAsync(ms);
+  try {
+    await api.getStatus();
+  } catch (e) {
+    if (e instanceof ApiError && (e.kind === "network" || e.kind === "unauthorized")) {
+      return;
+    }
+    throw e;
+  }
 }
 
 beforeEach(() => {
@@ -103,7 +114,7 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
 
     if (name === "hub-down") {
       await expect(api.getCatalog()).rejects.toBeInstanceOf(ApiError);
-      await advanceFake(31_000, bump);
+      await advanceFake(31_000, bump, api);
       const catalog = await api.getCatalog();
       expectCatalog(catalog);
       const status = await api.getStatus();
@@ -130,7 +141,7 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
       expectOrder(cashOrder);
       expect(eventOrders.some((o) => o.id === cashOrder.id)).toBe(true);
       const wait = cfg.cashConfirmAfterMs ?? 0;
-      await advanceFake(wait + 100, bump);
+      await advanceFake(wait + 100, bump, api);
       expect(eventOrders.some((o) => o.ticket != null)).toBe(true);
       return;
     }
@@ -176,24 +187,24 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
     expect(eventOrders.some((o) => o.id === created.id)).toBe(true);
 
     if (cfg.payAfterMs != null) {
-      await advanceFake(cfg.payAfterMs + 200, bump);
+      await advanceFake(cfg.payAfterMs + 200, bump, api);
     }
     if (cfg.bankDropAfterMs != null) {
-      await advanceFake(cfg.bankDropAfterMs + 100, bump);
+      await advanceFake(cfg.bankDropAfterMs + 100, bump, api);
       expect(lastStatus?.paymentOnline).toBe(false);
     }
     if (cfg.hubDropAfterMs != null) {
-      await advanceFake(cfg.hubDropAfterMs + 100, bump);
+      await advanceFake(cfg.hubDropAfterMs + 100, bump, api);
     }
     if (cfg.staffCancelAfterMs != null) {
-      await advanceFake(cfg.staffCancelAfterMs + 100, bump);
+      await advanceFake(cfg.staffCancelAfterMs + 100, bump, api);
       expect(eventOrders.some((o) => o.status === "cancelled")).toBe(true);
     }
     if (name === "expire") {
-      await advanceFake(cfg.qrLifeMs + 100, bump);
+      await advanceFake(cfg.qrLifeMs + 100, bump, api);
     }
     if (name === "duplicate") {
-      await advanceFake((cfg.payAfterMs ?? 0) + 5200, bump);
+      await advanceFake((cfg.payAfterMs ?? 0) + 5200, bump, api);
       expect(eventOrders.some((o) => o.status === "duplicate")).toBe(true);
     }
     if (name === "stream-down") {
@@ -213,7 +224,7 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
       expect(conn[0]).toBe(false);
     }
     if (name === "reset") {
-      await advanceFake(cfg.staffResetAfterMs! + 100, bump);
+      await advanceFake(cfg.staffResetAfterMs! + 100, bump, api);
     }
 
     for (const o of eventOrders) {

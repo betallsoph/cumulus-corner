@@ -15,13 +15,16 @@ import type { FlowState } from "./flow.ts";
 
 export type Dispatch = (event: FlowEvent) => void;
 
+export type GetFlowState = () => FlowState;
+
 export async function runFlowEffects(
   api: PosApi,
-  state: FlowState,
+  getState: GetFlowState,
   effects: FlowEffect[],
   dispatch: Dispatch,
 ): Promise<void> {
   for (const effect of effects) {
+    const state = getState();
     try {
       switch (effect.type) {
         case "loadCatalog": {
@@ -51,8 +54,9 @@ export async function runFlowEffects(
           break;
         }
         case "renewOrder": {
-          if (!state.order) break;
-          const order = await api.renew(state.order.id);
+          const orderId = getState().order?.id ?? readCurrentOrderId();
+          if (!orderId) break;
+          const order = await api.renew(orderId);
           dispatch({ type: "orderUpdated", order });
           dispatch({ type: "apiSuccess" });
           break;
@@ -104,7 +108,11 @@ export async function runFlowEffects(
       }
     } catch (e) {
       if (effect.type === "runRecovery") {
-        dispatch({ type: "recoverFailed" });
+        if (e instanceof ApiError && e.kind === "unauthorized") {
+          dispatch({ type: "apiUnauthorized" });
+        } else {
+          dispatch({ type: "recoverFailed" });
+        }
         continue;
       }
       if (e instanceof ApiError) {
@@ -114,6 +122,9 @@ export async function runFlowEffects(
         } else if (e.kind === "invalid") {
           dispatch({ type: "orderCreateFailed", kind: "invalid" });
         } else if (e.kind === "network") {
+          dispatch({ type: "apiNetworkError" });
+        } else if (e.kind === "notFound" && effect.type === "renewOrder") {
+          clearCurrentOrderId();
           dispatch({ type: "apiNetworkError" });
         }
       } else {

@@ -51,7 +51,7 @@ export async function openPos(
   extra?: Record<string, string>,
 ): Promise<void> {
   await page.clock.install({ time: FIXED_CLOCK });
-  const qs = new URLSearchParams({ demo, ...extra });
+  const qs = new URLSearchParams({ demo, fresh: "1", ...extra });
   await page.goto(`/?${qs.toString()}`);
   await page.locator(".pos-shell").waitFor({ state: "visible", timeout: 30_000 });
   await page.waitForFunction(() => window.__posMock != null, { timeout: 15_000 });

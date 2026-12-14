@@ -9,6 +9,7 @@ import type {
   StreamHandlers,
 } from "../types.ts";
 import { ApiError } from "../errors.ts";
+import { loadMockPersisted, saveMockPersisted } from "./persist.ts";
 import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
 
 import catalogJson from "../../../../../../shared-contracts/data/packages.json";
@@ -25,24 +26,69 @@ export interface MockOptions {
 
 export function createMockPosApi(options: MockOptions = {}): PosApi {
   const nowFn = options.now ?? (() => Date.now());
-  const cfg = resolveScenario(options.scenario ?? readDemoFromLocation());
+  const scenarioName = options.scenario ?? readDemoFromLocation();
+  const cfg = resolveScenario(scenarioName);
   const startedAt = nowFn();
 
+  const persisted = loadMockPersisted(scenarioName);
   const orders = new Map<string, Order>();
+  const recoverOrderId =
+    typeof localStorage !== "undefined"
+      ? localStorage.getItem("pos.currentOrderId")
+      : null;
+  if (persisted) {
+    for (const [id, o] of Object.entries(persisted.orders)) {
+      const terminal =
+        o.ticket != null ||
+        o.status === "paid" ||
+        o.status === "paid_late" ||
+        o.status === "duplicate";
+      if (terminal && recoverOrderId !== id) continue;
+      orders.set(id, o);
+    }
+  }
   const listeners = new Set<StreamHandlers>();
   const heartbeats: Heartbeat[] = [];
-  let codeSeq = 417;
-  let queueSeq = 21;
-  let hubForced = true;
+  let codeSeq = persisted?.codeSeq ?? 417;
+  let queueSeq = persisted?.queueSeq ?? 21;
+  let hubForced = persisted?.hubForced ?? true;
+  let hubDownSince: number | null = null;
+  const payDueAt = new Map<string, number>();
   let streamForced = cfg.streamUp;
-  let bankOnline = cfg.paymentOnline;
+  let bankOnline = persisted?.bankOnline ?? cfg.paymentOnline;
   let queue = cfg.queue;
 
-  const timers: ReturnType<typeof setTimeout>[] = [];
+  const persist = () => {
+    saveMockPersisted({
+      scenario: scenarioName,
+      orders: Object.fromEntries(orders),
+      codeSeq,
+      queueSeq,
+      bankOnline,
+      hubForced,
+    });
+  };
+
+  const putOrder = (o: Order) => {
+    orders.set(o.id, o);
+    persist();
+  };
+
+  type TimedJob = { at: number; fn: () => void };
+  const timedJobs: TimedJob[] = [];
+
+  /** Hẹn giờ theo nowFn — khớp đồng hồ giả Playwright, không dùng wall clock. */
   const schedule = (ms: number, fn: () => void) => {
-    const t = setTimeout(fn, ms);
-    timers.push(t);
-    return t;
+    timedJobs.push({ at: nowFn() + ms, fn });
+  };
+
+  const pump = () => {
+    const now = nowFn();
+    timedJobs.sort((a, b) => a.at - b.at);
+    while (timedJobs.length > 0 && timedJobs[0].at <= now) {
+      const job = timedJobs.shift()!;
+      job.fn();
+    }
   };
 
   const catalog = (): Catalog => catalogJson as Catalog;
@@ -117,45 +163,62 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
     const at = nowFn();
     if (kind === "wrong") {
       const updated = { ...o, status: "wrong_amount" as OrderStatus, ticket: null };
-      orders.set(updated.id, updated);
+      putOrder(updated);
       emitOrder(updated);
       return;
     }
     if (kind === "late-no-ticket") {
       const updated = { ...o, status: "paid_late" as OrderStatus, ticket: null };
-      orders.set(updated.id, updated);
+      putOrder(updated);
       emitOrder(updated);
       return;
     }
     if (kind === "late-ticket") {
       const updated = issueTicket({ ...o, status: "paid_late" }, at);
-      orders.set(updated.id, updated);
+      putOrder(updated);
       emitOrder(updated);
       return;
     }
     const updated = issueTicket({ ...o, status: "paid" }, at);
-    orders.set(updated.id, updated);
+    putOrder(updated);
     emitOrder(updated);
     if (cfg.name === "duplicate") {
       schedule(5000, () => {
         const dup = orders.get(updated.id);
         if (!dup) return;
         const d = { ...dup, status: "duplicate" as OrderStatus };
-        orders.set(d.id, d);
+        putOrder(d);
         emitOrder(d);
       });
     }
   };
 
+  const scheduleAutoPay = (orderId: string) => {
+    if (cfg.payAfterMs == null) return;
+    payDueAt.set(orderId, nowFn() + cfg.payAfterMs);
+    const attempt = () => {
+      pump();
+      const cur = orders.get(orderId);
+      if (!cur || cur.status !== "awaiting_payment") return;
+      if (!isHubUp()) {
+        schedule(1000, attempt);
+        return;
+      }
+      const due = payDueAt.get(orderId) ?? nowFn();
+      if (nowFn() < due) {
+        schedule(Math.min(1000, due - nowFn()), attempt);
+        return;
+      }
+      applyPay(cur, cfg.payKind ?? "ok");
+    };
+    schedule(cfg.payAfterMs, attempt);
+  };
+
   const onOrderCreated = (o: Order) => {
-    orders.set(o.id, o);
+    putOrder(o);
     emitOrder(o);
-    if (o.method === "bank" && cfg.payAfterMs != null) {
-      schedule(cfg.payAfterMs, () => {
-        const cur = orders.get(o.id);
-        if (!cur || cur.status !== "awaiting_payment") return;
-        applyPay(cur, cfg.payKind ?? "ok");
-      });
+    if (o.method === "bank") {
+      scheduleAutoPay(o.id);
     }
     if (cfg.bankDropAfterMs != null) {
       schedule(cfg.bankDropAfterMs, () => {
@@ -168,13 +231,14 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
         const cur = orders.get(o.id);
         if (!cur) return;
         const c = { ...cur, status: "cancelled" as OrderStatus };
-        orders.set(c.id, c);
+        putOrder(c);
         emitOrder(c);
       });
     }
   };
 
   const guard = () => {
+    pump();
     if (cfg.unauthorized) throw new ApiError("unauthorized");
     if (!isHubUp()) throw new ApiError("network");
   };
@@ -228,7 +292,7 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
           const cur = orders.get(id);
           if (!cur || cur.status !== "awaiting_cash") return;
           const paid = issueTicket({ ...cur, status: "paid" }, nowFn());
-          orders.set(paid.id, paid);
+          putOrder(paid);
           emitOrder(paid);
         });
       }
@@ -245,7 +309,7 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       const o = orders.get(id);
       if (!o) throw new ApiError("notFound");
       const u = { ...o, status: "awaiting_cash" as OrderStatus, method: "cash" as const };
-      orders.set(id, u);
+      putOrder(u);
       emitOrder(u);
       return u;
     },
@@ -268,7 +332,7 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
         method: "bank",
         bank,
       };
-      orders.set(id, u);
+      putOrder(u);
       emitOrder(u);
       return u;
     },
@@ -317,7 +381,7 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       const last = [...orders.values()].find((o) => o.status === "awaiting_cash");
       if (!last) return;
       const paid = issueTicket({ ...last, status: "paid" }, nowFn());
-      orders.set(paid.id, paid);
+      putOrder(paid);
       emitOrder(paid);
     },
     staffReset() {
@@ -328,15 +392,27 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       const last = [...orders.values()].reverse().find((o) => !o.ticket);
       if (!last) return;
       const c = { ...last, status: "cancelled" as OrderStatus };
-      orders.set(c.id, c);
+      putOrder(c);
       emitOrder(c);
     },
     bank(online: boolean) {
       bankOnline = online;
+      persist();
       emitStatus();
     },
     hub(up: boolean) {
+      const now = nowFn();
+      if (hubForced && !up) {
+        hubDownSince = now;
+      } else if (!hubForced && up && hubDownSince != null) {
+        const delta = now - hubDownSince;
+        for (const [id, due] of payDueAt) {
+          payDueAt.set(id, due + delta);
+        }
+        hubDownSince = null;
+      }
       hubForced = up;
+      persist();
     },
     stream(up: boolean) {
       streamForced = up;
@@ -351,6 +427,9 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       emitStatus();
     },
     heartbeats: () => [...heartbeats],
+    /** Kiểm thử / gỡ lỗi: gọi renew trên máy chủ giả (cùng đường với API thật). */
+    renewOrder: (id: string) => api.renew(id),
+    getOrder: (id: string) => api.getOrder(id),
   };
 
   if (options.attachWindowMock !== false && typeof window !== "undefined") {
