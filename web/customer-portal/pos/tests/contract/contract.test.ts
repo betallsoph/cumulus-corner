@@ -168,7 +168,7 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
         lang: "vi",
         method: "bank",
       });
-    } catch (e) {
+    } catch {
       expect(name).toBe("hub-drop");
       return;
     }

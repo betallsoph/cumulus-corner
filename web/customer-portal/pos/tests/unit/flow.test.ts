@@ -278,12 +278,12 @@ describe("flow.step", () => {
 
   it("13. Màn 5 tự về sau doneReturnSec; Xong về ngay", () => {
     const t0 = 0;
-    let s = base(t0);
+    const s = base(t0);
     s.screen = "done";
     s.doneReturnAt = t0 + doneReturnSec * 1000;
     const auto = step(s, { type: "tick" }, t0 + doneReturnSec * 1000 + 1);
     expect(auto.state.screen).toBe("idle");
-    let s2 = base(t0);
+    const s2 = base(t0);
     s2.screen = "done";
     const btn = step(s2, { type: "done" }, t0 + 100);
     expect(btn.state.screen).toBe("idle");
@@ -291,13 +291,13 @@ describe("flow.step", () => {
 
   it("14. Màn phụ A: tự về cashReturnSec; có vé trước đó sang màn 5", () => {
     const t0 = 0;
-    let s = base(t0);
+    const s = base(t0);
     s.screen = "cash";
     s.cashReturnAt = t0 + cashReturnSec * 1000;
     const toIdle = step(s, { type: "tick" }, t0 + cashReturnSec * 1000 + 1);
     expect(toIdle.state.screen).toBe("idle");
 
-    let s2 = base(t0);
+    const s2 = base(t0);
     s2.screen = "cash";
     s2.cashReturnAt = t0 + cashReturnSec * 1000;
     s2.order = order({
@@ -316,7 +316,7 @@ describe("flow.step", () => {
 
   it("15. Nhân viên đưa về màn chờ", () => {
     const t0 = 0;
-    let s = base(t0);
+    const s = base(t0);
     s.screen = "payment";
     s.order = order({ id: "w", status: "awaiting_payment" });
     const r = step(s, { type: "staffReset" }, t0);
@@ -376,7 +376,7 @@ describe("flow.step", () => {
 
   it("20. Về màn chờ: tiếng Việt, xóa lựa chọn, tải lại gói", () => {
     const t0 = 0;
-    let s = base(t0);
+    const s = base(t0);
     s.lang = "en";
     s.selectedPackageId = "nhom-ban";
     s.phoneDigits = "0912345678";
@@ -528,7 +528,7 @@ describe("flow.step", () => {
 
   it("29. Màn phụ C thử khôi phục lại mỗi pausedRetrySec giây", () => {
     const t0 = 0;
-    let s = step(base(t0), { type: "recoverFailed" }, t0).state;
+    const s = step(base(t0), { type: "recoverFailed" }, t0).state;
     const tick = step(s, { type: "tick" }, t0 + pausedRetrySec * 1000);
     expect(tick.effects.some((e) => e.type === "runRecovery")).toBe(true);
   });

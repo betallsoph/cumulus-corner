@@ -25,7 +25,7 @@ export interface MockOptions {
 
 export function createMockPosApi(options: MockOptions = {}): PosApi {
   const nowFn = options.now ?? (() => Date.now());
-  let cfg = resolveScenario(options.scenario ?? readDemoFromLocation());
+  const cfg = resolveScenario(options.scenario ?? readDemoFromLocation());
   const startedAt = nowFn();
 
   const orders = new Map<string, Order>();
@@ -195,12 +195,12 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       if (!pkg) throw new ApiError("invalid");
       const at = nowFn();
       const id = `ord-${at}-${Math.random().toString(36).slice(2, 8)}`;
-      let method = req.method;
+      const method = req.method;
       if (method === "bank" && !bankOnline) {
         throw new ApiError("paymentOffline");
       }
       const amountVnd = pkg.priceVnd;
-      let order: Order = {
+      const order: Order = {
         id,
         code: nextCode(),
         status: method === "cash" ? "awaiting_cash" : "awaiting_payment",

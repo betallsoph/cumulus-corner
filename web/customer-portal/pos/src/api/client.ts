@@ -119,7 +119,7 @@ export function httpPosApi(base: string): PosApi {
         if (silenceTimer) clearTimeout(silenceTimer);
         silenceTimer = setTimeout(() => {
           void streamAbort?.abort();
-          void connect(true);
+          void connect();
         }, streamSilenceSec * 1000);
       };
 
@@ -144,7 +144,7 @@ export function httpPosApi(base: string): PosApi {
         }
       });
 
-      const connect = async (_isReconnect = false) => {
+      const connect = async () => {
         if (stopped) return;
         try {
           if (reader) {
@@ -180,7 +180,7 @@ export function httpPosApi(base: string): PosApi {
               Math.min(attempt, SSE_RECONNECT_DELAYS_MS.length - 1)
             ];
           attempt += 1;
-          setTimeout(() => void connect(true), delay);
+          setTimeout(() => void connect(), delay);
         }
       };
 

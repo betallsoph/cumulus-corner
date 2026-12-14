@@ -32,7 +32,10 @@ export function useFlow(api: PosApi) {
     initialFlowState(nowMs()),
   );
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
   const pendingEffects = useRef(
     [] as ReturnType<typeof step>["effects"],
   );
@@ -45,11 +48,11 @@ export function useFlow(api: PosApi) {
     if (effects.length) pendingEffects.current.push(...effects);
   }, []);
 
-  const flushEffects = useCallback(async () => {
+  const flushEffects = useCallback(async function flushPendingEffects() {
     const batch = pendingEffects.current.splice(0);
     if (!batch.length) return;
     await runFlowEffects(api, stateRef.current, batch, dispatch);
-    if (pendingEffects.current.length) await flushEffects();
+    if (pendingEffects.current.length) await flushPendingEffects();
   }, [api, dispatch]);
 
   useEffect(() => {
