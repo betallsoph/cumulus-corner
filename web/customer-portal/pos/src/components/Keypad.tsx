@@ -13,17 +13,26 @@ export function Keypad({ lang, onDigit, onDelete, onClear }: KeypadProps) {
   return (
     <div className="pos-keypad" role="group" aria-label={t(lang, "info.title")}>
       {DIGITS.map((d) => (
-        <button key={d} type="button" className="pos-keypad__key tabular" onClick={() => onDigit(d)}>
+        <button
+          key={d}
+          type="button"
+          className="pos-keypad__key roomio-button-white pos-btn tabular"
+          onClick={() => onDigit(d)}
+        >
           {d}
         </button>
       ))}
-      <button type="button" className="pos-keypad__key" onClick={onClear}>
+      <button type="button" className="pos-keypad__key roomio-button-white pos-btn" onClick={onClear}>
         {t(lang, "keypad.clear")}
       </button>
-      <button type="button" className="pos-keypad__key tabular" onClick={() => onDigit("0")}>
+      <button
+        type="button"
+        className="pos-keypad__key roomio-button-white pos-btn tabular"
+        onClick={() => onDigit("0")}
+      >
         0
       </button>
-      <button type="button" className="pos-keypad__key" onClick={onDelete}>
+      <button type="button" className="pos-keypad__key roomio-button-white pos-btn" onClick={onDelete}>
         {t(lang, "keypad.delete")}
       </button>
     </div>

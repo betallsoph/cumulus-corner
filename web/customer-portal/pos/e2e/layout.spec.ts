@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
   advance,
+  assertDoneQueuePinSingleLine,
+  assertIdleAndDoneTypography,
   assertKioskLayout,
   enterPhoneDigits,
   flowToPaymentBankOff,
@@ -20,6 +22,7 @@ test.describe("27 — Bố cục hai hướng iPad", () => {
   test("mọi màn không cuộn, nút đủ cao và nằm trong viewport", async ({ page }) => {
     await openPos(page, "demo");
     await assertKioskLayout(page);
+    await assertIdleAndDoneTypography(page);
 
     await startVi(page);
     await assertKioskLayout(page);
@@ -38,6 +41,7 @@ test.describe("27 — Bố cục hai hướng iPad", () => {
     await advance(page, 8_000);
     await onDoneScreen(page);
     await assertKioskLayout(page);
+    await assertDoneQueuePinSingleLine(page);
 
     await page.getByRole("button", { name: "Xong" }).click();
     await onIdleScreen(page);

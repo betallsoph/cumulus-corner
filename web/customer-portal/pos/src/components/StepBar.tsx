@@ -28,6 +28,7 @@ export function StepBar({ lang, showInfoStep, active }: StepBarProps) {
             role="tab"
             aria-selected={isActive}
             className={`roomio-tab${isActive ? " roomio-tab-active" : ""}${isActive ? " pos-steps__active" : ""}`}
+            style={{ fontSize: 20 }}
           >
             {t(lang, step.key)}
           </span>

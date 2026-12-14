@@ -15,6 +15,16 @@ export interface DoneScreenProps {
 
 const windowTightStyle = { padding: "12px 14px", textAlign: "center" as const };
 
+/** Roomio showcase: whitespace-nowrap on display values; size only POS delta vs .pos-display. */
+const doneValueStyle = {
+  margin: 0,
+  whiteSpace: "nowrap" as const,
+  fontSize: "clamp(36px, 7.8vw, 72px)",
+  fontWeight: 700,
+  lineHeight: 1.05,
+  letterSpacing: "0.02em",
+};
+
 export function DoneScreen({ lang, order, doneReturnSecLeft, onDone }: DoneScreenProps) {
   const ticket = order.ticket;
   if (!ticket) return null;
@@ -45,13 +55,17 @@ export function DoneScreen({ lang, order, doneReturnSecLeft, onDone }: DoneScree
         <RoomioWindow className="pos-done-block">
           <div style={windowTightStyle}>
             <p className="pos-done-block__label">{t(lang, "done.queueLabel")}</p>
-            <p className="pos-display tabular">{ticket.queueNumber}</p>
+            <p className="pos-display tabular" style={doneValueStyle}>
+              {ticket.queueNumber}
+            </p>
           </div>
         </RoomioWindow>
         <RoomioWindow className="pos-done-block">
           <div style={windowTightStyle}>
             <p className="pos-done-block__label">{t(lang, "done.pinLabel")}</p>
-            <p className="pos-display tabular">{pinDisplay}</p>
+            <p className="pos-display tabular" style={doneValueStyle}>
+              {pinDisplay}
+            </p>
           </div>
         </RoomioWindow>
       </div>

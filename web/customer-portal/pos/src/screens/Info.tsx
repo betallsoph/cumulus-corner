@@ -94,17 +94,18 @@ export function InfoScreen({
             </p>
           ) : null}
 
-          <button
-            type="button"
-            className="pos-consent"
-            role="checkbox"
-            aria-checked={consent}
-            onClick={onToggleConsent}
+          <label
+            className="pos-consent flex cursor-pointer items-center gap-2 rounded-lg border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-secondary"
             style={{ margin: landscape ? "8px 0 0" : "8px 0 12px" }}
           >
-            <span className="pos-consent__box" aria-hidden="true" />
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={onToggleConsent}
+              className="h-4.5 w-4.5 shrink-0 origin-center scale-[1.56] cursor-pointer rounded border-2 border-black text-black focus:ring-blue-300"
+            />
             <span>{t(lang, "info.consent")}</span>
-          </button>
+          </label>
         </div>
 
         <div style={landscape ? { flex: "0 0 auto", alignSelf: "center" } : undefined}>

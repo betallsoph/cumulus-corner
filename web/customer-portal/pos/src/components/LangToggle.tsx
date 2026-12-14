@@ -7,7 +7,7 @@ export interface LangToggleProps {
 
 export function LangToggle({ lang, onToggle }: LangToggleProps) {
   return (
-    <button type="button" className="pos-btn pos-btn--lang" onClick={onToggle}>
+    <button type="button" className="roomio-display-link pos-btn--lang" onClick={onToggle}>
       {t(lang, "lang.switch")}
     </button>
   );

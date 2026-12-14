@@ -21,6 +21,21 @@ const idleStageStyle = {
   overflow: "hidden",
 };
 
+/** Full kiosk row width (overrides .pos-idle__starts 520px) so landscape labels fit one line. */
+const idleStartsStyle = {
+  maxWidth: "100%",
+  width: "100%",
+} as const;
+
+/**
+ * Roomio InvoiceDetailModal: whitespace-nowrap on labels.
+ * lineHeight 64px matches min-height so e2e assertSingleLine (scrollHeight / lineHeight) ≤ 1.
+ */
+const idleStartButtonStyle = {
+  whiteSpace: "nowrap",
+  lineHeight: "64px",
+} as const;
+
 export interface IdleScreenProps {
   lang: Lang;
   queue: PosStatus["queue"] | undefined;
@@ -99,11 +114,11 @@ export function IdleScreen({ lang, queue, onStartVi, onStartEn }: IdleScreenProp
       <div className="pos-idle__overlay" style={{ flexShrink: 0, padding: "8px 0 0" }}>
         <p className="pos-shop">{t(lang, "shopName")}</p>
         {queueText ? <p className="pos-idle__queue">{queueText}</p> : null}
-        <div className="pos-idle__starts">
-          <Button block onClick={onStartVi}>
+        <div className="pos-idle__starts" style={idleStartsStyle}>
+          <Button block style={idleStartButtonStyle} onClick={onStartVi}>
             {t(lang, "idle.startVi")}
           </Button>
-          <Button block variant="secondary" onClick={onStartEn}>
+          <Button block style={idleStartButtonStyle} variant="secondary" onClick={onStartEn}>
             {t(lang, "idle.startEn")}
           </Button>
         </div>

@@ -1,24 +1,13 @@
 @import './roomio-layout.css';
 
-/* Màu gom ở :root (chép từ trang gửi ảnh nền); có nhận diện thương hiệu thì chỉ thay khối này. */
 :root {
-  --mist: #edf1ef;
-  --paper: #ffffff;
-  --ink: #1f2c28;
-  --muted: #5a6964;
-  --line: #cfd9d5;
-  --pine: #2e5c4f;
-  --pine-press: #234a3f;
-  --pine-soft: #dbe7e2;
-  --off: #9fb5ae;
-  --danger: #a3301d;
-
-  --radius-s: 10px;
-  --radius-m: 14px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
+}
+
+/* 8 cột — cùng pattern segmented-control-2 / -4 trong roomio-layout.css */
+.segmented-control.segmented-control-8 {
+  grid-template-columns: repeat(8, 1fr);
 }
 
 *,
@@ -38,8 +27,7 @@ body {
 }
 
 body {
-  background: var(--mist);
-  color: #000;
+  @apply bg-white text-black antialiased;
   font-family: "Google Sans", sans-serif;
   font-size: 20px;
   font-weight: 400;
@@ -101,9 +89,7 @@ body.pos-kiosk {
 .pos-panel-dock {
   flex: 0 0 280px;
   max-width: 32vw;
-  border-left: 1px solid var(--line);
-  background: var(--paper);
-  overflow: auto;
+  @apply overflow-auto border-l-2 border-black bg-white;
   font-size: 15px;
 }
 
@@ -117,7 +103,7 @@ body.pos-kiosk {
 
 .pos-lead {
   margin: 0 0 20px;
-  color: var(--muted);
+  @apply font-normal text-zinc-600;
   font-size: 20px;
 }
 
@@ -127,11 +113,11 @@ body.pos-kiosk {
 }
 
 .pos-muted {
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .pos-danger {
-  color: var(--danger);
+  @apply text-red-700;
 }
 
 .pos-display {
@@ -160,56 +146,13 @@ body.pos-kiosk {
   gap: 8px;
 }
 
-/* Nút roomio giữ nguyên nền, chữ, viền, bo góc, bóng, họ chữ, đậm, transition.
-   Cỡ chữ và chiều cao kiosk nằm ở .pos-btn. */
-.pos-btn:where(:not(.roomio-button, .roomio-button-white)) {
-  border: 2px solid transparent;
-  border-radius: var(--radius-m);
-  font-weight: 600;
-  background: var(--pine);
-  color: var(--paper);
-}
-
-.pos-btn:where(:not(.roomio-button, .roomio-button-white)):active:not(:disabled) {
-  background: var(--pine-press);
-}
-
-.pos-btn:where(:not(.roomio-button, .roomio-button-white)):disabled {
-  background: var(--off);
-  color: var(--paper);
-  cursor: not-allowed;
-}
-
-.pos-btn--secondary:where(:not(.roomio-button-white)) {
-  background: var(--paper);
-  color: var(--pine);
-  border-color: var(--pine);
-}
-
-.pos-btn--secondary:where(:not(.roomio-button-white)):active:not(:disabled) {
-  background: var(--pine-soft);
-}
-
-.pos-btn--ghost:where(:not(.roomio-button-white)) {
-  background: transparent;
-  color: var(--pine);
-  border-color: var(--line);
-}
-
-.pos-btn--ghost:where(:not(.roomio-button-white)):active:not(:disabled) {
-  background: var(--pine-soft);
-}
-
 .pos-btn--lang {
   min-height: 44px;
   padding: 8px 12px;
   font-size: 17px;
-  font-weight: 600;
   background: none;
-  color: var(--pine);
   border: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .pos-btn--block {
@@ -239,18 +182,17 @@ body.pos-kiosk {
 }
 
 .pos-steps:where(:not(.roomio-tabs)) {
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .pos-steps li.pos-steps__active {
-  color: var(--ink);
-  font-weight: 700;
+  @apply font-bold text-black;
 }
 
 .pos-steps li + li::before {
   content: "·";
   margin-right: 16px;
-  color: var(--line);
+  @apply text-zinc-300;
   font-weight: 400;
 }
 
@@ -287,58 +229,27 @@ body.pos-kiosk {
 }
 
 .pos-pkg-card:where(:not(.roomio-card, .roomio-blue-card)) {
-  border: 2px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--paper);
+  @apply rounded-lg border-2 border-black bg-white text-inherit shadow-secondary;
   font: inherit;
-  color: inherit;
-}
-
-.pos-pkg-card:where(:not(.roomio-card, .roomio-blue-card)):active {
-  border-color: var(--pine);
-  background: var(--pine-soft);
-}
-
-.pos-pkg-card--selected:where(:not(.roomio-card, .roomio-blue-card)) {
-  border-color: var(--pine);
-  background: var(--pine-soft);
-}
-
-.pos-pkg-card--highlight:where(:not(.roomio-blue-card)) {
-  border-color: var(--pine);
-  border-width: 3px;
-  background: var(--pine-soft);
 }
 
 .pos-pkg-card__name {
   margin: 0 0 6px;
   font-size: 18px;
-  font-weight: 700;
+  @apply font-black text-black;
 }
 
 .pos-pkg-card__price {
   margin: 0 0 8px;
   font-size: 20px;
-  font-weight: 700;
-  color: var(--pine);
+  @apply font-black text-black;
 }
 
 .pos-pkg-card__meta {
   margin: 0;
   font-size: 16px;
-  color: var(--muted);
+  @apply font-bold text-zinc-500;
   line-height: 1.35;
-}
-
-.pos-pkg-badge {
-  display: inline-block;
-  margin-bottom: 8px;
-  padding: 4px 8px;
-  border-radius: var(--radius-s);
-  background: var(--pine);
-  color: var(--paper);
-  font-size: 14px;
-  font-weight: 600;
 }
 
 /* ---------- số người ---------- */
@@ -366,23 +277,18 @@ body.pos-kiosk {
 }
 
 .pos-people__btn:where(:not(.segmented-control-option)) {
+  @apply rounded-lg border-2 border-black bg-white font-black text-black shadow-secondary;
   padding: 0 16px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--paper);
   font: inherit;
-  font-weight: 600;
 }
 
 .pos-people__btn--on:where(:not(.segmented-control-option)) {
-  border-color: var(--pine);
-  background: var(--pine-soft);
-  color: var(--pine);
+  @apply bg-blue-100 text-black;
 }
 
 .pos-hint {
   margin: 8px 0 0;
-  color: var(--danger);
+  @apply text-red-700;
   font-size: 18px;
 }
 
@@ -399,8 +305,7 @@ body.pos-kiosk {
   flex: 1 1 auto;
   min-height: 280px;
   overflow: hidden;
-  border-radius: var(--radius-m);
-  background: var(--line);
+  @apply rounded-lg bg-zinc-200;
 }
 
 .pos-idle__slide {
@@ -431,7 +336,7 @@ body.pos-kiosk {
 .pos-idle__queue {
   margin: 0 0 16px;
   font-size: 20px;
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .pos-idle__starts {
@@ -456,56 +361,25 @@ body.pos-kiosk {
 .pos-phone-box {
   margin: 16px 0 20px;
   padding: 20px 16px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--paper);
+  @apply rounded-[6px] border-2 border-black bg-white font-black text-black;
   font-size: clamp(28px, 5vw, 36px);
-  font-weight: 600;
   text-align: center;
   min-height: 72px;
 }
 
+/* Kiosk: min-height + label size only; row look comes from roomio classes on <label>. */
 .pos-consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
   width: 100%;
-  margin: 16px 0 20px;
-  padding: 12px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--paper);
-  font: inherit;
-  font-size: 18px;
+  min-height: 64px;
+  font-size: 20px;
   line-height: 1.4;
   text-align: left;
-  cursor: pointer;
-  color: inherit;
-}
-
-.pos-consent[aria-checked="true"] {
-  border-color: var(--pine);
-  background: var(--pine-soft);
-}
-
-.pos-consent__box {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  margin-top: 2px;
-  border: 2px solid var(--pine);
-  border-radius: 6px;
-  background: var(--paper);
-}
-
-.pos-consent[aria-checked="true"] .pos-consent__box {
-  background: var(--pine);
 }
 
 .pos-skip-note {
   margin: 8px 0 0;
   font-size: 17px;
-  color: var(--muted);
+  @apply text-zinc-500;
   text-align: center;
 }
 
@@ -520,17 +394,7 @@ body.pos-kiosk {
 
 .pos-keypad__key {
   min-height: 64px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--paper);
-  font: inherit;
   font-size: 24px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pos-keypad__key:active {
-  background: var(--pine-soft);
 }
 
 .pos-keypad__wide {
@@ -595,17 +459,12 @@ body.pos-kiosk {
 
 .pos-pay__amount {
   font-size: clamp(32px, 5vw, 44px);
-  font-weight: 700;
-  color: var(--pine);
+  @apply font-black text-black;
 }
 
 .pos-pay__hub-lost {
   padding: 10px 14px;
-  border-radius: var(--radius-s);
-  background: var(--danger);
-  color: var(--paper);
-  font-weight: 600;
-  text-align: center;
+  @apply rounded-[6px] border-2 border-black bg-red-200 text-center font-black text-red-800 shadow-secondary;
 }
 
 .pos-qr-wrap {
@@ -627,12 +486,8 @@ body.pos-kiosk {
   transform: translate(-50%, -50%);
   padding: 6px 10px;
   max-width: 90%;
-  border-radius: var(--radius-s);
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--danger);
+  @apply rounded-[6px] border-2 border-black bg-white text-center font-black text-red-700 shadow-secondary;
   font-size: 15px;
-  font-weight: 700;
-  text-align: center;
   line-height: 1.25;
 }
 
@@ -651,22 +506,19 @@ body.pos-kiosk {
 
 .pos-done-block {
   padding: 20px 16px;
-  border-radius: var(--radius-m);
-  background: var(--paper);
-  border: 2px solid var(--line);
-  text-align: center;
+  @apply rounded-lg border-2 border-black bg-white text-center shadow-secondary;
 }
 
 .pos-done-block__label {
   margin: 0 0 8px;
   font-size: 20px;
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .pos-auto-return {
   margin-top: 12px;
   font-size: 17px;
-  color: var(--muted);
+  @apply text-zinc-500;
   text-align: center;
 }
 
@@ -694,16 +546,14 @@ body.pos-kiosk {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(31, 44, 40, 0.55);
+  @apply bg-black/40;
 }
 
 .pos-overlay__card {
   width: 100%;
   max-width: 480px;
   padding: 28px 24px;
-  border-radius: var(--radius-m);
-  background: var(--paper);
-  text-align: center;
+  @apply rounded-lg border-2 border-black bg-white text-center shadow-secondary;
 }
 
 .pos-overlay__card .pos-title {
@@ -719,8 +569,7 @@ body.pos-kiosk {
   z-index: 50;
   padding: 8px 12px;
   padding-bottom: calc(8px + env(safe-area-inset-bottom));
-  background: var(--ink);
-  color: var(--mist);
+  @apply bg-black text-zinc-300;
   font-size: 15px;
   text-align: center;
 }
@@ -747,7 +596,7 @@ body.pos-kiosk {
   margin: 0 0 8px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .pos-dev-panel .pos-btn {
@@ -761,8 +610,7 @@ body.pos-kiosk {
 .pos-dev-panel__hb {
   margin-top: 12px;
   padding: 8px;
-  border-radius: var(--radius-s);
-  background: var(--mist);
+  @apply rounded-[6px] bg-zinc-50;
   font-size: 12px;
   word-break: break-all;
   font-family: ui-monospace, monospace;

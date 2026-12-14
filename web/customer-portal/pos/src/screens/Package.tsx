@@ -5,6 +5,7 @@ import { t, type Lang } from "../i18n";
 import type { Package } from "../api/types";
 import { Button } from "../components/Button";
 import { LangToggle } from "../components/LangToggle";
+import { PosPeoplePicker } from "../components/PosPeoplePicker";
 import { StepBar } from "../components/StepBar";
 import { kioskScreenFooterStyle, kioskScreenStyle } from "../kioskLayout.ts";
 
@@ -69,9 +70,8 @@ export function PackageScreen({
           const classes = [
             "roomio-card",
             "pos-pkg-card",
-            pkg.highlight ? "roomio-blue-card" : "",
+            isSelected ? "roomio-blue-card" : "",
             isSelected ? "pos-pkg-card--selected" : "",
-            pkg.highlight ? "pos-pkg-card--highlight" : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -89,7 +89,9 @@ export function PackageScreen({
               aria-pressed={isSelected}
               onClick={() => onSelectPackage(pkg.id)}
             >
-              {pkg.highlight ? <span className="pos-pkg-badge">{t(lang, "pkg.highlight")}</span> : null}
+              {pkg.highlight ? (
+                <span className="text-sm font-black text-blue-600">{t(lang, "pkg.highlight")}</span>
+              ) : null}
               <p className="pos-pkg-card__name">{pkg.name[lang]}</p>
               <p className="pos-pkg-card__price tabular">{money(pkg.priceVnd, lang)}</p>
               <p className="pos-pkg-card__meta">
@@ -106,32 +108,12 @@ export function PackageScreen({
         <h2 id="people-label" className="pos-people__label" style={{ marginBottom: 8 }}>
           {t(lang, "pkg.people")}
         </h2>
-        <div
-          className="segmented-control pos-people__grid"
-          role="tablist"
-          style={{
-            width: "100%",
-            display: "grid",
-            gridTemplateColumns: `repeat(${maxPeople}, minmax(0, 1fr))`,
-            maxWidth: "100%",
-          }}
-        >
-          {Array.from({ length: maxPeople }, (_, i) => i + 1).map((n) => {
-            const on = people === n;
-            return (
-              <button
-                key={n}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                className={`segmented-control-option pos-people__btn tabular${on ? " pos-people__btn--on" : ""}`}
-                onClick={() => onSelectPeople(n)}
-              >
-                <span className="segmented-control-option-label">{n}</span>
-              </button>
-            );
-          })}
-        </div>
+        <PosPeoplePicker
+          maxPeople={maxPeople}
+          people={people}
+          onSelectPeople={onSelectPeople}
+          aria-labelledby="people-label"
+        />
         {showPeopleHint || (triedContinue && (!selectedPackageId || !people)) ? (
           <p className="pos-hint">{t(lang, "pkg.needPeople")}</p>
         ) : null}

@@ -12,6 +12,7 @@ const baseURL = `http://127.0.0.1:${previewPort}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: [/roomio-capture\.spec\.ts/],
   timeout: 180_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

@@ -178,6 +178,69 @@ export async function expectNoZaloOnDone(page: Page): Promise<void> {
  * Một màn iPad: không cuộn, nút chính cao tối thiểu 64px, nút nằm trong khung,
  * dải giả không đè nút, dòng trạng thái thanh toán không lặp.
  */
+/** Một dòng chữ: đếm hộp dòng của text (Range), bỏ qua min-height/padding của nút. */
+export async function assertSingleLine(locator: ReturnType<Page["locator"]>, label: string): Promise<void> {
+  const metrics = await locator.first().evaluate((el) => {
+    const root = el as HTMLElement;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const t = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
+        return t.length > 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    const textNodes: Text[] = [];
+    let current = walker.nextNode();
+    while (current) {
+      textNodes.push(current as Text);
+      current = walker.nextNode();
+    }
+
+    if (textNodes.length === 0) {
+      return { lineBoxes: 0, rectCount: 0, tops: [] as number[] };
+    }
+
+    const range = document.createRange();
+    const first = textNodes[0]!;
+    const last = textNodes[textNodes.length - 1]!;
+    range.setStart(first, 0);
+    range.setEnd(last, last.data.length);
+
+    const rects = range.getClientRects();
+    const tops: number[] = [];
+    for (let i = 0; i < rects.length; i++) {
+      const top = rects[i]!.top;
+      if (!tops.some((t) => Math.abs(t - top) < 2)) tops.push(top);
+    }
+
+    return { lineBoxes: tops.length, rectCount: rects.length, tops };
+  });
+
+  expect(
+    metrics.lineBoxes,
+    `${label} phải một dòng text (lineBoxes=${metrics.lineBoxes}, rects=${metrics.rectCount}, tops=[${metrics.tops.map((t) => t.toFixed(1)).join(", ")}])`,
+  ).toBeLessThanOrEqual(1);
+}
+
+export async function assertIdleAndDoneTypography(page: Page): Promise<void> {
+  const idleStarts = page.locator(".pos-idle__starts .roomio-button, .pos-idle__starts .roomio-button-white");
+  const count = await idleStarts.count();
+  for (let i = 0; i < count; i++) {
+    await assertSingleLine(idleStarts.nth(i), `nút bắt đầu idle #${i + 1}`);
+  }
+  const queue = page.locator(".pos-idle__queue");
+  if ((await queue.count()) > 0 && (await queue.isVisible())) {
+    await assertSingleLine(queue, "hàng chờ idle");
+  }
+}
+
+export async function assertDoneQueuePinSingleLine(page: Page): Promise<void> {
+  const blocks = page.locator(".pos-done-block .pos-display");
+  const n = await blocks.count();
+  expect(n, "màn Done phải có số thứ tự và PIN").toBeGreaterThanOrEqual(2);
+  await assertSingleLine(blocks.nth(0), "số thứ tự");
+  await assertSingleLine(blocks.nth(1), "PIN");
+}
+
 export async function assertKioskLayout(page: Page): Promise<void> {
   const report = await page.evaluate(() => {
     const doc = document.documentElement;
