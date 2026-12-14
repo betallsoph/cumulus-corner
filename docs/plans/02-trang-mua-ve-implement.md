@@ -106,6 +106,7 @@ web/customer-portal/pos/
 - [ ] `shared-contracts/schemas/pos.schema.json`: các kiểu còn lại của mục 8.2 trong `$defs`, cộng `ErrorBody` (`{ error: { code, message } }`). Các trường giờ dùng `"format": "date-time"`. `pin` khớp `^[0-9]{6}$`. `zaloPhone` khớp `^84[0-9]{9}$` hoặc `null`.
 - [ ] `shared-contracts/data/packages.json`: đúng dạng `Catalog` (`{ "packages": [...] }`), số liệu chép đúng bảng mục 8.7 kế hoạch, không thêm bớt.
 - [ ] `shared-contracts/api/pos.md`: chép mục 8 kế hoạch (8.1 tới 8.6) thành tài liệu hợp đồng, đầu tệp ghi "Bản đề xuất, chờ chốt khi làm api-gateway và payment". Từ đây hợp đồng lấy tệp này làm gốc.
+- [ ] `shared-contracts/api/pos.openapi.yaml`: bản Swagger của cùng hợp đồng (PO bảo làm). Dẫn tới các tệp trong `shared-contracts/schemas/` bằng `$ref`, không chép lại kiểu dữ liệu.
 - [ ] `shared-contracts/README.md`: vài dòng: `schemas/` là gốc kiểu dữ liệu, `data/` là dữ liệu dùng chung, `api/` là hợp đồng từng trang; tọa độ khung ảnh để ở `layout/` (docx 4.5).
 
 **Kiểm tra:** chưa có dự án Node ở giai đoạn này; bài kiểm tra hợp đồng chạy ở giai đoạn 4. Mở lại từng tệp JSON xem có đúng cú pháp (ví dụ `node -e "JSON.parse(require('fs').readFileSync(process.argv[1]))" <tệp>`).
@@ -217,7 +218,7 @@ export interface StreamHandlers {
 - [ ] `src/api/index.ts`: có `VITE_POS_API` thì dùng `client.ts`; không có thì `import()` máy chủ giả. Viết sao cho bản dựng thật không kèm code giả (xem giai đoạn 9).
 - [ ] Bài kiểm tra:
   - `tests/unit/sse.test.ts`: tách sự kiện với dữ liệu cắt ngẫu nhiên thành nhiều mẩu.
-  - `tests/contract/contract.test.ts`: dùng `ajv` và `ajv-formats` nạp 3 tệp schema; kiểm `packages.json`; chạy từng kịch bản của máy chủ giả với giờ giả, mọi thứ máy chủ giả trả về (kể cả sự kiện) phải đúng schema.
+  - `tests/contract/contract.test.ts`: dùng `ajv` và `ajv-formats` nạp 3 tệp schema; kiểm `packages.json`; chạy từng kịch bản của máy chủ giả với giờ giả, mọi thứ máy chủ giả trả về (kể cả sự kiện) phải đúng schema. Kiểm thêm: mọi đường gọi (đường và kiểu gọi) có trong bảng của `pos.md` thì có trong `pos.openapi.yaml` và ngược lại; mọi `$ref` trong file OpenAPI trỏ tới đúng tệp schema có thật.
   - `tests/integration/client.test.ts`: dựng một máy chủ HTTP nhỏ bằng Node ngay trong bài kiểm tra, trả đúng hợp đồng; kiểm `client.ts` gửi đúng đường, đúng `Authorization`, đổi mã lỗi đúng, đọc được kênh báo liền tay qua HTTP thật, nối lại khi máy chủ cắt kết nối.
 
 **Kiểm tra:** `npm run check` qua.
@@ -271,6 +272,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
   - Chép phông Google Sans (400, 500, 700) vào `public/fonts/`, khai báo `@font-face` y như roomio.
   - Viết hook `src/components/useRoomioTap.ts` (hoặc tên tương đương) làm y hệt ba hàm toàn trang trong `+layout.svelte` và `tap-target.ts`: cùng sự kiện, cùng 100ms, chỉ với chạm, cùng bộ chọn phần tử.
   - Gắn đúng kiểu cho từng thứ: nút chính, nút phụ, thẻ gói, thẻ VIP Đêm, thanh bước, bộ chọn số người, khung cửa sổ, nền lưới (theo kế hoạch).
+  - Thẻ gói: màu nền theo bậc gói đúng bảng ở màn 2 của kế hoạch; thẻ đang chọn ở dáng đang bấm của roomio, kèm nhãn `pkg.selected`.
 - [ ] `src/styles/global.css` (phần riêng của trang mua vé):
   - Chữ thường 20px, tiêu đề 36 tới 44px, số thứ tự và PIN 72px trở lên; số dùng `font-variant-numeric: tabular-nums`.
   - Nút cao tối thiểu 64px, cách nhau đủ xa cho ngón tay.

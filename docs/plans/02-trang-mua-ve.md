@@ -104,10 +104,10 @@ Các tệp gốc trong roomio:
 
 Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
 
-- Thêm `tailwindcss` và `@tailwindcss/vite` đúng số bản roomio đang khóa, để các lớp như `bg-blue-200`, `rounded-lg`, `shadow-secondary` ra y giá trị bên roomio. Tailwind 4 tính màu theo kiểu riêng, chép mã màu bằng tay sẽ lệch.
+- **Đã chốt** (PO để Claude quyết, 15/12): dùng `tailwindcss` và `@tailwindcss/vite` 4.3.3, đúng số bản roomio đang khóa, để các lớp như `bg-blue-200`, `rounded-lg`, `shadow-secondary` ra y giá trị bên roomio. Tailwind 4 tính màu theo kiểu riêng, chép mã màu bằng tay sẽ lệch.
 - Chép nguyên văn các quy tắc CSS, giữ nguyên tên lớp; viết lại ba hàm toàn trang thành một hook React chạy y hệt.
-- Nút chính dùng kiểu nút chính của roomio, nút phụ dùng kiểu phụ. Thẻ gói dùng `roomio-card`; gói đang chọn dùng `roomio-blue-card`; gói VIP Đêm có nhãn chữ xanh. Thanh bước dùng `roomio-tabs`. Chọn số người dùng `segmented-control`. Ảnh mẫu, mã QR, số thứ tự, mã PIN đặt trong `roomio-window`. Nền dùng `roomio-grid-bg`.
-- Chỗ duy nhất khác roomio là **kích thước**: roomio làm cho máy tính (chữ nút 14px), trang này đứng ở cửa trên iPad nên giữ nút cao tối thiểu 64px, chữ thường 20px trở lên. Màu, viền, bóng, bo góc, độ đậm chữ, thời gian hiệu ứng thì y hệt.
+- Nút chính dùng kiểu nút chính của roomio, nút phụ dùng kiểu phụ. Thẻ gói dùng `roomio-card`, mỗi gói một màu nền (xem màn 2); gói đang chọn lún xuống như lúc bấm của roomio, kèm nhãn "Đang chọn"; gói VIP Đêm có nhãn chữ xanh "Gợi ý của tiệm". Thanh bước dùng `roomio-tabs`. Chọn số người dùng `segmented-control`. Ảnh mẫu, mã QR, số thứ tự, mã PIN đặt trong `roomio-window`. Nền dùng `roomio-grid-bg`.
+- **Đã chốt** (PO, 15/12): chỗ duy nhất khác roomio là **kích thước**: roomio làm cho máy tính (chữ nút 14px), trang này đứng ở cửa trên iPad nên giữ nút cao tối thiểu 64px, chữ thường 20px trở lên. Màu, viền, bóng, bo góc, độ đậm chữ, thời gian hiệu ứng thì y hệt.
 
 ### Màn 1. Màn chờ
 
@@ -129,8 +129,19 @@ Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
   - "{tổng} phút trong buồng".
   - Số kiểu chụp, hoặc "Chụp không giới hạn kiểu".
   - Một dòng thành phẩm (chữ lấy từ dữ liệu gói).
-- Gói đang chọn đổi sang thẻ xanh của roomio (`roomio-blue-card`), để khách thấy mình đã chọn gói nào.
-- Gói VIP Đêm làm nổi bằng nhãn chữ xanh "Gợi ý của tiệm" (kiểu nhãn của roomio: chữ nhỏ, đậm, xanh). Không dùng thẻ xanh cho VIP Đêm nữa, vì thẻ xanh đã dành cho gói đang chọn. **Đề xuất**: cách làm nổi và chữ trên nhãn.
+- **Mỗi gói một màu nền** (ý PO, 15/12; Claude chọn màu). Dùng màu mức 100 của Tailwind, cùng độ nhạt với thẻ xanh của roomio (`blue-100`), giữ nguyên viền đen 2px và bóng cứng của `roomio-card`. Màu gắn theo bậc gói (`tier`), để thêm hay đổi gói khỏi sửa nhiều:
+
+  | Bậc | Gói | Màu nền |
+  |---|---|---|
+  | 1 | Học Sinh Đà Lạt | `bg-yellow-100` |
+  | 2 | Đà Lạt Cặp Đôi | `bg-pink-100` |
+  | 3 | Nhóm Bạn Du Hí | `bg-green-100` |
+  | 4 | Combo VIP Đêm | `bg-violet-100` |
+  | 5 | Gói Thượng Lưu | `bg-orange-100` |
+  | khác | gói mới chưa có màu | nền trắng như `roomio-card` |
+
+- **Gói đang chọn** (Claude chọn, 15/12): vì gói nào cũng có màu, thẻ đang chọn không đổi màu nữa mà đứng ở dáng "đang bấm" của roomio (lún 1px, mất bóng, đúng quy tắc lúc bấm trong `layout.css`), kèm nhãn chữ "Đang chọn" (kiểu nhãn của roomio: chữ nhỏ, đậm, xanh `blue-600`).
+- Gói VIP Đêm làm nổi bằng nhãn chữ xanh "Gợi ý của tiệm" (cùng kiểu nhãn). **Đề xuất**: chữ trên nhãn.
 - Câu hỏi số người đặt **ngay trên màn này**, dưới các thẻ gói. **Đề xuất**, lý do: gói Học Sinh bỏ qua màn Thông tin, nên nếu đặt câu hỏi ở màn đó thì khách Học Sinh sẽ không bao giờ được hỏi.
   - Một hàng nút số 1, 2, 3... tới số tối đa, kiểu bộ chọn liền khối của roomio (`segmented-control`). Số tối đa lấy từ `maxPeople` của gói; gói chưa có số này (hiện tại cả 5 gói đều chưa có) thì dùng `defaultMaxPeople` trong config, tạm là 8.
   - Chưa chọn sẵn số nào; khách phải bấm.
@@ -321,6 +332,8 @@ Xóa `pos.currentOrderId` mỗi khi về màn chờ.
 ## 8. Hợp đồng API giữa trang và máy chủ
 
 Hợp đồng này là **đề xuất**, docx chưa có (13.2 ghi còn mở). Theo mục 12.2 docx, hợp đồng được đặt trong `shared-contracts` (agent làm ở giai đoạn 1 của tệp implement). Đường gọi thật đi qua api-gateway vào payment; trang chỉ biết một địa chỉ gốc.
+
+Có thêm bản Swagger của cùng hợp đồng: `shared-contracts/api/pos.openapi.yaml` (PO bảo làm, giữ). Kiểu dữ liệu chỉ có một gốc là các tệp JSON Schema trong `shared-contracts/schemas/`; **đề xuất**: file OpenAPI dẫn tới các schema đó chứ không chép lại, và có bài kiểm giữ cho các đường gọi trong `pos.md` và trong file OpenAPI khớp nhau.
 
 ### 8.1 Chung
 
@@ -552,6 +565,7 @@ Mọi câu chữ đặt trong `src/i18n.ts`, theo cách của trang gửi ảnh 
 | `pkg.poses` | {n} kiểu chụp | {n} poses |
 | `pkg.posesUnlimited` | Chụp không giới hạn kiểu | Unlimited poses |
 | `pkg.highlight` | Gợi ý của tiệm | Our pick |
+| `pkg.selected` | Đang chọn | Selected |
 | `pkg.people` | Nhóm bạn có mấy người? | How many people? |
 | `pkg.needPeople` | Chọn số người để tiếp tục | Choose the number of people to continue |
 | `info.title` | Nhận ảnh qua Zalo | Get your photos on Zalo |
@@ -642,7 +656,3 @@ Ghi lại để khi làm payment, api-gateway và bảng nhân viên thì làm �
 10. Cách đưa khóa thiết bị vào iPad: làm khi làm api-gateway.
 11. Kênh báo liền tay dùng kiểu gì: đề xuất Server-Sent Events, chốt khi làm api-gateway.
 12. Mã PIN hiện to trên iPad ở cửa, nhóm đứng sau có thể nhìn thấy. Có cần che bớt không.
-13. Kích thước giao diện: giữ cỡ cho iPad (đang làm vậy) hay lấy luôn cỡ của roomio.
-14. Thêm Tailwind đúng bản roomio vào trang này (đề xuất, để màu ra y hệt).
-15. File `shared-contracts/api/pos.openapi.yaml` agent tự thêm: giữ hay bỏ. Claude nghiêng về bỏ, để chỉ còn một bản hợp đồng (`pos.md` và các schema).
-16. Gói VIP Đêm chỉ còn nhãn chữ "Gợi ý của tiệm", thẻ xanh dành cho gói đang chọn (agent làm theo cách dự phòng ghi trong prompt). Có cần làm VIP Đêm nổi hơn không.
