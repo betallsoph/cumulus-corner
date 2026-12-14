@@ -65,12 +65,18 @@ describe("httpPosApi", () => {
         "cache-control": "no-cache",
       });
       if (streamHits === 1) {
-        res.write('event: status\ndata: {"paymentOnline":true,"serverTime":"2020-01-01T00:00:00+07:00","queue":null}\n\n');
+        res.write(
+          'event: status\ndata: {"paymentOnline":true,"serverTime":"2020-01-01T00:00:00+07:00","queue":null}\n\n',
+        );
         res.end();
         return;
       }
+      // Luồng nối lại: giữ kết nối mở (mục 8.5 chờ 1s trước lần nối đầu)
       res.write(": ping\n\n");
-      setTimeout(() => res.end(), 50);
+      const keepalive = setInterval(() => {
+        res.write(": ping\n\n");
+      }, 200);
+      res.on("close", () => clearInterval(keepalive));
     });
 
     const api = httpPosApi(url);
@@ -88,11 +94,11 @@ describe("httpPosApi", () => {
       },
     });
 
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 1200));
     expect(statusSeen).toBe(true);
     expect(connected).toBe(true);
+    expect(streamHits).toBeGreaterThanOrEqual(2);
     stop();
-    expect(streamHits).toBeGreaterThanOrEqual(1);
 
     await close();
   });
