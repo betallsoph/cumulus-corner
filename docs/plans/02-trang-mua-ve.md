@@ -106,7 +106,7 @@ Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
 
 - Thêm `tailwindcss` và `@tailwindcss/vite` đúng số bản roomio đang khóa, để các lớp như `bg-blue-200`, `rounded-lg`, `shadow-secondary` ra y giá trị bên roomio. Tailwind 4 tính màu theo kiểu riêng, chép mã màu bằng tay sẽ lệch.
 - Chép nguyên văn các quy tắc CSS, giữ nguyên tên lớp; viết lại ba hàm toàn trang thành một hook React chạy y hệt.
-- Nút chính dùng kiểu nút chính của roomio, nút phụ dùng kiểu phụ. Thẻ gói dùng `roomio-card`, gói VIP Đêm dùng `roomio-blue-card`. Thanh bước dùng `roomio-tabs`. Chọn số người dùng `segmented-control`. Ảnh mẫu, mã QR, số thứ tự, mã PIN đặt trong `roomio-window`. Nền dùng `roomio-grid-bg`.
+- Nút chính dùng kiểu nút chính của roomio, nút phụ dùng kiểu phụ. Thẻ gói dùng `roomio-card`; gói đang chọn dùng `roomio-blue-card`; gói VIP Đêm có nhãn chữ xanh. Thanh bước dùng `roomio-tabs`. Chọn số người dùng `segmented-control`. Ảnh mẫu, mã QR, số thứ tự, mã PIN đặt trong `roomio-window`. Nền dùng `roomio-grid-bg`.
 - Chỗ duy nhất khác roomio là **kích thước**: roomio làm cho máy tính (chữ nút 14px), trang này đứng ở cửa trên iPad nên giữ nút cao tối thiểu 64px, chữ thường 20px trở lên. Màu, viền, bóng, bo góc, độ đậm chữ, thời gian hiệu ứng thì y hệt.
 
 ### Màn 1. Màn chờ
@@ -129,7 +129,8 @@ Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
   - "{tổng} phút trong buồng".
   - Số kiểu chụp, hoặc "Chụp không giới hạn kiểu".
   - Một dòng thành phẩm (chữ lấy từ dữ liệu gói).
-- Gói VIP Đêm làm nổi bằng thẻ xanh của roomio (`roomio-blue-card`) và nhãn chữ "Gợi ý của tiệm". **Đề xuất**: cách làm nổi và chữ trên nhãn.
+- Gói đang chọn đổi sang thẻ xanh của roomio (`roomio-blue-card`), để khách thấy mình đã chọn gói nào.
+- Gói VIP Đêm làm nổi bằng nhãn chữ xanh "Gợi ý của tiệm" (kiểu nhãn của roomio: chữ nhỏ, đậm, xanh). Không dùng thẻ xanh cho VIP Đêm nữa, vì thẻ xanh đã dành cho gói đang chọn. **Đề xuất**: cách làm nổi và chữ trên nhãn.
 - Câu hỏi số người đặt **ngay trên màn này**, dưới các thẻ gói. **Đề xuất**, lý do: gói Học Sinh bỏ qua màn Thông tin, nên nếu đặt câu hỏi ở màn đó thì khách Học Sinh sẽ không bao giờ được hỏi.
   - Một hàng nút số 1, 2, 3... tới số tối đa, kiểu bộ chọn liền khối của roomio (`segmented-control`). Số tối đa lấy từ `maxPeople` của gói; gói chưa có số này (hiện tại cả 5 gói đều chưa có) thì dùng `defaultMaxPeople` trong config, tạm là 8.
   - Chưa chọn sẵn số nào; khách phải bấm.
@@ -644,3 +645,4 @@ Ghi lại để khi làm payment, api-gateway và bảng nhân viên thì làm �
 13. Kích thước giao diện: giữ cỡ cho iPad (đang làm vậy) hay lấy luôn cỡ của roomio.
 14. Thêm Tailwind đúng bản roomio vào trang này (đề xuất, để màu ra y hệt).
 15. File `shared-contracts/api/pos.openapi.yaml` agent tự thêm: giữ hay bỏ. Claude nghiêng về bỏ, để chỉ còn một bản hợp đồng (`pos.md` và các schema).
+16. Gói VIP Đêm chỉ còn nhãn chữ "Gợi ý của tiệm", thẻ xanh dành cho gói đang chọn (agent làm theo cách dự phòng ghi trong prompt). Có cần làm VIP Đêm nổi hơn không.
