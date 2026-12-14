@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+npm-debug.log*
+pnpm-debug.log*
+
+# Bản dựng
+dist/
+build/
+.astro/
+
+# Biến môi trường (chỉ đưa .env.example lên git)
+.env
+.env.*
+!.env.example
+
+# Go
+/bin/
+*.test
+
+# Python
+__pycache__/
+.venv/
+
+# Swift / Xcode
+.build/
+DerivedData/
+xcuserdata/
