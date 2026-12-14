@@ -1,5 +1,5 @@
 import type { Order } from "../api/types";
-import { clockTime, money, phoneMasked, pinGrouped } from "../format";
+import { clockTime, phoneMasked, pinGrouped } from "../format";
 import { t, type Lang } from "../i18n";
 import { Button } from "../components/Button";
 import { AutoReturn } from "../components/AutoReturn";

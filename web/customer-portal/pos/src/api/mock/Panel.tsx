@@ -1,24 +1,5 @@
 import { useEffect, useState } from "react";
 
-/** API máy chủ giả gắn trên window (giai đoạn 4). */
-export interface PosMockController {
-  pay(mode: "ok" | "wrong" | "late-ticket" | "late-no-ticket"): void;
-  confirmCash(): void;
-  staffReset(): void;
-  staffCancel(): void;
-  bank(online: boolean): void;
-  hub(up: boolean): void;
-  stream(up: boolean): void;
-  queue(delta: number): void;
-  heartbeats(): unknown[];
-}
-
-declare global {
-  interface Window {
-    __posMock?: PosMockController;
-  }
-}
-
 export interface MockPanelProps {
   /** Hiển thị khi URL có &panel=1 */
   visible: boolean;

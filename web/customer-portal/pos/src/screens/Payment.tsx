@@ -95,7 +95,7 @@ export function PaymentScreen({
       ) : null}
 
       {(phase === "4a" || phase === "4d") && order?.bank ? (
-        <motionQrBlock
+        <MotionQrBlock
           lang={lang}
           order={order}
           pkg={pkg}
@@ -128,7 +128,7 @@ export function PaymentScreen({
   );
 }
 
-function motionQrBlock({
+function MotionQrBlock({
   lang,
   order,
   pkg,
