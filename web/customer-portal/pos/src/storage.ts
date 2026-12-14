@@ -5,11 +5,12 @@ const KEY_DEVICE = "pos.deviceKey";
 
 function storage(): Storage | null {
   try {
-    if (typeof localStorage === "undefined") return null;
+    const ls = globalThis.localStorage;
+    if (typeof ls === "undefined" || ls === null) return null;
     const probe = "__pos_storage_probe__";
-    localStorage.setItem(probe, "1");
-    localStorage.removeItem(probe);
-    return localStorage;
+    ls.setItem(probe, "1");
+    ls.removeItem(probe);
+    return ls;
   } catch {
     return null;
   }
