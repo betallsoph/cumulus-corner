@@ -83,6 +83,7 @@ export type FlowEvent =
   | { type: "skipZalo" }
   | { type: "payCash" }
   | { type: "renewQr" }
+  | { type: "retryCreate" }
   | { type: "changePackage" }
   | { type: "toIdle" }
   | { type: "done" }
@@ -549,6 +550,10 @@ export function step(
   if (event.type === "renewQr") {
     effects.push({ type: "renewOrder" });
     return { state, effects };
+  }
+
+  if (event.type === "retryCreate") {
+    return enterPayment(touch(state, now), now, effects, "bank");
   }
 
   if (event.type === "changePackage" || event.type === "toIdle") {

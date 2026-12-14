@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { Order, PosApi } from "../api/types.ts";
-import { heartbeatSec, statusPollSec, orderPollSec } from "../config.ts";
+import {
+  catalogRefreshMin,
+  heartbeatSec,
+  orderPollSec,
+  statusPollSec,
+} from "../config.ts";
 import { now as clockNow } from "../clock.ts";
 import {
   initialFlowState,
@@ -20,7 +25,7 @@ function reducer(state: FlowState, action: Action): FlowState {
   return step(state, action.event, action.now).state;
 }
 
-const BUILD = "pos-dev";
+const BUILD = import.meta.env.VITE_POS_BUILD;
 
 /** clock.now() trả Date — flow cần mốc millisecond */
 function nowMs(): number {
@@ -101,17 +106,35 @@ export function useFlow(api: PosApi) {
   }, [api, dispatch]);
 
   useEffect(() => {
-    const tick = setInterval(() => {
-      void api.heartbeat({
-        screen: screenName(stateRef.current),
-        lang: stateRef.current.lang,
-        orderId: stateRef.current.order?.id ?? null,
-        build: BUILD,
-        at: new Date(nowMs()).toISOString(),
-      }).catch(() => dispatch({ type: "apiNetworkError" }));
-    }, heartbeatSec * 1000);
+    const sendHeartbeat = () => {
+      void api
+        .heartbeat({
+          screen: screenName(stateRef.current),
+          lang: stateRef.current.lang,
+          orderId: stateRef.current.order?.id ?? null,
+          build: BUILD,
+          at: new Date(nowMs()).toISOString(),
+        })
+        .catch(() => dispatch({ type: "apiNetworkError" }));
+    };
+    sendHeartbeat();
+    const tick = setInterval(sendHeartbeat, heartbeatSec * 1000);
     return () => clearInterval(tick);
   }, [api, dispatch]);
+
+  useEffect(() => {
+    if (state.screen !== "idle") return;
+    const ms = catalogRefreshMin * 60 * 1000;
+    const id = setInterval(() => {
+      void runFlowEffects(
+        api,
+        stateRef.current,
+        [{ type: "loadCatalog" }],
+        dispatch,
+      );
+    }, ms);
+    return () => clearInterval(id);
+  }, [api, dispatch, state.screen]);
 
   useEffect(() => {
     if (state.streamConnected) return;

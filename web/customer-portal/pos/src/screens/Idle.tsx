@@ -34,10 +34,31 @@ export function IdleScreen({ lang, queue, onStartVi, onStartEn }: IdleScreenProp
 
   useEffect(() => {
     if (reducedMotion) return;
-    const id = window.setInterval(() => {
-      setSlideIndex((i) => (i + 1) % SAMPLE_COUNT);
-    }, slideSec * 1000);
-    return () => window.clearInterval(id);
+    let id: ReturnType<typeof setInterval> | undefined;
+
+    const start = () => {
+      if (id != null) return;
+      id = window.setInterval(() => {
+        setSlideIndex((i) => (i + 1) % SAMPLE_COUNT);
+      }, slideSec * 1000);
+    };
+    const stop = () => {
+      if (id != null) {
+        window.clearInterval(id);
+        id = undefined;
+      }
+    };
+    const onVis = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [reducedMotion]);
 
   const queueText = queueLine(lang, queue);
