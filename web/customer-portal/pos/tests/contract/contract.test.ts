@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
-import Ajv from "ajv";
+import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +20,7 @@ const root = path.resolve(
 const schemasDir = path.join(root, "shared-contracts/schemas");
 const packagesPath = path.join(root, "shared-contracts/data/packages.json");
 
-const ajv = new Ajv({ strict: true, allErrors: true });
+const ajv = new Ajv2020({ strict: true, allErrors: true });
 addFormats(ajv);
 
 function loadSchema(name: string) {

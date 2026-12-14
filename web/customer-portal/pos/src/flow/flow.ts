@@ -338,7 +338,7 @@ function handleNetworkFail(state: FlowState, now: number): FlowState {
   };
   if (fails >= hubLostAfterFails) {
     if (state.screen === "payment" && (state.paymentPhase === "4a" || state.paymentPhase === "4d")) {
-      if (!next.hubLostSince) next = { ...next, hubLostSince: now };
+      if (next.hubLostSince == null) next = { ...next, hubLostSince: now };
       const graceEnd = (next.hubLostSince ?? now) + hubLostOnPaymentGraceSec * 1000;
       if (now >= graceEnd) {
         return enterPaused(next, now, "hub");
@@ -422,7 +422,7 @@ export function step(
     if (
       state.screen === "payment" &&
       state.paymentPhase === "4d" &&
-      state.hubLostSince &&
+      state.hubLostSince != null &&
       now - state.hubLostSince >= hubLostOnPaymentGraceSec * 1000
     ) {
       return {

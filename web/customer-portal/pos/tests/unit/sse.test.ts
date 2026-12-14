@@ -25,7 +25,7 @@ describe("createSseParser", () => {
       const events = feedRandomChunks(fullPayload.replace(/\n/g, "\r\n"), seed);
       expect(events.map((e) => e.event)).toEqual(["order", "status"]);
       expect(JSON.parse(events[0].data)).toEqual({ id: "o1" });
-      expect(JSON.parse(events[1].data)).toContain('"ok":true');
+      expect(events[1].data).toContain('"ok":true');
     }
   });
 

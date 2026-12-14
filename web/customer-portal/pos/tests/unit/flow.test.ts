@@ -140,7 +140,10 @@ describe("flow.step", () => {
     s = step(s, { type: "phoneDigit", d: "2" }, t0).state;
     s = step(s, { type: "continue" }, t0).state;
     expect(s.screen).toBe("info");
-    s = step(s, { type: "phoneDigit", d: "12345678" }, t0).state;
+    s = step(s, { type: "phoneClear" }, t0).state;
+    for (const d of "0912345678") {
+      s = step(s, { type: "phoneDigit", d }, t0).state;
+    }
     s = step(s, { type: "continue" }, t0).state;
     expect(s.screen).toBe("info");
     s = step(s, { type: "toggleConsent" }, t0).state;

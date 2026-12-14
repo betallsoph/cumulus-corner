@@ -89,9 +89,9 @@ describe("httpPosApi", () => {
     });
 
     await new Promise((r) => setTimeout(r, 400));
-    stop();
     expect(statusSeen).toBe(true);
     expect(connected).toBe(true);
+    stop();
     expect(streamHits).toBeGreaterThanOrEqual(1);
 
     await close();
