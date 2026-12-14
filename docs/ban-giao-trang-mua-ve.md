@@ -177,7 +177,7 @@ data: {"reason":"staff"}
 ### 8.5 When the real-time channel drops
 
 - Reconnect with backoff 1, 2, 5, 10 seconds, then every 10 seconds.
-- If the channel is silent for more than 35 seconds (**not counting ping**), treat as dropped and reconnect.
+- If the channel is silent for more than 35 seconds **without even a ping**, treat as dropped and reconnect (pings are what keep the channel alive; see above).
 - While dropped: poll `GET /status` **once every 20 seconds**; if an order is awaiting payment, poll `GET /orders/{id}` **once every 3 seconds**. Payment can still update the UI, slightly slower.
 
 ### 8.6 Server time
