@@ -1,0 +1,774 @@
+import type { Catalog, Lang, Order, Package, PosStatus } from "../api/types.ts";
+import {
+  cashReturnSec,
+  counterReturnSec,
+  defaultMaxPeople,
+  doneReturnSec,
+  hubLostAfterFails,
+  hubLostOnPaymentGraceSec,
+  idleTimeoutSec,
+  idleWarnSec,
+  pausedRetrySec,
+  qrExpiredReturnSec,
+} from "../config.ts";
+import { isValidVnMobile, toZaloFormat } from "../phone.ts";
+
+/** Thời gian khôi phục vé / tiền mặt — mục 6.3 kế hoạch */
+const TICKET_RECOVERY_MS = 30_000;
+const CASH_RECOVERY_MS = 30_000;
+
+export type ScreenKind =
+  | "idle"
+  | "package"
+  | "info"
+  | "payment"
+  | "done"
+  | "cash"
+  | "counter"
+  | "paused";
+
+export type PaymentPhase =
+  | "creating"
+  | "createFailed"
+  | "4a"
+  | "4b"
+  | "4c"
+  | "4c-drop"
+  | "4d";
+
+export type CounterReason = "wrong_amount" | "paid_late" | "cancelled";
+export type PausedReason = "hub" | "unauthorized";
+
+export interface FlowState {
+  screen: ScreenKind;
+  paymentPhase: PaymentPhase | null;
+  counterReason: CounterReason | null;
+  pausedReason: PausedReason | null;
+  lang: Lang;
+  catalog: Catalog | null;
+  status: PosStatus | null;
+  selectedPackageId: string | null;
+  people: number | null;
+  phoneDigits: string;
+  zaloConsent: boolean;
+  order: Order | null;
+  lastTouchAt: number;
+  screenEnteredAt: number;
+  idleWarning: boolean;
+  consecutiveNetworkFails: number;
+  hubLostSince: number | null;
+  streamConnected: boolean;
+  doneReturnAt: number | null;
+  cashReturnAt: number | null;
+  counterReturnAt: number | null;
+  qrExpiredIdleAt: number | null;
+  /** Giây còn lại hiển thị tự về ở màn Xong (khôi phục) */
+  doneReturnRemainingSec: number | null;
+  zaloSkipped: boolean;
+  /** Mốc thử khôi phục tiếp theo khi đang màn phụ C (pausedRetrySec) */
+  nextPausedRetryAt: number | null;
+}
+
+export type FlowEvent =
+  | { type: "start"; lang: Lang }
+  | { type: "setLang"; lang: Lang }
+  | { type: "selectPackage"; packageId: string }
+  | { type: "selectPeople"; n: number }
+  | { type: "continue" }
+  | { type: "back" }
+  | { type: "phoneDigit"; d: string }
+  | { type: "phoneDelete" }
+  | { type: "phoneClear" }
+  | { type: "toggleConsent" }
+  | { type: "skipZalo" }
+  | { type: "payCash" }
+  | { type: "renewQr" }
+  | { type: "changePackage" }
+  | { type: "toIdle" }
+  | { type: "done" }
+  | { type: "stillHere" }
+  | { type: "touch" }
+  | { type: "catalogLoaded"; catalog: Catalog }
+  | { type: "statusLoaded"; status: PosStatus }
+  | { type: "orderCreated"; order: Order }
+  | {
+      type: "orderCreateFailed";
+      kind: "invalid" | "paymentOffline" | "network" | "unauthorized";
+    }
+  | { type: "orderUpdated"; order: Order }
+  | { type: "statusUpdated"; status: PosStatus }
+  | { type: "staffReset" }
+  | { type: "streamConnection"; up: boolean }
+  | { type: "apiSuccess" }
+  | { type: "apiNetworkError" }
+  | { type: "apiUnauthorized" }
+  | { type: "recoverBegin" }
+  | { type: "recoverFailed" }
+  | {
+      type: "recoverResult";
+      catalog: Catalog;
+      status: PosStatus;
+      order: Order | null;
+      storedOrderId: string | null;
+    }
+  | { type: "tick" };
+
+export type FlowEffect =
+  | { type: "loadCatalog" }
+  | { type: "fetchStatus" }
+  | { type: "createOrder"; method: "bank" | "cash" }
+  | { type: "payCash" }
+  | { type: "renewOrder" }
+  | { type: "leaveOrder" }
+  | { type: "saveOrderId"; id: string }
+  | { type: "clearOrderId" }
+  | { type: "fetchOrder"; id: string }
+  | { type: "runRecovery" };
+
+export interface StepResult {
+  state: FlowState;
+  effects: FlowEffect[];
+}
+
+export function initialFlowState(now: number): FlowState {
+  return {
+    screen: "idle",
+    paymentPhase: null,
+    counterReason: null,
+    pausedReason: null,
+    lang: "vi",
+    catalog: null,
+    status: null,
+    selectedPackageId: null,
+    people: null,
+    phoneDigits: "",
+    zaloConsent: false,
+    order: null,
+    lastTouchAt: now,
+    screenEnteredAt: now,
+    idleWarning: false,
+    consecutiveNetworkFails: 0,
+    hubLostSince: null,
+    streamConnected: true,
+    doneReturnAt: null,
+    cashReturnAt: null,
+    counterReturnAt: null,
+    qrExpiredIdleAt: null,
+    doneReturnRemainingSec: null,
+    zaloSkipped: false,
+    nextPausedRetryAt: null,
+  };
+}
+
+function touch(state: FlowState, now: number): FlowState {
+  return {
+    ...state,
+    lastTouchAt: now,
+    idleWarning: false,
+    qrExpiredIdleAt: state.paymentPhase === "4b" ? null : state.qrExpiredIdleAt,
+  };
+}
+
+function pkgMaxPeople(catalog: Catalog | null, packageId: string | null): number {
+  if (!catalog || !packageId) return defaultMaxPeople;
+  const p = catalog.packages.find((x) => x.id === packageId);
+  return p?.maxPeople ?? defaultMaxPeople;
+}
+
+function selectedPackage(
+  catalog: Catalog | null,
+  id: string | null,
+): Package | null {
+  if (!catalog || !id) return null;
+  return catalog.packages.find((p) => p.id === id) ?? null;
+}
+
+function goIdle(state: FlowState, now: number, effects: FlowEffect[]): StepResult {
+  effects.push({ type: "clearOrderId" });
+  effects.push({ type: "loadCatalog" });
+  return {
+    state: {
+      ...state,
+      screen: "idle",
+      paymentPhase: null,
+      counterReason: null,
+      pausedReason: null,
+      lang: "vi",
+      selectedPackageId: null,
+      people: null,
+      phoneDigits: "",
+      zaloConsent: false,
+      order: null,
+      idleWarning: false,
+      consecutiveNetworkFails: 0,
+      hubLostSince: null,
+      doneReturnAt: null,
+      cashReturnAt: null,
+      counterReturnAt: null,
+      qrExpiredIdleAt: null,
+      doneReturnRemainingSec: null,
+      zaloSkipped: false,
+      nextPausedRetryAt: null,
+      screenEnteredAt: now,
+      lastTouchAt: now,
+    },
+    effects,
+  };
+}
+
+function enterPaused(
+  state: FlowState,
+  now: number,
+  reason: PausedReason,
+): FlowState {
+  return {
+    ...state,
+    screen: "paused",
+    pausedReason: reason,
+    paymentPhase: null,
+    screenEnteredAt: now,
+    nextPausedRetryAt: now + pausedRetrySec * 1000,
+  };
+}
+
+function screenFromOrder(
+  order: Order,
+  now: number,
+  paymentPhase: PaymentPhase | null,
+): { screen: ScreenKind; paymentPhase: PaymentPhase | null; counterReason: CounterReason | null } {
+  if (order.ticket) {
+    return { screen: "done", paymentPhase: null, counterReason: null };
+  }
+  switch (order.status) {
+    case "awaiting_payment": {
+      const expired =
+        order.bank && new Date(order.bank.expiresAt).getTime() <= now;
+      return {
+        screen: "payment",
+        paymentPhase: expired ? "4b" : paymentPhase === "4d" ? "4d" : "4a",
+        counterReason: null,
+      };
+    }
+    case "awaiting_cash":
+      return { screen: "cash", paymentPhase: null, counterReason: null };
+    case "paid":
+    case "duplicate":
+      return { screen: "done", paymentPhase: null, counterReason: null };
+    case "paid_late":
+      return {
+        screen: order.ticket ? "done" : "counter",
+        paymentPhase: null,
+        counterReason: order.ticket ? null : "paid_late",
+      };
+    case "wrong_amount":
+      return {
+        screen: order.ticket ? "done" : "counter",
+        paymentPhase: null,
+        counterReason: order.ticket ? null : "wrong_amount",
+      };
+    case "cancelled":
+      return { screen: "counter", paymentPhase: null, counterReason: "cancelled" };
+    case "expired":
+      return { screen: "payment", paymentPhase: "4b", counterReason: null };
+    default:
+      return { screen: "payment", paymentPhase: paymentPhase ?? "4a", counterReason: null };
+  }
+}
+
+function onOrderChange(state: FlowState, order: Order, now: number): FlowState {
+  const mapped = screenFromOrder(order, now, state.paymentPhase);
+  let paymentPhase = mapped.paymentPhase;
+  if (mapped.screen === "payment" && state.paymentPhase === "4c-drop") {
+    paymentPhase = "4c-drop";
+  }
+  return {
+    ...state,
+    order,
+    screen: mapped.screen,
+    paymentPhase,
+    counterReason: mapped.counterReason,
+    pausedReason: null,
+    screenEnteredAt: now,
+    doneReturnAt: mapped.screen === "done" ? now + doneReturnSec * 1000 : null,
+    cashReturnAt: mapped.screen === "cash" ? now + cashReturnSec * 1000 : null,
+    counterReturnAt:
+      mapped.screen === "counter" ? now + counterReturnSec * 1000 : null,
+    doneReturnRemainingSec:
+      mapped.screen === "done" ? doneReturnSec : state.doneReturnRemainingSec,
+  };
+}
+
+function enterPayment(
+  state: FlowState,
+  now: number,
+  effects: FlowEffect[],
+  method: "bank" | "cash",
+): StepResult {
+  const online = state.status?.paymentOnline !== false;
+  if (method === "bank" && !online) {
+    return {
+      state: {
+        ...state,
+        screen: "payment",
+        paymentPhase: "4c",
+        screenEnteredAt: now,
+        order: null,
+      },
+      effects,
+    };
+  }
+  effects.push({ type: "createOrder", method });
+  return {
+    state: {
+      ...state,
+      screen: "payment",
+      paymentPhase: "creating",
+      screenEnteredAt: now,
+    },
+    effects,
+  };
+}
+
+function handleNetworkFail(state: FlowState, now: number): FlowState {
+  const fails = state.consecutiveNetworkFails + 1;
+  let next = {
+    ...state,
+    consecutiveNetworkFails: fails,
+    hubLostSince: state.hubLostSince ?? now,
+  };
+  if (fails >= hubLostAfterFails) {
+    if (state.screen === "payment" && (state.paymentPhase === "4a" || state.paymentPhase === "4d")) {
+      if (!next.hubLostSince) next = { ...next, hubLostSince: now };
+      const graceEnd = (next.hubLostSince ?? now) + hubLostOnPaymentGraceSec * 1000;
+      if (now >= graceEnd) {
+        return enterPaused(next, now, "hub");
+      }
+      return { ...next, paymentPhase: "4d" };
+    }
+    return enterPaused(next, now, "hub");
+  }
+  return next;
+}
+
+export function step(
+  inputState: FlowState,
+  event: FlowEvent,
+  now: number,
+): StepResult {
+  const effects: FlowEffect[] = [];
+  let state = inputState;
+
+  if (event.type === "touch") {
+    state = touch(state, now);
+    return { state, effects };
+  }
+
+  if (event.type === "tick") {
+    state = { ...state };
+    const warnAt = idleTimeoutSec * 1000 - idleWarnSec * 1000;
+    if (
+      (state.screen === "package" || state.screen === "info") &&
+      !state.idleWarning &&
+      now - state.lastTouchAt >= warnAt
+    ) {
+      state.idleWarning = true;
+    }
+    if (
+      (state.screen === "package" || state.screen === "info") &&
+      now - state.lastTouchAt >= idleTimeoutSec * 1000
+    ) {
+      if (state.order?.status === "awaiting_payment") {
+        effects.push({ type: "leaveOrder" });
+      }
+      return goIdle(state, now, effects);
+    }
+    if (state.paymentPhase === "4b") {
+      if (!state.qrExpiredIdleAt && now - state.screenEnteredAt >= 0) {
+        /* chờ chạm; khi vào 4b set qrExpiredIdleAt qua order update */
+      }
+      if (
+        state.qrExpiredIdleAt &&
+        now - state.qrExpiredIdleAt >= qrExpiredReturnSec * 1000
+      ) {
+        effects.push({ type: "leaveOrder" });
+        return goIdle(state, now, effects);
+      }
+    }
+    if (state.doneReturnAt && now >= state.doneReturnAt && state.screen === "done") {
+      return goIdle(state, now, effects);
+    }
+    if (state.cashReturnAt && now >= state.cashReturnAt && state.screen === "cash") {
+      if (state.order?.ticket) {
+        const mapped = screenFromOrder(state.order, now, null);
+        state = {
+          ...state,
+          screen: "done",
+          paymentPhase: null,
+          doneReturnAt: now + doneReturnSec * 1000,
+          cashReturnAt: null,
+          screenEnteredAt: now,
+        };
+      } else {
+        return goIdle(state, now, effects);
+      }
+    }
+    if (
+      state.screen === "payment" &&
+      state.paymentPhase === "4a" &&
+      state.order?.bank &&
+      new Date(state.order.bank.expiresAt).getTime() <= now
+    ) {
+      state = { ...state, paymentPhase: "4b", qrExpiredIdleAt: now };
+    }
+    if (
+      state.screen === "payment" &&
+      state.paymentPhase === "4d" &&
+      state.hubLostSince &&
+      now - state.hubLostSince >= hubLostOnPaymentGraceSec * 1000
+    ) {
+      return {
+        state: enterPaused(state, now, "hub"),
+        effects,
+      };
+    }
+    if (
+      state.screen === "paused" &&
+      state.nextPausedRetryAt != null &&
+      now >= state.nextPausedRetryAt
+    ) {
+      effects.push({ type: "runRecovery" });
+      state = {
+        ...state,
+        nextPausedRetryAt: now + pausedRetrySec * 1000,
+      };
+    }
+    return { state, effects };
+  }
+
+  if (event.type === "start") {
+    state = touch(state, now);
+    return {
+      state: {
+        ...state,
+        lang: event.lang,
+        screen: "package",
+        screenEnteredAt: now,
+      },
+      effects,
+    };
+  }
+
+  if (event.type === "setLang") {
+    return { state: { ...state, lang: event.lang }, effects };
+  }
+
+  if (event.type === "selectPackage") {
+    const maxP = pkgMaxPeople(state.catalog, event.packageId);
+    let people = state.people;
+    if (people != null && people > maxP) people = null;
+    return {
+      state: { ...touch(state, now), selectedPackageId: event.packageId, people },
+      effects,
+    };
+  }
+
+  if (event.type === "selectPeople") {
+    return {
+      state: { ...touch(state, now), people: event.n },
+      effects,
+    };
+  }
+
+  if (event.type === "continue") {
+    state = touch(state, now);
+    if (state.screen === "package") {
+      if (!state.selectedPackageId || state.people == null) return { state, effects };
+      const pkg = selectedPackage(state.catalog, state.selectedPackageId);
+      if (!pkg) return { state, effects };
+      if (!pkg.digital) {
+        return enterPayment(state, now, effects, "bank");
+      }
+      return {
+        state: { ...state, screen: "info", screenEnteredAt: now },
+        effects,
+      };
+    }
+    if (state.screen === "info") {
+      if (!isValidVnMobile(state.phoneDigits) || !state.zaloConsent) {
+        return { state, effects };
+      }
+      return enterPayment(state, now, effects, "bank");
+    }
+    return { state, effects };
+  }
+
+  if (event.type === "skipZalo") {
+    state = touch({ ...state, zaloSkipped: true, zaloConsent: false }, now);
+    return enterPayment(state, now, effects, "bank");
+  }
+
+  if (event.type === "back") {
+    state = touch(state, now);
+    if (state.screen === "package") return goIdle(state, now, effects);
+    if (state.screen === "info") {
+      return {
+        state: { ...state, screen: "package", screenEnteredAt: now },
+        effects,
+      };
+    }
+    return { state, effects };
+  }
+
+  if (event.type === "phoneDigit" || event.type === "phoneDelete" || event.type === "phoneClear") {
+    state = touch(state, now);
+    if (event.type === "phoneDigit") {
+      const digits = (state.phoneDigits + event.d).slice(0, 10);
+      return { state: { ...state, phoneDigits: digits }, effects };
+    }
+    if (event.type === "phoneDelete") {
+      return { state: { ...state, phoneDigits: state.phoneDigits.slice(0, -1) }, effects };
+    }
+    return { state: { ...state, phoneDigits: "" }, effects };
+  }
+
+  if (event.type === "toggleConsent") {
+    return {
+      state: { ...touch(state, now), zaloConsent: !state.zaloConsent },
+      effects,
+    };
+  }
+
+  if (event.type === "payCash") {
+    state = touch(state, now);
+    if (state.paymentPhase === "4c" && !state.order) {
+      return enterPayment(state, now, effects, "cash");
+    }
+    effects.push({ type: "payCash" });
+    return { state, effects };
+  }
+
+  if (event.type === "renewQr") {
+    effects.push({ type: "renewOrder" });
+    return { state, effects };
+  }
+
+  if (event.type === "changePackage" || event.type === "toIdle") {
+    if (state.order) effects.push({ type: "leaveOrder" });
+    if (event.type === "changePackage") {
+      return {
+        state: {
+          ...goIdle(state, now, []).state,
+          screen: "package",
+          selectedPackageId: state.selectedPackageId,
+          people: state.people,
+          lang: state.lang,
+          screenEnteredAt: now,
+        },
+        effects: [...effects, { type: "loadCatalog" }],
+      };
+    }
+    return goIdle(state, now, effects);
+  }
+
+  if (event.type === "done" || event.type === "stillHere") {
+    if (event.type === "stillHere") {
+      return { state: touch(state, now), effects };
+    }
+    return goIdle(touch(state, now), now, effects);
+  }
+
+  if (event.type === "catalogLoaded") {
+    return { state: { ...state, catalog: event.catalog }, effects };
+  }
+
+  if (event.type === "statusLoaded" || event.type === "statusUpdated") {
+    const status = event.type === "statusLoaded" ? event.status : event.status;
+    let next = { ...state, status };
+    if (status.paymentOnline === false && state.screen === "payment") {
+      if (state.paymentPhase === "4a" && state.order) {
+        next = { ...next, paymentPhase: "4c-drop" };
+      } else if (state.paymentPhase === "creating") {
+        /* chờ create fail */
+      }
+    }
+    return { state: next, effects };
+  }
+
+  if (event.type === "orderCreated") {
+    const order = event.order;
+    effects.push({ type: "saveOrderId", id: order.id });
+    state = onOrderChange({ ...state, order }, order, now);
+    if (order.method === "bank" && order.bank) {
+      state = { ...state, paymentPhase: "4a" };
+    }
+    return { state, effects };
+  }
+
+  if (event.type === "orderCreateFailed") {
+    if (event.kind === "unauthorized") {
+      return {
+        state: {
+          ...state,
+          screen: "paused",
+          pausedReason: "unauthorized",
+          paymentPhase: "createFailed",
+          screenEnteredAt: now,
+        },
+        effects,
+      };
+    }
+    if (event.kind === "paymentOffline") {
+      return {
+        state: {
+          ...state,
+          screen: "payment",
+          paymentPhase: "4c",
+          order: null,
+          screenEnteredAt: now,
+        },
+        effects,
+      };
+    }
+    return {
+      state: { ...state, paymentPhase: "createFailed", screen: "payment" },
+      effects,
+    };
+  }
+
+  if (event.type === "orderUpdated") {
+    const order = event.order;
+    if (state.order && state.order.id !== order.id) return { state, effects };
+    const prevScreen = state.screen;
+    state = onOrderChange({ ...state, order }, order, now);
+    if (state.paymentPhase === "4b" && prevScreen === "payment") {
+      state = { ...state, qrExpiredIdleAt: state.qrExpiredIdleAt ?? now };
+    }
+    return { state, effects };
+  }
+
+  if (event.type === "staffReset") {
+    if (state.order?.status === "awaiting_payment") effects.push({ type: "leaveOrder" });
+    return goIdle(state, now, effects);
+  }
+
+  if (event.type === "streamConnection") {
+    return { state: { ...state, streamConnected: event.up }, effects };
+  }
+
+  if (event.type === "apiSuccess") {
+    return {
+      state: {
+        ...state,
+        consecutiveNetworkFails: 0,
+        hubLostSince: null,
+        paymentPhase:
+          state.paymentPhase === "4d" && state.order ? "4a" : state.paymentPhase,
+      },
+      effects,
+    };
+  }
+
+  if (event.type === "apiNetworkError") {
+    return { state: handleNetworkFail(state, now), effects };
+  }
+
+  if (event.type === "apiUnauthorized") {
+    return {
+      state: enterPaused(state, now, "unauthorized"),
+      effects,
+    };
+  }
+
+  if (event.type === "recoverBegin") {
+    effects.push({ type: "runRecovery" });
+    return { state, effects };
+  }
+
+  if (event.type === "recoverFailed") {
+    return {
+      state: enterPaused(state, now, "hub"),
+      effects,
+    };
+  }
+
+  if (event.type === "recoverResult") {
+    state = {
+      ...state,
+      catalog: event.catalog,
+      status: event.status,
+      consecutiveNetworkFails: 0,
+      hubLostSince: null,
+      nextPausedRetryAt: null,
+    };
+    const stored = event.storedOrderId;
+  if (!stored || !event.order) {
+      return goIdle(state, now, effects);
+    }
+    const order = event.order;
+    const tIssue = order.ticket
+      ? new Date(order.ticket.issuedAt).getTime()
+      : 0;
+    if (order.ticket && now - tIssue <= TICKET_RECOVERY_MS) {
+      const remaining = Math.max(
+        0,
+        Math.ceil((TICKET_RECOVERY_MS - (now - tIssue)) / 1000),
+      );
+      state = onOrderChange({ ...state, order }, order, now);
+      state.doneReturnRemainingSec = remaining;
+      state.doneReturnAt = now + remaining * 1000;
+      return { state, effects };
+    }
+    if (
+      order.status === "awaiting_cash" &&
+      now - new Date(order.createdAt).getTime() <= CASH_RECOVERY_MS
+    ) {
+      state = onOrderChange({ ...state, order }, order, now);
+      return { state, effects };
+    }
+    if (
+      order.status === "awaiting_payment" &&
+      order.bank &&
+      new Date(order.bank.expiresAt).getTime() > now
+    ) {
+      state = onOrderChange({ ...state, order }, order, now);
+      state = { ...state, paymentPhase: "4a" };
+      return { state, effects };
+    }
+    effects.push({ type: "clearOrderId" });
+    return goIdle({ ...state, order: null }, now, effects);
+  }
+
+  return { state, effects };
+}
+
+/** Dữ liệu gửi lên khi tạo đơn từ trạng thái hiện tại */
+export function buildCreateOrderRequest(
+  state: FlowState,
+  method: "bank" | "cash",
+): import("../api/types.ts").CreateOrderRequest | null {
+  if (!state.selectedPackageId || state.people == null) return null;
+  const pkg = selectedPackage(state.catalog, state.selectedPackageId);
+  let zaloPhone: string | null = null;
+  let zaloConsent = false;
+  if (
+    pkg?.digital &&
+    !state.zaloSkipped &&
+    isValidVnMobile(state.phoneDigits) &&
+    state.zaloConsent
+  ) {
+    zaloPhone = toZaloFormat(state.phoneDigits);
+    zaloConsent = true;
+  }
+  return {
+    packageId: state.selectedPackageId,
+    people: state.people,
+    zaloPhone,
+    zaloConsent,
+    lang: state.lang,
+    method,
+  };
+}
+
+export function screenName(state: FlowState): import("../api/types.ts").Screen {
+  return state.screen;
+}
