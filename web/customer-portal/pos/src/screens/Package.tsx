@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { defaultMaxPeople } from "../config";
 import { money } from "../format";
 import { t, type Lang } from "../i18n";
@@ -35,6 +36,7 @@ export function PackageScreen({
   onBack,
   onToggleLang,
 }: PackageScreenProps) {
+  const [triedContinue, setTriedContinue] = useState(false);
   const selected = packages.find((p) => p.id === selectedPackageId) ?? null;
   const showInfoStep = selected?.digital ?? true;
   const maxPeople = selected ? maxPeopleFor(selected) : defaultMaxPeople;
@@ -104,14 +106,24 @@ export function PackageScreen({
             </button>
           ))}
         </div>
-        {showPeopleHint ? <p className="pos-hint">{t(lang, "pkg.needPeople")}</p> : null}
+        {showPeopleHint || (triedContinue && (!selectedPackageId || !people)) ? (
+          <p className="pos-hint">{t(lang, "pkg.needPeople")}</p>
+        ) : null}
       </section>
 
       <div className="pos-btn-row">
         <Button variant="ghost" onClick={onBack}>
           {t(lang, "common.back")}
         </Button>
-        <Button onClick={onNext} disabled={!selectedPackageId || !people}>
+        <Button
+          onClick={() => {
+            if (!selectedPackageId || !people) {
+              setTriedContinue(true);
+              return;
+            }
+            onNext();
+          }}
+        >
           {t(lang, "common.next")}
         </Button>
       </div>

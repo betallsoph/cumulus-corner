@@ -12,7 +12,7 @@ export type PaymentPhase =
   | "createFailed"
   | "4a"
   | "4b"
-  | "4c-offline"
+  | "4c"
   | "4c-drop"
   | "4d";
 
@@ -65,7 +65,7 @@ export function PaymentScreen({
         {phase === "createFailed" ? t(lang, "pay.createFailed") : null}
         {phase === "4a" ? t(lang, "pay.waiting") : null}
         {phase === "4b" ? t(lang, "pay.expiredTitle") : null}
-        {phase === "4c-offline" ? t(lang, "pay.bankOffTitle") : null}
+        {phase === "4c" ? t(lang, "pay.bankOffTitle") : null}
         {phase === "4c-drop" ? t(lang, "pay.bankDropBody", { code: order?.code ?? "" }) : null}
         {phase === "4d" ? t(lang, "pay.hubLost") : null}
       </div>
@@ -79,7 +79,7 @@ export function PaymentScreen({
         </div>
       ) : null}
 
-      {phase === "4c-offline" ? (
+      {phase === "4c" ? (
         <>
           <p className="pos-lead">{t(lang, "pay.bankOffBody")}</p>
           <Button block onClick={onPayCash}>

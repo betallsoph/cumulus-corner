@@ -24,9 +24,7 @@ export interface MockPanelProps {
   visible: boolean;
 }
 
-/**
- * Bảng giả lập PO (mục 9). Nhãn nút tiếng Việt tạm: mục 11 chưa có khóa panel.
- */
+/** Bảng giả lập PO — nhãn nút đúng mục 9 kế hoạch (chưa có khóa i18n). */
 export function MockPanel({ visible }: MockPanelProps) {
   const [lastHb, setLastHb] = useState("");
 
@@ -46,10 +44,7 @@ export function MockPanel({ visible }: MockPanelProps) {
 
   return (
     <aside className="pos-panel-dock pos-dev-panel" aria-label="Bảng giả lập">
-      <h2>Giả lập</h2>
-
       <section className="pos-dev-panel__group">
-        <p className="pos-dev-panel__label">Thanh toán</p>
         <button type="button" className="pos-btn" onClick={() => m()?.pay("ok")}>
           Tiền về đúng
         </button>
@@ -57,28 +52,26 @@ export function MockPanel({ visible }: MockPanelProps) {
           Tiền về sai số
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.pay("late-ticket")}>
-          Tiền về trễ, có vé
+          Tiền về trễ (có vé)
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.pay("late-no-ticket")}>
-          Tiền về trễ, không vé
+          Tiền về trễ (không vé)
         </button>
       </section>
 
       <section className="pos-dev-panel__group">
-        <p className="pos-dev-panel__label">Nhân viên</p>
         <button type="button" className="pos-btn" onClick={() => m()?.confirmCash()}>
-          Thu tiền mặt
+          Nhân viên thu tiền mặt
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.staffReset()}>
-          Đưa iPad về màn chờ
+          Nhân viên đưa iPad về màn chờ
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.staffCancel()}>
-          Hủy đơn
+          Nhân viên hủy đơn
         </button>
       </section>
 
       <section className="pos-dev-panel__group">
-        <p className="pos-dev-panel__label">Hệ thống</p>
         <button type="button" className="pos-btn" onClick={() => m()?.bank(false)}>
           Ngân hàng gián đoạn
         </button>
@@ -92,24 +85,23 @@ export function MockPanel({ visible }: MockPanelProps) {
           Máy chủ có lại
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.stream(false)}>
-          Kênh báo đứt
+          Kênh báo liền tay đứt
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.stream(true)}>
-          Kênh báo có lại
+          Kênh báo liền tay có lại
         </button>
       </section>
 
       <section className="pos-dev-panel__group">
-        <p className="pos-dev-panel__label">Hàng chờ</p>
         <button type="button" className="pos-btn" onClick={() => m()?.queue(1)}>
-          Thêm một nhóm
+          Hàng chờ thêm một nhóm
         </button>
         <button type="button" className="pos-btn" onClick={() => m()?.queue(-1)}>
-          Bớt một nhóm
+          Hàng chờ bớt một nhóm
         </button>
       </section>
 
-      <p className="pos-dev-panel__label">Nhịp báo trạng thái gần nhất</p>
+      <p className="pos-dev-panel__label">Nhịp báo trạng thái gần nhất iPad gửi lên</p>
       <pre className="pos-dev-panel__hb">{lastHb || "—"}</pre>
     </aside>
   );
