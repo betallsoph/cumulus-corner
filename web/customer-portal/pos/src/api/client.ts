@@ -189,7 +189,7 @@ export function httpPosApi(base: string): PosApi {
         stopped = true;
         if (silenceTimer) clearTimeout(silenceTimer);
         streamAbort?.abort();
-        void reader?.cancel();
+        void reader?.cancel().catch(() => {});
         handlers.onConnection(false);
       };
     },
