@@ -349,12 +349,12 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 ## Giai đoạn 9. Dung lượng, README, bàn giao
 
-- [ ] `scripts/check-size.mjs`:
+- [x] `scripts/check-size.mjs`:
   - Dựng bản thật với `VITE_POS_API=/api/payment/pos` vào một thư mục riêng.
   - Tính dung lượng sau khi nén gzip của JS và CSS mà `index.html` tải lúc đầu.
   - Báo lỗi nếu JS quá 100KB hoặc CSS quá 15KB, hoặc nếu bản dựng thật còn chứa chuỗi `MAU THU` (tức là lỡ kèm code giả).
   - In ra dung lượng để ghi vào README.
-- [ ] `README.md` của trang, theo cách viết của README trang gửi ảnh nền:
+- [x] `README.md` của trang, theo cách viết của README trang gửi ảnh nền:
   - Trang làm gì (vài dòng).
   - Chạy thử: `npm install`, `npm run dev`, mở `http://localhost:5173/?demo=demo&panel=1`.
   - Mở thử trên iPad thật: máy Mac và iPad cùng mạng, chạy `npm run dev`, trên iPad mở `http://<địa chỉ IP của Mac>:5173/?demo=demo&panel=1`.
@@ -364,7 +364,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
   - Các con số tạm và chữ tạm: nằm ở `src/config.ts` và `src/i18n.ts`, chờ PO chốt (trỏ tới mục 13 kế hoạch).
   - Số bản React, Vite, TypeScript, Playwright đã dùng; dung lượng đo được.
   - Việc phần chạy phía sau và bảng nhân viên phải khớp: trỏ tới mục 12 kế hoạch.
-- [ ] Viết báo cáo bàn giao (để trong lời nhắn cuối gửi PO, không tạo tệp mới) theo mẫu dưới.
+- [x] Viết báo cáo bàn giao (`docs/ban-giao-trang-mua-ve.md`) theo mẫu dưới.
 
 **Kiểm tra cuối:** `npm run check` và `npm run e2e` qua hết trên máy sạch (xóa `node_modules`, cài lại).
 

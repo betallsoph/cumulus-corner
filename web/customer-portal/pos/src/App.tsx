@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadPosApi, posApiBase } from "./api/index.ts";
-import { clearMockPersisted } from "./api/mock/persist.ts";
-import { readDemoFromLocation } from "./api/mock/scenarios.ts";
 import { clearCurrentOrderId } from "./storage.ts";
-import { MockPanel } from "./api/mock/Panel.tsx";
 import type { Catalog, Package, PosApi } from "./api/types.ts";
 import { now as clockNow } from "./clock.ts";
 import { IdleWarning } from "./components/IdleWarning.tsx";
@@ -24,6 +21,15 @@ import {
   PausedScreen,
   PaymentScreen,
 } from "./screens/index.ts";
+import { MockPanel } from "./api/mock/Panel.tsx";
+import { clearMockPersisted } from "./api/mock/persist.ts";
+import { readDemoFromLocation } from "./api/mock/scenarios.ts";
+
+/** Cùng điều kiện với src/api/index.ts để bản production không kéo mock. */
+const buildUsesMock = !(
+  import.meta.env.VITE_POS_API &&
+  String(import.meta.env.VITE_POS_API).trim() !== ""
+);
 
 function nowMs(): number {
   return clockNow().getTime();
@@ -46,9 +52,12 @@ function panelFromUrl(): boolean {
 
 function PosApp({ api }: { api: PosApi }) {
   const { state, dispatch } = useFlow(api);
-  const mockMode = !posApiBase();
-  const panel = useMemo(() => panelFromUrl(), []);
-  const scenarioName = readDemoFromLocation();
+  const mockMode = buildUsesMock && !posApiBase();
+  const panel = useMemo(
+    () => buildUsesMock && panelFromUrl(),
+    [],
+  );
+  const scenarioName = buildUsesMock ? readDemoFromLocation() : "demo";
   const now = nowMs();
 
   useEffect(() => {
@@ -260,7 +269,7 @@ function PosApp({ api }: { api: PosApi }) {
           <MockBanner lang={state.lang} scenarioName={scenarioName} />
         ) : null}
       </div>
-      <MockPanel visible={panel} />
+      {buildUsesMock ? <MockPanel visible={panel} /> : null}
     </div>
   );
 }

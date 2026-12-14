@@ -1,0 +1,513 @@
+openapi: 3.0.3
+info:
+  title: Cumulus Corner — API trang mua vé (POS)
+  description: |
+    Bản đề xuất, chờ chốt khi làm api-gateway và payment.
+    Văn bản gốc và quy ước hành vi trang: `shared-contracts/api/pos.md`.
+    Kiểu dữ liệu: JSON Schema trong `shared-contracts/schemas/` (`package.schema.json`, `pos.schema.json`, `common.schema.json`).
+    Bảng 5 gói: `shared-contracts/data/packages.json`.
+  version: 0.1.0-proposed
+
+servers:
+  - url: /api/payment/pos
+    description: Địa chỉ gốc ví dụ (biến VITE_POS_API lúc dựng trang)
+
+security:
+  - DeviceAuth: []
+
+paths:
+  /catalog:
+    get:
+      operationId: getCatalog
+      summary: Danh sách gói chụp
+      responses:
+        "200":
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /status:
+    get:
+      operationId: getStatus
+      summary: Hàng chờ và tình trạng thanh toán
+      responses:
+        "200":
+          description: PosStatus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosStatus"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Tạo đơn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order mới
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "503":
+          description: payment_offline (method bank khi ngân hàng gián đoạn)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Lấy đơn theo id nội bộ
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: order_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/cash:
+    post:
+      operationId: payCash
+      summary: Chuyển đơn sang chờ thu tiền mặt
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order (awaiting_cash)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/renew:
+    post:
+      operationId: renewOrder
+      summary: Gia hạn mã QR (đơn cũ)
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order với bank mới (hoặc giữ nguyên nếu đã có vé)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/leave:
+    post:
+      operationId: leaveOrder
+      summary: Khách rời màn hình; đơn vẫn giữ tới expiresAt
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "204":
+          description: Ghi nhận
+        default:
+          $ref: "#/components/responses/Error"
+
+  /device/heartbeat:
+    post:
+      operationId: postHeartbeat
+      summary: Nhịp báo trạng thái iPad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Heartbeat"
+      responses:
+        "204":
+          description: OK
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /events:
+    get:
+      operationId: subscribeEvents
+      summary: Kênh báo liền tay (Server-Sent Events)
+      description: |
+        Trang đọc bằng `fetch` và gửi `Authorization: Device <khóa>`, không dùng EventSource.
+        Sự kiện:
+        - `order` — data là Order của iPad này
+        - `status` — data là PosStatus
+        - `catalog` — data là `{}`
+        - `reset` — data ví dụ `{"reason":"staff"}`
+        Dòng `: ping` mỗi 15 giây giữ kết nối.
+        Khi đứt: nối lại 1, 2, 5, 10 giây rồi cứ 10 giây; im quá 35 giây coi như đứt (xem pos.md 8.5).
+      responses:
+        "200":
+          description: Luồng text/event-stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    DeviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Giá trị `Device <khóa>` (khóa pos.deviceKey trên iPad)
+
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+
+  responses:
+    Error:
+      description: Lỗi chung
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+
+  schemas:
+    Lang:
+      type: string
+      enum: [vi, en]
+
+    Text:
+      type: object
+      required: [vi, en]
+      additionalProperties: false
+      properties:
+        vi:
+          type: string
+          minLength: 1
+        en:
+          type: string
+          minLength: 1
+
+    Minutes:
+      type: object
+      required: [total, shoot, select]
+      additionalProperties: false
+      properties:
+        total:
+          type: integer
+          minimum: 1
+        shoot:
+          type: integer
+          minimum: 1
+        select:
+          type: integer
+          minimum: 1
+
+    Package:
+      type: object
+      required:
+        - id
+        - tier
+        - name
+        - priceVnd
+        - minutes
+        - poses
+        - outputs
+        - digital
+        - highlight
+        - maxPeople
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        tier:
+          type: integer
+          minimum: 1
+          maximum: 5
+        name:
+          $ref: "#/components/schemas/Text"
+        priceVnd:
+          type: integer
+          minimum: 1
+        minutes:
+          $ref: "#/components/schemas/Minutes"
+        poses:
+          oneOf:
+            - type: integer
+              minimum: 1
+            - type: "null"
+        outputs:
+          $ref: "#/components/schemas/Text"
+        digital:
+          type: boolean
+        highlight:
+          type: boolean
+        maxPeople:
+          oneOf:
+            - type: integer
+              minimum: 1
+            - type: "null"
+
+    Catalog:
+      type: object
+      required: [packages]
+      additionalProperties: false
+      properties:
+        packages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Package"
+
+    Queue:
+      type: object
+      required: [groupsWaiting, estimatedMinutes]
+      additionalProperties: false
+      properties:
+        groupsWaiting:
+          type: integer
+          minimum: 0
+        estimatedMinutes:
+          type: integer
+          minimum: 0
+
+    PosStatus:
+      type: object
+      required: [queue, paymentOnline, serverTime]
+      additionalProperties: false
+      properties:
+        queue:
+          oneOf:
+            - $ref: "#/components/schemas/Queue"
+            - type: "null"
+        paymentOnline:
+          type: boolean
+        serverTime:
+          type: string
+          format: date-time
+
+    OrderStatus:
+      type: string
+      enum:
+        - awaiting_payment
+        - awaiting_cash
+        - paid
+        - paid_late
+        - duplicate
+        - wrong_amount
+        - expired
+        - cancelled
+
+    Bank:
+      type: object
+      required: [qrPayload, transferNote, expiresAt]
+      additionalProperties: false
+      properties:
+        qrPayload:
+          type: string
+        transferNote:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    Ticket:
+      type: object
+      required: [queueNumber, pin, issuedAt, expiresAt]
+      additionalProperties: false
+      properties:
+        queueNumber:
+          type: string
+        pin:
+          type: string
+          pattern: "^[0-9]{6}$"
+        issuedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+
+    Order:
+      type: object
+      required:
+        - id
+        - code
+        - status
+        - method
+        - packageId
+        - people
+        - amountVnd
+        - lang
+        - zaloPhone
+        - createdAt
+        - expiresAt
+        - bank
+        - ticket
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        method:
+          type: string
+          enum: [bank, cash]
+        packageId:
+          type: string
+        people:
+          type: integer
+          minimum: 1
+        amountVnd:
+          type: integer
+          minimum: 1
+        lang:
+          $ref: "#/components/schemas/Lang"
+        zaloPhone:
+          oneOf:
+            - type: string
+              pattern: "^84[0-9]{9}$"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        bank:
+          oneOf:
+            - $ref: "#/components/schemas/Bank"
+            - type: "null"
+        ticket:
+          oneOf:
+            - $ref: "#/components/schemas/Ticket"
+            - type: "null"
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - packageId
+        - people
+        - zaloPhone
+        - zaloConsent
+        - lang
+        - method
+      additionalProperties: false
+      properties:
+        packageId:
+          type: string
+        people:
+          type: integer
+          minimum: 1
+        zaloPhone:
+          oneOf:
+            - type: string
+              pattern: "^84[0-9]{9}$"
+            - type: "null"
+        zaloConsent:
+          type: boolean
+        lang:
+          $ref: "#/components/schemas/Lang"
+        method:
+          type: string
+          enum: [bank, cash]
+
+    Screen:
+      type: string
+      enum:
+        - idle
+        - package
+        - info
+        - payment
+        - done
+        - cash
+        - counter
+        - paused
+
+    Heartbeat:
+      type: object
+      required: [screen, lang, orderId, build, at]
+      additionalProperties: false
+      properties:
+        screen:
+          $ref: "#/components/schemas/Screen"
+        lang:
+          $ref: "#/components/schemas/Lang"
+        orderId:
+          oneOf:
+            - type: string
+            - type: "null"
+        build:
+          type: string
+        at:
+          type: string
+          format: date-time
+
+    ErrorBody:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+            message:
+              type: string
