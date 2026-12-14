@@ -10,12 +10,12 @@ export type ApiErrorKind =
   | "network";
 
 export class ApiError extends Error {
-  constructor(
-    public readonly kind: ApiErrorKind,
-    message?: string,
-  ) {
+  readonly kind: ApiErrorKind;
+
+  constructor(kind: ApiErrorKind, message?: string) {
     super(message ?? kind);
     this.name = "ApiError";
+    this.kind = kind;
   }
 }
 

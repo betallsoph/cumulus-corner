@@ -9,11 +9,7 @@ import type {
   StreamHandlers,
 } from "../types.ts";
 import { ApiError } from "../errors.ts";
-import {
-  readDemoFromLocation,
-  resolveScenario,
-  type ScenarioConfig,
-} from "./scenarios.ts";
+import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
 
 import catalogJson from "../../../../../../shared-contracts/data/packages.json";
 

@@ -22,11 +22,14 @@ function reducer(state: FlowState, action: Action): FlowState {
 
 const BUILD = "pos-dev";
 
+/** clock.now() trả Date — flow cần mốc millisecond */
+function nowMs(): number {
+  return clockNow().getTime();
+}
+
 export function useFlow(api: PosApi) {
-  const [state, dispatchReducer] = useReducer(
-    reducer,
-    clockNow(),
-    initialFlowState,
+  const [state, dispatchReducer] = useReducer(reducer, 0, () =>
+    initialFlowState(nowMs()),
   );
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -35,7 +38,7 @@ export function useFlow(api: PosApi) {
   );
 
   const dispatch = useCallback((event: FlowEvent) => {
-    const now = clockNow();
+    const now = nowMs();
     const { state: next, effects } = step(stateRef.current, event, now);
     stateRef.current = next;
     dispatchReducer({ type: "replace", state: next });
@@ -101,7 +104,7 @@ export function useFlow(api: PosApi) {
         lang: stateRef.current.lang,
         orderId: stateRef.current.order?.id ?? null,
         build: BUILD,
-        at: new Date(clockNow()).toISOString(),
+        at: new Date(nowMs()).toISOString(),
       }).catch(() => dispatch({ type: "apiNetworkError" }));
     }, heartbeatSec * 1000);
     return () => clearInterval(tick);

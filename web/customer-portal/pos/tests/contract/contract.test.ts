@@ -118,6 +118,23 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
     const status0 = await api.getStatus();
     expectStatus(status0);
 
+    if (name === "cash" || name === "cash-late") {
+      const cashOrder = await api.createOrder({
+        packageId: pkgId,
+        people: 2,
+        zaloPhone: null,
+        zaloConsent: false,
+        lang: "vi",
+        method: "cash",
+      });
+      expectOrder(cashOrder);
+      expect(eventOrders.some((o) => o.id === cashOrder.id)).toBe(true);
+      const wait = cfg.cashConfirmAfterMs ?? 0;
+      await advanceFake(wait + 100, bump);
+      expect(eventOrders.some((o) => o.ticket != null)).toBe(true);
+      return;
+    }
+
     if (name === "bank-off") {
       await expect(
         api.createOrder({
@@ -157,15 +174,6 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
     }
     expectOrder(created);
     expect(eventOrders.some((o) => o.id === created.id)).toBe(true);
-
-    if (name === "cash" || name === "cash-late") {
-      const cash = await api.payCash(created.id);
-      expectOrder(cash);
-      const wait = cfg.cashConfirmAfterMs ?? 0;
-      await advanceFake(wait + 100, bump);
-      expect(eventOrders.some((o) => o.ticket != null)).toBe(true);
-      return;
-    }
 
     if (cfg.payAfterMs != null) {
       await advanceFake(cfg.payAfterMs + 200, bump);

@@ -12,15 +12,7 @@
 //
 // Khi VITE_POS_API trống, trang dùng máy chủ giả (dynamic import, không kèm vào bản dựng thật).
 
-import type {
-  Catalog,
-  CreateOrderRequest,
-  Heartbeat,
-  Order,
-  PosApi,
-  PosStatus,
-  StreamHandlers,
-} from "./types.ts";
+import type { Catalog, Order, PosApi, PosStatus } from "./types.ts";
 import { ApiError, apiErrorFromResponse } from "./errors.ts";
 import { createSseParser, SSE_RECONNECT_DELAYS_MS } from "./sse.ts";
 import { readDeviceKey } from "../storage.ts";

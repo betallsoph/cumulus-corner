@@ -399,7 +399,6 @@ export function step(
     }
     if (state.cashReturnAt && now >= state.cashReturnAt && state.screen === "cash") {
       if (state.order?.ticket) {
-        const mapped = screenFromOrder(state.order, now, null);
         state = {
           ...state,
           screen: "done",
