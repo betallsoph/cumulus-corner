@@ -18,6 +18,7 @@ Tệp này dành cho agent làm code. Làm đúng thứ tự từng giai đoạn
 7. **Git:** làm trên nhánh riêng, đề xuất tên `pos-page`. Mỗi giai đoạn một commit, lời commit bằng tiếng Việt ghi rõ làm gì. Đẩy lên GitHub và gộp vào `main` thì theo lời PO dặn lúc giao việc; PO không dặn thì không đẩy, không gộp.
 8. **Xong mỗi giai đoạn phải chạy `npm run check` không lỗi** (từ giai đoạn 2 trở đi). Lỗi thì sửa, không bỏ qua bài kiểm tra, không tắt bài kiểm tra.
 9. Comment trong code viết tiếng Việt, ngắn, giống trang gửi ảnh nền. Tên biến, tên hàm viết tiếng Anh.
+10. **Giao diện chép từ roomio**, không tự nghĩ (kế hoạch mục 4, phần "Giao diện chung"). Repo roomio chỉ đọc, không sửa gì trong đó.
 
 ## Công cụ
 
@@ -121,7 +122,8 @@ web/customer-portal/pos/
 - [ ] Gói được dùng:
   - Chạy trên trang: `react`, `react-dom`, một thư viện vẽ mã QR nhỏ không kèm gói khác (ví dụ `qrcode-generator`), vẽ ra SVG.
   - Chỉ lúc làm: `vite`, `@vitejs/plugin-react`, `typescript`, ESLint của mẫu, `vitest`, `ajv`, `ajv-formats`, `@playwright/test`.
-  - Không dùng: thư viện chuyển trang, thư viện quản lý trạng thái, thư viện đa ngôn ngữ, thư viện giao diện, CSS framework, thư viện biểu tượng.
+  - Giao diện: `tailwindcss` và `@tailwindcss/vite`, đúng số bản roomio đang khóa trong `package-lock.json` của roomio.
+  - Không dùng: thư viện chuyển trang, thư viện quản lý trạng thái, thư viện đa ngôn ngữ, thư viện giao diện, CSS framework khác ngoài Tailwind ở trên, thư viện biểu tượng.
 - [ ] `vite.config.ts`: `base: "./"` (máy chủ đặt ở đường nào cũng chạy), `build.target: "safari16"`, `server.host: true`, `server.port: 5173`.
 - [ ] `tsconfig`: bật `strict`. Cho phép import JSON (để đọc `shared-contracts/data/packages.json` và các schema).
 - [ ] `index.html`:
@@ -209,7 +211,7 @@ export interface StreamHandlers {
 - [ ] `src/api/mock/server.ts` và `scenarios.ts` (máy chủ giả):
   - Làm đúng giao diện `PosApi`, kể cả `subscribe`, đúng các kịch bản ở mục 9 kế hoạch.
   - Bảng gói đọc thẳng `shared-contracts/data/packages.json`.
-  - Chỉ dùng `setTimeout` và `Date.now()` để đếm giờ (để kiểm thử tua giờ được).
+  - Chỉ dùng `setTimeout` và `Date.now()` để đếm giờ (để kiểm thử tua giờ được). Việc hẹn giờ trong kịch bản phải tự chạy đúng giờ, không đợi tới lúc trang gọi tới máy chủ giả.
   - Mã đơn ngắn dạng chữ D và 3 số, ví dụ `D417`; số thứ tự dạng `A` và 3 số tăng dần từ `A021`; PIN 6 số ngẫu nhiên; mã QR giả là chuỗi `MAU THU - KHONG CHUYEN TIEN`.
   - Ở chế độ giả, gắn bộ điều khiển vào `window.__posMock` với các hàm giống nút của bảng giả lập (mục 9 kế hoạch): `pay("ok" | "wrong" | "late-ticket" | "late-no-ticket")`, `confirmCash()`, `staffReset()`, `staffCancel()`, `bank(online)`, `hub(up)`, `stream(up)`, `queue(delta)`, `heartbeats()` (trả các nhịp báo trạng thái đã nhận). Kiểm thử tự động dùng các hàm này.
 - [ ] `src/api/index.ts`: có `VITE_POS_API` thì dùng `client.ts`; không có thì `import()` máy chủ giả. Viết sao cho bản dựng thật không kèm code giả (xem giai đoạn 9).
@@ -263,9 +265,13 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 ## Giai đoạn 6. Giao diện
 
-- [ ] `src/styles/global.css`:
-  - Chép khối màu `:root` của trang gửi ảnh nền (Sương, Giấy, Mực, Chữ phụ, Thông, Đỏ...), giữ nguyên tên biến, để sau này thay thương hiệu ở một chỗ.
-  - Phông có sẵn của máy, không tải phông.
+- [ ] Giao diện chép từ roomio (kế hoạch mục 4, phần "Giao diện chung"; đọc roomio ở `~/Desktop/xxx/roomio` trên máy PO, hoặc repo `betallsoph/roomio`):
+  - Đọc đủ các tệp gốc trong bảng của kế hoạch.
+  - Chép nguyên văn các quy tắc CSS của `layout.css` vào `src/styles/global.css`, giữ nguyên tên lớp, không đổi con số nào.
+  - Chép phông Google Sans (400, 500, 700) vào `public/fonts/`, khai báo `@font-face` y như roomio.
+  - Viết hook `src/components/useRoomioTap.ts` (hoặc tên tương đương) làm y hệt ba hàm toàn trang trong `+layout.svelte` và `tap-target.ts`: cùng sự kiện, cùng 100ms, chỉ với chạm, cùng bộ chọn phần tử.
+  - Gắn đúng kiểu cho từng thứ: nút chính, nút phụ, thẻ gói, thẻ VIP Đêm, thanh bước, bộ chọn số người, khung cửa sổ, nền lưới (theo kế hoạch).
+- [ ] `src/styles/global.css` (phần riêng của trang mua vé):
   - Chữ thường 20px, tiêu đề 36 tới 44px, số thứ tự và PIN 72px trở lên; số dùng `font-variant-numeric: tabular-nums`.
   - Nút cao tối thiểu 64px, cách nhau đủ xa cho ngón tay.
   - Chặn kiểu máy bán vé: `user-select: none`, `-webkit-user-select: none`, `-webkit-touch-callout: none`, `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation`, `overscroll-behavior: none`. Chặn menu khi bấm giữ (`contextmenu`).
@@ -340,8 +346,9 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 | 24 | Tải lại trang trong 30 giây sau khi có vé; và sau 30 giây | Lần đầu về màn 5 với số giây còn lại; lần sau về màn chờ |
 | 25 | Nhịp báo trạng thái | Đi qua từng màn, `__posMock.heartbeats()` có đúng tên màn, cách nhau không quá 5 giây |
 | 26 | Máy bán vé | Không có `input` gõ chữ, `textarea`, đường dẫn `http`; thẻ viewport có `user-scalable=no` |
-| 27 | Bố cục, cả hai hướng | Ở mọi màn không có thanh cuộn ngang (`scrollWidth <= innerWidth`); các nút chính cao từ 64px |
-| 28 | Chụp màn | Chụp mọi màn và trạng thái con, cả hai tiếng, cả hai hướng, lưu vào `test-results/screens/` để đính kèm báo cáo |
+| 27 | Bố cục, cả hai hướng | Ở mọi màn: không cuộn ngang, không cuộn dọc (trang không cao hơn màn hình); mọi nút nằm trọn trong màn hình, kể cả khi có dải chữ chạy thử; dải chữ không che nút nào; các nút chính cao từ 64px |
+| 28 | Chụp màn | Chờ trang đổi xong rồi mới chụp. Chụp mọi màn và trạng thái con, cả hai tiếng, cả hai hướng, lưu vào `test-results/screens/` để đính kèm báo cáo |
+| 29 | Giống roomio | Mở trang showcase của roomio và trang mua vé cạnh nhau (chạy được roomio thì chạy, không thì dựng CSS của roomio bằng đúng bản Tailwind). Với nút chính, nút trắng, thẻ, thẻ xanh, tab, bộ chọn liền khối, khung cửa sổ: đọc `getComputedStyle` (màu nền, màu chữ, viền, bo góc, bóng, phông, độ đậm, chuyển động) lúc thường, lúc đang chạm, lúc đang nảy, lúc hover. Lập bảng so, mọi dòng phải giống trừ cỡ chữ và chiều cao; chụp cùng một nút, một thẻ của hai bên đặt cạnh nhau |
 
 **Kiểm tra:** `npm run e2e` qua hết.
 
@@ -378,7 +385,9 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 - [ ] `npm run check` và `npm run e2e` qua hết.
 - [ ] Đủ 5 màn chính, 3 màn phụ, lớp nhắc; cả hai tiếng; cả hai hướng iPad.
 - [ ] Đủ 19 kịch bản giả ở mục 9 kế hoạch và bảng giả lập.
+- [ ] Giao diện giống roomio, có bảng so ở bài 29 (chỉ khác cỡ chữ và chiều cao).
 - [ ] Không emoji, không biểu tượng; mọi chữ trong `i18n.ts`; mọi con số tạm trong `config.ts`.
+- [ ] Mọi màn vừa một màn hình iPad ở cả hai hướng, không phải cuộn.
 - [ ] Bản dựng thật không kèm code giả, đúng giới hạn dung lượng.
 - [ ] Hợp đồng và bảng 5 gói nằm trong `shared-contracts`, máy chủ giả đọc từ đó, bài kiểm tra hợp đồng qua.
 - [ ] Không đụng tới thư mục nào ngoài `shared-contracts/` và `web/customer-portal/pos/`.
@@ -400,6 +409,11 @@ Kết quả kiểm tra:
 - Dung lượng: JS ... KB, CSS ... KB (sau gzip)
 
 Ảnh chụp các màn: test-results/screens/ (đính kèm)
+
+Giống roomio:
+- Đã chép từ tệp nào của roomio: ...
+- Bảng so giá trị (bài 29): ...
+- Ảnh đặt cạnh nhau: ...
 
 Chỗ làm khác kế hoạch, và lý do:
 - ...

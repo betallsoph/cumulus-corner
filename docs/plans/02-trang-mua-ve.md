@@ -4,6 +4,7 @@ Tệp này là kế hoạch của riêng trang mua vé. Các bước làm cụ t
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 7.1, 7.6, 8, 9.3, 13.1, 13.2, 13.5, 13.6, 13.7.
 - Số 01 để dành cho trang gửi ảnh nền (đã làm bản đầu trước khi có tệp kế hoạch), đúng như ví dụ ở mục 0.3.
+- Tình trạng: agent đã làm bản đầu trên nhánh `pos-page` (chưa gộp vào `main`); Claude đã kiểm; đang sửa các lỗi tìm thấy và áp giao diện roomio (mục 4, phần "Giao diện chung").
 
 **Cách đọc tệp này**
 
@@ -47,7 +48,8 @@ Trang này **không** làm phần chạy phía sau (payment, api-gateway), bản
 | iPad báo trạng thái | Báo về máy chủ đều đặn (ví dụ vài giây một lần): đang ở màn nào, còn kết nối không | 13.5 |
 | Ngôn ngữ | Chỉ tiếng Việt và tiếng Anh; khách Hàn dùng tiếng Anh | 13.1 |
 | Ô đồng ý chiếu TV, làm mosaic | Không hỏi ở iPad cửa; hỏi ở cuối phiên trong buồng | 13.2 |
-| Hình thức | Không emoji, không biểu tượng. Màu tạm ở mục 13.3, phông có sẵn của máy; có thương hiệu thì thay ở một chỗ | 13.7 |
+| Giao diện | Lấy **chính xác** giao diện của roomio: màu, phông, viền, bóng, bo góc, hiệu ứng bấm (lún rồi nảy khi chạm), hover, kiểu nút, kiểu thẻ. Chép từ code gốc của roomio, không nhìn ảnh rồi đoán | 13.7 |
+| Hình thức | Không emoji, không biểu tượng (roomio có dùng biểu tượng, trang này thì không) | 13.7 |
 | Gửi kèm khóa thiết bị | Mỗi máy (iPad ở cửa...) có một khóa riêng; gateway từ chối máy lạ | 4.8 |
 | Kênh báo trạng thái liền tay | Gateway có kênh này để iPad biết tiền đã về mà đổi màn | 4.8 |
 
@@ -82,6 +84,31 @@ Kích thước: trang phải đẹp ở cả iPad để ngang (khoảng 1180×82
 
 Nút bấm cao tối thiểu 64px, chữ thường 20px trở lên. Không có ô nhập chữ nào gọi bàn phím của iPad lên (xem màn 3).
 
+Mọi màn phải nằm gọn trong một màn hình iPad, không phải cuộn, ở cả hai hướng, kể cả khi đang hiện dải chữ chạy thử. Khách đứng ở máy bán vé thường không biết cuộn.
+
+### Giao diện chung (theo roomio)
+
+**Đã chốt** (PO, 14/12): lấy chính xác giao diện của roomio (repo `betallsoph/roomio`, trên máy PO ở `~/Desktop/xxx/roomio`). Mọi giá trị chép từ code gốc, không nhìn ảnh rồi đoán.
+
+Các tệp gốc trong roomio:
+
+| Tệp | Lấy gì |
+|---|---|
+| `apps/web/src/routes/layout.css` | Token trong `@theme`, bóng `--shadow-primary` / `--shadow-secondary`, màu nút chính, `.roomio-button`, `.roomio-button-white`, `.roomio-card`, `.roomio-blue-card`, `.roomio-window*`, `.roomio-tabs` / `.roomio-tab*`, `.segmented-control*`, `.roomio-grid-bg`, quy tắc lúc bấm (lún 1px, mất bóng), `.tap-sink`, `.tap-bounce` và `@keyframes tap-bounce`, hover vệt trắng loang tròn, các chuyển động nhỏ của chữ, chặn chớp khi chạm |
+| `apps/web/src/routes/+layout.svelte` | Ba hàm chạy toàn trang: chạm thì lún (`tap-sink`), 100ms sau đổi sang nảy (`tap-bounce`), chỉ với chạm; đặt điểm loang hover theo chỗ con trỏ vào; gỡ lớp nảy khi chạy xong |
+| `apps/web/src/lib/tap-target.ts` | Phần tử nào được lún nảy |
+| `apps/web/src/lib/roomio-button-classes.ts`, `RoomioButton.svelte` | Các kiểu nút (chính, phụ, nguy hiểm, chữ, đường dẫn) và lúc đang bận |
+| `packages/ui/src/button-feedback.core.ts`, `button-feedback.css` | Hiệu ứng nút lúc đang bận và lúc xong |
+| `apps/web/src/lib/showcase/`, `apps/web/src/routes/showcase/+page.svelte` | Mẫu chuẩn của chữ, màu, nút, thẻ, ô nhập, tab, trạng thái, khung cửa sổ |
+| `apps/web/static/fonts/GoogleSansOTF/` | Phông Google Sans 400, 500, 700 |
+
+Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
+
+- Thêm `tailwindcss` và `@tailwindcss/vite` đúng số bản roomio đang khóa, để các lớp như `bg-blue-200`, `rounded-lg`, `shadow-secondary` ra y giá trị bên roomio. Tailwind 4 tính màu theo kiểu riêng, chép mã màu bằng tay sẽ lệch.
+- Chép nguyên văn các quy tắc CSS, giữ nguyên tên lớp; viết lại ba hàm toàn trang thành một hook React chạy y hệt.
+- Nút chính dùng kiểu nút chính của roomio, nút phụ dùng kiểu phụ. Thẻ gói dùng `roomio-card`, gói VIP Đêm dùng `roomio-blue-card`. Thanh bước dùng `roomio-tabs`. Chọn số người dùng `segmented-control`. Ảnh mẫu, mã QR, số thứ tự, mã PIN đặt trong `roomio-window`. Nền dùng `roomio-grid-bg`.
+- Chỗ duy nhất khác roomio là **kích thước**: roomio làm cho máy tính (chữ nút 14px), trang này đứng ở cửa trên iPad nên giữ nút cao tối thiểu 64px, chữ thường 20px trở lên. Màu, viền, bóng, bo góc, độ đậm chữ, thời gian hiệu ứng thì y hệt.
+
 ### Màn 1. Màn chờ
 
 - Ảnh mẫu chạy nối nhau, mỗi ảnh khoảng 6 giây, chuyển mờ dần. Chưa có ảnh thật: dùng 4 ô màu tạm có chữ "Ảnh mẫu 1"... đặt trong `public/samples/`, PO thay sau. Máy đặt chế độ giảm chuyển động thì đứng yên ở ảnh đầu.
@@ -95,16 +122,16 @@ Nút bấm cao tối thiểu 64px, chữ thường 20px trở lên. Không có �
 
 ### Màn 2. Chọn gói
 
-- Thanh bước ở trên: "Chọn gói · Zalo · Thanh toán", bước hiện tại in đậm. Gói không có ảnh số thì thanh bước bỏ chữ "Zalo". Chỉ là chữ, không biểu tượng.
+- Thanh bước ở trên: "Chọn gói · Zalo · Thanh toán", bước hiện tại in đậm. Gói không có ảnh số thì thanh bước bỏ chữ "Zalo". Chỉ là chữ, không biểu tượng; kiểu tab của roomio.
 - Nút đổi ngôn ngữ nhỏ ở góc (có trên mọi màn trừ màn chờ), đổi tại chỗ, không mất lựa chọn.
 - 5 thẻ gói, thứ tự theo bậc. Để ngang: 5 thẻ một hàng; để dọc: danh sách dọc. Mỗi thẻ có:
   - Tên gói, giá ("99.000đ" / "99,000 VND").
   - "{tổng} phút trong buồng".
   - Số kiểu chụp, hoặc "Chụp không giới hạn kiểu".
   - Một dòng thành phẩm (chữ lấy từ dữ liệu gói).
-- Gói VIP Đêm làm nổi: viền đậm màu Thông, nền nhạt, nhãn chữ "Gợi ý của tiệm". **Đề xuất**: cách làm nổi và chữ trên nhãn.
+- Gói VIP Đêm làm nổi bằng thẻ xanh của roomio (`roomio-blue-card`) và nhãn chữ "Gợi ý của tiệm". **Đề xuất**: cách làm nổi và chữ trên nhãn.
 - Câu hỏi số người đặt **ngay trên màn này**, dưới các thẻ gói. **Đề xuất**, lý do: gói Học Sinh bỏ qua màn Thông tin, nên nếu đặt câu hỏi ở màn đó thì khách Học Sinh sẽ không bao giờ được hỏi.
-  - Một hàng nút số 1, 2, 3... tới số tối đa. Số tối đa lấy từ `maxPeople` của gói; gói chưa có số này (hiện tại cả 5 gói đều chưa có) thì dùng `defaultMaxPeople` trong config, tạm là 8.
+  - Một hàng nút số 1, 2, 3... tới số tối đa, kiểu bộ chọn liền khối của roomio (`segmented-control`). Số tối đa lấy từ `maxPeople` của gói; gói chưa có số này (hiện tại cả 5 gói đều chưa có) thì dùng `defaultMaxPeople` trong config, tạm là 8.
   - Chưa chọn sẵn số nào; khách phải bấm.
   - Đổi sang gói có số tối đa nhỏ hơn số đã chọn thì bỏ chọn số người.
 - Nút "Tiếp tục" chỉ bấm được khi đã chọn gói và số người. Bấm khi chưa đủ thì hiện chữ nhắc "Chọn số người để tiếp tục".
@@ -614,3 +641,6 @@ Ghi lại để khi làm payment, api-gateway và bảng nhân viên thì làm �
 10. Cách đưa khóa thiết bị vào iPad: làm khi làm api-gateway.
 11. Kênh báo liền tay dùng kiểu gì: đề xuất Server-Sent Events, chốt khi làm api-gateway.
 12. Mã PIN hiện to trên iPad ở cửa, nhóm đứng sau có thể nhìn thấy. Có cần che bớt không.
+13. Kích thước giao diện: giữ cỡ cho iPad (đang làm vậy) hay lấy luôn cỡ của roomio.
+14. Thêm Tailwind đúng bản roomio vào trang này (đề xuất, để màu ra y hệt).
+15. File `shared-contracts/api/pos.openapi.yaml` agent tự thêm: giữ hay bỏ. Claude nghiêng về bỏ, để chỉ còn một bản hợp đồng (`pos.md` và các schema).
