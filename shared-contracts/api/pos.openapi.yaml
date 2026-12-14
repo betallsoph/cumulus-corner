@@ -4,6 +4,8 @@ info:
   description: |
     Bản đề xuất, chờ chốt khi làm api-gateway và payment.
     Văn bản gốc và quy ước hành vi trang: `shared-contracts/api/pos.md`.
+    `Authorization: Device <khóa>` chỉ gửi khi iPad đã có `pos.deviceKey` (8.1);
+    không áp dụng bắt buộc toàn cục cho mọi đường gọi trong tệp này.
     Kiểu dữ liệu: JSON Schema trong `shared-contracts/schemas/` (`package.schema.json`, `pos.schema.json`, `common.schema.json`).
     Bảng 5 gói: `shared-contracts/data/packages.json`.
   version: 0.1.0-proposed
@@ -11,9 +13,6 @@ info:
 servers:
   - url: /api/payment/pos
     description: Địa chỉ gốc ví dụ (biến VITE_POS_API lúc dựng trang)
-
-security:
-  - DeviceAuth: []
 
 paths:
   /catalog:
@@ -108,6 +107,9 @@ paths:
     post:
       operationId: payCash
       summary: Chuyển đơn sang chờ thu tiền mặt
+      description: |
+        Trả về 200 `Order` chuyển sang `awaiting_cash`.
+        Máy chủ vẫn khớp tiền chuyển khoản tới trễ nếu có (pos.md 8.3).
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -175,7 +177,10 @@ paths:
       operationId: subscribeEvents
       summary: Kênh báo liền tay (Server-Sent Events)
       description: |
-        Trang đọc bằng `fetch` và gửi `Authorization: Device <khóa>`, không dùng EventSource.
+        Trang đọc bằng `fetch`, không dùng `EventSource` (vì khi iPad đã có khóa thì cần gửi
+        `Authorization: Device <khóa>` — EventSource không gửi kèm header được).
+        Header Authorization chỉ gửi khi `pos.deviceKey` đã có trong bộ nhớ; chưa có khóa thì
+        kết nối không kèm header đó (pos.md 8.1, 8.4).
         Sự kiện:
         - `order` — data là Order của iPad này
         - `status` — data là PosStatus
@@ -205,7 +210,9 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: Giá trị `Device <khóa>` (khóa pos.deviceKey trên iPad)
+      description: |
+        Tùy chọn theo từng máy: giá trị `Device <khóa>` khi iPad đã lưu `pos.deviceKey`
+        (pos.md 8.1). Không bắt buộc trên mọi đường gọi; gateway có thể từ chối máy lạ khi có khóa.
 
   parameters:
     OrderId:
