@@ -1,0 +1,175 @@
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { expect, type Page } from "@playwright/test";
+
+export const VALID_PHONE = "0912345678";
+export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
+
+/** Chụp màn lưu test-results/screens theo dự án và ngôn ngữ */
+export async function shot(
+  page: Page,
+  projectName: string,
+  lang: "vi" | "en",
+  fileName: string,
+): Promise<void> {
+  const dir = path.join("test-results", "screens", projectName, lang);
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({
+    path: path.join(dir, `${fileName}.png`),
+    fullPage: true,
+  });
+}
+
+/**
+ * Xác minh window.__posMock điều khiển đúng máy chủ giả của trang (không phải bản khác / bảng panel).
+ */
+export async function assertMockIsPageApi(page: Page): Promise<void> {
+  if (!(await page.evaluate(() => window.__posMock != null))) {
+    throw new Error(
+      "Không có window.__posMock — trang không ở chế độ giả. Dừng bài, không thêm đường điều khiển khác.",
+    );
+  }
+  const queueEl = page.locator(".pos-idle__queue");
+  await expect(queueEl).toContainText("2 nhóm", { timeout: 5_000 });
+  await page.evaluate(() => window.__posMock!.queue(1));
+  await advance(page, 300);
+  const afterUp = await queueEl.textContent();
+  if (!afterUp?.includes("3 nhóm")) {
+    throw new Error(
+      `__posMock.queue(1) không đổi hàng chờ trên trang (thấy: "${afterUp ?? ""}"). ` +
+        "Có thể __posMock không gắn máy chủ đang chạy trang — dừng, không dùng panel=1 hay đường điều khiển thứ hai.",
+    );
+  }
+  await page.evaluate(() => window.__posMock!.queue(-1));
+  await advance(page, 300);
+  await expect(queueEl).toContainText("2 nhóm");
+}
+
+export async function openPos(
+  page: Page,
+  demo = "demo",
+  extra?: Record<string, string>,
+): Promise<void> {
+  await page.clock.install({ time: FIXED_CLOCK });
+  const qs = new URLSearchParams({ demo, ...extra });
+  await page.goto(`/?${qs.toString()}`);
+  await page.locator(".pos-shell").waitFor({ state: "visible", timeout: 30_000 });
+  await page.waitForFunction(() => window.__posMock != null, { timeout: 15_000 });
+  if (demo === "demo") {
+    await assertMockIsPageApi(page);
+  }
+}
+
+export async function advance(page: Page, ms: number): Promise<void> {
+  await page.clock.runFor(ms);
+}
+
+export async function waitPaymentWaiting(page: Page): Promise<void> {
+  await page.locator("#pay-status-line").waitFor({ state: "visible" });
+  await expect(page.locator("#pay-status-line")).toContainText(
+    /Đang chờ tiền về|Waiting for payment/,
+  );
+}
+
+export async function startVi(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
+}
+
+export async function startEn(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "English · Touch to start" }).click();
+}
+
+export async function toggleLang(page: Page): Promise<void> {
+  await page.locator(".pos-btn--lang").click();
+}
+
+export async function selectPackageByName(page: Page, pattern: RegExp): Promise<void> {
+  await page.locator(".pos-pkg-card").filter({ hasText: pattern }).click();
+}
+
+export async function selectPeople(page: Page, n: number): Promise<void> {
+  await page.locator(".pos-people__btn", { hasText: new RegExp(`^${n}$`) }).click();
+}
+
+export async function tapNext(page: Page): Promise<void> {
+  const labels = [/Tiếp tục/, /Continue/];
+  for (const re of labels) {
+    const b = page.getByRole("button", { name: re });
+    if (await b.isVisible().catch(() => false)) {
+      await b.click();
+      return;
+    }
+  }
+  throw new Error("Không thấy nút Tiếp tục / Continue");
+}
+
+export async function enterPhoneDigits(page: Page, digits: string): Promise<void> {
+  for (const d of digits) {
+    await page.locator(".pos-keypad__key", { hasText: new RegExp(`^${d}$`) }).click();
+  }
+}
+
+export async function toggleConsent(page: Page): Promise<void> {
+  await page.getByRole("checkbox").click();
+}
+
+export async function flowToPaymentBankOff(page: Page): Promise<void> {
+  await startVi(page);
+  await selectPackageByName(page, /Nhóm Bạn/);
+  await selectPeople(page, 2);
+  await tapNext(page);
+  await page.getByRole("button", { name: /Bỏ qua|Skip/ }).click();
+  await page.locator("#pay-status-line").waitFor();
+  await expect(page.locator("#pay-status-line")).toContainText(/chỉ nhận tiền mặt|Cash only/i);
+}
+
+export async function flowToPaymentNhomBan(
+  page: Page,
+  opts?: { phone?: string; consent?: boolean; skipZalo?: boolean },
+): Promise<void> {
+  await startVi(page);
+  await selectPackageByName(page, /Nhóm Bạn/);
+  await selectPeople(page, 3);
+  await tapNext(page);
+  if (opts?.skipZalo) {
+    await page.getByRole("button", { name: /Bỏ qua|Skip/ }).click();
+    await waitPaymentWaiting(page);
+    return;
+  }
+  const phone = opts?.phone ?? VALID_PHONE;
+  await enterPhoneDigits(page, phone);
+  if (opts?.consent !== false) {
+    await toggleConsent(page);
+  }
+  await tapNext(page);
+  await waitPaymentWaiting(page);
+}
+
+export async function flowToPaymentHocSinh(page: Page): Promise<void> {
+  await startVi(page);
+  await selectPackageByName(page, /Học Sinh/);
+  await selectPeople(page, 2);
+  await tapNext(page);
+  await waitPaymentWaiting(page);
+}
+
+export async function onIdleScreen(page: Page): Promise<void> {
+  await page.locator(".pos-idle").waitFor({ state: "visible" });
+}
+
+export async function onDoneScreen(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Xong$|^Done$/ }).waitFor();
+}
+
+/** Tải lại trang demo=slow, giữ đồng hồ giả (sau reload cần cài lại clock). */
+export async function reloadPos(page: Page, demo: string): Promise<void> {
+  const nowMs = await page.evaluate(() => Date.now());
+  await page.goto(`/?demo=${encodeURIComponent(demo)}`);
+  await page.clock.install({ time: new Date(nowMs) });
+  await page.locator(".pos-shell").waitFor({ state: "visible" });
+  await page.waitForFunction(() => window.__posMock != null, { timeout: 15_000 });
+}
+
+export async function expectNoZaloOnDone(page: Page): Promise<void> {
+  await expect(page.getByText(/gửi qua Zalo|sent the code.*Zalo/i)).toHaveCount(0);
+}
