@@ -173,3 +173,55 @@ export async function reloadPos(page: Page, demo: string): Promise<void> {
 export async function expectNoZaloOnDone(page: Page): Promise<void> {
   await expect(page.getByText(/gửi qua Zalo|sent the code.*Zalo/i)).toHaveCount(0);
 }
+
+/**
+ * Một màn iPad: không cuộn, nút chính cao tối thiểu 64px, nút nằm trong khung,
+ * dải giả không đè nút, dòng trạng thái thanh toán không lặp.
+ */
+export async function assertKioskLayout(page: Page): Promise<void> {
+  const report = await page.evaluate(() => {
+    const doc = document.documentElement;
+    const body = document.body;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scrollWidth = Math.max(doc.scrollWidth, body.scrollWidth);
+    const scrollHeight = Math.max(doc.scrollHeight, body.scrollHeight);
+    const statusCount = document.querySelectorAll("#pay-status-line").length;
+    const banner = document.querySelector(".pos-mock-banner");
+    const bannerRect = banner?.getBoundingClientRect() ?? null;
+    const problems: string[] = [];
+
+    for (const el of document.querySelectorAll("button")) {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) continue;
+      const label = (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 48);
+      const isLang = el.classList.contains("pos-btn--lang");
+      if (el.classList.contains("pos-btn") && !isLang && rect.height < 64) {
+        problems.push(`nút thấp ${rect.height.toFixed(1)}px: ${label}`);
+      }
+      if (rect.left < -1 || rect.top < -1 || rect.right > vw + 1 || rect.bottom > vh + 1) {
+        problems.push(
+          `nút ngoài viewport (${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.right)},${Math.round(rect.bottom)}): ${label}`,
+        );
+      }
+      if (
+        bannerRect &&
+        rect.left < bannerRect.right - 1 &&
+        rect.right > bannerRect.left + 1 &&
+        rect.top < bannerRect.bottom - 1 &&
+        rect.bottom > bannerRect.top + 1
+      ) {
+        problems.push(`banner che nút: ${label}`);
+      }
+    }
+
+    return { scrollWidth, scrollHeight, vw, vh, statusCount, problems };
+  });
+
+  expect(report.scrollWidth, "không cuộn ngang").toBeLessThanOrEqual(report.vw + 1);
+  expect(report.scrollHeight, "không cuộn dọc").toBeLessThanOrEqual(report.vh + 1);
+  expect(report.statusCount, "dòng trạng thái thanh toán chỉ một lần").toBeLessThanOrEqual(1);
+  expect(report.problems, report.problems.join("\n")).toEqual([]);
+}

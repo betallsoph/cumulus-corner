@@ -16,18 +16,23 @@ export function StepBar({ lang, showInfoStep, active }: StepBarProps) {
     ];
 
   return (
-    <ol className="pos-steps" aria-label={t(lang, "steps.package")}>
+    <div className="roomio-tabs pos-steps" role="tablist" aria-label={t(lang, "steps.package")}>
       {steps.map((step) => {
         const isActive =
           (step.id === "package" && active === "package") ||
           (step.id === "info" && active === "info") ||
           (step.id === "pay" && active === "payment");
         return (
-          <li key={step.id} className={isActive ? "pos-steps__active" : undefined}>
+          <span
+            key={step.id}
+            role="tab"
+            aria-selected={isActive}
+            className={`roomio-tab${isActive ? " roomio-tab-active" : ""}${isActive ? " pos-steps__active" : ""}`}
+          >
             {t(lang, step.key)}
-          </li>
+          </span>
         );
       })}
-    </ol>
+    </div>
   );
 }

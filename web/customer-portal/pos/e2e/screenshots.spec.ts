@@ -59,7 +59,7 @@ test.describe("28 — Chụp màn báo cáo", () => {
 
     await openPos(page, "expire");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 21_000);
+    await advance(page, 20_000);
     await expect(page.getByText(/hết hạn|expired/i)).toBeVisible();
     await shot(page, project, "vi", "payment-4b");
 
@@ -70,12 +70,17 @@ test.describe("28 — Chụp màn báo cáo", () => {
     await openPos(page, "bank-drop");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 5_000);
+    await expect(page.locator("#pay-status-line")).toContainText(/D\d+/);
+    await expect(page.locator(".pos-pay__qr")).toHaveCount(0);
     await shot(page, project, "vi", "payment-4c-drop");
 
     await openPos(page, "slow");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await page.evaluate(() => window.__posMock?.hub(false));
-    await advance(page, 13_000);
+    await advance(page, 9_000);
+    await expect(page.locator("#pay-status-line")).toContainText(
+      /Đang mất kết nối|Reconnecting/i,
+    );
     await shot(page, project, "vi", "payment-4d");
 
     await openPos(page, "demo");
@@ -87,7 +92,9 @@ test.describe("28 — Chụp màn báo cáo", () => {
     await enterPhoneDigits(page, VALID_PHONE);
     await toggleConsent(page);
     await tapNext(page);
-    await advance(page, 4_000);
+    await expect(page.locator("#pay-status-line")).toContainText(
+      /Chưa tạo được mã|Couldn't create a payment code/i,
+    );
     await shot(page, project, "vi", "payment-createFailed");
 
     await openPos(page, "cash");
@@ -98,16 +105,20 @@ test.describe("28 — Chụp màn báo cáo", () => {
     await openPos(page, "wrong");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
+    await expect(page.getByText(/Số tiền chuyển chưa khớp|amount received doesn't match/i)).toBeVisible();
     await shot(page, project, "vi", "counter-wrong");
 
     await openPos(page, "late-counter");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 35_000);
+    await advance(page, 20_000);
+    await advance(page, 10_000);
+    await expect(page.getByText(/Tiền về sau khi mã đã hết hạn|payment arrived after the code expired/i)).toBeVisible();
     await shot(page, project, "vi", "counter-late");
 
     await openPos(page, "staff-cancel");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 11_000);
+    await advance(page, 10_000);
+    await expect(page.getByText(/Đơn đã được nhân viên hủy|staff cancelled this order/i)).toBeVisible();
     await shot(page, project, "vi", "counter-cancelled");
 
     await openPos(page, "hub-down");

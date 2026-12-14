@@ -3,6 +3,8 @@ import { clockTime, phoneMasked, pinGrouped } from "../format";
 import { t, type Lang } from "../i18n";
 import { Button } from "../components/Button";
 import { AutoReturn } from "../components/AutoReturn";
+import { RoomioWindow } from "../components/RoomioWindow.tsx";
+import { kioskScreenFooterStyle, kioskScreenStyle } from "../kioskLayout.ts";
 
 export interface DoneScreenProps {
   lang: Lang;
@@ -10,6 +12,8 @@ export interface DoneScreenProps {
   doneReturnSecLeft: number;
   onDone: () => void;
 }
+
+const windowTightStyle = { padding: "12px 14px", textAlign: "center" as const };
 
 export function DoneScreen({ lang, order, doneReturnSecLeft, onDone }: DoneScreenProps) {
   const ticket = order.ticket;
@@ -23,29 +27,50 @@ export function DoneScreen({ lang, order, doneReturnSecLeft, onDone }: DoneScree
       : null;
 
   return (
-    <div className="pos-screen-body">
-      <h1 className="pos-title">{t(lang, "done.title")}</h1>
+    <div className="pos-screen-body" style={kioskScreenStyle}>
+      <h1 className="pos-title" style={{ marginBottom: 10, flexShrink: 0 }}>
+        {t(lang, "done.title")}
+      </h1>
 
-      <div className="pos-done-blocks">
-        <div className="pos-done-block">
-          <p className="pos-done-block__label">{t(lang, "done.queueLabel")}</p>
-          <p className="pos-display tabular">{ticket.queueNumber}</p>
-        </div>
-        <div className="pos-done-block">
-          <p className="pos-done-block__label">{t(lang, "done.pinLabel")}</p>
-          <p className="pos-display tabular">{pinDisplay}</p>
-        </div>
+      <div
+        className="pos-done-blocks"
+        style={{
+          display: "grid",
+          gap: 12,
+          margin: "8px 0 12px",
+          flexShrink: 0,
+          gridTemplateColumns: "1fr 1fr",
+        }}
+      >
+        <RoomioWindow className="pos-done-block">
+          <div style={windowTightStyle}>
+            <p className="pos-done-block__label">{t(lang, "done.queueLabel")}</p>
+            <p className="pos-display tabular">{ticket.queueNumber}</p>
+          </div>
+        </RoomioWindow>
+        <RoomioWindow className="pos-done-block">
+          <div style={windowTightStyle}>
+            <p className="pos-done-block__label">{t(lang, "done.pinLabel")}</p>
+            <p className="pos-display tabular">{pinDisplay}</p>
+          </div>
+        </RoomioWindow>
       </div>
 
-      <p>{t(lang, "done.queueHint", { q: ticket.queueNumber })}</p>
-      <p>{t(lang, "done.pinHint", { time: expireTime })}</p>
-      <p className="pos-muted">{t(lang, "done.photoHint")}</p>
-      {zaloLine ? <p>{zaloLine}</p> : null}
+      <div style={{ flex: "1 1 auto", minHeight: 0, overflow: "hidden" }}>
+        <p style={{ margin: "0 0 6px" }}>{t(lang, "done.queueHint", { q: ticket.queueNumber })}</p>
+        <p style={{ margin: "0 0 6px" }}>{t(lang, "done.pinHint", { time: expireTime })}</p>
+        <p className="pos-muted" style={{ margin: "0 0 6px" }}>
+          {t(lang, "done.photoHint")}
+        </p>
+        {zaloLine ? <p style={{ margin: 0 }}>{zaloLine}</p> : null}
+      </div>
 
-      <Button block onClick={onDone}>
-        {t(lang, "common.done")}
-      </Button>
-      <AutoReturn lang={lang} secondsLeft={doneReturnSecLeft} />
+      <div style={kioskScreenFooterStyle}>
+        <Button block onClick={onDone}>
+          {t(lang, "common.done")}
+        </Button>
+        <AutoReturn lang={lang} secondsLeft={doneReturnSecLeft} />
+      </div>
     </div>
   );
 }

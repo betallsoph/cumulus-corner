@@ -6,6 +6,8 @@ import { LangToggle } from "../components/LangToggle";
 import { QrCode } from "../components/QrCode";
 import { StepBar } from "../components/StepBar";
 import { AutoReturn } from "../components/AutoReturn";
+import { RoomioWindow } from "../components/RoomioWindow.tsx";
+import { kioskScreenFooterStyle, kioskScreenStyle } from "../kioskLayout.ts";
 
 export type PaymentPhase =
   | "creating"
@@ -52,7 +54,7 @@ export function PaymentScreen({
   const statusId = "pay-status-line";
 
   return (
-    <div className="pos-screen-body">
+    <div className="pos-screen-body" style={kioskScreenStyle}>
       <header className="pos-top">
         <span className="pos-shop">{t(lang, "shopName")}</span>
         <LangToggle lang={lang} onToggle={onToggleLang} />
@@ -101,14 +103,13 @@ export function PaymentScreen({
           pkg={pkg}
           qrCountdownText={qrCountdownText}
           showMockQrLabel={showMockQrLabel}
-          hubLost={phase === "4d"}
           onPayCash={onPayCash}
           onChangePackage={onChangePackage}
         />
       ) : null}
 
       {phase === "4b" ? (
-        <>
+        <div style={kioskScreenFooterStyle}>
           <p className="pos-lead">{t(lang, "pay.expiredBody")}</p>
           {qrExpiredReturnSecLeft != null ? (
             <AutoReturn lang={lang} secondsLeft={qrExpiredReturnSecLeft} />
@@ -130,7 +131,7 @@ export function PaymentScreen({
               {t(lang, "pay.toStart")}
             </Button>
           </div>
-        </>
+        </div>
       ) : null}
     </div>
   );
@@ -142,7 +143,6 @@ function MotionQrBlock({
   pkg,
   qrCountdownText,
   showMockQrLabel,
-  hubLost,
   onPayCash,
   onChangePackage,
 }: {
@@ -151,7 +151,6 @@ function MotionQrBlock({
   pkg: Package | null;
   qrCountdownText: string;
   showMockQrLabel: boolean;
-  hubLost: boolean;
   onPayCash: () => void;
   onChangePackage: () => void;
 }) {
@@ -160,12 +159,13 @@ function MotionQrBlock({
   const pkgName = pkg?.name[lang] ?? order.packageId;
 
   return (
-    <div className="pos-pay pos-pay--qr">
-      <div className="pos-pay__qr">
-        <QrCode lang={lang} payload={bank.qrPayload} showMockLabel={showMockQrLabel} />
+    <div className="pos-pay pos-pay--qr" style={{ flex: "1 1 auto", minHeight: 0, overflow: "hidden" }}>
+      <div className="pos-pay__qr" style={{ flexShrink: 0 }}>
+        <RoomioWindow>
+          <QrCode lang={lang} payload={bank.qrPayload} showMockLabel={showMockQrLabel} />
+        </RoomioWindow>
       </div>
-      <div className="pos-pay__side">
-        {hubLost ? <p className="pos-pay__hub-lost">{t(lang, "pay.hubLost")}</p> : null}
+      <div className="pos-pay__side" style={{ minHeight: 0, overflow: "hidden" }}>
         <p className="pos-lead">
           {t(lang, "pay.summary", {
             package: pkgName,
@@ -180,8 +180,7 @@ function MotionQrBlock({
         <p className="tabular">
           {t(lang, "pay.timeLeft", { t: qrCountdownText })}
         </p>
-        <p className="pos-pay__waiting">{t(lang, "pay.waiting")}</p>
-        <div className="pos-btn-row">
+        <div className="pos-btn-row" style={kioskScreenFooterStyle}>
           <Button variant="secondary" onClick={onPayCash}>
             {t(lang, "pay.cash")}
           </Button>

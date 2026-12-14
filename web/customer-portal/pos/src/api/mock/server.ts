@@ -25,10 +25,10 @@ export interface MockOptions {
 }
 
 export function createMockPosApi(options: MockOptions = {}): PosApi {
-  const nowFn = options.now ?? (() => Date.now());
+  const rawNow = options.now ?? (() => Date.now());
   const scenarioName = options.scenario ?? readDemoFromLocation();
   const cfg = resolveScenario(scenarioName);
-  const startedAt = nowFn();
+  const startedAt = rawNow();
 
   const persisted = loadMockPersisted(scenarioName);
   const orders = new Map<string, Order>();
@@ -54,6 +54,7 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
   let hubForced = persisted?.hubForced ?? true;
   let hubDownSince: number | null = null;
   const payDueAt = new Map<string, number>();
+  const resumePayWhenHubUp: Array<() => void> = [];
   let streamForced = cfg.streamUp;
   let bankOnline = persisted?.bankOnline ?? cfg.paymentOnline;
   let queue = cfg.queue;
@@ -76,19 +77,57 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
 
   type TimedJob = { at: number; fn: () => void };
   const timedJobs: TimedJob[] = [];
-
-  /** Hẹn giờ theo nowFn — khớp đồng hồ giả Playwright, không dùng wall clock. */
-  const schedule = (ms: number, fn: () => void) => {
-    timedJobs.push({ at: nowFn() + ms, fn });
-  };
+  let lastPumpedAt = -Infinity;
+  let pumping = false;
 
   const pump = () => {
-    const now = nowFn();
-    timedJobs.sort((a, b) => a.at - b.at);
-    while (timedJobs.length > 0 && timedJobs[0].at <= now) {
-      const job = timedJobs.shift()!;
-      job.fn();
+    if (pumping) return;
+    pumping = true;
+    try {
+      const now = rawNow();
+      lastPumpedAt = now;
+      timedJobs.sort((a, b) => a.at - b.at);
+      while (timedJobs.length > 0 && timedJobs[0].at <= now) {
+        const job = timedJobs.shift()!;
+        job.fn();
+      }
+    } finally {
+      pumping = false;
     }
+  };
+
+  /** Đồng hồ kịch bản — mỗi lần thời gian nhảy (Playwright clock.runFor / bump) chạy việc đến hạn ngay. */
+  const nowFn = () => {
+    const now = rawNow();
+    if (now > lastPumpedAt) pump();
+    return now;
+  };
+
+  /** Hẹn giờ tuyệt đối theo rawNow; đánh thức bằng timer ảo (không chờ lần gọi API sau). */
+  const schedule = (ms: number, fn: () => void) => {
+    const at = rawNow() + ms;
+    timedJobs.push({ at, fn });
+    const delay = Math.max(0, at - rawNow());
+    if (delay === 0) {
+      queueMicrotask(() => pump());
+    } else if (typeof setTimeout !== "undefined") {
+      setTimeout(() => pump(), delay);
+    }
+  };
+
+  const nextHubUpAt = (): number | null => {
+    if (!hubForced) return null;
+    const now = rawNow();
+    if (cfg.hubDownUntilMs != null && now - startedAt < cfg.hubDownUntilMs) {
+      return startedAt + cfg.hubDownUntilMs;
+    }
+    if (cfg.hubDropAfterMs != null && cfg.hubRestoreAfterMs != null) {
+      const t = now - startedAt;
+      if (t >= cfg.hubDropAfterMs && t < cfg.hubRestoreAfterMs) {
+        return startedAt + cfg.hubRestoreAfterMs;
+      }
+    }
+    return null;
   };
 
   const catalog = (): Catalog => catalogJson as Catalog;
@@ -195,18 +234,24 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
 
   const scheduleAutoPay = (orderId: string) => {
     if (cfg.payAfterMs == null) return;
-    payDueAt.set(orderId, nowFn() + cfg.payAfterMs);
+    payDueAt.set(orderId, rawNow() + cfg.payAfterMs);
     const attempt = () => {
-      pump();
       const cur = orders.get(orderId);
       if (!cur || cur.status !== "awaiting_payment") return;
+      const due = payDueAt.get(orderId) ?? rawNow();
+      const now = rawNow();
       if (!isHubUp()) {
-        schedule(1000, attempt);
+        const hubAt = nextHubUpAt();
+        if (hubAt == null) {
+          if (!resumePayWhenHubUp.includes(attempt)) resumePayWhenHubUp.push(attempt);
+          return;
+        }
+        const when = Math.max(due, hubAt);
+        if (now < when) schedule(when - now, attempt);
         return;
       }
-      const due = payDueAt.get(orderId) ?? nowFn();
-      if (nowFn() < due) {
-        schedule(Math.min(1000, due - nowFn()), attempt);
+      if (now < due) {
+        schedule(due - now, attempt);
         return;
       }
       applyPay(cur, cfg.payKind ?? "ok");
@@ -413,6 +458,11 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       }
       hubForced = up;
       persist();
+      if (up && resumePayWhenHubUp.length) {
+        const jobs = resumePayWhenHubUp.splice(0);
+        for (const job of jobs) job();
+      }
+      pump();
     },
     stream(up: boolean) {
       streamForced = up;
@@ -430,6 +480,8 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
     /** Kiểm thử / gỡ lỗi: gọi renew trên máy chủ giả (cùng đường với API thật). */
     renewOrder: (id: string) => api.renew(id),
     getOrder: (id: string) => api.getOrder(id),
+    /** Chạy việc đến hạn theo đồng hồ hiện tại (sau clock.runFor hoặc bump thời gian). */
+    flushTimers: () => pump(),
   };
 
   if (options.attachWindowMock !== false && typeof window !== "undefined") {

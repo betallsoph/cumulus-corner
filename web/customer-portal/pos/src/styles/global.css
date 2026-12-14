@@ -1,3 +1,5 @@
+@import './roomio-layout.css';
+
 /* Màu gom ở :root (chép từ trang gửi ảnh nền); có nhận diện thương hiệu thì chỉ thay khối này. */
 :root {
   --mist: #edf1ef;
@@ -37,8 +39,11 @@ body {
 
 body {
   background: var(--mist);
-  color: var(--ink);
-  font: 400 20px/1.45 var(--font);
+  color: #000;
+  font-family: "Google Sans", sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
@@ -149,45 +154,49 @@ body.pos-kiosk {
   justify-content: center;
   min-height: 64px;
   padding: 12px 20px;
-  border: 2px solid transparent;
-  border-radius: var(--radius-m);
-  font: inherit;
   font-size: 20px;
-  font-weight: 600;
   cursor: pointer;
   text-align: center;
-  background: var(--pine);
-  color: var(--paper);
   gap: 8px;
 }
 
-.pos-btn:active:not(:disabled) {
+/* Nút roomio giữ nguyên nền, chữ, viền, bo góc, bóng, họ chữ, đậm, transition.
+   Cỡ chữ và chiều cao kiosk nằm ở .pos-btn. */
+.pos-btn:where(:not(.roomio-button, .roomio-button-white)) {
+  border: 2px solid transparent;
+  border-radius: var(--radius-m);
+  font-weight: 600;
+  background: var(--pine);
+  color: var(--paper);
+}
+
+.pos-btn:where(:not(.roomio-button, .roomio-button-white)):active:not(:disabled) {
   background: var(--pine-press);
 }
 
-.pos-btn:disabled {
+.pos-btn:where(:not(.roomio-button, .roomio-button-white)):disabled {
   background: var(--off);
   color: var(--paper);
   cursor: not-allowed;
 }
 
-.pos-btn--secondary {
+.pos-btn--secondary:where(:not(.roomio-button-white)) {
   background: var(--paper);
   color: var(--pine);
   border-color: var(--pine);
 }
 
-.pos-btn--secondary:active:not(:disabled) {
+.pos-btn--secondary:where(:not(.roomio-button-white)):active:not(:disabled) {
   background: var(--pine-soft);
 }
 
-.pos-btn--ghost {
+.pos-btn--ghost:where(:not(.roomio-button-white)) {
   background: transparent;
   color: var(--pine);
   border-color: var(--line);
 }
 
-.pos-btn--ghost:active:not(:disabled) {
+.pos-btn--ghost:where(:not(.roomio-button-white)):active:not(:disabled) {
   background: var(--pine-soft);
 }
 
@@ -227,6 +236,9 @@ body.pos-kiosk {
   padding: 0;
   list-style: none;
   font-size: 18px;
+}
+
+.pos-steps:where(:not(.roomio-tabs)) {
   color: var(--muted);
 }
 
@@ -270,26 +282,29 @@ body.pos-kiosk {
   width: 100%;
   min-height: 120px;
   padding: 14px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pos-pkg-card:where(:not(.roomio-card, .roomio-blue-card)) {
   border: 2px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--paper);
   font: inherit;
-  text-align: left;
-  cursor: pointer;
   color: inherit;
 }
 
-.pos-pkg-card:active {
+.pos-pkg-card:where(:not(.roomio-card, .roomio-blue-card)):active {
   border-color: var(--pine);
   background: var(--pine-soft);
 }
 
-.pos-pkg-card--selected {
+.pos-pkg-card--selected:where(:not(.roomio-card, .roomio-blue-card)) {
   border-color: var(--pine);
   background: var(--pine-soft);
 }
 
-.pos-pkg-card--highlight {
+.pos-pkg-card--highlight:where(:not(.roomio-blue-card)) {
   border-color: var(--pine);
   border-width: 3px;
   background: var(--pine-soft);
@@ -337,7 +352,7 @@ body.pos-kiosk {
   font-weight: 600;
 }
 
-.pos-people__grid {
+.pos-people__grid:where(:not(.segmented-control)) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -346,17 +361,20 @@ body.pos-kiosk {
 .pos-people__btn {
   min-width: 64px;
   min-height: 64px;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.pos-people__btn:where(:not(.segmented-control-option)) {
   padding: 0 16px;
   border: 2px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--paper);
   font: inherit;
-  font-size: 22px;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.pos-people__btn--on {
+.pos-people__btn--on:where(:not(.segmented-control-option)) {
   border-color: var(--pine);
   background: var(--pine-soft);
   color: var(--pine);

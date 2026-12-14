@@ -2,6 +2,7 @@ import type { Order } from "../api/types";
 import { t, type Lang } from "../i18n";
 import { Button } from "../components/Button";
 import { AutoReturn } from "../components/AutoReturn";
+import { kioskScreenFooterStyle, kioskScreenStyle } from "../kioskLayout.ts";
 
 export type CounterReason = "wrong_amount" | "paid_late" | "cancelled";
 
@@ -32,15 +33,17 @@ export function CounterScreen({
   onDone,
 }: CounterScreenProps) {
   return (
-    <div className="pos-screen-body">
+    <div className="pos-screen-body" style={kioskScreenStyle}>
       <h1 className="pos-title">{t(lang, "counter.title")}</h1>
       <p className="pos-counter-msg">{reasonMessage(lang, reason)}</p>
       <p className="pos-muted">{t(lang, "common.codeLabel")}</p>
       <p className="pos-code tabular">{order.code}</p>
-      <Button block onClick={onDone}>
-        {t(lang, "common.done")}
-      </Button>
-      <AutoReturn lang={lang} secondsLeft={counterReturnSecLeft} />
+      <div style={kioskScreenFooterStyle}>
+        <Button block onClick={onDone}>
+          {t(lang, "common.done")}
+        </Button>
+        <AutoReturn lang={lang} secondsLeft={counterReturnSecLeft} />
+      </div>
     </div>
   );
 }

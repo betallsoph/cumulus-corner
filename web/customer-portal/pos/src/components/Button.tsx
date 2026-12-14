@@ -19,8 +19,9 @@ export function Button({
 }: ButtonProps) {
   const classes = [
     "pos-btn",
-    variant === "secondary" ? "pos-btn--secondary" : "",
-    variant === "ghost" ? "pos-btn--ghost" : "",
+    variant === "primary" ? "roomio-button bg-blue-200" : "",
+    variant === "secondary" ? "roomio-button-white pos-btn--secondary" : "",
+    variant === "ghost" ? "roomio-button-white pos-btn--ghost" : "",
     block ? "pos-btn--block" : "",
     className,
   ]

@@ -1,53 +1,121 @@
 import { expect, test } from "@playwright/test";
 import {
   advance,
+  assertKioskLayout,
+  enterPhoneDigits,
+  flowToPaymentBankOff,
   flowToPaymentNhomBan,
   onDoneScreen,
   onIdleScreen,
   openPos,
-  shot,
+  selectPackageByName,
+  selectPeople,
   startVi,
+  tapNext,
+  toggleConsent,
+  VALID_PHONE,
 } from "./helpers/pos";
 
-async function assertNoHorizontalScroll(page: import("@playwright/test").Page) {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
-}
-
-async function assertPrimaryButtonsTall(page: import("@playwright/test").Page) {
-  const heights = await page.locator(".pos-btn:not(.pos-btn--lang)").evaluateAll((els) =>
-    els.map((el) => (el as HTMLElement).getBoundingClientRect().height),
-  );
-  for (const h of heights) {
-    expect(h).toBeGreaterThanOrEqual(64);
-  }
-}
-
 test.describe("27 — Bố cục hai hướng iPad", () => {
-  test("mọi màn chính không cuộn ngang, nút đủ cao", async ({ page }, testInfo) => {
+  test("mọi màn không cuộn, nút đủ cao và nằm trong viewport", async ({ page }) => {
     await openPos(page, "demo");
-    await assertNoHorizontalScroll(page);
-    await assertPrimaryButtonsTall(page);
+    await assertKioskLayout(page);
 
     await startVi(page);
-    await assertNoHorizontalScroll(page);
-    await assertPrimaryButtonsTall(page);
+    await assertKioskLayout(page);
 
-    await flowToPaymentNhomBan(page);
-    await assertNoHorizontalScroll(page);
-    await assertPrimaryButtonsTall(page);
+    await selectPackageByName(page, /Nhóm Bạn/);
+    await selectPeople(page, 3);
+    await tapNext(page);
+    await assertKioskLayout(page);
+
+    await enterPhoneDigits(page, VALID_PHONE);
+    await toggleConsent(page);
+    await tapNext(page);
+    await page.locator("#pay-status-line").waitFor();
+    await assertKioskLayout(page);
 
     await advance(page, 8_000);
     await onDoneScreen(page);
-    await assertNoHorizontalScroll(page);
-    await assertPrimaryButtonsTall(page);
+    await assertKioskLayout(page);
 
     await page.getByRole("button", { name: "Xong" }).click();
     await onIdleScreen(page);
+    await assertKioskLayout(page);
 
-    await shot(page, testInfo.project.name, "vi", "layout-done-check");
+    await openPos(page, "bank-off");
+    await flowToPaymentBankOff(page);
+    await assertKioskLayout(page);
+
+    await openPos(page, "bank-drop");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 5_000);
+    await expect(page.locator("#pay-status-line")).toContainText(/D\d+/);
+    await assertKioskLayout(page);
+
+    await openPos(page, "expire");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 20_000);
+    await expect(page.getByText(/hết hạn|expired/i)).toBeVisible();
+    await assertKioskLayout(page);
+
+    await openPos(page, "slow");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await page.evaluate(() => window.__posMock?.hub(false));
+    await advance(page, 9_000);
+    await expect(page.locator("#pay-status-line")).toContainText(
+      /Đang mất kết nối|Reconnecting/i,
+    );
+    await assertKioskLayout(page);
+
+    await openPos(page, "demo");
+    await startVi(page);
+    await selectPackageByName(page, /Nhóm Bạn/);
+    await selectPeople(page, 2);
+    await tapNext(page);
+    await page.evaluate(() => window.__posMock?.hub(false));
+    await enterPhoneDigits(page, VALID_PHONE);
+    await toggleConsent(page);
+    await tapNext(page);
+    await expect(page.locator("#pay-status-line")).toContainText(
+      /Chưa tạo được mã|Couldn't create a payment code/i,
+    );
+    await assertKioskLayout(page);
+
+    await openPos(page, "cash");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await page.getByRole("button", { name: /Trả tiền mặt|cash at the counter/i }).click();
+    await assertKioskLayout(page);
+
+    await openPos(page, "wrong");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 8_000);
+    await expect(page.getByText(/Số tiền chuyển chưa khớp|amount received doesn't match/i)).toBeVisible();
+    await assertKioskLayout(page);
+
+    await openPos(page, "late-counter");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 20_000);
+    await advance(page, 10_000);
+    await expect(page.getByText(/Tiền về sau khi mã đã hết hạn|payment arrived after the code expired/i)).toBeVisible();
+    await assertKioskLayout(page);
+
+    await openPos(page, "staff-cancel");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 10_000);
+    await expect(page.getByText(/Đơn đã được nhân viên hủy|staff cancelled this order/i)).toBeVisible();
+    await assertKioskLayout(page);
+
+    await openPos(page, "hub-down");
+    await assertKioskLayout(page);
+
+    await openPos(page, "unauthorized");
+    await assertKioskLayout(page);
+
+    await openPos(page, "demo");
+    await startVi(page);
+    await advance(page, 60_000);
+    await expect(page.getByText(/Bạn còn đó không|still there/i)).toBeVisible();
+    await assertKioskLayout(page);
   });
 });

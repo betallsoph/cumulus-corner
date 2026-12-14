@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -54,7 +55,7 @@ function posBuildLabel(): string {
 // https://vite.dev/config/
 export default defineConfig({
   base: "./",
-  plugins: [stripMockForProdBuild(), react()],
+  plugins: [stripMockForProdBuild(), tailwindcss(), react()],
   define: {
     "import.meta.env.VITE_POS_BUILD": JSON.stringify(posBuildLabel()),
   },

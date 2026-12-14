@@ -122,6 +122,9 @@ export async function runFlowEffects(
         } else if (e.kind === "invalid") {
           dispatch({ type: "orderCreateFailed", kind: "invalid" });
         } else if (e.kind === "network") {
+          if (effect.type === "createOrder") {
+            dispatch({ type: "orderCreateFailed", kind: "network" });
+          }
           dispatch({ type: "apiNetworkError" });
         } else if (e.kind === "notFound" && effect.type === "renewOrder") {
           clearCurrentOrderId();

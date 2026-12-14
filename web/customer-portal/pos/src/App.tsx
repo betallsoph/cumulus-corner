@@ -24,6 +24,8 @@ import {
 import { MockPanel } from "./api/mock/Panel.tsx";
 import { clearMockPersisted } from "./api/mock/persist.ts";
 import { readDemoFromLocation } from "./api/mock/scenarios.ts";
+import { kioskMainStyle, kioskShellStyle } from "./kioskLayout.ts";
+import { useDocumentTapFeedback } from "./useDocumentTapFeedback.ts";
 
 /** Cùng điều kiện với src/api/index.ts để bản production không kéo mock. */
 const buildUsesMock = !(
@@ -247,6 +249,7 @@ function PosApp({ api }: { api: PosApi }) {
 
   const shellClass = [
     "pos-shell",
+    "roomio-grid-bg",
     panel ? "pos-shell--with-panel" : "",
     mockMode ? "pos-shell--banner" : "",
   ]
@@ -254,8 +257,8 @@ function PosApp({ api }: { api: PosApi }) {
     .join(" ");
 
   return (
-    <div className={shellClass}>
-      <div className="pos-main">
+    <div className={shellClass} style={kioskShellStyle}>
+      <div className="pos-main" style={kioskMainStyle}>
         {screen}
         {state.idleWarning &&
         (state.screen === "package" || state.screen === "info") ? (
@@ -277,6 +280,8 @@ function PosApp({ api }: { api: PosApi }) {
 /** Ráp flow với các màn — giai đoạn 7. */
 export default function App() {
   const [api, setApi] = useState<PosApi | null>(null);
+
+  useDocumentTapFeedback();
 
   useEffect(() => {
     let cancelled = false;

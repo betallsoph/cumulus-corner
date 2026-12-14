@@ -1,4 +1,5 @@
 import { t, type Lang } from "../i18n";
+import { kioskScreenStyle } from "../kioskLayout.ts";
 
 export type PausedReason = "hub" | "unauthorized";
 
@@ -10,7 +11,7 @@ export interface PausedScreenProps {
 
 export function PausedScreen({ lang, reason, orderCode }: PausedScreenProps) {
   return (
-    <div className="pos-screen-body">
+    <div className="pos-screen-body" style={kioskScreenStyle}>
       <h1 className="pos-title">{t(lang, "paused.title")}</h1>
       <p className="pos-counter-msg">{t(lang, "paused.body")}</p>
       {reason === "unauthorized" ? (

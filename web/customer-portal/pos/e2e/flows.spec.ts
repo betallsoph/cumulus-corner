@@ -10,6 +10,7 @@ import {
   onDoneScreen,
   onIdleScreen,
   openPos,
+  reloadPos,
   selectPackageByName,
   selectPeople,
   startEn,
@@ -118,9 +119,9 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
   test("8 — expire, 4b, tạo mã mới, tự về", async ({ page }) => {
     await openPos(page, "expire");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 15_000);
+    await advance(page, 19_000);
     await expect(page.getByText("Mã thanh toán đã hết hạn")).toHaveCount(0);
-    await advance(page, 6_000);
+    await advance(page, 1_000);
     await expect(page.getByText("Mã thanh toán đã hết hạn")).toBeVisible();
     await page.getByRole("button", { name: "Tạo mã mới" }).click();
     await advance(page, 4_000);
@@ -154,18 +155,18 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
   test("11 — late, 4b rồi màn 5", async ({ page }) => {
     await openPos(page, "late");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 22_000);
+    await advance(page, 20_000);
     await expect(page.getByText("Mã thanh toán đã hết hạn")).toBeVisible();
-    await advance(page, 12_000);
+    await advance(page, 10_000);
     await onDoneScreen(page);
   });
 
   test("12 — late-counter, màn phụ B tiền về trễ", async ({ page }) => {
     await openPos(page, "late-counter");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 22_000);
+    await advance(page, 20_000);
     await expect(page.getByText("Mã thanh toán đã hết hạn")).toBeVisible();
-    await advance(page, 12_000);
+    await advance(page, 10_000);
     await expect(page.getByText("Mời bạn ra quầy")).toBeVisible();
     await expect(page.getByText(/Tiền về sau khi mã đã hết hạn/)).toBeVisible();
   });
@@ -184,7 +185,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await advance(page, 8_000);
     await onDoneScreen(page);
     const queueBefore = await page.locator(".pos-display").first().textContent();
-    await advance(page, 6_000);
+    await advance(page, 5_000);
     await onDoneScreen(page);
     await expect(page.locator(".pos-display").first()).toHaveText(queueBefore ?? "");
     await expect(page.getByText(/lỗi|error/i)).toHaveCount(0);
@@ -220,7 +221,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await openPos(page, "slow");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await page.evaluate(() => window.__posMock?.hub(false));
-    await advance(page, 13_000);
+    await advance(page, 9_000);
     await expect(page.locator("#pay-status-line")).toContainText(/Đang mất kết nối|Reconnecting/i);
     await expect(page.locator(".pos-pay__qr")).toBeVisible();
     await advance(page, 60_000);
@@ -234,7 +235,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
   test("19 — stream-down, tiền về vẫn sang màn 5", async ({ page }) => {
     await openPos(page, "stream-down");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 11_000);
+    await advance(page, 8_000);
     await onDoneScreen(page);
   });
 
@@ -248,7 +249,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
   test("21 — staff-cancel, màn phụ B hủy", async ({ page }) => {
     await openPos(page, "staff-cancel");
     await flowToPaymentNhomBan(page, { skipZalo: true });
-    await advance(page, 11_000);
+    await advance(page, 10_000);
     await expect(page.getByText("Mời bạn ra quầy")).toBeVisible();
     await expect(page.getByText(/Đơn đã được nhân viên hủy/)).toBeVisible();
   });
@@ -263,8 +264,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await openPos(page, "slow");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     const codeBefore = await page.locator(".tabular").filter({ hasText: /D\d+/ }).first().textContent();
-    await page.reload();
-    await page.waitForFunction(() => window.__posMock != null);
+    await reloadPos(page, "slow");
     await waitPaymentWaiting(page);
     await expect(page.locator(".tabular").filter({ hasText: /D\d+/ }).first()).toHaveText(
       codeBefore ?? "",
@@ -276,13 +276,11 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
     await onDoneScreen(page);
-    await page.reload();
-    await page.waitForFunction(() => window.__posMock != null);
+    await reloadPos(page, "demo");
     await onDoneScreen(page);
     await expect(page.getByText(/Tự về màn chờ sau \d+ giây/)).toBeVisible();
-    await advance(page, 35_000);
-    await page.reload();
-    await page.waitForFunction(() => window.__posMock != null);
+    await advance(page, 30_000);
+    await reloadPos(page, "demo");
     await onIdleScreen(page);
   });
 

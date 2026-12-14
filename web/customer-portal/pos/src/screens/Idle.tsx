@@ -3,8 +3,23 @@ import { slideSec } from "../config";
 import { t, type Lang } from "../i18n";
 import type { PosStatus } from "../api/types";
 import { Button } from "../components/Button";
+import { RoomioWindow } from "../components/RoomioWindow.tsx";
+import { kioskScreenStyle } from "../kioskLayout.ts";
 
 const SAMPLE_COUNT = 4;
+
+const idleRootStyle = {
+  ...kioskScreenStyle,
+  padding: "10px 16px 12px",
+  gap: 10,
+} as const;
+
+const idleStageStyle = {
+  position: "relative" as const,
+  flex: "1 1 auto",
+  minHeight: 0,
+  overflow: "hidden",
+};
 
 export interface IdleScreenProps {
   lang: Lang;
@@ -64,19 +79,24 @@ export function IdleScreen({ lang, queue, onStartVi, onStartEn }: IdleScreenProp
   const queueText = queueLine(lang, queue);
 
   return (
-    <div className="pos-idle">
-      <div className="pos-idle__stage" aria-hidden="true">
-        {Array.from({ length: SAMPLE_COUNT }, (_, i) => (
-          <img
-            key={i}
-            className={`pos-idle__slide${i === (reducedMotion ? 0 : slideIndex) ? " pos-idle__slide--on" : ""}`}
-            src={`${import.meta.env.BASE_URL}samples/sample-${i + 1}.svg`}
-            alt=""
-            decoding="async"
-          />
-        ))}
-      </div>
-      <div className="pos-idle__overlay">
+    <div className="pos-idle" style={idleRootStyle}>
+      <RoomioWindow
+        className="pos-idle__stage-wrap"
+        style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }}
+      >
+        <div className="pos-idle__stage" style={idleStageStyle} aria-hidden="true">
+          {Array.from({ length: SAMPLE_COUNT }, (_, i) => (
+            <img
+              key={i}
+              className={`pos-idle__slide${i === (reducedMotion ? 0 : slideIndex) ? " pos-idle__slide--on" : ""}`}
+              src={`${import.meta.env.BASE_URL}samples/sample-${i + 1}.svg`}
+              alt=""
+              decoding="async"
+            />
+          ))}
+        </div>
+      </RoomioWindow>
+      <div className="pos-idle__overlay" style={{ flexShrink: 0, padding: "8px 0 0" }}>
         <p className="pos-shop">{t(lang, "shopName")}</p>
         {queueText ? <p className="pos-idle__queue">{queueText}</p> : null}
         <div className="pos-idle__starts">
