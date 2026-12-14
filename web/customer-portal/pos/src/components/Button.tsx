@@ -1,0 +1,35 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+type Variant = "primary" | "secondary" | "ghost";
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+  block?: boolean;
+  children: ReactNode;
+}
+
+/** Nút bấm chuẩn kiosk: thẻ button thật, cao tối thiểu 64px (trừ lang). */
+export function Button({
+  variant = "primary",
+  block = false,
+  className = "",
+  type = "button",
+  children,
+  ...rest
+}: ButtonProps) {
+  const classes = [
+    "pos-btn",
+    variant === "secondary" ? "pos-btn--secondary" : "",
+    variant === "ghost" ? "pos-btn--ghost" : "",
+    block ? "pos-btn--block" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <button type={type} className={classes} {...rest}>
+      {children}
+    </button>
+  );
+}
