@@ -287,4 +287,9 @@ export async function assertKioskLayout(page: Page): Promise<void> {
   expect(report.scrollHeight, "không cuộn dọc").toBeLessThanOrEqual(report.vh + 1);
   expect(report.statusCount, "dòng trạng thái thanh toán chỉ một lần").toBeLessThanOrEqual(1);
   expect(report.problems, report.problems.join("\n")).toEqual([]);
+
+  const clearKey = page.getByRole("button", { name: /^(Xóa hết|Clear)$/ });
+  if ((await clearKey.count()) > 0 && (await clearKey.first().isVisible())) {
+    await assertSingleLine(clearKey.first(), "nút Xóa hết keypad");
+  }
 }

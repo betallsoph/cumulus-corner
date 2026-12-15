@@ -67,8 +67,8 @@ export const ROOMIO_CONTRACT: Record<
     interactive: true,
   },
   "blue-card": {
-    roomioSelector: "#card .roomio-blue-card",
-    roomioClass: "roomio-blue-card",
+    roomioSelector: "#card [data-specimen='blue-card']",
+    roomioClass: "roomio-card roomio-blue-card (gói đang chọn)",
     interactive: true,
   },
   "tab-inactive": {
@@ -175,13 +175,21 @@ export async function readComputedStyles(
       ]);
       const canon = (prop: string, raw: string): string => {
         if (!colorProps.has(prop) || !raw || raw === "transparent") return raw;
-        const el = document.createElement("span");
-        const cssName = prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
-        el.style.setProperty(cssName, raw);
-        document.documentElement.appendChild(el);
-        const resolved = getComputedStyle(el).getPropertyValue(cssName).trim();
-        el.remove();
-        return resolved || raw;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return raw;
+        try {
+          ctx.fillStyle = "#000000";
+          ctx.fillStyle = raw;
+        } catch {
+          return raw;
+        }
+        const hex = ctx.fillStyle;
+        if (typeof hex !== "string" || !hex.startsWith("#") || hex.length < 7) return raw;
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgb(${r}, ${g}, ${b})`;
       };
       for (const key of p) {
         const raw = cs[key as keyof CSSStyleDeclaration] as string;
@@ -219,6 +227,15 @@ export function diffStyleSnapshots(
   return mismatches;
 }
 
+const COLOR_DIFF_PROPS = new Set<string>([
+  "backgroundColor",
+  "color",
+  "borderTopColor",
+  "borderRightColor",
+  "borderBottomColor",
+  "borderLeftColor",
+]);
+
 export async function assertStyleParity(
   refLocator: Locator,
   posLocator: Locator,
@@ -229,7 +246,45 @@ export async function assertStyleParity(
     readComputedStyles(refLocator, state),
     readComputedStyles(posLocator, state),
   ]);
-  const mismatches = diffStyleSnapshots(refSnap, posSnap, `${label} [${state}]`, label);
+  const colorProps = [
+    "backgroundColor",
+    "color",
+    "borderTopColor",
+    "borderRightColor",
+    "borderBottomColor",
+    "borderLeftColor",
+  ] as const;
+  const colorEqual: Record<string, boolean> = {};
+  for (const prop of colorProps) {
+    const posVal = posSnap[prop] ?? "";
+    const refVal = refSnap[prop] ?? "";
+    colorEqual[prop] = await posLocator.evaluate(
+      (pair: { pos: string; ref: string }) => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (!ctx) return pair.pos === pair.ref;
+        const norm = (raw: string) => {
+          if (!raw || raw === "transparent") return raw;
+          try {
+            ctx.fillStyle = "#000000";
+            ctx.fillStyle = raw;
+          } catch {
+            return raw;
+          }
+          return ctx.fillStyle;
+        };
+        return norm(pair.pos) === norm(pair.ref);
+      },
+      { pos: posVal, ref: refVal },
+    );
+  }
+
+  const mismatches = diffStyleSnapshots(refSnap, posSnap, `${label} [${state}]`, label).filter(
+    (line) => {
+      const prop = ROOMIO_PARITY_PROPS.find((k) => line.includes(` · ${k}:`));
+      if (prop && COLOR_DIFF_PROPS.has(prop) && colorEqual[prop] === true) return false;
+      return true;
+    },
+  );
   expect(mismatches, mismatches.join("\n")).toEqual([]);
 }
 

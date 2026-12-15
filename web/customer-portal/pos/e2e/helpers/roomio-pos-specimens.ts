@@ -8,14 +8,6 @@ import {
   tapNext,
 } from "./pos";
 
-export const STYLE_GAP_ANNOTATIONS: string[] = [];
-
-export function recordStyleGap(message: string): void {
-  if (!STYLE_GAP_ANNOTATIONS.includes(message)) {
-    STYLE_GAP_ANNOTATIONS.push(message);
-  }
-}
-
 export async function openPosIdleSpecimens(page: Page): Promise<void> {
   await openPos(page, "demo");
 }
@@ -48,7 +40,7 @@ export function posLocatorFor(page: Page, kind: RoomioSpecimenKind): Locator {
     case "card":
       return page.locator("button.roomio-card:not(.roomio-blue-card)").first();
     case "blue-card":
-      return page.locator(".roomio-blue-card").first();
+      return page.locator('button.roomio-blue-card[aria-pressed="true"]').first();
     case "tab-inactive":
       return page.locator(".roomio-tab:not(.roomio-tab-active)").first();
     case "tab-active":
@@ -68,7 +60,7 @@ export function posLocatorFor(page: Page, kind: RoomioSpecimenKind): Locator {
     case "consent":
       return page.locator(".pos-consent").first();
     case "badge":
-      return page.locator(".roomio-blue-card span.text-sm").first();
+      return page.locator("span.text-sm.font-black.text-blue-600").filter({ hasText: "Gợi ý của tiệm" }).first();
     case "page-background":
       return page.locator("body");
     default:
@@ -95,7 +87,9 @@ export async function preparePosFor(page: Page, kind: RoomioSpecimenKind): Promi
   const screen = specimenScreen(kind);
   if (screen === "idle") await openPosIdleSpecimens(page);
   else if (screen === "info") await openPosInfoSpecimens(page);
-  else if (kind === "blue-card" || kind === "badge") {
+  else if (kind === "blue-card") {
+    await openPosPackageSpecimens(page);
+  } else if (kind === "badge") {
     await openPos(page, "demo");
     await startVi(page);
   } else if (kind === "card") {

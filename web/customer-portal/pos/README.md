@@ -78,3 +78,9 @@ payment, api-gateway và bảng nhân viên phải khớp mục 12 kế hoạch 
 Mặc định **Chromium** với viewport **iPad Pro 11** ngang (`ipad-ngang`) và dọc (`ipad-doc`). Đặt `PW_USE_WEBKIT=1` để thử WebKit khi máy có đủ thư viện.
 
 `npm run size` (hoặc sau `npm run check`) đo JS/CSS gzip tải lúc đầu từ `index.html`: JS ≤ 100 KB, CSS ≤ 15 KB; bản thật không được chứa chuỗi giả `MAU THU`.
+
+### So khớp roomio (bài e2e 29)
+
+Bài 29 đọc **`layout.css`** từ repo roomio (biến **`ROOMIO_DIR`**, mặc định `~/Desktop/xxx/roomio`; dấu `~` mở bằng `os.homedir()`), biên dịch bằng **`@tailwindcss/cli` 4.3.3** (cài sẵn trong `devDependencies`, gọi qua `process.execPath`, không `npm exec`, không tải mạng lúc chạy test), rồi so `getComputedStyle` với trang POS (trừ cỡ chữ và chiều cao). Nếu thiếu `ROOMIO_DIR/apps/web/src/routes/layout.css`, bài 29 **bỏ qua** với lý do tiếng Việt — không làm fail cả bộ.
+
+Chụp ảnh trước/sau roomio (ngoài bộ mặc định): `playwright test -c playwright.roomio-capture.config.ts` khi preview POS đang chạy.

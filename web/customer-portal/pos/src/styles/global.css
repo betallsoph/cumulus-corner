@@ -228,6 +228,11 @@ body.pos-kiosk {
   cursor: pointer;
 }
 
+/* Gói đang chọn: roomio-card + roomio-blue-card — blue-100 thắng white trong bundle Vite. */
+.roomio-card.roomio-blue-card {
+  background-color: var(--color-blue-100);
+}
+
 .pos-pkg-card:where(:not(.roomio-card, .roomio-blue-card)) {
   @apply rounded-lg border-2 border-black bg-white text-inherit shadow-secondary;
   font: inherit;
