@@ -291,5 +291,12 @@ export async function assertKioskLayout(page: Page): Promise<void> {
   const clearKey = page.getByRole("button", { name: /^(Xóa hết|Clear)$/ });
   if ((await clearKey.count()) > 0 && (await clearKey.first().isVisible())) {
     await assertSingleLine(clearKey.first(), "nút Xóa hết keypad");
+    const clearFontPx = await clearKey.first().evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(
+      clearFontPx,
+      `nút Xóa hết keypad font-size tối thiểu 20px (hiện ${clearFontPx}px)`,
+    ).toBeGreaterThanOrEqual(20);
   }
 }
