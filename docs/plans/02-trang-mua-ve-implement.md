@@ -3,6 +3,7 @@
 Tệp này dành cho agent làm code. Làm đúng thứ tự từng giai đoạn, xong giai đoạn nào thì tick hết ô của giai đoạn đó rồi mới sang giai đoạn sau.
 
 - Kế hoạch (làm cái gì, vì sao): [`02-trang-mua-ve.md`](02-trang-mua-ve.md). Tệp này chỉ nói làm thế nào. Hai tệp lệch nhau thì theo tệp kế hoạch, và ghi chỗ lệch vào báo cáo.
+- Bản tiếng Anh: [`02-trang-mua-ve-implement.en.md`](02-trang-mua-ve-implement.en.md) và [`02-trang-mua-ve.en.md`](02-trang-mua-ve.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit. Hai bản lệch nhau thì theo bản tiếng Việt (đề xuất).
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`.
 
 ---
@@ -15,9 +16,9 @@ Tệp này dành cho agent làm code. Làm đúng thứ tự từng giai đoạn
 4. **Không có chữ nào viết thẳng trong giao diện**; mọi chữ khách thấy đều đi qua `t()` của `src/i18n.ts`.
 5. **Không sửa** `docs/cumulus-plan-context-global.docx`, trang gửi ảnh nền, hay thư mục khác ngoài những thư mục kể trong tệp này.
 6. **Thư viện:** chỉ dùng những gói trong danh sách ở giai đoạn 2. Cần thêm gói khác thì dừng lại, ghi lý do vào báo cáo.
-7. **Git:** làm trên nhánh riêng, đề xuất tên `pos-page`. Mỗi giai đoạn một commit, lời commit bằng tiếng Việt ghi rõ làm gì. Đẩy lên GitHub và gộp vào `main` thì theo lời PO dặn lúc giao việc; PO không dặn thì không đẩy, không gộp.
+7. **Git:** làm trên nhánh riêng, đề xuất tên `pos-page`. Mỗi giai đoạn một commit, lời commit bằng tiếng Anh ghi rõ làm gì. Đẩy lên GitHub và gộp vào `main` thì theo lời PO dặn lúc giao việc; PO không dặn thì không đẩy, không gộp.
 8. **Xong mỗi giai đoạn phải chạy `npm run check` không lỗi** (từ giai đoạn 2 trở đi). Lỗi thì sửa, không bỏ qua bài kiểm tra, không tắt bài kiểm tra.
-9. Comment trong code viết tiếng Việt, ngắn, giống trang gửi ảnh nền. Tên biến, tên hàm viết tiếng Anh.
+9. **Ngôn ngữ** (PO chốt 15/12): code, comment trong code, tên biến, tên hàm, lời commit, báo cáo bàn giao viết tiếng Anh. Tài liệu riêng của từng phần (README, hợp đồng API, tệp kế hoạch) có hai bản: tệp tên gốc là tiếng Việt, tệp thêm đuôi `.en.md` là tiếng Anh, khớp từng mục. Chữ hiện cho khách vẫn theo `src/i18n.ts` (tiếng Việt và tiếng Anh).
 10. **Giao diện chép từ roomio**, không tự nghĩ (kế hoạch mục 4, phần "Giao diện chung"). Repo roomio chỉ đọc, không sửa gì trong đó.
 
 ## Công cụ
@@ -29,9 +30,12 @@ Tệp này dành cho agent làm code. Làm đúng thứ tự từng giai đoạn
 
 ```
 shared-contracts/
-├── README.md                    (mới) giải thích các thư mục
+├── README.md                    (mới) giải thích các thư mục, tiếng Việt
+├── README.en.md                 (mới) bản tiếng Anh
 ├── api/
-│   └── pos.md                   (mới) hợp đồng API của trang mua vé
+│   ├── pos.md                   (mới) hợp đồng API của trang mua vé, tiếng Việt
+│   ├── pos.en.md                (mới) bản tiếng Anh
+│   └── pos.openapi.yaml         bản Swagger của cùng hợp đồng
 ├── data/
 │   └── packages.json            (mới) bảng 5 gói
 └── schemas/
@@ -40,7 +44,8 @@ shared-contracts/
     └── pos.schema.json          (mới) PosStatus, Order, CreateOrderRequest, Heartbeat, ErrorBody
 
 web/customer-portal/pos/
-├── README.md
+├── README.md                    tiếng Việt
+├── README.en.md                 tiếng Anh
 ├── .env.example
 ├── index.html
 ├── package.json
@@ -105,20 +110,20 @@ web/customer-portal/pos/
 - [ ] `shared-contracts/schemas/package.schema.json`: `Package` và `Catalog` đúng mục 8.2 kế hoạch. `additionalProperties: false`. `priceVnd` là số nguyên dương. `poses`, `maxPeople` là số nguyên dương hoặc `null`.
 - [ ] `shared-contracts/schemas/pos.schema.json`: các kiểu còn lại của mục 8.2 trong `$defs`, cộng `ErrorBody` (`{ error: { code, message } }`). Các trường giờ dùng `"format": "date-time"`. `pin` khớp `^[0-9]{6}$`. `zaloPhone` khớp `^84[0-9]{9}$` hoặc `null`.
 - [ ] `shared-contracts/data/packages.json`: đúng dạng `Catalog` (`{ "packages": [...] }`), số liệu chép đúng bảng mục 8.7 kế hoạch, không thêm bớt.
-- [ ] `shared-contracts/api/pos.md`: chép mục 8 kế hoạch (8.1 tới 8.6) thành tài liệu hợp đồng, đầu tệp ghi "Bản đề xuất, chờ chốt khi làm api-gateway và payment". Từ đây hợp đồng lấy tệp này làm gốc.
-- [ ] `shared-contracts/api/pos.openapi.yaml`: bản Swagger của cùng hợp đồng (PO bảo làm). Dẫn tới các tệp trong `shared-contracts/schemas/` bằng `$ref`, không chép lại kiểu dữ liệu.
-- [ ] `shared-contracts/README.md`: vài dòng: `schemas/` là gốc kiểu dữ liệu, `data/` là dữ liệu dùng chung, `api/` là hợp đồng từng trang; tọa độ khung ảnh để ở `layout/` (docx 4.5).
+- [ ] `shared-contracts/api/pos.md` (tiếng Việt) và `pos.en.md` (tiếng Anh, chép từ mục 8 của bản tiếng Anh kế hoạch): chép mục 8 kế hoạch (8.1 tới 8.6) thành tài liệu hợp đồng, đầu tệp ghi "Bản đề xuất, chờ chốt khi làm api-gateway và payment". Từ đây hợp đồng lấy tệp này làm gốc.
+- [ ] `shared-contracts/api/pos.openapi.yaml`: bản Swagger của cùng hợp đồng (PO bảo làm). Dùng OpenAPI 3.1 (bản này đọc được JSON Schema 2020-12), dẫn tới các tệp trong `shared-contracts/schemas/` bằng `$ref`, không chép lại kiểu dữ liệu.
+- [ ] `shared-contracts/README.md` và `README.en.md`: vài dòng: `schemas/` là gốc kiểu dữ liệu, `data/` là dữ liệu dùng chung, `api/` là hợp đồng từng trang; tọa độ khung ảnh để ở `layout/` (docx 4.5).
 
 **Kiểm tra:** chưa có dự án Node ở giai đoạn này; bài kiểm tra hợp đồng chạy ở giai đoạn 4. Mở lại từng tệp JSON xem có đúng cú pháp (ví dụ `node -e "JSON.parse(require('fs').readFileSync(process.argv[1]))" <tệp>`).
 
-**Commit:** "Hợp đồng API trang mua vé và bảng 5 gói trong shared-contracts".
+**Commit:** "Add ticket page API contract and 5-package data to shared-contracts".
 
 ## Giai đoạn 2. Khung dự án
 
 - [ ] Trong `web/customer-portal/` chạy `npm create vite@latest pos -- --template react-ts`. Dùng bản ổn định mới nhất lúc làm; ghi số bản của React, Vite, TypeScript, Playwright vào README.
 - [ ] Xóa đồ mẫu của Vite (logo, `App.css`, bộ đếm mẫu, ảnh mẫu trong `src/assets`).
 - [ ] `package.json`:
-  - `"name": "@cumulus-corner/pos-page"`, `"private": true`, `"description": "Trang khách tự mua vé trên iPad ở cửa"`, `"engines": { "node": ">=22.12.0" }`.
+  - `"name": "@cumulus-corner/pos-page"`, `"private": true`, `"description": "Self-service ticket page for the door iPad"`, `"engines": { "node": ">=22.12.0" }`.
   - Lệnh: `dev` (`vite --host`), `build` (`tsc -b && vite build`), `preview` (`vite preview --host`), `typecheck`, `lint` (ESLint của mẫu Vite), `test` (`vitest run`), `size` (`node scripts/check-size.mjs`), `e2e` (`playwright test`), `check` (typecheck, lint, test, build, size nối tiếp; dừng ở lỗi đầu tiên).
 - [ ] Gói được dùng:
   - Chạy trên trang: `react`, `react-dom`, một thư viện vẽ mã QR nhỏ không kèm gói khác (ví dụ `qrcode-generator`), vẽ ra SVG.
@@ -135,19 +140,19 @@ web/customer-portal/pos/
 - [ ] `public/manifest.webmanifest`: `name` "Cumulus Corner", `short_name` "Mua vé", `display` "standalone", `start_url` "./", `background_color` và `theme_color` "#EDF1EF". Chưa có logo nên chưa có `icons` (ghi vào báo cáo).
 - [ ] `public/robots.txt`: chặn hết.
 - [ ] `public/samples/`: 4 ảnh tạm (JPEG hoặc SVG, mỗi tệp dưới 100KB), nền các màu trong bảng màu, chữ "Ảnh mẫu 1" tới "Ảnh mẫu 4".
-- [ ] `.env.example`: dòng chú thích "Địa chỉ API mua vé qua api-gateway (chưa làm). Để trống thì trang tự chạy bằng dữ liệu giả." và `VITE_POS_API=`.
+- [ ] `.env.example`: dòng chú thích tiếng Anh "Ticket API base address via api-gateway (not built yet). Leave empty to run on mock data." và `VITE_POS_API=`.
 - [ ] `scripts/check-size.mjs` bản tạm: chỉ in dung lượng các tệp trong `dist/`, chưa báo lỗi. Giai đoạn 9 làm đủ.
 - [ ] `src/App.tsx` tạm hiện một dòng chữ để `npm run dev` chạy được.
 
 **Kiểm tra:** `npm install`, `npm run dev` mở được, `npm run check` qua (lúc này chưa có bài kiểm tra nào thì `vitest run` phải được cấu hình `passWithNoTests`, hoặc thêm một bài kiểm tra nhỏ).
 
-**Commit:** "Khung dự án trang mua vé (Vite, React, TypeScript)".
+**Commit:** "Scaffold the ticket page (Vite, React, TypeScript)".
 
 ## Giai đoạn 3. Phần nền không có giao diện
 
 Mỗi tệp đi kèm bài kiểm tra trong `tests/unit/`.
 
-- [ ] `src/config.ts`: đúng các tên và giá trị ở mục 5 kế hoạch. Mỗi dòng một comment ghi nguồn ("docx 13.2: 60 tới 90 giây" hoặc "đề xuất, chưa chốt").
+- [ ] `src/config.ts`: đúng các tên và giá trị ở mục 5 kế hoạch. Mỗi dòng một comment tiếng Anh ghi nguồn ("docx 13.2: 60 to 90 seconds" hoặc "proposed, not decided").
 - [ ] `src/i18n.ts`:
   - Bộ `vi` và bộ `en`, đúng các khóa và câu ở mục 11 kế hoạch.
   - Kiểu TypeScript bắt bộ `en` có đúng các khóa của bộ `vi` (thiếu hay thừa là báo lỗi lúc dịch).
@@ -169,7 +174,7 @@ Mỗi tệp đi kèm bài kiểm tra trong `tests/unit/`.
 
 **Kiểm tra:** `npm run check` qua.
 
-**Commit:** "Phần nền trang mua vé: cấu hình, chữ hai thứ tiếng, định dạng, số điện thoại".
+**Commit:** "Ticket page foundations: config, bilingual copy, formatting, phone numbers".
 
 ## Giai đoạn 4. Lớp gọi máy chủ
 
@@ -204,7 +209,7 @@ export interface StreamHandlers {
   - Gọi theo `{VITE_POS_API}` + đường ở mục 8.3.
   - Gửi kèm `Authorization: Device <khóa>` khi có `pos.deviceKey`.
   - Mỗi lời gọi có hạn chờ 8 giây; quá hạn là lỗi `network`.
-  - Đầu tệp ghi tóm tắt hợp đồng và trỏ tới `shared-contracts/api/pos.md`, giống `api.ts` của trang gửi ảnh nền.
+  - Đầu tệp ghi tóm tắt hợp đồng (tiếng Anh) và trỏ tới `shared-contracts/api/pos.en.md`, giống `api.ts` của trang gửi ảnh nền.
 - [ ] `src/api/sse.ts`:
   - Hàm tách sự kiện từ luồng chữ: xử lý được dòng bị cắt giữa chừng giữa hai lần nhận, xuống dòng kiểu `\r\n`, nhiều dòng `data:` trong một sự kiện, dòng chú thích bắt đầu bằng `:`.
   - Nối bằng `fetch` (gửi kèm `Authorization`), đọc `response.body`.
@@ -223,7 +228,7 @@ export interface StreamHandlers {
 
 **Kiểm tra:** `npm run check` qua.
 
-**Commit:** "Lớp gọi máy chủ, kênh báo liền tay và máy chủ giả cho trang mua vé".
+**Commit:** "Ticket page API client, live event stream and mock server".
 
 ## Giai đoạn 5. Bộ điều khiển luồng
 
@@ -262,7 +267,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 **Kiểm tra:** `npm run check` qua.
 
-**Commit:** "Bộ điều khiển luồng màn hình trang mua vé, kèm kiểm thử".
+**Commit:** "Ticket page screen flow controller with tests".
 
 ## Giai đoạn 6. Giao diện
 
@@ -295,7 +300,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 **Kiểm tra:** `npm run check` qua. Tự mở `npm run dev`, đi hết từng màn ở cả hai tiếng, cả hai hướng (thu nhỏ trình duyệt về 1180×820 và 820×1180).
 
-**Commit:** "Giao diện 5 màn chính và 3 màn phụ của trang mua vé".
+**Commit:** "Ticket page UI: 5 main screens and 3 side screens".
 
 ## Giai đoạn 7. Ráp và chạy như máy bán vé
 
@@ -308,7 +313,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 **Kiểm tra:** `npm run check` qua. Chạy tay các kịch bản `demo`, `stream-down`, `hub-drop`, `reset` bằng `npm run dev` và `?demo=...&panel=1`.
 
-**Commit:** "Ráp nhịp báo trạng thái, kênh báo liền tay và khôi phục cho trang mua vé".
+**Commit:** "Wire heartbeat, live stream and recovery into the ticket page".
 
 ## Giai đoạn 8. Kiểm thử trên trình duyệt
 
@@ -354,7 +359,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 **Kiểm tra:** `npm run e2e` qua hết.
 
-**Commit:** "Kiểm thử trên trình duyệt cho trang mua vé".
+**Commit:** "Browser tests for the ticket page".
 
 ## Giai đoạn 9. Dung lượng, README, bàn giao
 
@@ -363,21 +368,21 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
   - Tính dung lượng sau khi nén gzip của JS và CSS mà `index.html` tải lúc đầu.
   - Báo lỗi nếu JS quá 100KB hoặc CSS quá 15KB, hoặc nếu bản dựng thật còn chứa chuỗi `MAU THU` (tức là lỡ kèm code giả).
   - In ra dung lượng để ghi vào README.
-- [ ] `README.md` của trang, theo cách viết của README trang gửi ảnh nền:
+- [ ] `README.md` (tiếng Việt) và `README.en.md` (tiếng Anh) của trang, khớp từng mục, theo cách viết của README trang gửi ảnh nền:
   - Trang làm gì (vài dòng).
   - Chạy thử: `npm install`, `npm run dev`, mở `http://localhost:5173/?demo=demo&panel=1`.
   - Mở thử trên iPad thật: máy Mac và iPad cùng mạng, chạy `npm run dev`, trên iPad mở `http://<địa chỉ IP của Mac>:5173/?demo=demo&panel=1`.
   - Bảng kịch bản (chép mục 9 kế hoạch).
-  - Hợp đồng API: trỏ tới `shared-contracts/api/pos.md`.
+  - Hợp đồng API: trỏ tới `shared-contracts/api/pos.md` và `pos.en.md`.
   - Cài iPad ở cửa: các bước ở mục 10 kế hoạch.
   - Các con số tạm và chữ tạm: nằm ở `src/config.ts` và `src/i18n.ts`, chờ PO chốt (trỏ tới mục 13 kế hoạch).
   - Số bản React, Vite, TypeScript, Playwright đã dùng; dung lượng đo được.
   - Việc phần chạy phía sau và bảng nhân viên phải khớp: trỏ tới mục 12 kế hoạch.
-- [ ] Viết báo cáo bàn giao (để trong lời nhắn cuối gửi PO, không tạo tệp mới) theo mẫu dưới.
+- [ ] Viết báo cáo bàn giao bằng tiếng Anh (để trong lời nhắn cuối, không tạo tệp mới) theo mẫu ở bản tiếng Anh của tệp này.
 
 **Kiểm tra cuối:** `npm run check` và `npm run e2e` qua hết trên máy sạch (xóa `node_modules`, cài lại).
 
-**Commit:** "README, giới hạn dung lượng và bàn giao trang mua vé".
+**Commit:** "Ticket page README, size budget and handover".
 
 ---
 
@@ -395,6 +400,8 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 - [ ] Không đụng tới thư mục nào ngoài `shared-contracts/` và `web/customer-portal/pos/`.
 
 ## Mẫu báo cáo bàn giao
+
+Báo cáo viết bằng tiếng Anh theo mẫu ở bản tiếng Anh; dưới đây là nội dung mẫu bằng tiếng Việt để PO đọc.
 
 ```
 Trang mua vé: xong / chưa xong

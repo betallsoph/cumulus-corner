@@ -1,5 +1,7 @@
 # Trang gửi ảnh nền
 
+Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
 Khách quét mã QR trên màn hình buồng chụp, chọn tối đa 3 ảnh trong điện thoại, gửi lên để làm nền cho phiên chụp. Trang đặt trên mây; khách dùng Wi-Fi tiệm hay 4G đều được.
 
 ## Chạy thử

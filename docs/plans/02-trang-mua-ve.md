@@ -2,6 +2,8 @@
 
 Tệp này là kế hoạch của riêng trang mua vé. Các bước làm cụ thể cho agent nằm ở tệp đi kèm: [`02-trang-mua-ve-implement.md`](02-trang-mua-ve-implement.md).
 
+Bản tiếng Anh: [`02-trang-mua-ve.en.md`](02-trang-mua-ve.en.md) và [`02-trang-mua-ve-implement.en.md`](02-trang-mua-ve-implement.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit. Hai bản lệch nhau thì theo bản tiếng Việt (đề xuất).
+
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 7.1, 7.6, 8, 9.3, 13.1, 13.2, 13.5, 13.6, 13.7.
 - Số 01 để dành cho trang gửi ảnh nền (đã làm bản đầu trước khi có tệp kế hoạch), đúng như ví dụ ở mục 0.3.
 - Tình trạng: agent đã làm bản đầu trên nhánh `pos-page` (chưa gộp vào `main`); Claude đã kiểm; đang sửa các lỗi tìm thấy và áp giao diện roomio (mục 4, phần "Giao diện chung").
