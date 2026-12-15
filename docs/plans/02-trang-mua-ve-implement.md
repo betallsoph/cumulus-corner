@@ -353,7 +353,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 | 24 | Tải lại trang trong 30 giây sau khi có vé; và sau 30 giây | Lần đầu về màn 5 với số giây còn lại; lần sau về màn chờ |
 | 25 | Nhịp báo trạng thái | Đi qua từng màn, `__posMock.heartbeats()` có đúng tên màn, cách nhau không quá 5 giây |
 | 26 | Máy bán vé | Không có `input` gõ chữ, `textarea`, đường dẫn `http`; thẻ viewport có `user-scalable=no` |
-| 27 | Bố cục, cả hai hướng | Ở mọi màn: không cuộn ngang, không cuộn dọc (trang không cao hơn màn hình); mọi nút nằm trọn trong màn hình, kể cả khi có dải chữ chạy thử; dải chữ không che nút nào; các nút chính cao từ 64px |
+| 27 | Bố cục, cả hai hướng | Ở mọi màn: không cuộn ngang, không cuộn dọc (trang không cao hơn màn hình); mọi nút nằm trọn trong màn hình, kể cả khi có dải chữ chạy thử; dải chữ không che nút nào; các nút chính cao từ 64px; mọi chữ khách thấy cỡ từ 20px (trừ dải chữ chạy thử, chữ đè trên mã QR giả, bảng giả lập) |
 | 28 | Chụp màn | Chờ trang đổi xong rồi mới chụp. Chụp mọi màn và trạng thái con, cả hai tiếng, cả hai hướng, lưu vào `test-results/screens/` để đính kèm báo cáo |
 | 29 | Giống roomio | Mở trang showcase của roomio và trang mua vé cạnh nhau (chạy được roomio thì chạy, không thì dựng CSS của roomio bằng đúng bản Tailwind). Với nút chính, nút trắng, thẻ, thẻ xanh, tab, bộ chọn liền khối, khung cửa sổ: đọc `getComputedStyle` (màu nền, màu chữ, viền, bo góc, bóng, phông, độ đậm, chuyển động) lúc thường, lúc đang chạm, lúc đang nảy, lúc hover. Lập bảng so, mọi dòng phải giống trừ cỡ chữ và chiều cao; chụp cùng một nút, một thẻ của hai bên đặt cạnh nhau |
 
