@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { homedir } from "node:os";
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { mkdirSync, writeFileSync, existsSync, readFileSync, copyFileSync, mkdtempSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
@@ -8,19 +8,16 @@ import type { Page } from "@playwright/test";
 const POS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIST_DIR = path.join(POS_ROOT, "dist");
 const FIXTURE_HTML = path.join(DIST_DIR, "roomio-e2e-fixture.html");
-const TMP_REF_DIR = path.join(POS_ROOT, ".roomio-e2e-ref-cache");
-const REF_CSS = path.join(TMP_REF_DIR, "roomio-ref.css");
-const REF_INPUT = path.join(TMP_REF_DIR, "ref-input.css");
-const REF_LAYOUT_STRIPPED = path.join(TMP_REF_DIR, "roomio-layout.stripped.css");
+const DIST_REF_CSS = path.join(DIST_DIR, "roomio-e2e-ref.css");
 
 const TAILWIND_CLI = path.join(POS_ROOT, "node_modules/@tailwindcss/cli/dist/index.mjs");
+const POS_NODE_MODULES = path.join(POS_ROOT, "node_modules");
 const DEFAULT_POS_BASE_URL = "http://127.0.0.1:4173";
 
-export const ROOMIO_SHOWCASE_URL = "http://127.0.0.1:5174/showcase";
+export type RoomioReferenceSource = "dist-fixture";
 
-export type RoomioReferenceSource = "showcase" | "dist-fixture";
-
-let cachedSource: RoomioReferenceSource | undefined;
+let cachedTmpRefDir: string | undefined;
+let cachedRefCssPath: string | undefined;
 
 function expandRoomioDir(raw: string): string {
   if (raw === "~") return homedir();
@@ -46,60 +43,52 @@ export function roomioSkipReasonVi(): string | null {
   return `Bỏ qua bài 29: không tìm thấy roomio tại ROOMIO_DIR=${resolveRoomioDir()} (thiếu ${roomioLayoutCssPath()}).`;
 }
 
-function materializeStrippedRoomioLayout(): void {
-  const src = readFileSync(roomioLayoutCssPath(), "utf8");
-  const stripped = src.replace(/^@import\s+['"]tailwindcss['"]\s*;\s*\n?/m, "");
-  writeFileSync(REF_LAYOUT_STRIPPED, stripped, "utf8");
+function ensureTmpRefDir(): string {
+  if (cachedTmpRefDir) return cachedTmpRefDir;
+  cachedTmpRefDir = mkdtempSync(path.join(tmpdir(), "roomio-e2e-ref-"));
+  return cachedTmpRefDir;
 }
 
-function writeRefInputCss(): void {
-  materializeStrippedRoomioLayout();
-  const content = `@import "tailwindcss";\n@import "${REF_LAYOUT_STRIPPED.replace(/\\/g, "/")}";\n`;
-  writeFileSync(REF_INPUT, content, "utf8");
+function tailwindResolveEnv(): NodeJS.ProcessEnv {
+  const sep = path.delimiter;
+  const nodePath = [POS_NODE_MODULES, process.env.NODE_PATH].filter(Boolean).join(sep);
+  return {
+    ...process.env,
+    NODE_ENV: "production",
+    NODE_PATH: nodePath,
+  };
 }
 
-/** Biên dịch layout roomio (kiểm tra ROOMIO_DIR + cache CLI). */
-function buildReferenceCss(): void {
+/** Biên dịch layout roomio (ROOMIO_DIR → CSS tạm, không ghi cache trong repo). */
+function buildReferenceCss(): string {
   if (!existsSync(TAILWIND_CLI)) {
     throw new Error(
       "Thiếu @tailwindcss/cli trong node_modules — chạy npm install trong thư mục pos.",
     );
   }
-  mkdirSync(TMP_REF_DIR, { recursive: true });
-  writeRefInputCss();
-  execFileSync(
-    process.execPath,
-    [TAILWIND_CLI, "-i", REF_INPUT, "-o", REF_CSS],
-    {
-      cwd: POS_ROOT,
-      env: {
-        ...process.env,
-        NODE_ENV: "production",
-        NODE_PATH: path.join(POS_ROOT, "node_modules"),
-      },
-      stdio: "pipe",
-    },
-  );
+  const tmpDir = ensureTmpRefDir();
+  const refInput = path.join(tmpDir, "ref-input.css");
+  const refCss = path.join(tmpDir, "roomio-ref.css");
+  const layoutPath = roomioLayoutCssPath().replace(/\\/g, "/");
+  writeFileSync(refInput, `@import "${layoutPath}";\n`, "utf8");
+
+  execFileSync(process.execPath, [TAILWIND_CLI, "-i", refInput, "-o", refCss], {
+    cwd: POS_ROOT,
+    env: tailwindResolveEnv(),
+    stdio: "pipe",
+  });
+
+  cachedRefCssPath = refCss;
+  return refCss;
 }
 
-function readDistStylesheetHref(): string {
-  const indexPath = path.join(DIST_DIR, "index.html");
-  if (!existsSync(indexPath)) {
-    throw new Error("Thiếu dist/index.html — chạy npm run build trước e2e.");
-  }
-  const html = readFileSync(indexPath, "utf8");
-  const m = html.match(/href="(\.?\/assets\/index-[^"?]+\.css)"/);
-  if (!m) throw new Error("Không tìm thấy link CSS trong dist/index.html");
-  return m[1]!.replace(/^\.\//, "");
-}
-
-function fixtureHtml(cssHref: string): string {
+function fixtureHtml(): string {
   return `<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="./${cssHref.replace(/^\.\//, "")}" />
+  <link rel="stylesheet" href="./roomio-e2e-ref.css" />
   <style>
     body { margin: 0; min-height: 100vh; }
     .fixture-pad { padding: 24px; }
@@ -157,32 +146,16 @@ function fixtureHtml(cssHref: string): string {
 </html>`;
 }
 
-function writeDistFixtureFile(): string {
-  buildReferenceCss();
-  const cssHref = readDistStylesheetHref();
+function writeDistFixtureFile(): void {
+  const refCss = buildReferenceCss();
   mkdirSync(DIST_DIR, { recursive: true });
-  writeFileSync(FIXTURE_HTML, fixtureHtml(cssHref), "utf8");
-  return cssHref;
-}
-
-async function showcaseReachable(): Promise<boolean> {
-  try {
-    const res = await fetch(ROOMIO_SHOWCASE_URL, { signal: AbortSignal.timeout(3_000) });
-    return res.ok;
-  } catch {
-    return false;
-  }
+  copyFileSync(refCss, DIST_REF_CSS);
+  writeFileSync(FIXTURE_HTML, fixtureHtml(), "utf8");
 }
 
 export async function resolveRoomioReferenceSource(): Promise<RoomioReferenceSource> {
-  if (cachedSource) return cachedSource;
-  if (await showcaseReachable()) {
-    cachedSource = "showcase";
-    return cachedSource;
-  }
   writeDistFixtureFile();
-  cachedSource = "dist-fixture";
-  return cachedSource;
+  return "dist-fixture";
 }
 
 export async function openRoomioReferencePage(
@@ -190,28 +163,21 @@ export async function openRoomioReferencePage(
   posBaseUrl = DEFAULT_POS_BASE_URL,
 ): Promise<RoomioReferenceSource> {
   const base = posBaseUrl.replace(/\/$/, "");
-  const source = await resolveRoomioReferenceSource();
-  if (source === "showcase") {
-    await page.goto(ROOMIO_SHOWCASE_URL);
-    await page.locator("#button .roomio-button").first().waitFor();
-    return source;
-  }
   writeDistFixtureFile();
   await page.goto(`${base}/roomio-e2e-fixture.html`);
   await page.locator("#button .roomio-button").first().waitFor();
-  return source;
+  return "dist-fixture";
 }
 
 export function describeReferenceCapture(source: RoomioReferenceSource): string {
-  if (source === "showcase") {
-    return `roomio vite /showcase tại ${ROOMIO_SHOWCASE_URL}`;
-  }
-  return `@tailwindcss/cli 4.3.3 (${roomioLayoutCssPath()} → ${REF_CSS}); fixture HTTP ${FIXTURE_HTML}`;
+  const cssPath = cachedRefCssPath ?? buildReferenceCss();
+  return `${source}: @tailwindcss/cli 4.3.3 (${roomioLayoutCssPath()} → ${cssPath}); fixture HTTP ${FIXTURE_HTML} + ./roomio-e2e-ref.css`;
 }
 
 export function readReferenceMeta(): { cssBytes: number; fixtureExists: boolean } {
+  const cssPath = cachedRefCssPath;
   return {
-    cssBytes: existsSync(REF_CSS) ? readFileSync(REF_CSS).length : 0,
+    cssBytes: cssPath && existsSync(cssPath) ? readFileSync(cssPath).length : 0,
     fixtureExists: existsSync(FIXTURE_HTML),
   };
 }

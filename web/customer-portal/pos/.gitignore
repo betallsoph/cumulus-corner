@@ -9,7 +9,6 @@ lerna-debug.log*
 
 node_modules
 test-results
-.roomio-e2e-ref-cache
 dist
 .dist-prod-check
 dist-ssr
