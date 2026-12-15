@@ -38,9 +38,9 @@ export function posLocatorFor(page: Page, kind: RoomioSpecimenKind): Locator {
     case "white-button":
       return page.locator(".pos-idle__starts .roomio-button-white").first();
     case "card":
-      return page.locator("button.roomio-card:not(.roomio-blue-card)").first();
-    case "blue-card":
-      return page.locator('button.roomio-blue-card[aria-pressed="true"]').first();
+      return page.locator('button.roomio-card[aria-pressed="false"]').first();
+    case "card-pressed":
+      return page.locator('button.roomio-card[aria-pressed="true"]').first();
     case "tab-inactive":
       return page.locator(".roomio-tab:not(.roomio-tab-active)").first();
     case "tab-active":
@@ -87,9 +87,7 @@ export async function preparePosFor(page: Page, kind: RoomioSpecimenKind): Promi
   const screen = specimenScreen(kind);
   if (screen === "idle") await openPosIdleSpecimens(page);
   else if (screen === "info") await openPosInfoSpecimens(page);
-  else if (kind === "blue-card") {
-    await openPosPackageSpecimens(page);
-  } else if (kind === "badge") {
+  else if (kind === "badge") {
     await openPos(page, "demo");
     await startVi(page);
   } else if (kind === "card") {

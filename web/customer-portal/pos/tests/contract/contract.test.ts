@@ -235,3 +235,105 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
     void (name as ScenarioName);
   });
 });
+
+describe("pos.openapi.yaml khớp bảng pos.md", () => {
+  const contractsDir = path.join(root, "shared-contracts/api");
+  const openapiPath = path.join(contractsDir, "pos.openapi.yaml");
+  const posMdPath = path.join(contractsDir, "pos.md");
+
+  function markdownOperations(md: string): Set<string> {
+    const ops = new Set<string>();
+    for (const match of md.matchAll(/\|\s*`([A-Z]+)\s+\{API\}([^`]+)`/g)) {
+      ops.add(`${match[1]!.toLowerCase()} ${match[2]!.trim()}`);
+    }
+    return ops;
+  }
+
+  function openapiOperations(yaml: string): Set<string> {
+    const ops = new Set<string>();
+    const lines = yaml.split(/\r?\n/);
+    let inPaths = false;
+    let currentPath = "";
+    for (const line of lines) {
+      if (/^paths:\s*$/.test(line)) {
+        inPaths = true;
+        continue;
+      }
+      if (inPaths && /^[^\s#]/.test(line)) break;
+      if (!inPaths) continue;
+      const pathMatch = line.match(/^ {2}(\/[^:]+):\s*$/);
+      if (pathMatch) {
+        currentPath = pathMatch[1]!;
+        continue;
+      }
+      const methodMatch = line.match(
+        /^ {4}(get|post|put|patch|delete|head|options|trace):\s*$/,
+      );
+      if (methodMatch && currentPath) ops.add(`${methodMatch[1]} ${currentPath}`);
+    }
+    return ops;
+  }
+
+  function componentRefs(yaml: string): Set<string> {
+    const refs = new Set<string>();
+    const lines = yaml.split(/\r?\n/);
+    let inComponents = false;
+    let section = "";
+    for (const line of lines) {
+      if (/^components:\s*$/.test(line)) {
+        inComponents = true;
+        continue;
+      }
+      if (inComponents && /^[^\s#]/.test(line)) break;
+      if (!inComponents) continue;
+      const sectionMatch = line.match(/^ {2}([A-Za-z0-9]+):\s*$/);
+      if (sectionMatch) {
+        section = sectionMatch[1]!;
+        continue;
+      }
+      const nameMatch = line.match(/^ {4}([A-Za-z0-9]+):\s*$/);
+      if (nameMatch && section) refs.add(`#/components/${section}/${nameMatch[1]}`);
+    }
+    return refs;
+  }
+
+  function decodePointer(segment: string): string {
+    return decodeURIComponent(segment.replace(/~1/g, "/").replace(/~0/g, "~"));
+  }
+
+  it("mọi đường gọi có ở cả hai phía và mọi $ref trỏ tới định nghĩa có thật", () => {
+    const yaml = fs.readFileSync(openapiPath, "utf8");
+    const md = fs.readFileSync(posMdPath, "utf8");
+    expect(yaml.startsWith("openapi: 3.1.0\n")).toBe(true);
+
+    const fromMd = [...markdownOperations(md)].sort();
+    const fromYaml = [...openapiOperations(yaml)].sort();
+    expect(fromYaml, "OpenAPI thiếu hoặc thừa so với bảng pos.md").toEqual(fromMd);
+    expect(fromMd.length).toBeGreaterThan(0);
+
+    const local = componentRefs(yaml);
+    const refValues = [...yaml.matchAll(/\$ref:\s*"([^"]+)"/g)].map((match) => match[1]!);
+    expect(refValues.length).toBeGreaterThan(0);
+
+    for (const ref of refValues) {
+      if (ref.startsWith("#/")) {
+        expect(local.has(ref), ref).toBe(true);
+        continue;
+      }
+      const hash = ref.indexOf("#");
+      const filePart = hash === -1 ? ref : ref.slice(0, hash);
+      const pointer = hash === -1 ? "" : ref.slice(hash + 1);
+      const abs = path.resolve(contractsDir, filePart);
+      expect(fs.existsSync(abs), ref).toBe(true);
+      const json = JSON.parse(fs.readFileSync(abs, "utf8")) as unknown;
+      let cursor: unknown = json;
+      for (const segment of pointer.split("/").filter(Boolean)) {
+        const key = decodePointer(segment);
+        expect(cursor !== null && typeof cursor === "object" && key in cursor, `${ref} → ${key}`).toBe(
+          true,
+        );
+        cursor = (cursor as Record<string, unknown>)[key];
+      }
+    }
+  });
+});

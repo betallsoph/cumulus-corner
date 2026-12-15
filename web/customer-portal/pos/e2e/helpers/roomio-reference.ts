@@ -103,7 +103,7 @@ function fixtureHtml(): string {
     </section>
     <section id="card">
       <button type="button" class="roomio-card pos-pkg-card p-5">card</button>
-      <button type="button" class="roomio-card pos-pkg-card roomio-blue-card pos-pkg-card--selected p-5" data-specimen="blue-card" aria-pressed="true">blue</button>
+      <button type="button" class="roomio-card" data-specimen="card-pressed">pressed</button>
     </section>
     <section id="tab">
       <div class="roomio-tabs" role="tablist">

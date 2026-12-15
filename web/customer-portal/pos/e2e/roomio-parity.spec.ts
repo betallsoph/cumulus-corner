@@ -9,6 +9,7 @@ import {
 } from "./helpers/roomio-reference";
 import { openPosIdleSpecimens, posLocatorFor, preparePosFor } from "./helpers/roomio-pos-specimens";
 import {
+  assertSelectedMatchesRoomioActive,
   assertStyleParity,
   ROOMIO_CONTRACT,
   type RoomioSpecimenKind,
@@ -19,7 +20,7 @@ const ALL_SPECIMENS: RoomioSpecimenKind[] = [
   "primary-button",
   "white-button",
   "card",
-  "blue-card",
+  "card-pressed",
   "tab-inactive",
   "tab-active",
   "segmented-control",
@@ -76,6 +77,11 @@ test.describe("29 — Giống roomio (getComputedStyle)", () => {
         await posLoc.count(),
         `${kind}: thiếu trên POS (${contract.roomioClass})`,
       ).toBeGreaterThan(0);
+
+      if (kind === "card-pressed") {
+        await assertSelectedMatchesRoomioActive(refLoc, posLoc);
+        continue;
+      }
 
       for (const state of statesFor(kind)) {
         await assertStyleParity(refLoc, posLoc, kind, state);

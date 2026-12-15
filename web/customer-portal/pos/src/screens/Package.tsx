@@ -8,6 +8,7 @@ import { LangToggle } from "../components/LangToggle";
 import { PosPeoplePicker } from "../components/PosPeoplePicker";
 import { StepBar } from "../components/StepBar";
 import { kioskScreenFooterStyle, kioskScreenStyle } from "../kioskLayout.ts";
+import { packageTierBgClass } from "../packageTier.ts";
 
 export interface PackageScreenProps {
   lang: Lang;
@@ -70,7 +71,7 @@ export function PackageScreen({
           const classes = [
             "roomio-card",
             "pos-pkg-card",
-            isSelected ? "roomio-blue-card" : "",
+            packageTierBgClass(pkg.tier) ?? "",
             isSelected ? "pos-pkg-card--selected" : "",
           ]
             .filter(Boolean)
@@ -91,6 +92,9 @@ export function PackageScreen({
             >
               {pkg.highlight ? (
                 <span className="text-sm font-black text-blue-600">{t(lang, "pkg.highlight")}</span>
+              ) : null}
+              {isSelected ? (
+                <span className="text-sm font-black text-blue-600">{t(lang, "pkg.selected")}</span>
               ) : null}
               <p className="pos-pkg-card__name">{pkg.name[lang]}</p>
               <p className="pos-pkg-card__price tabular">{money(pkg.priceVnd, lang)}</p>

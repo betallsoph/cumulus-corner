@@ -34,7 +34,7 @@ export type RoomioSpecimenKind =
   | "primary-button"
   | "white-button"
   | "card"
-  | "blue-card"
+  | "card-pressed"
   | "tab-inactive"
   | "tab-active"
   | "segmented-control"
@@ -66,10 +66,10 @@ export const ROOMIO_CONTRACT: Record<
     roomioClass: "roomio-card",
     interactive: true,
   },
-  "blue-card": {
-    roomioSelector: "#card [data-specimen='blue-card']",
-    roomioClass: "roomio-card roomio-blue-card (gói đang chọn)",
-    interactive: true,
+  "card-pressed": {
+    roomioSelector: "[data-specimen='card-pressed']",
+    roomioClass: "roomio-card :active (gói đang chọn)",
+    interactive: false,
   },
   "tab-inactive": {
     roomioSelector: "#tab .roomio-tab:not(.roomio-tab-active)",
@@ -205,6 +205,7 @@ export async function readComputedStyles(
 
 const EXCLUDE_PROPS: Partial<Record<RoomioSpecimenKind, Set<string>>> = {
   "segmented-indicator": new Set(["transform"]),
+  card: new Set(["backgroundColor"]),
 };
 
 export function diffStyleSnapshots(
@@ -299,4 +300,39 @@ export const STATIC_STATES: RoomioVisualState[] = ["normal"];
 
 export function statesFor(kind: RoomioSpecimenKind): RoomioVisualState[] {
   return ROOMIO_CONTRACT[kind].interactive ? INTERACTIVE_STATES : STATIC_STATES;
+}
+
+async function readSettledVisual(locator: Locator): Promise<{ transform: string; boxShadow: string }> {
+  await locator.evaluate(async (el) => {
+    for (let i = 0; i < 6; i += 1) {
+      const running = el.getAnimations().filter((animation) => animation.playState === "running");
+      if (running.length === 0) return;
+      await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
+    }
+  });
+  return locator.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { transform: cs.transform, boxShadow: cs.boxShadow };
+  });
+}
+
+/** Transform và box-shadow của thẻ đang chọn bằng đúng :active của roomio-card. */
+export async function assertSelectedMatchesRoomioActive(
+  refLocator: Locator,
+  posLocator: Locator,
+): Promise<void> {
+  const refPage = refLocator.page();
+  const box = await refLocator.boundingBox();
+  expect(box, "mẫu :active roomio phải có hộp").not.toBeNull();
+  await refPage.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await refPage.mouse.down();
+  const refStyle = await readSettledVisual(refLocator);
+  await refPage.mouse.up();
+
+  const posStyle = await readSettledVisual(posLocator);
+
+  expect(posStyle.transform, "transform gói đang chọn").toBe(refStyle.transform);
+  expect(posStyle.boxShadow, "box-shadow gói đang chọn").toBe(refStyle.boxShadow);
+  expect(posStyle.boxShadow, "bóng roomio :active bị gỡ").toBe("none");
+  expect(posStyle.transform, "roomio :active phải dịch, không đứng yên").not.toBe("none");
 }

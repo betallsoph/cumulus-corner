@@ -228,9 +228,20 @@ body.pos-kiosk {
   cursor: pointer;
 }
 
-/* Gói đang chọn: roomio-card + roomio-blue-card — blue-100 thắng white trong bundle Vite. */
-.roomio-card.roomio-blue-card {
-  background-color: var(--color-blue-100);
+/* roomio-card đặt nền trắng ngoài layer, nên lớp màu bậc phải cụ thể hơn utility. */
+.roomio-card.pos-pkg-card.bg-yellow-100 { background-color: var(--color-yellow-100); }
+.roomio-card.pos-pkg-card.bg-pink-100 { background-color: var(--color-pink-100); }
+.roomio-card.pos-pkg-card.bg-green-100 { background-color: var(--color-green-100); }
+.roomio-card.pos-pkg-card.bg-violet-100 { background-color: var(--color-violet-100); }
+.roomio-card.pos-pkg-card.bg-orange-100 { background-color: var(--color-orange-100); }
+
+/* Đang chọn: đúng khai báo :active của roomio-card trong layout.css, giữ suốt lúc chọn. */
+.pos-pkg-card--selected {
+  transform: translate(var(--tap-depth, 1px), var(--tap-depth, 1px)) !important;
+  box-shadow: none !important;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease !important;
 }
 
 .pos-pkg-card:where(:not(.roomio-card, .roomio-blue-card)) {
