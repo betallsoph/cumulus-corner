@@ -3,6 +3,7 @@
   "$id": "package.schema.json",
   "$defs": {
     "Minutes": {
+      "description": "Shoot session timing in minutes (total, shoot, select).",
       "type": "object",
       "properties": {
         "total": { "type": "integer", "minimum": 1 },
@@ -19,6 +20,7 @@
       ]
     },
     "Package": {
+      "description": "One photo package row from packages.json (plan §8.7).",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1 },
@@ -47,6 +49,7 @@
       "additionalProperties": false
     },
     "Catalog": {
+      "description": "Root shape of shared-contracts/data/packages.json.",
       "type": "object",
       "properties": {
         "packages": {
