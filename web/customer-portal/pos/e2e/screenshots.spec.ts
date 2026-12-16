@@ -16,8 +16,8 @@ import {
   VALID_PHONE,
 } from "./helpers/pos";
 
-test.describe("28 — Chụp màn báo cáo", () => {
-  test("mọi màn và trạng thái con, hai tiếng", async ({ page }, testInfo) => {
+test.describe("28 — Report screenshots", () => {
+  test("every screen and substates, both languages", async ({ page }, testInfo) => {
     const project = testInfo.project.name;
     for (const lang of ["vi", "en"] as const) {
       await openPos(page, "demo");

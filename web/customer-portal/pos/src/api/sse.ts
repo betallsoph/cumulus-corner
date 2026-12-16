@@ -1,8 +1,8 @@
-// Tách sự kiện SSE từ luồng byte — dùng cho máy chủ thật và giả
+// Parse SSE events from byte stream — real and mock servers
 
 export type SseEvent = { event: string; data: string };
 
-/** Phân tích một mẩu dữ liệu (có thể cắt giữa sự kiện) */
+/** Parse one chunk (may split mid-event) */
 export function createSseParser(onEvent: (ev: SseEvent) => void) {
   let buffer = "";
 

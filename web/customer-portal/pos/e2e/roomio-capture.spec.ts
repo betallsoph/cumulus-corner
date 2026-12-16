@@ -25,7 +25,7 @@ async function saveShot(page: import("@playwright/test").Page, name: string, suf
 }
 
 test.describe("roomio before/after captures", () => {
-  test("năm màn — idle, package, info, payment, done", async ({ page }, testInfo) => {
+  test("five screens — idle, package, info, payment, done", async ({ page }, testInfo) => {
     const landscape = testInfo.project.name === "ipad-ngang";
     const suffix = landscape ? "1194x834" : "834x1194";
     await page.setViewportSize(

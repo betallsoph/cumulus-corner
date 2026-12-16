@@ -27,7 +27,7 @@ function reducer(state: FlowState, action: Action): FlowState {
 
 const BUILD = import.meta.env.VITE_POS_BUILD;
 
-/** clock.now() trả Date — flow cần mốc millisecond */
+/** clock.now() returns Date — flow needs ms epoch */
 function nowMs(): number {
   return clockNow().getTime();
 }

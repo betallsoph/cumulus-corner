@@ -1,4 +1,4 @@
-// Kiểu dữ liệu theo hợp đồng mục 8.2 — gốc: shared-contracts/schemas/
+// Types per contract §8.2 — source: shared-contracts/schemas/
 
 export type Lang = "vi" | "en";
 export type Text = { vi: string; en: string };
@@ -119,7 +119,7 @@ declare global {
   }
 }
 
-/** Điều khiển máy chủ giả cho kiểm thử (mục 9 kế hoạch) */
+/** Mock server controls for tests (plan §9) */
 export interface PosMockControls {
   pay(kind: "ok" | "wrong" | "late-ticket" | "late-no-ticket"): void;
   confirmCash(): void;

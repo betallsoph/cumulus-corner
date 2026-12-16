@@ -38,9 +38,9 @@ export function isRoomioDirAvailable(): boolean {
   return existsSync(roomioLayoutCssPath());
 }
 
-export function roomioSkipReasonVi(): string | null {
+export function roomioSkipReason(): string | null {
   if (isRoomioDirAvailable()) return null;
-  return `Bỏ qua bài 29: không tìm thấy roomio tại ROOMIO_DIR=${resolveRoomioDir()} (thiếu ${roomioLayoutCssPath()}).`;
+  return `Skip lesson 29: roomio not found at ROOMIO_DIR=${resolveRoomioDir()} (missing ${roomioLayoutCssPath()}).`;
 }
 
 function ensureTmpRefDir(): string {
@@ -59,11 +59,11 @@ function tailwindResolveEnv(): NodeJS.ProcessEnv {
   };
 }
 
-/** Biên dịch layout roomio (ROOMIO_DIR → CSS tạm, không ghi cache trong repo). */
+/** Compile roomio layout (ROOMIO_DIR → temp CSS, no repo cache). */
 function buildReferenceCss(): string {
   if (!existsSync(TAILWIND_CLI)) {
     throw new Error(
-      "Thiếu @tailwindcss/cli trong node_modules — chạy npm install trong thư mục pos.",
+      "Missing @tailwindcss/cli in node_modules — run npm install in pos.",
     );
   }
   const tmpDir = ensureTmpRefDir();

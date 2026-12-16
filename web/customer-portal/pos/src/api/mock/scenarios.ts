@@ -1,4 +1,4 @@
-// Kịch bản máy chủ giả — mục 9 kế hoạch
+// Mock server scenarios — plan §9
 
 export type ScenarioName =
   | "demo"
@@ -33,7 +33,7 @@ export interface ScenarioConfig {
   unauthorized: boolean;
   hubDownUntilMs: number | null;
   streamUp: boolean;
-  /** Sau khi tạo đơn bank, ms chờ rồi trả tiền (null = không tự trả) */
+  /** After bank order, ms until auto-pay (null = no auto-pay) */
   payAfterMs: number | null;
   payKind: "ok" | "wrong" | "late-ticket" | "late-no-ticket" | null;
   qrLifeMs: number;
@@ -140,7 +140,7 @@ export function resolveScenario(name: string): ScenarioConfig {
   }
 }
 
-/** Đủ 19 kịch bản mục 9 kế hoạch */
+/** All 19 scenarios from plan §9 */
 export const ALL_SCENARIOS: ScenarioName[] = [
   "demo",
   "empty",

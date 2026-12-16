@@ -39,17 +39,17 @@ export function saveMockPersisted(data: MockPersistedState): void {
   try {
     s.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
-    // trang vẫn chạy
+    // page still runs
   }
 }
 
-/** Kiểm thử / xóa khi đổi kịch bản thủ công */
+/** Tests / clear when switching scenario manually */
 export function clearMockPersisted(): void {
   const s = session();
   if (!s) return;
   try {
     s.removeItem(STORAGE_KEY);
   } catch {
-    // trang vẫn chạy
+    // page still runs
   }
 }

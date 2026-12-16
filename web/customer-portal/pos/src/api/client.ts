@@ -1,8 +1,8 @@
-// Hợp đồng API trang mua vé — chi tiết: shared-contracts/api/pos.md
+// Ticket page API contract — see shared-contracts/api/pos.md
 //
 //   GET  {API}/catalog              -> Catalog
 //   GET  {API}/status               -> PosStatus
-//   POST {API}/orders               -> Order (503 payment_offline nếu method=bank mà ngân hàng gián đoạn)
+//   POST {API}/orders               -> Order (503 payment_offline if method=bank while bank offline)
 //   GET  {API}/orders/{id}          -> Order
 //   POST {API}/orders/{id}/cash     -> Order
 //   POST {API}/orders/{id}/renew    -> Order
@@ -10,7 +10,7 @@
 //   POST {API}/device/heartbeat     -> 204
 //   GET  {API}/events               -> SSE (order, status, catalog, reset, ping)
 //
-// Khi VITE_POS_API trống, trang dùng máy chủ giả (dynamic import, không kèm vào bản dựng thật).
+// When VITE_POS_API is empty, page uses mock server (dynamic import, omitted from production build).
 
 import type { Catalog, Order, PosApi, PosStatus } from "./types.ts";
 import { ApiError, apiErrorFromResponse } from "./errors.ts";
@@ -20,7 +20,7 @@ import { streamSilenceSec } from "../config.ts";
 
 const REQUEST_TIMEOUT_MS = 8000;
 
-/** Lời gọi JSON thường — hạn 8 giây (mục giai đoạn 4). Kênh SSE không dùng hàm này. */
+/** Typical JSON call — 8s timeout (phase 4). SSE does not use this. */
 async function fetchWithTimeout(
   url: string,
   init: RequestInit = {},
@@ -114,7 +114,7 @@ export function httpPosApi(base: string): PosApi {
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
       let streamAbort: AbortController | undefined;
 
-      /** Im lâu hơn streamSilenceSec thì coi kênh đứt — mục 8.5 */
+      /** Silent longer than streamSilenceSec counts as disconnect — §8.5 */
       const resetSilence = () => {
         if (silenceTimer) clearTimeout(silenceTimer);
         silenceTimer = setTimeout(() => {
@@ -129,13 +129,13 @@ export function httpPosApi(base: string): PosApi {
           try {
             handlers.onOrder(JSON.parse(ev.data) as Order);
           } catch {
-            /* bỏ qua */
+            /* ignore */
           }
         } else if (ev.event === "status") {
           try {
             handlers.onStatus(JSON.parse(ev.data) as PosStatus);
           } catch {
-            /* bỏ qua */
+            /* ignore */
           }
         } else if (ev.event === "catalog") {
           handlers.onCatalog();
@@ -151,7 +151,7 @@ export function httpPosApi(base: string): PosApi {
             try {
               await reader.cancel();
             } catch {
-              /* bỏ qua */
+              /* ignore */
             }
           }
           streamAbort = new AbortController();

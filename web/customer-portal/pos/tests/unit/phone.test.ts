@@ -7,7 +7,7 @@ import {
 } from "../../src/phone";
 
 describe("phone", () => {
-  it("giới hạn 10 chữ số", () => {
+  it("caps at 10 digits", () => {
     expect(MAX_PHONE_DIGITS).toBe(10);
     expect(limitPhoneDigits("09123456789")).toBe("0912345678");
     expect(limitPhoneDigits("09ab12")).toBe("0912");

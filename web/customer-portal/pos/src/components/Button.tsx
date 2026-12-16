@@ -8,7 +8,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
-/** Nút bấm chuẩn kiosk: thẻ button thật, cao tối thiểu 64px (trừ lang). */
+/** Standard kiosk button: real button element, min height 64px (except lang). */
 export function Button({
   variant = "primary",
   block = false,

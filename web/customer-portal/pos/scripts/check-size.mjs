@@ -1,4 +1,4 @@
-// Giai đoạn 9: dựng bản production (có VITE_POS_API), đo gzip JS/CSS ban đầu, chặn code giả.
+// Phase 9: production build (VITE_POS_API set), measure initial gzip JS/CSS, block mock strings.
 import { execSync } from "node:child_process";
 import { readFile, readdir, rm, stat } from "node:fs/promises";
 import { join, dirname } from "node:path";
@@ -62,7 +62,7 @@ for (const file of allFiles) {
   const buf = await readFile(file);
   if (buf.includes("MAU THU")) {
     console.error(
-      `Bản production còn chuỗi "MAU THU" (code giả) trong: ${file.slice(outDir.length + 1)}`,
+      `Production build still contains mock string "MAU THU" in: ${file.slice(outDir.length + 1)}`,
     );
     process.exit(1);
   }
@@ -86,18 +86,18 @@ for (const ref of css) {
 }
 
 console.log(
-  `Dung lượng ban đầu (gzip, VITE_POS_API=${PROD_API}): JS ${kb(jsGzip)} KB, CSS ${kb(cssGzip)} KB`,
+  `Initial bundle size (gzip, VITE_POS_API=${PROD_API}): JS ${kb(jsGzip)} KB, CSS ${kb(cssGzip)} KB`,
 );
-console.log(`  JS tệp: ${js.join(", ") || "(không có)"}`);
-console.log(`  CSS tệp: ${css.join(", ") || "(không có)"}`);
+console.log(`  JS files: ${js.join(", ") || "(none)"}`);
+console.log(`  CSS files: ${css.join(", ") || "(none)"}`);
 
 let failed = false;
 if (jsGzip > LIMIT_JS) {
-  console.error(`JS gzip ${kb(jsGzip)} KB vượt giới hạn 100 KB`);
+  console.error(`JS gzip ${kb(jsGzip)} KB exceeds 100 KB limit`);
   failed = true;
 }
 if (cssGzip > LIMIT_CSS) {
-  console.error(`CSS gzip ${kb(cssGzip)} KB vượt giới hạn 15 KB`);
+  console.error(`CSS gzip ${kb(cssGzip)} KB exceeds 15 KB limit`);
   failed = true;
 }
 

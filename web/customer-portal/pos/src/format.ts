@@ -2,7 +2,7 @@ import type { Lang } from "./i18n";
 
 const VN_TZ = "Asia/Ho_Chi_Minh";
 
-/** Số tiền: vi 99.000đ, en 99,000 VND */
+/** Money: vi 99.000đ, en 99,000 VND */
 export function money(vnd: number, lang: Lang): string {
   const abs = Math.round(Math.abs(vnd));
   if (lang === "vi") {
@@ -15,7 +15,7 @@ export function money(vnd: number, lang: Lang): string {
   return `${sign}${body} VND`;
 }
 
-/** Giờ 24h theo múi Việt Nam, không phụ thuộc múi giờ iPad */
+/** 24h clock in Vietnam timezone, independent of iPad locale */
 export function clockTime(iso: string, lang: Lang): string {
   void lang;
   const d = new Date(iso);
@@ -27,7 +27,7 @@ export function clockTime(iso: string, lang: Lang): string {
   });
 }
 
-/** Đồng hồ đếm ngược mm:ss; âm thì 00:00 */
+/** Countdown mm:ss; negative shows 00:00 */
 export function countdown(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(totalSec / 60);
@@ -35,7 +35,7 @@ export function countdown(ms: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-/** Số điện thoại đang gõ, nhóm dần 4-3-3 */
+/** Phone digits as typed, grouped 4-3-3 */
 export function phoneTyping(digits: string): string {
   const d = digits.replace(/\D/g, "");
   if (d.length <= 4) return d;
@@ -43,7 +43,7 @@ export function phoneTyping(digits: string): string {
   return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 10)}`;
 }
 
-/** Số Zalo dạng 84 che giữa: 0912 *** 678 */
+/** Zalo-style masking: 0912 *** 678 */
 export function phoneMasked(e164: string): string {
   const raw = e164.replace(/\D/g, "");
   const local = raw.startsWith("84") && raw.length === 11 ? `0${raw.slice(2)}` : raw;
@@ -51,7 +51,7 @@ export function phoneMasked(e164: string): string {
   return `${local.slice(0, 4)} *** ${local.slice(7, 10)}`;
 }
 
-/** PIN 6 số tách đôi: 482 913 */
+/** Six-digit PIN in pairs: 482 913 */
 export function pinGrouped(pin: string): string {
   const p = pin.replace(/\D/g, "").slice(0, 6);
   if (p.length <= 3) return p;

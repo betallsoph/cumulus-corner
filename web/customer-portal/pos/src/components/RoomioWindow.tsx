@@ -6,7 +6,7 @@ export interface RoomioWindowProps {
   style?: CSSProperties;
 }
 
-/** Khung cửa sổ roomio — chấm trang trí, không thêm chữ. */
+/** Roomio window chrome — decorative dots, no extra copy. */
 export function RoomioWindow({ children, className = "", style }: RoomioWindowProps) {
   return (
     <div className={`roomio-window${className ? ` ${className}` : ""}`} style={style}>

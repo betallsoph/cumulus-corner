@@ -41,7 +41,7 @@ describe("storage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("đọc ghi xóa mã đơn", () => {
+  it("read write clear order id", () => {
     expect(readCurrentOrderId()).toBeNull();
     writeCurrentOrderId("ord-abc");
     expect(readCurrentOrderId()).toBe("ord-abc");
@@ -49,12 +49,12 @@ describe("storage", () => {
     expect(readCurrentOrderId()).toBeNull();
   });
 
-  it("đọc khóa thiết bị", () => {
+  it("read device key", () => {
     localStorage.setItem(storageKeys.deviceKey, "dev-key-1");
     expect(readDeviceKey()).toBe("dev-key-1");
   });
 
-  it("không có localStorage thì coi như rỗng, không ném lỗi", () => {
+  it("without localStorage behaves empty, no throw", () => {
     vi.stubGlobal("localStorage", undefined);
     expect(readCurrentOrderId()).toBeNull();
     expect(readDeviceKey()).toBeNull();
@@ -64,7 +64,7 @@ describe("storage", () => {
     }).not.toThrow();
   });
 
-  it("không có API lưu PIN", () => {
+  it("no API stores PIN", () => {
     const names = Object.keys(storageApi);
     expect(names.some((n) => /pin/i.test(n))).toBe(false);
   });

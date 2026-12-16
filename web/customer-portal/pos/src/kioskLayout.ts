@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-/** Một màn vừa khung iPad (kèm dải mock) — không sửa global.css. */
+/** One screen fits iPad frame (incl. mock banner) — no global.css edits. */
 export const kioskShellStyle: CSSProperties = {
   height: "100dvh",
   maxHeight: "100dvh",

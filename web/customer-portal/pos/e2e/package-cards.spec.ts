@@ -14,8 +14,8 @@ type Catalog = {
   packages: { tier: number; name: { vi: string } }[];
 };
 
-test.describe("thẻ gói theo bậc", () => {
-  test("mỗi bậc một màu, đúng một thẻ Đang chọn", async ({ page }) => {
+test.describe("package cards by tier", () => {
+  test("one color per tier, exactly one Selected card", async ({ page }) => {
     const catalog = JSON.parse(fs.readFileSync(packagesPath, "utf8")) as Catalog;
 
     await openPos(page, "demo");

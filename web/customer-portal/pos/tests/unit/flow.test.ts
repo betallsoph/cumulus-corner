@@ -88,7 +88,7 @@ const order = (partial: Partial<Order> & Pick<Order, "id" | "status">): Order =>
 });
 
 describe("flow.step", () => {
-  it("1. Bấm Tiếng Việt hoặc English ở màn chờ thì sang màn 2 đúng tiếng", () => {
+  it("1. Idle language buttons open screen 2 in that language", () => {
     const t0 = 1000;
     let s = base(t0);
     s = step(s, { type: "start", lang: "en" }, t0).state;
@@ -98,14 +98,14 @@ describe("flow.step", () => {
     expect(s.lang).toBe("vi");
   });
 
-  it("2. Chưa chọn đủ gói và số người thì Tiếp tục không đi", () => {
+  it("2. Continue disabled until package and people chosen", () => {
     const t0 = 0;
     let s = step(base(t0), { type: "start", lang: "vi" }, t0).state;
     s = step(s, { type: "continue" }, t0).state;
     expect(s.screen).toBe("package");
   });
 
-  it("3. Đổi gói có số tối đa nhỏ hơn số đã chọn thì bỏ chọn số người", () => {
+  it("3. Switching to smaller max people clears people selection", () => {
     const t0 = 0;
     let s = step(base(t0), { type: "start", lang: "vi" }, t0).state;
     s = step(s, { type: "selectPackage", packageId: "nhom-ban" }, t0).state;
@@ -114,7 +114,7 @@ describe("flow.step", () => {
     expect(s.people).toBeNull();
   });
 
-  it("4. Gói không digital đi thẳng màn 4; có bản số thì qua màn 3", () => {
+  it("4. Non-digital package skips to screen 4; digital goes via screen 3", () => {
     const t0 = 0;
     let s = step(base(t0), { type: "start", lang: "vi" }, t0).state;
     s = step(s, { type: "selectPackage", packageId: "hoc-sinh" }, t0).state;
@@ -130,7 +130,7 @@ describe("flow.step", () => {
     expect(s2.screen).toBe("info");
   });
 
-  it("5. Màn 3: số sai / chưa tick / đúng tick; bỏ qua Zalo", () => {
+  it("5. Screen 3: bad phone / no consent / valid; skip Zalo", () => {
     const t0 = 0;
     let s = step(base(t0), { type: "start", lang: "vi" }, t0).state;
     s = step(s, { type: "selectPackage", packageId: "nhom-ban" }, t0).state;
@@ -163,7 +163,7 @@ describe("flow.step", () => {
     expect(skipReq?.zaloConsent).toBe(false);
   });
 
-  it("6. Ngân hàng chạy thì tạo đơn bank; gián đoạn thì 4c không tạo", () => {
+  it("6. Bank online creates bank order; offline blocks 4c create", () => {
     const t0 = 0;
     let s = base(t0);
     s.status = { ...s.status!, paymentOnline: true };
@@ -183,7 +183,7 @@ describe("flow.step", () => {
     expect(offR.effects.some((e) => e.type === "createOrder")).toBe(false);
   });
 
-  it("7. Tạo đơn paymentOffline thì vào 4c", () => {
+  it("7. paymentOffline order enters 4c", () => {
     const t0 = 0;
     let s = base(t0);
     s = step(s, { type: "start", lang: "vi" }, t0).state;
@@ -194,7 +194,7 @@ describe("flow.step", () => {
     expect(s.paymentPhase).toBe("4c");
   });
 
-  it("8. Đơn có ticket thì sang màn 5 ở mọi trạng thái", () => {
+  it("8. Order with ticket reaches screen 5 from any state", () => {
     const t0 = 0;
     let s = base(t0);
     s = step(s, { type: "start", lang: "vi" }, t0).state;
@@ -212,7 +212,7 @@ describe("flow.step", () => {
     expect(s.screen).toBe("done");
   });
 
-  it("9. Bảng order.status đúng màn", () => {
+  it("9. order.status maps to correct screen", () => {
     const t0 = 100_000;
     const cases: Array<{ status: Order["status"]; screen: string }> = [
       { status: "awaiting_payment", screen: "payment" },
@@ -230,7 +230,7 @@ describe("flow.step", () => {
     }
   });
 
-  it("10. Mã QR hết hạn sang 4b; 4b không chạm qrExpiredReturnSec thì về chờ và báo rời", () => {
+  it("10. Expired QR goes 4b; 4b without touch returns idle and leaves", () => {
     const t0 = 0;
     const exp = t0 + 1000;
     let s = base(t0);
@@ -257,7 +257,7 @@ describe("flow.step", () => {
     expect(end.effects.some((e) => e.type === "leaveOrder")).toBe(true);
   });
 
-  it("11. Màn 2–3: 60s nhắc, 75s về chờ; chạm tính lại", () => {
+  it("11. Screens 2–3: warn at 60s, idle at 75s; touch resets", () => {
     const t0 = 0;
     let s = step(base(t0), { type: "start", lang: "vi" }, t0).state;
     const warnMs = (idleTimeoutSec - 15) * 1000;
@@ -270,7 +270,7 @@ describe("flow.step", () => {
     expect(idle.state.screen).toBe("idle");
   });
 
-  it("12. Màn 4 không hiện lớp nhắc dù không chạm 5 phút", () => {
+  it("12. Screen 4 no idle warning layer without 5 min touch", () => {
     const t0 = 0;
     let s = base(t0);
     s.screen = "payment";
@@ -279,7 +279,7 @@ describe("flow.step", () => {
     expect(s.idleWarning).toBe(false);
   });
 
-  it("13. Màn 5 tự về sau doneReturnSec; Xong về ngay", () => {
+  it("13. Screen 5 auto-return after doneReturnSec; Done goes immediately", () => {
     const t0 = 0;
     const s = base(t0);
     s.screen = "done";
@@ -292,7 +292,7 @@ describe("flow.step", () => {
     expect(btn.state.screen).toBe("idle");
   });
 
-  it("14. Màn phụ A: tự về cashReturnSec; có vé trước đó sang màn 5", () => {
+  it("14. Screen A: auto-return cashReturnSec; prior ticket still Done", () => {
     const t0 = 0;
     const s = base(t0);
     s.screen = "cash";
@@ -317,7 +317,7 @@ describe("flow.step", () => {
     expect(toDone.state.screen).toBe("done");
   });
 
-  it("15. Nhân viên đưa về màn chờ", () => {
+  it("15. Staff reset to idle", () => {
     const t0 = 0;
     const s = base(t0);
     s.screen = "payment";
@@ -328,7 +328,7 @@ describe("flow.step", () => {
     expect(r.effects.some((e) => e.type === "clearOrderId")).toBe(true);
   });
 
-  it("16. Ngân hàng gián đoạn khi 4a thì 4c-drop", () => {
+  it("16. Bank drop during 4a goes 4c-drop", () => {
     const t0 = 0;
     let s = base(t0);
     s.screen = "payment";
@@ -341,7 +341,7 @@ describe("flow.step", () => {
     expect(s.paymentPhase).toBe("4c-drop");
   });
 
-  it("17. Lỗi mạng trên 4a: dải mất kết nối rồi sang paused có đơn", () => {
+  it("17. Network errors on 4a: reconnect banner then paused with order", () => {
     const t0 = 0;
     let s = base(t0);
     s.screen = "payment";
@@ -356,7 +356,7 @@ describe("flow.step", () => {
     expect(late.state.order?.id).toBe("h");
   });
 
-  it("18. Màn khác mất hub sang paused; gọi lại thì khôi phục", () => {
+  it("18. Hub loss on other screens → paused; recover on retry", () => {
     const t0 = 0;
     let s = step(base(t0), { type: "start", lang: "vi" }, t0).state;
     for (let i = 0; i < hubLostAfterFails; i += 1) {
@@ -369,7 +369,7 @@ describe("flow.step", () => {
     expect(rec.effects.some((e) => e.type === "runRecovery")).toBe(true);
   });
 
-  it("19. Lỗi 401 sang paused chưa cấp quyền", () => {
+  it("19. 401 → unauthorized paused", () => {
     const t0 = 0;
     let s = base(t0);
     s = step(s, { type: "apiUnauthorized" }, t0).state;
@@ -377,7 +377,7 @@ describe("flow.step", () => {
     expect(s.pausedReason).toBe("unauthorized");
   });
 
-  it("20. Về màn chờ: tiếng Việt, xóa lựa chọn, tải lại gói", () => {
+  it("20. Return idle: Vietnamese, clear choices, reload catalog", () => {
     const t0 = 0;
     const s = base(t0);
     s.lang = "en";
@@ -390,7 +390,7 @@ describe("flow.step", () => {
     expect(r.effects.some((e) => e.type === "loadCatalog")).toBe(true);
   });
 
-  it("21. Khôi phục: lỗi catalog hoặc status sang màn phụ C", () => {
+  it("21. Restore: catalog/status error → screen C", () => {
     const t0 = 0;
     const r = step(base(t0), { type: "recoverFailed" }, t0);
     expect(r.state.screen).toBe("paused");
@@ -398,7 +398,7 @@ describe("flow.step", () => {
     expect(r.state.nextPausedRetryAt).toBe(t0 + pausedRetrySec * 1000);
   });
 
-  it("22. Khôi phục: không có mã đơn đã lưu thì về màn chờ", () => {
+  it("22. Restore: no saved order id → idle", () => {
     const t0 = 1_000_000;
     const r = step(base(t0), {
       type: "recoverResult",
@@ -410,7 +410,7 @@ describe("flow.step", () => {
     expect(r.state.screen).toBe("idle");
   });
 
-  it("23. Khôi phục: đơn chờ tiền, mã QR còn hạn thì về màn 4 (4a)", () => {
+  it("23. Restore: awaiting payment, valid QR → screen 4 (4a)", () => {
     const t0 = 1_000_000;
     const payOrder = order({
       id: "p1",
@@ -432,7 +432,7 @@ describe("flow.step", () => {
     expect(r.state.paymentPhase).toBe("4a");
   });
 
-  it("24. Khôi phục: vé cấp trong 30 giây thì về màn 5", () => {
+  it("24. Restore: ticket issued within 30s → screen 5", () => {
     const t0 = 1_000_000;
     const ticketOrder = order({
       id: "t1",
@@ -455,7 +455,7 @@ describe("flow.step", () => {
     expect(r.state.doneReturnRemainingSec).toBeGreaterThan(0);
   });
 
-  it("25. Khôi phục: vé đã quá 30 giây thì xóa mã đơn, về màn chờ", () => {
+  it("25. Restore: ticket older than 30s clears order, idle", () => {
     const t0 = 1_000_000;
     const oldTicket = order({
       id: "t-old",
@@ -478,7 +478,7 @@ describe("flow.step", () => {
     expect(r.effects.some((e) => e.type === "clearOrderId")).toBe(true);
   });
 
-  it("26. Khôi phục: tiền mặt trong 30 giây thì về màn phụ A", () => {
+  it("26. Restore: cash within 30s → screen A", () => {
     const t0 = 1_000_000;
     const cashOrder = order({
       id: "c1",
@@ -497,7 +497,7 @@ describe("flow.step", () => {
     expect(r.state.screen).toBe("cash");
   });
 
-  it("27. Khôi phục: tiền mặt quá 30 giây thì về màn chờ", () => {
+  it("27. Restore: cash older than 30s → idle", () => {
     const t0 = 1_000_000;
     const staleCash = order({
       id: "c-old",
@@ -517,7 +517,7 @@ describe("flow.step", () => {
     expect(r.effects.some((e) => e.type === "clearOrderId")).toBe(true);
   });
 
-  it("28. Khôi phục: có mã đơn nhưng máy chủ không có đơn thì về màn chờ", () => {
+  it("28. Restore: saved order id missing on server → idle", () => {
     const t0 = 1_000_000;
     const r = step(base(t0), {
       type: "recoverResult",
@@ -529,7 +529,7 @@ describe("flow.step", () => {
     expect(r.state.screen).toBe("idle");
   });
 
-  it("29. Màn phụ C thử khôi phục lại mỗi pausedRetrySec giây", () => {
+  it("29. Screen C retries restore every pausedRetrySec seconds", () => {
     const t0 = 0;
     const s = step(base(t0), { type: "recoverFailed" }, t0).state;
     const tick = step(s, { type: "tick" }, t0 + pausedRetrySec * 1000);

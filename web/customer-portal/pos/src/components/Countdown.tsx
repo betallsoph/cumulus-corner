@@ -1,5 +1,5 @@
 export interface CountdownProps {
-  /** Chuỗi đã định dạng, ví dụ 04:52. */
+  /** Pre-formatted string, e.g. 04:52. */
   text: string;
   className?: string;
 }

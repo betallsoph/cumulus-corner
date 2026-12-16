@@ -11,7 +11,7 @@ const rootDir = fileURLToPath(new URL(".", import.meta.url));
 const prodApi =
   process.env.VITE_POS_API && String(process.env.VITE_POS_API).trim() !== "";
 
-/** Bản có VITE_POS_API: thay mock bằng stub, không kèm mã QR thử. */
+/** With VITE_POS_API: swap mock for stub, no test QR strings. */
 function stripMockForProdBuild(): Plugin {
   if (!prodApi) return { name: "pos-mock-dev" };
   const remap: Array<[suffix: string, stub: string]> = [
@@ -47,7 +47,7 @@ function posBuildLabel(): string {
     }).trim();
     if (short) return `pos-${version}+${short}`;
   } catch {
-    /* không trong git hoặc chưa có commit */
+    /* not in git or no commits yet */
   }
   return `pos-${version}`;
 }

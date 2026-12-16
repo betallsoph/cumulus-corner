@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 export const VALID_PHONE = "0912345678";
 export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
 
-/** Chụp màn lưu test-results/screens theo dự án và ngôn ngữ */
+/** Screenshot into test-results/screens by project and language */
 export async function shot(
   page: Page,
   projectName: string,
@@ -21,12 +21,12 @@ export async function shot(
 }
 
 /**
- * Xác minh window.__posMock điều khiển đúng máy chủ giả của trang (không phải bản khác / bảng panel).
+ * Verify window.__posMock drives this page's mock server (not another instance / panel).
  */
 export async function assertMockIsPageApi(page: Page): Promise<void> {
   if (!(await page.evaluate(() => window.__posMock != null))) {
     throw new Error(
-      "Không có window.__posMock — trang không ở chế độ giả. Dừng bài, không thêm đường điều khiển khác.",
+      "No window.__posMock — page is not in mock mode. Stop test; do not add another control path.",
     );
   }
   const queueEl = page.locator(".pos-idle__queue");
@@ -36,8 +36,8 @@ export async function assertMockIsPageApi(page: Page): Promise<void> {
   const afterUp = await queueEl.textContent();
   if (!afterUp?.includes("3 nhóm")) {
     throw new Error(
-      `__posMock.queue(1) không đổi hàng chờ trên trang (thấy: "${afterUp ?? ""}"). ` +
-        "Có thể __posMock không gắn máy chủ đang chạy trang — dừng, không dùng panel=1 hay đường điều khiển thứ hai.",
+      `__posMock.queue(1) did not change queue on page (saw: "${afterUp ?? ""}"). ` +
+        "__posMock may not be bound to this page's server — stop; do not use panel=1 or a second control path.",
     );
   }
   await page.evaluate(() => window.__posMock!.queue(-1));
@@ -100,7 +100,7 @@ export async function tapNext(page: Page): Promise<void> {
       return;
     }
   }
-  throw new Error("Không thấy nút Tiếp tục / Continue");
+  throw new Error("Continue button not found");
 }
 
 export async function enterPhoneDigits(page: Page, digits: string): Promise<void> {
@@ -161,7 +161,7 @@ export async function onDoneScreen(page: Page): Promise<void> {
   await page.getByRole("button", { name: /^Xong$|^Done$/ }).waitFor();
 }
 
-/** Tải lại trang demo=slow, giữ đồng hồ giả (sau reload cần cài lại clock). */
+/** Reload with demo=slow, keep fake clock (reinstall clock after reload). */
 export async function reloadPos(page: Page, demo: string): Promise<void> {
   const nowMs = await page.evaluate(() => Date.now());
   await page.goto(`/?demo=${encodeURIComponent(demo)}`);
@@ -175,10 +175,10 @@ export async function expectNoZaloOnDone(page: Page): Promise<void> {
 }
 
 /**
- * Một màn iPad: không cuộn, nút chính cao tối thiểu 64px, nút nằm trong khung,
- * dải giả không đè nút, dòng trạng thái thanh toán không lặp.
+ * One iPad screen: no scroll, primary buttons min 64px, in viewport,
+ * mock banner must not cover buttons, single payment status line.
  */
-/** Một dòng chữ: đếm hộp dòng của text (Range), bỏ qua min-height/padding của nút. */
+/** Single text line: count line boxes via Range, ignore button min-height/padding. */
 export async function assertSingleLine(locator: ReturnType<Page["locator"]>, label: string): Promise<void> {
   const metrics = await locator.first().evaluate((el) => {
     const root = el as HTMLElement;
@@ -217,7 +217,7 @@ export async function assertSingleLine(locator: ReturnType<Page["locator"]>, lab
 
   expect(
     metrics.lineBoxes,
-    `${label} phải một dòng text (lineBoxes=${metrics.lineBoxes}, rects=${metrics.rectCount}, tops=[${metrics.tops.map((t) => t.toFixed(1)).join(", ")}])`,
+    `${label} must be single line (lineBoxes=${metrics.lineBoxes}, rects=${metrics.rectCount}, tops=[${metrics.tops.map((t) => t.toFixed(1)).join(", ")}])`,
   ).toBeLessThanOrEqual(1);
 }
 
@@ -225,19 +225,19 @@ export async function assertIdleAndDoneTypography(page: Page): Promise<void> {
   const idleStarts = page.locator(".pos-idle__starts .roomio-button, .pos-idle__starts .roomio-button-white");
   const count = await idleStarts.count();
   for (let i = 0; i < count; i++) {
-    await assertSingleLine(idleStarts.nth(i), `nút bắt đầu idle #${i + 1}`);
+    await assertSingleLine(idleStarts.nth(i), `idle start button #${i + 1}`);
   }
   const queue = page.locator(".pos-idle__queue");
   if ((await queue.count()) > 0 && (await queue.isVisible())) {
-    await assertSingleLine(queue, "hàng chờ idle");
+    await assertSingleLine(queue, "idle queue line");
   }
 }
 
 export async function assertDoneQueuePinSingleLine(page: Page): Promise<void> {
   const blocks = page.locator(".pos-done-block .pos-display");
   const n = await blocks.count();
-  expect(n, "màn Done phải có số thứ tự và PIN").toBeGreaterThanOrEqual(2);
-  await assertSingleLine(blocks.nth(0), "số thứ tự");
+  expect(n, "Done screen must show queue number and PIN").toBeGreaterThanOrEqual(2);
+  await assertSingleLine(blocks.nth(0), "queue number");
   await assertSingleLine(blocks.nth(1), "PIN");
 }
 
@@ -262,11 +262,11 @@ export async function assertKioskLayout(page: Page): Promise<void> {
       const label = (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 48);
       const isLang = el.classList.contains("pos-btn--lang");
       if (el.classList.contains("pos-btn") && !isLang && rect.height < 64) {
-        problems.push(`nút thấp ${rect.height.toFixed(1)}px: ${label}`);
+        problems.push(`short button ${rect.height.toFixed(1)}px: ${label}`);
       }
       if (rect.left < -1 || rect.top < -1 || rect.right > vw + 1 || rect.bottom > vh + 1) {
         problems.push(
-          `nút ngoài viewport (${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.right)},${Math.round(rect.bottom)}): ${label}`,
+          `button outside viewport (${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.right)},${Math.round(rect.bottom)}): ${label}`,
         );
       }
       if (
@@ -276,7 +276,7 @@ export async function assertKioskLayout(page: Page): Promise<void> {
         rect.top < bannerRect.bottom - 1 &&
         rect.bottom > bannerRect.top + 1
       ) {
-        problems.push(`banner che nút: ${label}`);
+        problems.push(`banner covers button: ${label}`);
       }
     }
 
@@ -326,17 +326,17 @@ export async function assertKioskLayout(page: Page): Promise<void> {
     return { scrollWidth, scrollHeight, vw, vh, statusCount, problems, fontProblems };
   });
 
-  expect(report.scrollWidth, "không cuộn ngang").toBeLessThanOrEqual(report.vw + 1);
-  expect(report.scrollHeight, "không cuộn dọc").toBeLessThanOrEqual(report.vh + 1);
-  expect(report.statusCount, "dòng trạng thái thanh toán chỉ một lần").toBeLessThanOrEqual(1);
+  expect(report.scrollWidth, "no horizontal scroll").toBeLessThanOrEqual(report.vw + 1);
+  expect(report.scrollHeight, "no vertical scroll").toBeLessThanOrEqual(report.vh + 1);
+  expect(report.statusCount, "at most one payment status line").toBeLessThanOrEqual(1);
   expect(report.problems, report.problems.join("\n")).toEqual([]);
   expect(
     report.fontProblems,
-    report.fontProblems.length ? report.fontProblems.join("\n") : "mọi chữ khách ≥ 20px",
+    report.fontProblems.length ? report.fontProblems.join("\n") : "all guest-visible text ≥ 20px",
   ).toEqual([]);
 
   const clearKey = page.getByRole("button", { name: /^(Xóa hết|Clear)$/ });
   if ((await clearKey.count()) > 0 && (await clearKey.first().isVisible())) {
-    await assertSingleLine(clearKey.first(), "nút Xóa hết keypad");
+    await assertSingleLine(clearKey.first(), "keypad Clear button");
   }
 }

@@ -21,7 +21,7 @@ function startServer(
 }
 
 describe("httpPosApi", () => {
-  it("gửi đúng đường, Authorization và ánh xạ lỗi", async () => {
+  it("correct paths, Authorization, and error mapping", async () => {
     const calls: { path: string; auth?: string }[] = [];
     const { url, close } = await startServer((req, res) => {
       calls.push({
@@ -51,7 +51,7 @@ describe("httpPosApi", () => {
     await close();
   });
 
-  it("đọc kênh báo liền tay và nối lại khi máy chủ cắt", async () => {
+  it("reads live stream and reconnects when server drops", async () => {
     let streamHits = 0;
     const { url, close } = await startServer((req, res) => {
       if (req.url !== "/events") {
@@ -71,7 +71,7 @@ describe("httpPosApi", () => {
         res.end();
         return;
       }
-      // Luồng nối lại: giữ kết nối mở (mục 8.5 chờ 1s trước lần nối đầu)
+      // Reconnect path: keep connection open (§8.5 waits 1s before first reconnect)
       res.write(": ping\n\n");
       const keepalive = setInterval(() => {
         res.write(": ping\n\n");

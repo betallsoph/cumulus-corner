@@ -9,13 +9,13 @@ function placeholders(s: string): string[] {
 }
 
 describe("i18n", () => {
-  it("hai bộ cùng tập khóa", () => {
+  it("vi and en share the same keys", () => {
     const viKeys = Object.keys(dict.vi).sort();
     const enKeys = Object.keys(dict.en).sort();
     expect(enKeys).toEqual(viKeys);
   });
 
-  it("không câu rỗng, không emoji", () => {
+  it("no empty strings or emoji", () => {
     for (const lang of ["vi", "en"] as const) {
       for (const key of Object.keys(dict[lang]) as Key[]) {
         const value = dict[lang][key];
@@ -25,7 +25,7 @@ describe("i18n", () => {
     }
   });
 
-  it("mỗi chỗ trống ở vi cũng có ở en của cùng khóa", () => {
+  it("every {placeholder} in vi appears in en for the same key", () => {
     for (const key of Object.keys(dict.vi) as Key[]) {
       const viPh = placeholders(dict.vi[key]).sort();
       const enPh = placeholders(dict.en[key]).sort();
@@ -33,7 +33,7 @@ describe("i18n", () => {
     }
   });
 
-  it("t() điền biến", () => {
+  it("t() substitutes variables", () => {
     expect(t("vi", "idle.queue", { n: 2, m: 15 })).toBe(
       "Đang chờ: 2 nhóm, khoảng 15 phút",
     );

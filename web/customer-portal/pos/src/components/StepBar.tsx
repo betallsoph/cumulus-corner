@@ -2,7 +2,7 @@ import { t, type Lang } from "../i18n";
 
 export interface StepBarProps {
   lang: Lang;
-  /** Gói có bản số thì hiện bước Zalo. */
+  /** Digital packages show the Zalo step. */
   showInfoStep: boolean;
   active: "package" | "info" | "payment";
 }

@@ -1,6 +1,6 @@
 import type { PosApi } from "../types.ts";
 
-/** Thay server giả khi dựng với VITE_POS_API — không kèm mã QR thử. */
+/** Replaces mock server when building with VITE_POS_API — no test QR. */
 export function createMockPosApi(): PosApi {
-  throw new Error("Máy chủ giả không có trong bản dựng production");
+  throw new Error("Mock server is not included in production builds");
 }

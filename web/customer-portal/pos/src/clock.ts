@@ -1,23 +1,23 @@
-// Giờ máy chủ: lệch so với đồng hồ iPad (mục 8.6 kế hoạch).
+// Server time: offset from iPad clock (plan §8.6).
 
 let offsetMs = 0;
 
-/** Cập nhật lệch từ serverTime (ISO) và thời điểm client lúc nhận */
+/** Update offset from serverTime (ISO) and client receive instant */
 export function syncServerTime(serverTimeIso: string, clientMs: number = Date.now()): void {
   offsetMs = new Date(serverTimeIso).getTime() - clientMs;
 }
 
-/** Giờ hiện tại đã chỉnh theo máy chủ */
+/** Current time adjusted to server */
 export function now(): Date {
   return new Date(Date.now() + offsetMs);
 }
 
-/** Độ lệch hiện tại (ms), dùng kiểm thử */
+/** Current offset (ms), for tests */
 export function getOffsetMs(): number {
   return offsetMs;
 }
 
-/** Xóa lệch, dùng kiểm thử */
+/** Clear offset, for tests */
 export function resetClock(): void {
   offsetMs = 0;
 }

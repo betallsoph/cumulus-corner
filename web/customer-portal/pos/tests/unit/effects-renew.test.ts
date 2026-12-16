@@ -8,7 +8,7 @@ import {
 } from "../../src/flow/flow.ts";
 
 describe("renewOrder effect", () => {
-  it("làm mới mã QR khi bank hết hạn (kịch bản expire)", async () => {
+  it("renews QR when bank code expires (expire scenario)", async () => {
     let t = 1_000_000;
     const api = createMockPosApi({
       scenario: "expire",

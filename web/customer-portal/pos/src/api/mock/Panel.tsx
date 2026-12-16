@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 
 export interface MockPanelProps {
-  /** Hiển thị khi URL có &panel=1 */
+  /** Shown when URL has &panel=1 */
   visible: boolean;
 }
 
-/** Bảng giả lập PO — nhãn nút đúng mục 9 kế hoạch (chưa có khóa i18n). */
+/** PO simulation panel — button labels from plan §9 (no i18n keys yet). */
 export function MockPanel({ visible }: MockPanelProps) {
   const [lastHb, setLastHb] = useState("");
 
@@ -24,65 +24,65 @@ export function MockPanel({ visible }: MockPanelProps) {
   const m = () => window.__posMock;
 
   return (
-    <aside className="pos-panel-dock pos-dev-panel" aria-label="Bảng giả lập">
+    <aside className="pos-panel-dock pos-dev-panel" aria-label="Simulation panel">
       <section className="pos-dev-panel__group">
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.pay("ok")}>
-          Tiền về đúng
+          Payment OK
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.pay("wrong")}>
-          Tiền về sai số
+          Wrong amount
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.pay("late-ticket")}>
-          Tiền về trễ (có vé)
+          Late payment (with ticket)
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.pay("late-no-ticket")}>
-          Tiền về trễ (không vé)
+          Late payment (no ticket)
         </button>
       </section>
 
       <section className="pos-dev-panel__group">
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.confirmCash()}>
-          Nhân viên thu tiền mặt
+          Staff confirm cash
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.staffReset()}>
-          Nhân viên đưa iPad về màn chờ
+          Staff reset to idle
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.staffCancel()}>
-          Nhân viên hủy đơn
+          Staff cancel order
         </button>
       </section>
 
       <section className="pos-dev-panel__group">
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.bank(false)}>
-          Ngân hàng gián đoạn
+          Bank offline
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.bank(true)}>
-          Ngân hàng có lại
+          Bank online
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.hub(false)}>
-          Máy chủ mất
+          Hub down
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.hub(true)}>
-          Máy chủ có lại
+          Hub up
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.stream(false)}>
-          Kênh báo liền tay đứt
+          Live stream down
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.stream(true)}>
-          Kênh báo liền tay có lại
+          Live stream up
         </button>
       </section>
 
       <section className="pos-dev-panel__group">
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.queue(1)}>
-          Hàng chờ thêm một nhóm
+          Queue +1 group
         </button>
         <button type="button" className="pos-btn roomio-button bg-blue-200" onClick={() => m()?.queue(-1)}>
-          Hàng chờ bớt một nhóm
+          Queue −1 group
         </button>
       </section>
 
-      <p className="pos-dev-panel__label">Nhịp báo trạng thái gần nhất iPad gửi lên</p>
+      <p className="pos-dev-panel__label">Latest heartbeat payload from iPad</p>
       <pre className="pos-dev-panel__hb">{lastHb || "—"}</pre>
     </aside>
   );

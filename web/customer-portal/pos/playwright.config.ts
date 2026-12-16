@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Máy cloud thường thiếu lib hệ thống cho WebKit — đặt PW_USE_WEBKIT=1 để thử WebKit.
- * Mặc định: Chromium cùng viewport iPad Pro 11 như kế hoạch.
+ * Cloud runners often lack WebKit system libs — set PW_USE_WEBKIT=1 to try WebKit.
+ * Default: Chromium with iPad Pro 11 viewport per plan.
  */
 const browserName =
   process.env.PW_USE_WEBKIT === "1" ? ("webkit" as const) : ("chromium" as const);

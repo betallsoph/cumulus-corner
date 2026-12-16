@@ -71,13 +71,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("hợp đồng shared-contracts và máy chủ giả", () => {
-  it("packages.json đúng schema Catalog", () => {
+describe("shared-contracts and mock server", () => {
+  it("packages.json matches Catalog schema", () => {
     const packages = JSON.parse(fs.readFileSync(packagesPath, "utf8"));
     expectCatalog(packages);
   });
 
-  it.each(ALL_SCENARIOS)("kịch bản %s: phản hồi và sự kiện đúng schema", async (name) => {
+  it.each(ALL_SCENARIOS)("scenario %s: responses and events match schema", async (name) => {
     let t = 1_700_000_000_000;
     const bump = (ms = 0) => {
       t += ms;
@@ -236,7 +236,7 @@ describe("hợp đồng shared-contracts và máy chủ giả", () => {
   });
 });
 
-describe("pos.openapi.yaml khớp bảng pos.md", () => {
+describe("pos.openapi.yaml matches pos.md table", () => {
   const contractsDir = path.join(root, "shared-contracts/api");
   const openapiPath = path.join(contractsDir, "pos.openapi.yaml");
   const posMdPath = path.join(contractsDir, "pos.md");
@@ -301,14 +301,14 @@ describe("pos.openapi.yaml khớp bảng pos.md", () => {
     return decodeURIComponent(segment.replace(/~1/g, "/").replace(/~0/g, "~"));
   }
 
-  it("mọi đường gọi có ở cả hai phía và mọi $ref trỏ tới định nghĩa có thật", () => {
+  it("every operation in both sources and every $ref resolves", () => {
     const yaml = fs.readFileSync(openapiPath, "utf8");
     const md = fs.readFileSync(posMdPath, "utf8");
     expect(yaml.startsWith("openapi: 3.1.0\n")).toBe(true);
 
     const fromMd = [...markdownOperations(md)].sort();
     const fromYaml = [...openapiOperations(yaml)].sort();
-    expect(fromYaml, "OpenAPI thiếu hoặc thừa so với bảng pos.md").toEqual(fromMd);
+    expect(fromYaml, "OpenAPI missing or extra vs pos.md table").toEqual(fromMd);
     expect(fromMd.length).toBeGreaterThan(0);
 
     const local = componentRefs(yaml);

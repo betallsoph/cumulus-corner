@@ -7,7 +7,7 @@ describe("format", () => {
     expect(money(99000, "en")).toBe("99,000 VND");
   });
 
-  it("clockTime theo giờ Việt Nam", () => {
+  it("clockTime uses Vietnam timezone", () => {
     // 2026-06-15T08:40:00Z = 15:40 tại Asia/Ho_Chi_Minh
     expect(clockTime("2026-06-15T08:40:00.000Z", "vi")).toBe("15:40");
     expect(clockTime("2026-06-15T08:40:00.000Z", "en")).toBe("15:40");

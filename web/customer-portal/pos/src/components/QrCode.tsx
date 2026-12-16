@@ -5,7 +5,7 @@ import { t, type Lang } from "../i18n";
 export interface QrCodeProps {
   lang: Lang;
   payload: string;
-  /** Chế độ máy chủ giả: đè chữ mockQr. */
+  /** Mock server mode: overlay mockQr label. */
   showMockLabel: boolean;
 }
 

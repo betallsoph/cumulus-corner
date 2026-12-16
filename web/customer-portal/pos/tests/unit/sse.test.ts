@@ -20,7 +20,7 @@ function feedRandomChunks(text: string, seed: number): SseEvent[] {
 }
 
 describe("createSseParser", () => {
-  it("tách sự kiện khi dữ liệu cắt ngẫu nhiên", () => {
+  it("parses events when data splits randomly", () => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const events = feedRandomChunks(fullPayload.replace(/\n/g, "\r\n"), seed);
       expect(events.map((e) => e.event)).toEqual(["order", "status"]);
@@ -29,7 +29,7 @@ describe("createSseParser", () => {
     }
   });
 
-  it("bỏ qua dòng chú thích và ghép nhiều data:", () => {
+  it("ignores comment lines and joins multiple data:", () => {
     const events: SseEvent[] = [];
     const parser = createSseParser((ev) => events.push(ev));
     parser.feed(': keepalive\n\nevent: catalog\ndata: {}\n\n');

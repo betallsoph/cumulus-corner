@@ -1,4 +1,4 @@
-// Ánh xạ lỗi HTTP theo mục 8.1 kế hoạch
+// HTTP error mapping per plan §8.1
 
 import type { ErrorBody } from "./types.ts";
 
@@ -34,7 +34,7 @@ export async function apiErrorFromResponse(res: Response): Promise<ApiError> {
   try {
     body = (await res.json()) as ErrorBody;
   } catch {
-    /* bỏ qua */
+    /* ignore */
   }
   if (body?.error?.code === "payment_offline") {
     return new ApiError("paymentOffline");

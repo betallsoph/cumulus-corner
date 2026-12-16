@@ -2,7 +2,7 @@
   "name": "@cumulus-corner/pos-page",
   "private": true,
   "version": "0.1.0",
-  "description": "Trang khách tự mua vé trên iPad ở cửa",
+  "description": "Self-service ticket page for the door iPad",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

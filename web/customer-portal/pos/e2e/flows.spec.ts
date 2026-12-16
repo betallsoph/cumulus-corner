@@ -22,16 +22,16 @@ import {
 } from "./helpers/pos";
 
 const landscapeOnly = (projectName: string) =>
-  test.skip(projectName !== "ipad-ngang", "Luồng kịch bản chỉ chạy ở ipad-ngang");
+  test.skip(projectName !== "ipad-ngang", "Scenario flows run only on ipad-ngang");
 
-test.describe("Luồng kiosk (giai đoạn 8)", () => {
-  // Playwright cần pattern {} trên tham số đầu; không dùng fixture nào.
+test.describe("Kiosk flows (phase 8)", () => {
+  // Playwright requires {} on the first parameter; no fixtures used.
   // eslint-disable-next-line no-empty-pattern -- Playwright fixture tuple
   test.beforeEach(({}, testInfo: TestInfo) => {
     landscapeOnly(testInfo.project.name);
   });
 
-  test("1 — demo, Việt, Nhóm Bạn, Zalo, vé và tự về", async ({ page }) => {
+  test("1 — demo, Vietnamese, Nhóm Bạn, Zalo, ticket and auto-return", async ({ page }) => {
     await openPos(page, "demo");
     await expect(page.getByText("Đang chờ: 2 nhóm, khoảng 15 phút")).toBeVisible();
     await flowToPaymentNhomBan(page);
@@ -46,7 +46,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onIdleScreen(page);
   });
 
-  test("2 — Gói Học Sinh, không bước Zalo", async ({ page }) => {
+  test("2 — Học Sinh package, no Zalo step", async ({ page }) => {
     await openPos(page, "demo");
     await flowToPaymentHocSinh(page);
     await expect(page.locator(".pos-steps")).not.toContainText("Zalo");
@@ -55,7 +55,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expectNoZaloOnDone(page);
   });
 
-  test("3 — Tiếng Anh và đổi ngôn ngữ giữ lựa chọn", async ({ page }) => {
+  test("3 — English and language toggle keeps selections", async ({ page }) => {
     await openPos(page, "demo");
     await startEn(page);
     await selectPackageByName(page, /Học Sinh/);
@@ -68,7 +68,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.locator(".pos-people__btn--on")).toHaveText("2");
   });
 
-  test("4 — Bỏ qua Zalo, màn 5 không dòng Zalo", async ({ page }) => {
+  test("4 — Skip Zalo, Done screen has no Zalo line", async ({ page }) => {
     await openPos(page, "demo");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
@@ -76,7 +76,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expectNoZaloOnDone(page);
   });
 
-  test("5 — Số sai và số đúng chưa tick đồng ý", async ({ page }) => {
+  test("5 — Invalid phone and valid phone without consent", async ({ page }) => {
     await openPos(page, "demo");
     await startVi(page);
     await selectPackageByName(page, /Nhóm Bạn/);
@@ -93,7 +93,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(next).toBeEnabled();
   });
 
-  test("6 — Số người và đổi gói", async ({ page }) => {
+  test("6 — People count and change package", async ({ page }) => {
     await openPos(page, "demo");
     await startVi(page);
     await expect(page.locator(".pos-people__btn")).toHaveCount(8);
@@ -105,7 +105,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.locator(".pos-people__btn--on")).toHaveText("5");
   });
 
-  test("7 — Bỏ dở màn 2, nhắc và tự về", async ({ page }) => {
+  test("7 — Abandon screen 2, warning and auto-return", async ({ page }) => {
     await openPos(page, "demo");
     await startVi(page);
     await advance(page, 60_000);
@@ -116,7 +116,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onIdleScreen(page);
   });
 
-  test("8 — expire, 4b, tạo mã mới, tự về", async ({ page }) => {
+  test("8 — expire, 4b, new QR, auto-return", async ({ page }) => {
     await openPos(page, "expire");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 19_000);
@@ -133,7 +133,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onIdleScreen(page);
   });
 
-  test("9 — cash, màn phụ A rồi màn 5", async ({ page }) => {
+  test("9 — cash, screen A then Done", async ({ page }) => {
     await openPos(page, "cash");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await page.getByRole("button", { name: "Trả tiền mặt ở quầy" }).click();
@@ -143,7 +143,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onDoneScreen(page);
   });
 
-  test("10 — cash-late, màn A tự về chờ", async ({ page }) => {
+  test("10 — cash-late, screen A returns to idle", async ({ page }) => {
     await openPos(page, "cash-late");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await page.getByRole("button", { name: "Trả tiền mặt ở quầy" }).click();
@@ -152,7 +152,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onIdleScreen(page);
   });
 
-  test("11 — late, 4b rồi màn 5", async ({ page }) => {
+  test("11 — late, 4b then Done", async ({ page }) => {
     await openPos(page, "late");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 20_000);
@@ -161,7 +161,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onDoneScreen(page);
   });
 
-  test("12 — late-counter, màn phụ B tiền về trễ", async ({ page }) => {
+  test("12 — late-counter, screen B late payment", async ({ page }) => {
     await openPos(page, "late-counter");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 20_000);
@@ -171,7 +171,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.getByText(/Tiền về sau khi mã đã hết hạn/)).toBeVisible();
   });
 
-  test("13 — wrong, màn phụ B sai số tiền", async ({ page }) => {
+  test("13 — wrong, screen B wrong amount", async ({ page }) => {
     await openPos(page, "wrong");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
@@ -179,7 +179,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.getByText(/Số tiền chuyển chưa khớp/)).toBeVisible();
   });
 
-  test("14 — duplicate, màn 5 giữ nguyên", async ({ page }) => {
+  test("14 — duplicate, Done unchanged", async ({ page }) => {
     await openPos(page, "duplicate");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
@@ -191,7 +191,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.getByText(/lỗi|error/i)).toHaveCount(0);
   });
 
-  test("15 — bank-off, chỉ tiền mặt", async ({ page }) => {
+  test("15 — bank-off, cash only", async ({ page }) => {
     await openPos(page, "bank-off");
     await flowToPaymentBankOff(page);
     await expect(page.getByText(/Hiện chỉ nhận tiền mặt|Cash only/i)).toBeVisible();
@@ -199,7 +199,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.getByRole("button", { name: "Trả tiền mặt ở quầy" })).toBeVisible();
   });
 
-  test("16 — bank-drop, mã QR biến mất", async ({ page }) => {
+  test("16 — bank-drop, QR disappears", async ({ page }) => {
     await openPos(page, "bank-drop");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await expect(page.locator(".pos-pay__qr")).toBeVisible();
@@ -209,7 +209,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.locator(".pos-done-blocks")).toHaveCount(0);
   });
 
-  test("17 — hub-down, màn phụ C rồi về chờ", async ({ page }) => {
+  test("17 — hub-down, screen C then idle", async ({ page }) => {
     await openPos(page, "hub-down");
     await expect(page.getByText("Tạm ngưng bán vé ở đây")).toBeVisible();
     await advance(page, 30_000);
@@ -217,7 +217,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onIdleScreen(page);
   });
 
-  test("18 — mất máy chủ ở màn 4, khôi phục hub", async ({ page }) => {
+  test("18 — hub lost on screen 4, hub restore", async ({ page }) => {
     await openPos(page, "slow");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await page.evaluate(() => window.__posMock?.hub(false));
@@ -232,21 +232,21 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await waitPaymentWaiting(page);
   });
 
-  test("19 — stream-down, tiền về vẫn sang màn 5", async ({ page }) => {
+  test("19 — stream-down, payment still reaches Done", async ({ page }) => {
     await openPos(page, "stream-down");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
     await onDoneScreen(page);
   });
 
-  test("20 — reset về chờ từ màn 2", async ({ page }) => {
+  test("20 — reset to idle from screen 2", async ({ page }) => {
     await openPos(page, "reset");
     await startVi(page);
     await advance(page, 16_000);
     await onIdleScreen(page);
   });
 
-  test("21 — staff-cancel, màn phụ B hủy", async ({ page }) => {
+  test("21 — staff-cancel, screen B cancelled", async ({ page }) => {
     await openPos(page, "staff-cancel");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 10_000);
@@ -254,13 +254,13 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await expect(page.getByText(/Đơn đã được nhân viên hủy/)).toBeVisible();
   });
 
-  test("22 — unauthorized, màn phụ C", async ({ page }) => {
+  test("22 — unauthorized, screen C", async ({ page }) => {
     await openPos(page, "unauthorized");
     await expect(page.getByText("Tạm ngưng bán vé ở đây")).toBeVisible();
     await expect(page.getByText(/chưa được cấp quyền/i)).toBeVisible();
   });
 
-  test("23 — slow, tải lại giữ màn 4 và mã đơn", async ({ page }) => {
+  test("23 — slow, reload keeps screen 4 and order id", async ({ page }) => {
     await openPos(page, "slow");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     const codeBefore = await page.locator(".tabular").filter({ hasText: /D\d+/ }).first().textContent();
@@ -271,7 +271,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     );
   });
 
-  test("24 — tải lại sau vé: trong 30s về màn 5, sau đó về chờ", async ({ page }) => {
+  test("24 — reload after ticket: Done within 30s, then idle", async ({ page }) => {
     await openPos(page, "demo");
     await flowToPaymentNhomBan(page, { skipZalo: true });
     await advance(page, 8_000);
@@ -284,7 +284,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     await onIdleScreen(page);
   });
 
-  test("25 — nhịp báo trạng thái đúng màn", async ({ page }) => {
+  test("25 — heartbeat on correct screen", async ({ page }) => {
     await openPos(page, "demo");
     await startVi(page);
     await advance(page, 6_000);
@@ -306,7 +306,7 @@ test.describe("Luồng kiosk (giai đoạn 8)", () => {
     }
   });
 
-  test("26 — máy bán vé: không input chữ, viewport kiosk", async ({ page }) => {
+  test("26 — kiosk: no text inputs, kiosk viewport", async ({ page }) => {
     await openPos(page, "demo");
     await startVi(page);
     const inputs = await page.locator('input:not([type="hidden"]), textarea').count();

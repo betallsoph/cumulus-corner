@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as config from "../../src/config";
 
 describe("config", () => {
-  it("khớp mục 5 kế hoạch", () => {
+  it("matches plan section 5", () => {
     expect(config.idleTimeoutSec).toBe(75);
     expect(config.idleWarnSec).toBe(15);
     expect(config.doneReturnSec).toBe(30);

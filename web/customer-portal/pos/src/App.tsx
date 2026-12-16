@@ -27,7 +27,7 @@ import { readDemoFromLocation } from "./api/mock/scenarios.ts";
 import { kioskMainStyle, kioskShellStyle } from "./kioskLayout.ts";
 import { useDocumentTapFeedback } from "./useDocumentTapFeedback.ts";
 
-/** Cùng điều kiện với src/api/index.ts để bản production không kéo mock. */
+/** Same condition as src/api/index.ts so production builds omit mock. */
 const buildUsesMock = !(
   import.meta.env.VITE_POS_API &&
   String(import.meta.env.VITE_POS_API).trim() !== ""
@@ -90,7 +90,7 @@ function PosApp({ api }: { api: PosApi }) {
         clearMockPersisted();
       }
     } catch {
-      // trang vẫn chạy
+      // page still runs
     }
   }, [mockMode, scenarioName]);
 
@@ -277,7 +277,7 @@ function PosApp({ api }: { api: PosApi }) {
   );
 }
 
-/** Ráp flow với các màn — giai đoạn 7. */
+/** Wire flow to screens — phase 7. */
 export default function App() {
   const [api, setApi] = useState<PosApi | null>(null);
 

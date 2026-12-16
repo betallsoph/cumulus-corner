@@ -1,4 +1,4 @@
-// Chữ khách thấy trên trang, tiếng Việt và tiếng Anh (mục 11 kế hoạch).
+// Customer-visible strings on the page, Vietnamese and English (plan §11).
 
 export type Lang = "vi" | "en";
 
@@ -195,7 +195,7 @@ function missingVars(template: string, vars: Record<string, string | number>): s
   return [...needed].filter((k) => !(k in vars));
 }
 
-/** Điền {tên} trong câu; thiếu biến thì giữ nguyên và báo lỗi ở chế độ dev. */
+/** Substitute {name} placeholders; missing vars stay literal and log in dev. */
 export function t(
   lang: Lang,
   key: Key,
@@ -204,7 +204,7 @@ export function t(
   let s: string = dict[lang][key];
   const missing = missingVars(s, vars);
   if (missing.length > 0 && typeof import.meta !== "undefined" && import.meta.env?.DEV) {
-    console.error(`i18n: thiếu biến {${missing.join(", ")}} cho khóa "${key}" (${lang})`);
+    console.error(`i18n: missing vars {${missing.join(", ")}} for key "${key}" (${lang})`);
   }
   for (const [k, v] of Object.entries(vars)) {
     s = s.replaceAll(`{${k}}`, String(v));

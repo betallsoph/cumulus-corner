@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** Chạy tay: PW preview đã bật; không qua webServer npm run build. */
+/** Manual run: preview already up; no webServer npm run build. */
 const baseURL = process.env.POS_PREVIEW_URL ?? "http://127.0.0.1:4173";
 
 export default defineConfig({

@@ -1,6 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
-/** Các thuộc tính so với roomio (bài 29); bỏ cỡ chữ và chiều cao. */
+/** Properties compared to roomio (lesson 29); font size and height excluded. */
 export const ROOMIO_PARITY_PROPS = [
   "backgroundColor",
   "color",
@@ -68,7 +68,7 @@ export const ROOMIO_CONTRACT: Record<
   },
   "card-pressed": {
     roomioSelector: "[data-specimen='card-pressed']",
-    roomioClass: "roomio-card :active (gói đang chọn)",
+    roomioClass: "roomio-card :active (selected package)",
     interactive: false,
   },
   "tab-inactive": {
@@ -316,14 +316,14 @@ async function readSettledVisual(locator: Locator): Promise<{ transform: string;
   });
 }
 
-/** Transform và box-shadow của thẻ đang chọn bằng đúng :active của roomio-card. */
+/** Selected card transform and box-shadow match roomio-card :active. */
 export async function assertSelectedMatchesRoomioActive(
   refLocator: Locator,
   posLocator: Locator,
 ): Promise<void> {
   const refPage = refLocator.page();
   const box = await refLocator.boundingBox();
-  expect(box, "mẫu :active roomio phải có hộp").not.toBeNull();
+  expect(box, "roomio :active specimen must have a box").not.toBeNull();
   await refPage.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await refPage.mouse.down();
   const refStyle = await readSettledVisual(refLocator);
@@ -331,8 +331,8 @@ export async function assertSelectedMatchesRoomioActive(
 
   const posStyle = await readSettledVisual(posLocator);
 
-  expect(posStyle.transform, "transform gói đang chọn").toBe(refStyle.transform);
-  expect(posStyle.boxShadow, "box-shadow gói đang chọn").toBe(refStyle.boxShadow);
-  expect(posStyle.boxShadow, "bóng roomio :active bị gỡ").toBe("none");
-  expect(posStyle.transform, "roomio :active phải dịch, không đứng yên").not.toBe("none");
+  expect(posStyle.transform, "selected package transform").toBe(refStyle.transform);
+  expect(posStyle.boxShadow, "selected package box-shadow").toBe(refStyle.boxShadow);
+  expect(posStyle.boxShadow, "roomio :active shadow removed").toBe("none");
+  expect(posStyle.transform, "roomio :active must translate, not none").not.toBe("none");
 }

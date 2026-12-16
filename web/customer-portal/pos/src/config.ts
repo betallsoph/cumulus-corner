@@ -1,49 +1,49 @@
-// Mọi con số tạm của trang mua vé. PO chỉnh tại đây.
+// Tunable numbers for the ticket page. PO edits here.
 
-/** docx 13.2: 60 tới 90 giây, chưa chốt con số */
+/** docx 13.2: 60–90 seconds, TBD */
 export const idleTimeoutSec = 75;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const idleWarnSec = 15;
 
-/** docx 13.2: khoảng 30 giây */
+/** docx 13.2: about 30 seconds */
 export const doneReturnSec = 30;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const cashReturnSec = 30;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const counterReturnSec = 45;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const qrExpiredReturnSec = 60;
 
-/** docx 13.5: ví dụ vài giây một lần */
+/** docx 13.5: e.g. every few seconds */
 export const heartbeatSec = 5;
 
-/** đề xuất, chưa chốt; chỉ khi kênh báo liền tay bị đứt */
+/** proposed, TBD; only when live stream is down */
 export const statusPollSec = 20;
 
-/** đề xuất, chưa chốt; chỉ khi kênh báo liền tay bị đứt */
+/** proposed, TBD; only when live stream is down */
 export const orderPollSec = 3;
 
-/** đề xuất, chưa chốt: 3 lần gọi liền nhau lỗi mạng */
+/** proposed, TBD: 3 consecutive network errors */
 export const hubLostAfterFails = 3;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const hubLostOnPaymentGraceSec = 60;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const pausedRetrySec = 5;
 
-/** đề xuất, chưa chốt: kênh im quá lâu thì nối lại */
+/** proposed, TBD: reconnect if stream silent too long */
 export const streamSilenceSec = 35;
 
-/** đề xuất, chưa chốt; số người tối đa mỗi gói còn mở */
+/** proposed, TBD; max people per package still enabled */
 export const defaultMaxPeople = 8;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const slideSec = 6;
 
-/** đề xuất, chưa chốt */
+/** proposed, TBD */
 export const catalogRefreshMin = 10;

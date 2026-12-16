@@ -7,7 +7,7 @@ describe("clock", () => {
     resetClock();
   });
 
-  it("now() theo lệch máy chủ", () => {
+  it("now() follows server offset", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
 

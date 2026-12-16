@@ -4,7 +4,7 @@ import {
   isRoomioDirAvailable,
   openRoomioReferencePage,
   resolveRoomioReferenceSource,
-  roomioSkipReasonVi,
+  roomioSkipReason,
   type RoomioReferenceSource,
 } from "./helpers/roomio-reference";
 import { openPosIdleSpecimens, posLocatorFor, preparePosFor } from "./helpers/roomio-pos-specimens";
@@ -36,12 +36,12 @@ const ALL_SPECIMENS: RoomioSpecimenKind[] = [
 
 const DEFAULT_POS_BASE_URL = "http://127.0.0.1:4173";
 
-test.describe("29 — Giống roomio (getComputedStyle)", () => {
+test.describe("29 — Roomio parity (getComputedStyle)", () => {
   let referenceSource: RoomioReferenceSource;
 
   // eslint-disable-next-line no-empty-pattern
   test.beforeAll(async ({}, testInfo) => {
-    const skipReason = roomioSkipReasonVi();
+    const skipReason = roomioSkipReason();
     if (skipReason) {
       testInfo.skip(true, skipReason);
       return;
@@ -49,8 +49,8 @@ test.describe("29 — Giống roomio (getComputedStyle)", () => {
     referenceSource = await resolveRoomioReferenceSource();
   });
 
-  test("mọi mẫu khớp roomio (trừ cỡ chữ và chiều cao)", async ({ page, context, baseURL }) => {
-    expect(isRoomioDirAvailable(), roomioSkipReasonVi() ?? "roomio").toBe(true);
+  test("every specimen matches roomio (except font size and height)", async ({ page, context, baseURL }) => {
+    expect(isRoomioDirAvailable(), roomioSkipReason() ?? "roomio").toBe(true);
 
     test.info().annotations.push({
       type: "roomio-reference",
@@ -71,11 +71,11 @@ test.describe("29 — Giống roomio (getComputedStyle)", () => {
 
       expect(
         await refLoc.count(),
-        `${kind}: thiếu mẫu tham chiếu roomio (${refSelector})`,
+        `${kind}: missing roomio reference specimen (${refSelector})`,
       ).toBeGreaterThan(0);
       expect(
         await posLoc.count(),
-        `${kind}: thiếu trên POS (${contract.roomioClass})`,
+        `${kind}: missing on POS (${contract.roomioClass})`,
       ).toBeGreaterThan(0);
 
       if (kind === "card-pressed") {
@@ -91,8 +91,8 @@ test.describe("29 — Giống roomio (getComputedStyle)", () => {
     await refPage.close();
   });
 
-  test("chụp nút primary POS và roomio", async ({ page, context, baseURL }, testInfo) => {
-    const skipReason = roomioSkipReasonVi();
+  test("screenshot POS and roomio primary buttons", async ({ page, context, baseURL }, testInfo) => {
+    const skipReason = roomioSkipReason();
     if (skipReason) {
       testInfo.skip(true, skipReason);
       return;

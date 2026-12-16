@@ -5,7 +5,7 @@ describe("loadPosApi", () => {
     vi.resetModules();
   });
 
-  it("gọi song song chỉ tạo một máy chủ giả", async () => {
+  it("parallel calls create only one mock server", async () => {
     const mod = await import("../../src/api/index.ts");
     const [a, b] = await Promise.all([mod.loadPosApi(), mod.loadPosApi()]);
     expect(a).toBe(b);

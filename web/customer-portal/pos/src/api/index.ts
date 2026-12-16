@@ -1,7 +1,7 @@
 import type { PosApi } from "./types.ts";
 import { httpPosApi } from "./client.ts";
 
-/** Thay bằng literal lúc dựng — nhánh mock bị cắt khỏi bản có VITE_POS_API. */
+/** Inlined at build — mock branch cut from VITE_POS_API builds. */
 const hasProdApi = Boolean(
   import.meta.env.VITE_POS_API &&
     String(import.meta.env.VITE_POS_API).trim() !== "",
@@ -22,7 +22,7 @@ async function doLoadPosApi(): Promise<PosApi> {
   return cached;
 }
 
-/** Lấy API thật hoặc giả; máy chủ giả chỉ nạp khi không có VITE_POS_API */
+/** Real or mock API; mock loads only without VITE_POS_API */
 export function loadPosApi(): Promise<PosApi> {
   if (cached) return Promise.resolve(cached);
   inflight ??= doLoadPosApi().finally(() => {

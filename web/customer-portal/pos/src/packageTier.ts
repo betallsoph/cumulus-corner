@@ -1,4 +1,4 @@
-/** Nền thẻ gói theo bậc. Bậc khác: không thêm lớp, thẻ giữ nền trắng của roomio-card. */
+/** Package card background per tier. Unknown tiers: no extra class; card keeps roomio-card white. */
 export const PACKAGE_TIER_BG_CLASS = {
   1: "bg-yellow-100",
   2: "bg-pink-100",

@@ -14,7 +14,7 @@ import {
 import { isValidVnMobile, toZaloFormat } from "../phone.ts";
 import { readCurrentOrderId } from "../storage.ts";
 
-/** Thời gian khôi phục vé / tiền mặt — mục 6.3 kế hoạch */
+/** Ticket / cash restore window — plan §6.3 */
 const TICKET_RECOVERY_MS = 30_000;
 const CASH_RECOVERY_MS = 30_000;
 
@@ -63,12 +63,12 @@ export interface FlowState {
   cashReturnAt: number | null;
   counterReturnAt: number | null;
   qrExpiredIdleAt: number | null;
-  /** Giây còn lại hiển thị tự về ở màn Xong (khôi phục) */
+  /** Seconds left on Done auto-return (restore) */
   doneReturnRemainingSec: number | null;
   zaloSkipped: boolean;
-  /** Mốc thử khôi phục tiếp theo khi đang màn phụ C (pausedRetrySec) */
+  /** Next restore attempt on screen C (pausedRetrySec) */
   nextPausedRetryAt: number | null;
-  /** Đang chờ máy chủ trả mã QR mới (renewQr) — không coi bank cũ là hết hạn */
+  /** Waiting for new QR from renewQr — do not treat old bank code as expired */
   renewInFlightUntil: number | null;
 }
 
@@ -390,7 +390,7 @@ export function step(
     }
     if (state.paymentPhase === "4b") {
       if (!state.qrExpiredIdleAt && now - state.screenEnteredAt >= 0) {
-        /* chờ chạm; khi vào 4b set qrExpiredIdleAt qua order update */
+        /* wait for touch; entering 4b sets qrExpiredIdleAt via order update */
       }
       if (
         state.qrExpiredIdleAt &&
@@ -612,7 +612,7 @@ export function step(
       if (state.paymentPhase === "4a" && state.order) {
         next = { ...next, paymentPhase: "4c-drop" };
       } else if (state.paymentPhase === "creating") {
-        /* chờ create fail */
+        /* wait for create failure */
       }
     }
     return { state: next, effects };
@@ -788,7 +788,7 @@ export function step(
   return { state, effects };
 }
 
-/** Dữ liệu gửi lên khi tạo đơn từ trạng thái hiện tại */
+/** Payload to create an order from current state */
 export function buildCreateOrderRequest(
   state: FlowState,
   method: "bank" | "cash",

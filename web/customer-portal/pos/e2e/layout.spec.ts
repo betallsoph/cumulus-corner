@@ -19,8 +19,8 @@ import {
   VALID_PHONE,
 } from "./helpers/pos";
 
-test.describe("27 — Bố cục hai hướng iPad", () => {
-  test("mọi màn không cuộn, nút đủ cao và nằm trong viewport", async ({ page }) => {
+test.describe("27 — iPad layout both orientations", () => {
+  test("every screen: no scroll, tall buttons in viewport", async ({ page }) => {
     await openPos(page, "demo");
     await assertKioskLayout(page);
     await assertIdleAndDoneTypography(page);

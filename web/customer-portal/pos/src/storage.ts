@@ -1,4 +1,4 @@
-// Bộ nhớ trình duyệt: chỉ mã đơn và khóa thiết bị; không lưu PIN.
+// Browser storage: order id and device key only; never stores PIN.
 
 const KEY_ORDER = "pos.currentOrderId";
 const KEY_DEVICE = "pos.deviceKey";
@@ -32,7 +32,7 @@ export function writeCurrentOrderId(orderId: string): void {
   try {
     s.setItem(KEY_ORDER, orderId);
   } catch {
-    // trang vẫn chạy
+    // page still runs
   }
 }
 
@@ -42,7 +42,7 @@ export function clearCurrentOrderId(): void {
   try {
     s.removeItem(KEY_ORDER);
   } catch {
-    // trang vẫn chạy
+    // page still runs
   }
 }
 
@@ -56,7 +56,7 @@ export function readDeviceKey(): string | null {
   }
 }
 
-/** Khóa lưu trữ, dùng kiểm thử */
+/** Storage keys, for tests */
 export const storageKeys = {
   currentOrderId: KEY_ORDER,
   deviceKey: KEY_DEVICE,

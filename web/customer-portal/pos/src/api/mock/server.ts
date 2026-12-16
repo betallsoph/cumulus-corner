@@ -96,14 +96,14 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
     }
   };
 
-  /** Đồng hồ kịch bản — mỗi lần thời gian nhảy (Playwright clock.runFor / bump) chạy việc đến hạn ngay. */
+  /** Scenario clock — each time advance (Playwright clock.runFor / bump) runs due work immediately. */
   const nowFn = () => {
     const now = rawNow();
     if (now > lastPumpedAt) pump();
     return now;
   };
 
-  /** Hẹn giờ tuyệt đối theo rawNow; đánh thức bằng timer ảo (không chờ lần gọi API sau). */
+  /** Schedule at absolute rawNow; wake with virtual timer (no wait for next API call). */
   const schedule = (ms: number, fn: () => void) => {
     const at = rawNow() + ms;
     timedJobs.push({ at, fn });
@@ -477,10 +477,10 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       emitStatus();
     },
     heartbeats: () => [...heartbeats],
-    /** Kiểm thử / gỡ lỗi: gọi renew trên máy chủ giả (cùng đường với API thật). */
+    /** Test/debug: call renew on mock server (same path as real API). */
     renewOrder: (id: string) => api.renew(id),
     getOrder: (id: string) => api.getOrder(id),
-    /** Chạy việc đến hạn theo đồng hồ hiện tại (sau clock.runFor hoặc bump thời gian). */
+    /** Run due work at current clock (after clock.runFor or time bump). */
     flushTimers: () => pump(),
   };
 
