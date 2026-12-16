@@ -1,5 +1,7 @@
 # Trang mua vé trên iPad
 
+Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
 Khách chọn gói chụp, nhập Zalo khi gói có bản số, thanh toán VietQR hoặc tiền mặt ở quầy, rồi nhận số thứ tự và mã PIN sáu số trên iPad cửa hàng. Trang chạy trên mạng nội bộ tiệm; chưa cấu hình API thật thì dùng máy chủ giả theo hợp đồng chung.
 
 Chữ khách thấy nằm trong `src/i18n.ts` (tiếng Việt và tiếng Anh).
@@ -56,7 +58,7 @@ Bảng giả lập (`&panel=1`): trả tiền đúng / sai số tiền / trễ c
 
 ## Hợp đồng API
 
-Tài liệu: [`shared-contracts/api/pos.md`](../../../shared-contracts/api/pos.md). OpenAPI: [`shared-contracts/api/pos.openapi.yaml`](../../../shared-contracts/api/pos.openapi.yaml). Tóm tắt ở đầu `src/api/client.ts`. api-gateway và payment phải trả đúng hợp đồng.
+Tài liệu: [`shared-contracts/api/pos.md`](../../../shared-contracts/api/pos.md) và [`pos.en.md`](../../../shared-contracts/api/pos.en.md). OpenAPI: [`shared-contracts/api/pos.openapi.yaml`](../../../shared-contracts/api/pos.openapi.yaml). Tóm tắt ở đầu `src/api/client.ts`. api-gateway và payment phải trả đúng hợp đồng.
 
 ## Cài iPad ở cửa
 

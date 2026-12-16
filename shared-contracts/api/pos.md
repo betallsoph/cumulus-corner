@@ -1,8 +1,12 @@
+Bản tiếng Anh: [`pos.en.md`](pos.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
 Bản đề xuất, chờ chốt khi làm api-gateway và payment.
 
 # Hợp đồng API giữa trang và máy chủ
 
 Hợp đồng này là **đề xuất**, docx chưa có (13.2 ghi còn mở). Theo mục 12.2 docx, hợp đồng được đặt trong `shared-contracts` (agent làm ở giai đoạn 1 của tệp implement). Đường gọi thật đi qua api-gateway vào payment; trang chỉ biết một địa chỉ gốc.
+
+Có thêm bản Swagger của cùng hợp đồng: `shared-contracts/api/pos.openapi.yaml` (PO bảo làm, giữ). Kiểu dữ liệu chỉ có một gốc là các tệp JSON Schema trong `shared-contracts/schemas/`; **đề xuất**: file OpenAPI dẫn tới các schema đó chứ không chép lại, và có bài kiểm giữ cho các đường gọi trong `pos.md` và trong file OpenAPI khớp nhau.
 
 ## 8.1 Chung
 
