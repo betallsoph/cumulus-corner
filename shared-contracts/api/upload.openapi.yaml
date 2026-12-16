@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner — Booth background upload page API
+  description: |
+    Contract implemented by `web/customer-portal/upload/src/scripts/api.ts` today;
+    cloud backend is not built yet. Human-readable spec: `shared-contracts/api/upload.en.md`.
+    Data types are JSON Schema under `shared-contracts/schemas/upload.schema.json`.
+    Resized image bytes upload via PUT to `FileSlot.uploadUrl` (object storage), not this API.
+  version: 0.1.0
+
+servers:
+  - url: /api/upload
+    description: Example base (`PUBLIC_UPLOAD_API` at page build time)
+
+paths:
+  /upload-sessions/{token}:
+    get:
+      operationId: getUploadSession
+      summary: Load session by QR token
+      parameters:
+        - $ref: "#/components/parameters/UploadToken"
+      responses:
+        "200":
+          description: UploadSession
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/upload.schema.json#/$defs/UploadSession"
+        "404":
+          description: Token not found
+        "410":
+          description: Session expired or closed
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/upload.schema.json#/$defs/Gone410Body"
+
+  /upload-sessions/{token}/files:
+    post:
+      operationId: createUploadFile
+      summary: Reserve a file slot and presigned PUT URL
+      parameters:
+        - $ref: "#/components/parameters/UploadToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/upload.schema.json#/$defs/CreateFileRequest"
+      responses:
+        "200":
+          description: FileSlot
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/upload.schema.json#/$defs/FileSlot"
+        "410":
+          description: Token expired or session ended
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/upload.schema.json#/$defs/Gone410Body"
+        "413":
+          description: Image too large after client resize
+        "429":
+          description: Max file count reached for session
+
+  /upload-sessions/{token}/files/{fileId}/complete:
+    post:
+      operationId: completeUploadFile
+      summary: Finalize upload after storage PUT; notify booth
+      parameters:
+        - $ref: "#/components/parameters/UploadToken"
+        - $ref: "#/components/parameters/FileId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/upload.schema.json#/$defs/CompleteFileResponse"
+
+components:
+  parameters:
+    UploadToken:
+      name: token
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
