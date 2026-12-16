@@ -27,14 +27,6 @@ function maxPeopleFor(pkg: Package): number {
   return pkg.maxPeople ?? defaultMaxPeople;
 }
 
-const pkgGridStyle = {
-  display: "grid",
-  gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-  gap: 8,
-  marginBottom: 10,
-  flexShrink: 0,
-} as const;
-
 export function PackageScreen({
   lang,
   packages,
@@ -55,17 +47,17 @@ export function PackageScreen({
   const sorted = [...packages].sort((a, b) => a.tier - b.tier);
 
   return (
-    <div className="pos-screen-body" style={kioskScreenStyle}>
-      <header className="pos-top" style={{ flexShrink: 0, marginBottom: 4 }}>
+    <div className="pos-screen-body pos-screen-body--package" style={kioskScreenStyle}>
+      <header className="pos-top" style={{ flexShrink: 0 }}>
         <span className="pos-shop">{t(lang, "shopName")}</span>
         <LangToggle lang={lang} onToggle={onToggleLang} />
       </header>
       <StepBar lang={lang} showInfoStep={showInfoStep} active="package" />
-      <h1 className="pos-title" style={{ marginBottom: 8, flexShrink: 0 }}>
+      <h1 className="pos-title" style={{ flexShrink: 0 }}>
         {t(lang, "pkg.title")}
       </h1>
 
-      <div className="pos-pkg-grid" style={pkgGridStyle}>
+      <div className="pos-pkg-grid pos-pkg-grid--fit">
         {sorted.map((pkg) => {
           const isSelected = pkg.id === selectedPackageId;
           const classes = [
@@ -91,10 +83,10 @@ export function PackageScreen({
               onClick={() => onSelectPackage(pkg.id)}
             >
               {pkg.highlight ? (
-                <span className="text-sm font-black text-blue-600">{t(lang, "pkg.highlight")}</span>
+                <span className="pos-roomio-label">{t(lang, "pkg.highlight")}</span>
               ) : null}
               {isSelected ? (
-                <span className="text-sm font-black text-blue-600">{t(lang, "pkg.selected")}</span>
+                <span className="pos-roomio-label">{t(lang, "pkg.selected")}</span>
               ) : null}
               <p className="pos-pkg-card__name">{pkg.name[lang]}</p>
               <p className="pos-pkg-card__price tabular">{money(pkg.priceVnd, lang)}</p>
@@ -108,8 +100,8 @@ export function PackageScreen({
         })}
       </div>
 
-      <section className="pos-people" aria-labelledby="people-label" style={{ flexShrink: 0, marginBottom: 8 }}>
-        <h2 id="people-label" className="pos-people__label" style={{ marginBottom: 8 }}>
+      <section className="pos-people" aria-labelledby="people-label" style={{ flexShrink: 0 }}>
+        <h2 id="people-label" className="pos-people__label">
           {t(lang, "pkg.people")}
         </h2>
         <PosPeoplePicker

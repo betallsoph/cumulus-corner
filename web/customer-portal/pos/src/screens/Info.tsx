@@ -95,7 +95,7 @@ export function InfoScreen({
           ) : null}
 
           <label
-            className="pos-consent flex cursor-pointer items-center gap-2 rounded-lg border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-secondary"
+            className="pos-consent flex cursor-pointer items-center gap-2 rounded-lg border-2 border-black bg-white px-3 py-2 font-bold shadow-secondary"
             style={{ margin: landscape ? "8px 0 0" : "8px 0 12px" }}
           >
             <input

@@ -12,6 +12,7 @@ import {
   openPos,
   selectPackageByName,
   selectPeople,
+  startEn,
   startVi,
   tapNext,
   toggleConsent,
@@ -120,6 +121,37 @@ test.describe("27 — Bố cục hai hướng iPad", () => {
     await startVi(page);
     await advance(page, 60_000);
     await expect(page.getByText(/Bạn còn đó không|still there/i)).toBeVisible();
+    await assertKioskLayout(page);
+    await page.getByRole("button", { name: /Tôi vẫn đang chọn|I'm still here/i }).click();
+    await assertKioskLayout(page);
+
+    await openPos(page, "demo");
+    await startEn(page);
+    await assertKioskLayout(page);
+    await selectPackageByName(page, /Học Sinh/);
+    await selectPeople(page, 2);
+    await tapNext(page);
+    await page.locator("#pay-status-line").waitFor();
+    await assertKioskLayout(page);
+
+    await openPos(page, "cash-late");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await page.getByRole("button", { name: /Trả tiền mặt|cash at the counter/i }).click();
+    await advance(page, 30_000);
+    await onIdleScreen(page);
+    await assertKioskLayout(page);
+
+    await openPos(page, "late");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 20_000);
+    await advance(page, 8_000);
+    await onDoneScreen(page);
+    await assertKioskLayout(page);
+
+    await openPos(page, "duplicate");
+    await flowToPaymentNhomBan(page, { skipZalo: true });
+    await advance(page, 8_000);
+    await onDoneScreen(page);
     await assertKioskLayout(page);
   });
 });

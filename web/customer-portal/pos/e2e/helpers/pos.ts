@@ -280,23 +280,63 @@ export async function assertKioskLayout(page: Page): Promise<void> {
       }
     }
 
-    return { scrollWidth, scrollHeight, vw, vh, statusCount, problems };
+    const fontProblems: string[] = [];
+    const kioskRoot = document.querySelector(".pos-shell");
+    const isFontExempt = (el: Element) =>
+      !!(
+        el.closest(".pos-mock-banner") ||
+        el.closest(".pos-qr-mock-label") ||
+        el.closest(".pos-panel-dock")
+      );
+    if (kioskRoot) {
+      const walker = document.createTreeWalker(kioskRoot, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const t = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
+          return t.length > 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        },
+      });
+      let textNode = walker.nextNode();
+      while (textNode) {
+        const parent = textNode.parentElement;
+        if (parent) {
+          if (isFontExempt(parent)) {
+            textNode = walker.nextNode();
+            continue;
+          }
+          const style = getComputedStyle(parent);
+          if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+            textNode = walker.nextNode();
+            continue;
+          }
+          const rect = parent.getBoundingClientRect();
+          if (rect.width < 1 && rect.height < 1) {
+            textNode = walker.nextNode();
+            continue;
+          }
+          const fontPx = Number.parseFloat(style.fontSize);
+          if (fontPx + 0.5 < 20) {
+            const snippet = (textNode.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+            fontProblems.push(`${fontPx.toFixed(1)}px: "${snippet}"`);
+          }
+        }
+        textNode = walker.nextNode();
+      }
+    }
+
+    return { scrollWidth, scrollHeight, vw, vh, statusCount, problems, fontProblems };
   });
 
   expect(report.scrollWidth, "không cuộn ngang").toBeLessThanOrEqual(report.vw + 1);
   expect(report.scrollHeight, "không cuộn dọc").toBeLessThanOrEqual(report.vh + 1);
   expect(report.statusCount, "dòng trạng thái thanh toán chỉ một lần").toBeLessThanOrEqual(1);
   expect(report.problems, report.problems.join("\n")).toEqual([]);
+  expect(
+    report.fontProblems,
+    report.fontProblems.length ? report.fontProblems.join("\n") : "mọi chữ khách ≥ 20px",
+  ).toEqual([]);
 
   const clearKey = page.getByRole("button", { name: /^(Xóa hết|Clear)$/ });
   if ((await clearKey.count()) > 0 && (await clearKey.first().isVisible())) {
     await assertSingleLine(clearKey.first(), "nút Xóa hết keypad");
-    const clearFontPx = await clearKey.first().evaluate((el) =>
-      Number.parseFloat(getComputedStyle(el).fontSize),
-    );
-    expect(
-      clearFontPx,
-      `nút Xóa hết keypad font-size tối thiểu 20px (hiện ${clearFontPx}px)`,
-    ).toBeGreaterThanOrEqual(20);
   }
 }
