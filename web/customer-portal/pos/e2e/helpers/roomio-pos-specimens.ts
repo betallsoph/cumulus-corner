@@ -60,7 +60,10 @@ export function posLocatorFor(page: Page, kind: RoomioSpecimenKind): Locator {
     case "consent":
       return page.locator(".pos-consent").first();
     case "badge":
-      return page.locator("span.text-sm.font-black.text-blue-600").filter({ hasText: "Gợi ý của tiệm" }).first();
+      return page
+        .locator("span.pos-roomio-label")
+        .filter({ hasText: /^(Gợi ý của tiệm|Đang chọn)$/ })
+        .first();
     case "page-background":
       return page.locator("body");
     default:

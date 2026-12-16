@@ -119,7 +119,7 @@ export const ROOMIO_CONTRACT: Record<
   },
   badge: {
     roomioSelector: "[data-specimen='badge']",
-    roomioClass: "text-sm font-black text-blue-600",
+    roomioClass: "pos-roomio-label font-black text-blue-600",
     interactive: false,
   },
   "page-background": {

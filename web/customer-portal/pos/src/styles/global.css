@@ -94,9 +94,14 @@ body.pos-kiosk {
 }
 
 /* Kiosk: roomio defaults are desktop 14px — body and controls at least 20px. */
-.pos-main .roomio-button,
-.pos-main .roomio-button-white {
+.pos-main .roomio-button:not(.pos-keypad__key),
+.pos-main .roomio-button-white:not(.pos-keypad__key) {
   font-size: 20px;
+  line-height: 1.25;
+}
+
+.pos-main .pos-keypad__key.roomio-button-white {
+  font-size: 24px;
   line-height: 1.25;
 }
 
@@ -105,8 +110,13 @@ body.pos-kiosk {
   line-height: 1.25;
 }
 
-.pos-main .segmented-control-option {
+.pos-main .segmented-control-option:not(.pos-people__btn) {
   font-size: 20px;
+  line-height: 1.25;
+}
+
+.pos-main .segmented-control-option.pos-people__btn {
+  font-size: 22px;
   line-height: 1.25;
 }
 
@@ -338,7 +348,6 @@ body.pos-kiosk {
   }
 
   .pos-screen-body--package .pos-title {
-    font-size: clamp(28px, 7vw, 36px);
     margin-bottom: 4px;
   }
 
