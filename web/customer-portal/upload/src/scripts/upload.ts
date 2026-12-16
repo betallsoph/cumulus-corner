@@ -1,4 +1,4 @@
-// Điều khiển trang gửi ảnh nền: mở phiên, chọn ảnh, chuẩn bị ảnh, gửi lên, các trạng thái lỗi.
+// Background upload page: open session, pick images, prepare, upload, error states.
 import { t, type Key, type Lang } from "../i18n";
 import { ApiError, httpApi, mockApi, type UploadApi, type UploadSession } from "./api";
 import { ImageError, prepareImage } from "./image";
@@ -40,14 +40,14 @@ const state = {
   sendError: null as Key | null,
 };
 
-// ---------- ngôn ngữ ----------
+// ---------- language ----------
 
 function detectLang(): Lang {
   try {
     const saved = localStorage.getItem(LANG_KEY);
     if (saved === "vi" || saved === "en") return saved;
   } catch {
-    // trình duyệt chặn lưu trữ: dùng ngôn ngữ của máy
+    // Storage blocked: fall back to browser language
   }
   const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
   return langs.some((l) => l?.toLowerCase().startsWith("vi")) ? "vi" : "en";
@@ -65,7 +65,7 @@ function applyStaticText() {
   });
 }
 
-// ---------- tính toán ----------
+// ---------- derived state ----------
 
 const active = () => state.items.filter((i) => i.status !== "sent");
 const readyCount = () => state.items.filter((i) => i.status === "ready").length;
@@ -92,7 +92,7 @@ function formatLeft(ms: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// ---------- vẽ lại màn hình ----------
+// ---------- render ----------
 
 function showView(view: View) {
   state.view = view;
@@ -210,7 +210,7 @@ function handleSessionError(err: unknown) {
   return false;
 }
 
-// ---------- chọn ảnh ----------
+// ---------- pick images ----------
 
 let idSeq = 0;
 
@@ -229,12 +229,12 @@ async function onFiles(files: FileList | null) {
   newItems.forEach(({ item }) => state.items.push(item));
   render();
 
-  // làm từng ảnh một để điện thoại yếu không hết bộ nhớ
+  // Process one image at a time so weak phones do not run out of memory
   for (const { item, file } of newItems) {
     try {
       const prepared = await prepareImage(file);
       if (state.session && prepared.blob.size > state.session.maxBytes) throw new ImageError("tooBig");
-      if (!state.items.includes(item)) continue; // khách đã bỏ trong lúc chuẩn bị
+      if (!state.items.includes(item)) continue; // user removed it while preparing
       item.blob = prepared.blob;
       item.thumbUrl = URL.createObjectURL(prepared.thumb);
       item.status = "ready";
@@ -262,7 +262,7 @@ function removeItem(id: string) {
   render();
 }
 
-// ---------- gửi ảnh ----------
+// ---------- upload ----------
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -277,7 +277,7 @@ async function sendOne(item: Item, onBytes: (n: number) => void) {
       return;
     } catch (err) {
       lastErr = err;
-      // chỉ thử lại khi lỗi mạng; hết hạn, đóng phiên, quá số ảnh thì dừng luôn
+      // Retry only on network errors; expired, closed, or too-many stop immediately
       if (!(err instanceof ApiError) || err.kind !== "network") throw err;
       onBytes(0);
       if (attempt < MAX_TRIES) await sleep(800 * attempt);
@@ -344,7 +344,7 @@ function sendMore() {
   render();
 }
 
-// ---------- mở phiên ----------
+// ---------- open session ----------
 
 async function load() {
   showView("loading");
@@ -377,14 +377,14 @@ function tick() {
   }
 }
 
-// ---------- gắn sự kiện ----------
+// ---------- event wiring ----------
 
 el("lang").addEventListener("click", () => {
   state.lang = state.lang === "vi" ? "en" : "vi";
   try {
     localStorage.setItem(LANG_KEY, state.lang);
   } catch {
-    // không lưu được thì thôi, lần sau tự đoán lại
+    // If we cannot persist, detect again next visit
   }
   if (state.pickError) state.pickError = "";
   render();
@@ -393,7 +393,7 @@ el("lang").addEventListener("click", () => {
 el<HTMLInputElement>("file").addEventListener("change", (e) => {
   const input = e.currentTarget as HTMLInputElement;
   void onFiles(input.files);
-  input.value = ""; // cho chọn lại đúng ảnh vừa bỏ
+  input.value = ""; // allow re-selecting the same file after removal
 });
 el("consent").addEventListener("change", render);
 el("send").addEventListener("click", () => void send());

@@ -1,10 +1,10 @@
-// Đọc ảnh khách chọn, xoay đúng chiều, thu nhỏ và nén lại thành JPEG ngay trên điện thoại.
-// Nén lại bằng canvas cũng bỏ luôn thông tin EXIF, trong đó có vị trí chụp.
+// Read the customer's image, apply orientation, resize and compress to JPEG on the phone.
+// Canvas re-encode also strips EXIF, including location.
 
-export const MAX_EDGE = 3840; // cạnh dài tối đa, đủ cho nền phía sau người ở mọi cỡ in
+export const MAX_EDGE = 3840; // max long edge — enough for booth backgrounds at any print size
 export const QUALITY = 0.88;
 export const THUMB_EDGE = 360;
-export const MAX_INPUT_BYTES = 60 * 1024 * 1024; // tệp gốc lớn hơn mức này thì từ chối luôn
+export const MAX_INPUT_BYTES = 60 * 1024 * 1024; // reject originals larger than this
 
 export class ImageError extends Error {
   constructor(public kind: "notImage" | "decode" | "tooBig") {
@@ -24,7 +24,7 @@ async function decode(file: File): Promise<Source> {
       const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
       return { draw: bmp, width: bmp.width, height: bmp.height, release: () => bmp.close() };
     } catch {
-      // trình duyệt cũ hoặc định dạng lạ: thử cách thứ hai bên dưới
+      // Old browser or exotic format: fall back below
     }
   }
   const url = URL.createObjectURL(file);
@@ -53,7 +53,7 @@ function render(src: Source, maxEdge: number, quality: number): Promise<Blob> {
   ctx.drawImage(src.draw, 0, 0, w, h);
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => {
-      // trả lại bộ nhớ của canvas ngay, điện thoại yếu rất cần
+      // Release canvas memory immediately — important on weak phones
       canvas.width = 0;
       canvas.height = 0;
       b ? resolve(b) : reject(new ImageError("decode"));

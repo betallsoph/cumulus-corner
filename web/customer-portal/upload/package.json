@@ -2,7 +2,7 @@
   "name": "@cumulus-corner/upload-page",
   "private": true,
   "version": "0.1.0",
-  "description": "Trang khách dùng điện thoại gửi ảnh nền vào buồng chụp",
+  "description": "Customer phone page to upload booth background images",
   "type": "module",
   "engines": { "node": ">=22.12.0" },
   "scripts": {
