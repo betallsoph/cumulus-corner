@@ -642,6 +642,7 @@ Ghi lại để khi làm payment, api-gateway và bảng nhân viên thì làm �
 - Nút "Đưa iPad về màn chờ" trên bảng nhân viên gửi sự kiện `reset` xuống iPad.
 - Đơn tiền mặt: nhân viên bấm "Đã thu" thì máy chủ cấp vé, và **bảng nhân viên hiện số thứ tự và PIN** để nhân viên đưa khách, vì lúc đó iPad có thể đã về màn chờ (theo đề xuất màn phụ A).
 - Mã đơn ngắn (`code`) phải tìm được trên bảng nhân viên.
+- Mọi thứ gắn mã tiệm (docx 4.1, chốt tạm 16/12, để sẵn cho chuỗi): mã đơn ngắn và số thứ tự không được nhầm giữa các tiệm; giá gói có thể khác theo tiệm, trang chỉ hiện giá máy chủ trả về.
 - Chặn dò mã, chặn bấm liên tục ở gateway (mục 4.8 docx).
 
 ## 13. Còn mở, chờ PO

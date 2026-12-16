@@ -642,6 +642,7 @@ Written down so payment, api-gateway and the staff board get it right. The ticke
 - The "send iPad to Idle" button on the staff board sends a `reset` event to the iPad.
 - Cash orders: when staff press "Đã thu" the server issues the ticket, and **the staff board shows the queue number and PIN** for staff to hand over, because the iPad may already be back at Idle (per the side screen A proposal).
 - The short order code (`code`) must be searchable on the staff board.
+- Everything carries a shop code (docx 4.1, provisionally decided 16/12, to be ready for a chain): short order codes and queue numbers must not be confused between shops; package prices may differ per shop, and the page only shows the prices the server returns.
 - Block code guessing and button spamming at the gateway (docx 4.8).
 
 ## 13. Open, waiting for the PO
