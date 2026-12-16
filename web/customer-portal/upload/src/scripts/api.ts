@@ -34,8 +34,8 @@ export interface FileSlot {
 }
 
 export class ApiError extends Error {
-  constructor(public kind: "invalid" | "expired" | "closed" | "tooLarge" | "tooMany" | "network", message = kind) {
-    super(message);
+  constructor(public kind: "invalid" | "expired" | "closed" | "tooLarge" | "tooMany" | "network", message?: string) {
+    super(message ?? kind);
   }
 }
 

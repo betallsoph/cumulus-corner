@@ -1,0 +1,55 @@
+# Background upload page
+
+Vietnamese version: [`README.md`](README.md). The two versions match section by section; whenever one changes, change the other in the same commit.
+
+The customer scans the QR code on the booth screen, picks up to 3 photos from their phone and sends them to be used as backgrounds for the session. The page is hosted in the cloud, so it works on the shop Wi-Fi or on 4G.
+
+## Try it
+
+Requires Node 22.12 or newer.
+
+```bash
+npm install
+npm run dev          # open http://localhost:4321/?t=demo
+npm run build        # export the static page to dist/
+npm run check        # astro check, build, gzip size budget
+npm run e2e          # Playwright (build + preview, mock and faked API)
+```
+
+### Checks (`npm run check` and `npm run e2e`)
+
+`npm run check` runs `astro check`, `astro build`, and `npm run size`. The size script measures gzipped HTML and JS (CSS is inlined in HTML). Compared to the figures above (~2.7 KB HTML, ~5.4 KB JS), the build fails if either grows by more than 15%.
+
+`npm run e2e` runs Playwright on WebKit (iPhone 15) and Chromium (Pixel 7): `astro build` then `astro preview`. The first build leaves `PUBLIC_UPLOAD_API` unset — mock data and the `?t=` codes in the table above. The second build sets `PUBLIC_UPLOAD_API` and stubs the API per `src/scripts/api.ts` (404, 410, 413, 429, PUT network errors). Image fixtures live under `e2e/fixtures/`.
+```
+
+Without `PUBLIC_UPLOAD_API` (see `.env.example`) the page runs on mock data. Change the code after `?t=` to try each state:
+
+| Code | Situation |
+|---|---|
+| `demo` | Normal, session has 10 minutes left, up to 3 photos |
+| `soon` | Session expires in 25 seconds |
+| `flaky` | The first upload fails with a network error; the page retries by itself |
+| `offline` | Every upload fails; the Retry button shows |
+| `expired` | The code has expired |
+| `closed` | The photo session has ended |
+| `invalid` | The code does not exist |
+
+## What the page does
+
+- Photos are rotated upright, scaled down to at most 3840 pixels on the long side and compressed to JPEG on the phone. Re-compressing also drops the location data in the photo.
+- Photos go straight to storage through a link issued by the API, not through the server.
+- On network errors it retries 3 times; if it still fails, the Retry button shows.
+- Vietnamese and English, picked from the phone's language, with a switch button.
+- No icons or emoji. Colors and fonts are gathered at the top of `src/styles/global.css`.
+- About 2.7KB of HTML and 5.4KB of JS after compression.
+
+## API contract
+
+Written at the top of `src/scripts/api.ts`. The cloud part (not built yet) must answer exactly like that.
+
+## What the booth app (Swift) must match
+
+- The QR code opens `https://<domain>/?t=<temporary session code>`. The temporary code is issued by the server and expires after 5 to 10 minutes.
+- The button on the booth screen is named **“Gửi ảnh nền”** (English: **“Send a background”**), because the page tells customers to press exactly this button when the code expires.
+- Photos sent by customers must pass the sensitive-image filter on the booth machine before they show on screen.

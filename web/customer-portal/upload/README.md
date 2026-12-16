@@ -1,5 +1,7 @@
 # Trang gửi ảnh nền
 
+Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
 Khách quét mã QR trên màn hình buồng chụp, chọn tối đa 3 ảnh trong điện thoại, gửi lên để làm nền cho phiên chụp. Trang đặt trên mây; khách dùng Wi-Fi tiệm hay 4G đều được.
 
 ## Chạy thử
@@ -10,6 +12,15 @@ Cần Node 22.12 trở lên.
 npm install
 npm run dev          # mở http://localhost:4321/?t=demo
 npm run build        # xuất trang tĩnh ra thư mục dist/
+npm run check        # kiểm tra kiểu (astro check), build, ngân sách kích thước gzip
+npm run e2e          # Playwright (build + preview, mock và API giả)
+```
+
+### Kiểm tra (`npm run check` và `npm run e2e`)
+
+`npm run check` chạy `astro check`, `astro build` và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức trong mục trên (~2,7 KB HTML, ~5,4 KB JS), build thất bại nếu vượt quá 15%.
+
+`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): `astro build` rồi `astro preview`. Lần build đầu không có `PUBLIC_UPLOAD_API` — dữ liệu giả và các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và mô phỏng API theo `src/scripts/api.ts` (404, 410, 413, 429, lỗi mạng PUT). Fixture ảnh nằm trong `e2e/fixtures/`.
 ```
 
 Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạy bằng dữ liệu giả. Đổi mã sau `?t=` để thử từng trạng thái:
