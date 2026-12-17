@@ -132,4 +132,8 @@ export interface PosMockControls {
   heartbeats(): Heartbeat[];
   renewOrder(id: string): Promise<Order>;
   getOrder(id: string): Promise<Order>;
+  /** Drop in-memory orders/timers (e2e fresh=1 when the module singleton survives). */
+  resetRuntime(): void;
+  /** Run due mock jobs at the current clock (after Playwright clock.runFor). */
+  flushTimers(): void;
 }

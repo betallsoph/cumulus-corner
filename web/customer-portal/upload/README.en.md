@@ -32,7 +32,7 @@ Without `PUBLIC_UPLOAD_API` (see `.env.example`) the page runs on mock data. Cha
 
 `npm run check` runs `astro check`, `astro build` and `npm run size`. The `size` script measures gzipped HTML and JS (CSS is inlined in the HTML). Compared with the figures in "What the page does" (~2.7 KB HTML, ~5.4 KB JS), the build fails if either grows by more than 15%.
 
-`npm run e2e` runs Playwright on WebKit (iPhone 15) and Chromium (Pixel 7): `astro build` then `astro preview`. The first build leaves `PUBLIC_UPLOAD_API` unset, so the page runs on mock data with the `?t=` codes in the table above. The second build sets `PUBLIC_UPLOAD_API` and fakes the API according to the contract (404, 410, 413, 429, network errors on PUT). Image fixtures live in `e2e/fixtures/`.
+`npm run e2e` runs Playwright on WebKit (iPhone 15) and Chromium (Pixel 7): `astro build` then the `scripts/serve-dist.mjs` static server serves `dist/` (foreground process, not `astro preview`). The first build leaves `PUBLIC_UPLOAD_API` unset, so the page runs on mock data with the `?t=` codes in the table above. The second build sets `PUBLIC_UPLOAD_API` and fakes the API according to the contract (404, 410, 413, 429, network errors on PUT). Image fixtures live in `e2e/fixtures/`.
 
 ## What the page does
 

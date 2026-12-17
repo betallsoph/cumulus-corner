@@ -10,12 +10,20 @@ const hasProdApi = Boolean(
 let cached: PosApi | null = null;
 let inflight: Promise<PosApi> | null = null;
 
+function isFreshMockVisit(): boolean {
+  if (typeof location === "undefined") return false;
+  return new URLSearchParams(location.search).get("fresh") === "1";
+}
+
 async function doLoadPosApi(): Promise<PosApi> {
   if (hasProdApi) {
     cached = httpPosApi(String(import.meta.env.VITE_POS_API).trim());
     return cached;
   }
   const { createMockPosApi } = await import("./mock/server.ts");
+  if (isFreshMockVisit()) {
+    cached = null;
+  }
   if (!cached) {
     cached = createMockPosApi();
   }

@@ -192,6 +192,7 @@ export async function openPos(
 
 export async function advance(page: Page, ms: number): Promise<void> {
   await page.clock.runFor(ms);
+  await page.evaluate(() => window.__posMock?.flushTimers());
 }
 
 export async function waitPaymentWaiting(page: Page): Promise<void> {
