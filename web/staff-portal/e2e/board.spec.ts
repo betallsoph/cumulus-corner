@@ -263,8 +263,8 @@ test.describe("Staff board", () => {
   test("15 hub-down blocks then recovers actions", async ({ page }) => {
     await openBoard(page, "hub-down", { panel: true });
     await expect(page.getByTestId("topbar-connection")).toContainText("Mất kết nối");
-    await panelAddCashOrder(page);
-    const card = page.locator("[data-testid^=needs-card-]").first();
+    const card = page.getByTestId("needs-card-D701");
+    await expect(card).toBeVisible();
     await expect(card).toBeVisible();
     await card.getByRole("button", { name: copy.action.confirmCash }).click();
     await confirmDialog(page);
