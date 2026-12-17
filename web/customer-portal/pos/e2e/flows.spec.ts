@@ -19,10 +19,12 @@ import {
   toggleConsent,
   toggleLang,
   waitPaymentWaiting,
+  assertKioskPageLocks,
+  isIpadLandscapeProject,
 } from "./helpers/pos";
 
 const landscapeOnly = (projectName: string) =>
-  test.skip(projectName !== "ipad-ngang", "Scenario flows run only on ipad-ngang");
+  test.skip(!isIpadLandscapeProject(projectName), "Scenario flows run only on ipad landscape projects");
 
 test.describe("Kiosk flows (phase 8)", () => {
   // Playwright requires {} on the first parameter; no fixtures used.
@@ -306,17 +308,9 @@ test.describe("Kiosk flows (phase 8)", () => {
     }
   });
 
-  test("26 — kiosk: no text inputs, kiosk viewport", async ({ page }) => {
+  test("26 — kiosk: on-page locks (plan §10)", async ({ page }, testInfo) => {
     await openPos(page, "demo");
-    await startVi(page);
-    const inputs = await page.locator('input:not([type="hidden"]), textarea').count();
-    expect(inputs).toBe(0);
-    const hrefs = await page.locator('a[href^="http"]').count();
-    expect(hrefs).toBe(0);
-    const scalable = await page.evaluate(() => {
-      const vp = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
-      return vp.includes("user-scalable=no");
-    });
-    expect(scalable).toBe(true);
+    await onIdleScreen(page);
+    await assertKioskPageLocks(page, testInfo.project.name);
   });
 });

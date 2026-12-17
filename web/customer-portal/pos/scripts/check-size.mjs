@@ -71,6 +71,20 @@ for (const file of allFiles) {
 const html = await readFile(join(outDir, "index.html"), "utf8");
 const { js, css } = assetRefsFromHtml(html);
 
+function leadingSlashRefsFromHtml(htmlText) {
+  const refs = [];
+  const attrRe = /(?:\ssrc|\shref)=["'](\/[^"']*)["']/gi;
+  let m;
+  while ((m = attrRe.exec(htmlText))) refs.push(m[1]);
+  return [...new Set(refs)];
+}
+
+let failed = false;
+for (const ref of leadingSlashRefsFromHtml(html)) {
+  console.error(`Production index.html must use relative asset paths, not: ${ref}`);
+  failed = true;
+}
+
 let jsGzip = 0;
 let cssGzip = 0;
 
@@ -91,7 +105,6 @@ console.log(
 console.log(`  JS files: ${js.join(", ") || "(none)"}`);
 console.log(`  CSS files: ${css.join(", ") || "(none)"}`);
 
-let failed = false;
 if (jsGzip > LIMIT_JS) {
   console.error(`JS gzip ${kb(jsGzip)} KB exceeds 100 KB limit`);
   failed = true;

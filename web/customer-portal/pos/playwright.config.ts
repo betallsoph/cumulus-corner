@@ -1,12 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/**
- * Cloud runners often lack WebKit system libs — set PW_USE_WEBKIT=1 to try WebKit.
- * Default: Chromium with iPad Pro 11 viewport per plan.
- */
-const browserName =
-  process.env.PW_USE_WEBKIT === "1" ? ("webkit" as const) : ("chromium" as const);
-
 const previewPort = 4173;
 const baseURL = `http://127.0.0.1:${previewPort}`;
 
@@ -33,14 +26,28 @@ export default defineConfig({
       name: "ipad-ngang",
       use: {
         ...devices["iPad Pro 11 landscape"],
-        browserName,
+        browserName: "chromium",
       },
     },
     {
       name: "ipad-doc",
       use: {
         ...devices["iPad Pro 11"],
-        browserName,
+        browserName: "chromium",
+      },
+    },
+    {
+      name: "ipad-ngang-webkit",
+      use: {
+        ...devices["iPad Pro 11 landscape"],
+        browserName: "webkit",
+      },
+    },
+    {
+      name: "ipad-doc-webkit",
+      use: {
+        ...devices["iPad Pro 11"],
+        browserName: "webkit",
       },
     },
   ],

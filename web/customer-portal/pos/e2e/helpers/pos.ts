@@ -5,6 +5,136 @@ import { expect, type Page } from "@playwright/test";
 export const VALID_PHONE = "0912345678";
 export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
 
+/** Landscape flow projects (Chromium and WebKit names when configured). */
+export function isIpadLandscapeProject(projectName: string): boolean {
+  return projectName === "ipad-ngang" || projectName === "ipad-ngang-webkit";
+}
+
+export function isIpadPortraitProject(projectName: string): boolean {
+  return projectName === "ipad-doc" || projectName === "ipad-doc-webkit";
+}
+
+export function isWebKitPlaywrightProject(projectName: string): boolean {
+  return projectName.endsWith("-webkit");
+}
+
+const IMG_TOUCH_CALLOUT_RULE_RE =
+  /(?:^|[,{}\s])(?:img|\.pos-idle__slide)\b[^{]*\{[^}]*-webkit-touch-callout\s*:\s*none/i;
+
+async function fetchAuthorCssText(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const parts: string[] = [];
+    for (const el of document.querySelectorAll("style")) {
+      parts.push(el.textContent ?? "");
+    }
+    for (const link of document.querySelectorAll("link[rel='stylesheet'][href]")) {
+      const href = link.getAttribute("href");
+      if (!href) continue;
+      try {
+        parts.push(await (await fetch(new URL(href, document.baseURI).href)).text());
+      } catch {
+        // ignore unreachable sheets
+      }
+    }
+    return parts.join("\n");
+  });
+}
+
+function authorCssDeclaresImgTouchCalloutNone(cssText: string): boolean {
+  return IMG_TOUCH_CALLOUT_RULE_RE.test(cssText);
+}
+
+/** Plan §10 on-page kiosk locks: zoom, overscroll, selection, callout, links, relative assets. */
+export async function assertKioskPageLocks(page: Page, projectName: string): Promise<void> {
+  const isWebKitProject = isWebKitPlaywrightProject(projectName);
+  const inputs = await page.locator('input:not([type="hidden"]), textarea').count();
+  expect(inputs, "no text inputs or textareas").toBe(0);
+
+  const externalLinks = await page.locator('a[href^="http"]').count();
+  expect(externalLinks, "no http(s) links").toBe(0);
+  const anyLinks = await page.locator("a[href]").count();
+  expect(anyLinks, "no navigable anchor links").toBe(0);
+
+  const locks = await page.evaluate((isWebKitEngine: boolean) => {
+    const vp = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
+    const viewportBlocksZoom = vp.includes("user-scalable=no");
+
+    const gestureTypes = ["gesturestart", "gesturechange", "gestureend"] as const;
+    const gestures: Record<(typeof gestureTypes)[number], boolean> = {
+      gesturestart: false,
+      gesturechange: false,
+      gestureend: false,
+    };
+    if (isWebKitEngine) {
+      for (const type of gestureTypes) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        document.dispatchEvent(event);
+        gestures[type] = event.defaultPrevented;
+      }
+    }
+
+    const htmlStyle = getComputedStyle(document.documentElement);
+    const bodyStyle = getComputedStyle(document.body);
+
+    const img = document.querySelector("img");
+    const imgTouchCallout = img
+      ? getComputedStyle(img).getPropertyValue("-webkit-touch-callout")
+      : null;
+
+    const badAssetRefs: string[] = [];
+    for (const el of document.querySelectorAll(
+      "script[src], link[rel='stylesheet'][href], link[rel='modulepreload'][href]",
+    )) {
+      const ref = el.getAttribute("src") ?? el.getAttribute("href") ?? "";
+      if (ref.startsWith("/")) {
+        badAssetRefs.push(`${el.tagName.toLowerCase()} ${ref}`);
+      }
+    }
+
+    return {
+      viewportBlocksZoom,
+      gestures,
+      overscrollHtml: htmlStyle.overscrollBehavior,
+      overscrollBody: bodyStyle.overscrollBehavior,
+      userSelectHtml: htmlStyle.userSelect,
+      userSelectBody: bodyStyle.userSelect,
+      webkitUserSelectBody: bodyStyle.getPropertyValue("-webkit-user-select"),
+      hasIdleImg: Boolean(img),
+      imgTouchCallout,
+      badAssetRefs,
+    };
+  }, isWebKitProject);
+
+  expect(locks.viewportBlocksZoom, "viewport meta user-scalable=no").toBe(true);
+  if (isWebKitProject) {
+    expect(locks.gestures.gesturestart, "gesturestart defaultPrevented").toBe(true);
+    expect(locks.gestures.gesturechange, "gesturechange defaultPrevented").toBe(true);
+    expect(locks.gestures.gestureend, "gestureend defaultPrevented").toBe(true);
+  }
+  expect(locks.overscrollHtml, "html overscroll-behavior: none").toBe("none");
+  expect(locks.overscrollBody, "body overscroll-behavior: none").toBe("none");
+  expect(locks.userSelectBody, "body user-select: none").toBe("none");
+  expect(locks.webkitUserSelectBody.trim(), "body -webkit-user-select: none").toBe("none");
+  expect(locks.hasIdleImg, "idle carousel image for touch-callout check").toBe(true);
+  const authorCssText = await fetchAuthorCssText(page);
+  const imgTouchCalloutRuleDeclared = authorCssDeclaresImgTouchCalloutNone(authorCssText);
+  if (isWebKitProject) {
+    const computed = locks.imgTouchCallout?.trim() ?? "";
+    expect(
+      computed === "none" || (computed === "" && imgTouchCalloutRuleDeclared),
+      computed === ""
+        ? "img -webkit-touch-callout: none (Playwright WebKit may leave computed empty; img rule required in author CSS)"
+        : `img -webkit-touch-callout: none (computed=${computed})`,
+    ).toBe(true);
+  } else {
+    expect(
+      imgTouchCalloutRuleDeclared,
+      "stylesheet img { -webkit-touch-callout: none }",
+    ).toBe(true);
+  }
+  expect(locks.badAssetRefs, "relative script/stylesheet paths in document").toEqual([]);
+}
+
 /** Screenshot into test-results/screens by project and language */
 export async function shot(
   page: Page,
