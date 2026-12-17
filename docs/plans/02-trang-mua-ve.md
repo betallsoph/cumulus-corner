@@ -6,7 +6,7 @@ Bản tiếng Anh: [`02-trang-mua-ve.en.md`](02-trang-mua-ve.en.md) và [`02-tra
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 7.1, 7.6, 8, 9.3, 13.1, 13.2, 13.5, 13.6, 13.7.
 - Số 01 để dành cho trang gửi ảnh nền (đã làm bản đầu trước khi có tệp kế hoạch), đúng như ví dụ ở mục 0.3.
-- Tình trạng: agent đã làm bản đầu trên nhánh `pos-page` (chưa gộp vào `main`); Claude đã kiểm; đang sửa các lỗi tìm thấy và áp giao diện roomio (mục 4, phần "Giao diện chung").
+- Tình trạng: agent đã làm trên nhánh `pos-page`, đã áp giao diện roomio (mục 4, phần "Giao diện chung") và sửa các lỗi Claude tìm thấy; ngày 17/12 Claude kiểm rồi gộp vào `main`, kèm phần chạy bài kiểm bằng lõi Safari. Còn chờ PO chạy thử trên iPad thật bằng Safari.
 
 **Cách đọc tệp này**
 

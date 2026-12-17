@@ -6,7 +6,7 @@ Vietnamese version: [`02-trang-mua-ve.md`](02-trang-mua-ve.md) and [`02-trang-mu
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx` (Vietnamese), sections 7.1, 7.6, 8, 9.3, 13.1, 13.2, 13.5, 13.6, 13.7.
 - Number 01 is reserved for the background upload page (its first version was built before plan files existed), as in the example in section 0.3.
-- Status: an agent built the first version on branch `pos-page` (not merged into `main`); Claude reviewed it; the found issues are being fixed and the roomio UI is being applied (section 4, "Shared UI").
+- Status: an agent built it on branch `pos-page`, applied the roomio UI (section 4, "Shared UI") and fixed the issues Claude found; on 17/12 Claude reviewed it and merged it into `main`, together with running the tests on the WebKit engine. Still waiting for the PO to try it on a real iPad in Safari.
 
 **How to read this file**
 
