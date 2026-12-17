@@ -330,6 +330,17 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
         d.offlineUntilMs = null;
         d.lastBeat = nowFn();
         emitDevice("door-1");
+        if (d.resetPending) {
+          schedule(1500, () => {
+            if (!deviceSnapshot(d).online) return;
+            d.resetPending = false;
+            d.screen = "idle";
+            d.orderId = null;
+            d.orderCode = null;
+            d.lastBeat = nowFn();
+            emitDevice("door-1");
+          });
+        }
       }
     });
   }
@@ -628,8 +639,10 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       };
       schedule(MOCK_SSE_DRAIN_MS, drain);
 
-      emitStatus();
-      for (const id of devices.keys()) emitDevice(id);
+      if (hubUp()) {
+        emitStatus();
+        for (const id of devices.keys()) emitDevice(id);
+      }
 
       return () => {
         listeners.delete(handlers);

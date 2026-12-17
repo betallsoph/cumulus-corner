@@ -3,6 +3,7 @@ import http from "node:http";
 import { httpStaffApi } from "../../src/api/client.ts";
 import { ApiError } from "../../src/api/errors.ts";
 import { reconnectBackoffSec, streamSilenceSec } from "../../src/config.ts";
+import { storageKeys } from "../../src/storage.ts";
 
 function startServer(
   handler: (req: http.IncomingMessage, res: http.ServerResponse) => void,
@@ -21,9 +22,27 @@ function startServer(
   });
 }
 
+function stubDeviceKey(value: string) {
+  const bag = new Map<string, string>([[storageKeys.deviceKey, value]]);
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => bag.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      bag.set(k, v);
+    },
+    removeItem: (k: string) => {
+      bag.delete(k);
+    },
+    key: (i: number) => [...bag.keys()][i] ?? null,
+    get length() {
+      return bag.size;
+    },
+  });
+}
+
 describe("httpStaffApi", () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("maps errors and opens SSE", async () => {
@@ -98,7 +117,45 @@ describe("httpStaffApi", () => {
     await close();
   });
 
-  it("reconnects with backoff after stream silence", async () => {
+  it("sends Device authorization header when a key is stored", async () => {
+    stubDeviceKey("desk-unit-42");
+    let auth = "";
+    const { url, close } = await startServer((req, res) => {
+      auth = req.headers.authorization ?? "";
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ shop: { code: "DL01", name: "T" } }));
+    });
+    const api = httpStaffApi(url);
+    await api.getStatus();
+    expect(auth).toBe("Device desk-unit-42");
+    await close();
+  });
+
+  it("maps 404 not found on missing order", async () => {
+    const { url, close } = await startServer((req, res) => {
+      if (req.url === "/orders/missing-id") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { code: "not_found", message: "gone" } }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    const api = httpStaffApi(url);
+    await expect(api.getOrder("missing-id")).rejects.toMatchObject({ kind: "notFound" });
+    await close();
+  });
+
+  it("maps transport failure to network", async () => {
+    const { url, close } = await startServer((_req, res) => {
+      res.socket.destroy();
+    });
+    const api = httpStaffApi(url);
+    await expect(api.getStatus()).rejects.toMatchObject({ kind: "network" });
+    await close();
+  });
+
+  it("reconnects once with backoff after stream silence", async () => {
     let hits = 0;
     const { url, close } = await startServer((req, res) => {
       if (req.url !== "/events") {
@@ -109,7 +166,6 @@ describe("httpStaffApi", () => {
       hits += 1;
       res.writeHead(200, { "content-type": "text/event-stream" });
       res.write('event: status\ndata: {"shop":{"code":"DL01","name":"T"}}\n\n');
-      res.end();
     });
     vi.useFakeTimers();
     const api = httpStaffApi(url);
@@ -119,11 +175,12 @@ describe("httpStaffApi", () => {
         disconnected = true;
       },
     });
-    await vi.waitFor(() => expect(hits).toBeGreaterThanOrEqual(1));
-    await vi.advanceTimersByTimeAsync(streamSilenceSec * 1000);
+    await vi.waitFor(() => expect(hits).toBe(1));
+    await vi.advanceTimersByTimeAsync(
+      streamSilenceSec * 1000 + reconnectBackoffSec[0] * 1000 + 50,
+    );
     expect(disconnected).toBe(true);
-    await vi.advanceTimersByTimeAsync(reconnectBackoffSec[0] * 1000);
-    expect(hits).toBe(2);
+    await vi.waitFor(() => expect(hits).toBe(2));
     stop();
     await close();
   });

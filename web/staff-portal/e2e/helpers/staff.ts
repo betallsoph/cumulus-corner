@@ -22,6 +22,7 @@ export async function advance(page: Page, ms: number) {
 
 export async function assertNoPinInDom(page: Page) {
   const body = await page.locator("body").innerText();
+  expect(body.replace(/\s/g, "")).not.toMatch(/\b\d{6}\b/);
   expect(body).not.toMatch(/\d{3} \d{3}/);
   await assertNoPinInStorage(page);
 }

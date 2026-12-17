@@ -129,7 +129,45 @@ describe("plan section 6 — each action moves the order", () => {
     );
   });
 
-  it("Đưa iPad về màn chờ (resetDevice): resetPending then idle when online", async () => {
+  it("Đưa iPad về màn chờ (resetDevice): resetPending until iPad is back online", async () => {
+    vi.useFakeTimers();
+    let ms = 0;
+    const tick = async (by: number) => {
+      ms += by;
+      await vi.advanceTimersByTimeAsync(by);
+    };
+    const api = createMockStaffApi({
+      scenario: "ipad-offline",
+      now: () => ms,
+      attachWindowMock: false,
+    });
+
+    await tick(16_000);
+    await api.resetDevice("door-1");
+    let devices = await api.listDevices();
+    let door = devices.find((d) => d.id === "door-1");
+    expect(door?.resetPending).toBe(true);
+    expect(door?.online).toBe(false);
+
+    await tick(22_000);
+    devices = await api.listDevices();
+    door = devices.find((d) => d.id === "door-1");
+    expect(door?.resetPending).toBe(true);
+    expect(door?.online).toBe(false);
+
+    await tick(20_000);
+    devices = await api.listDevices();
+    door = devices.find((d) => d.id === "door-1");
+    expect(door?.online).toBe(true);
+    await tick(3_000);
+    devices = await api.listDevices();
+    door = devices.find((d) => d.id === "door-1");
+    expect(door?.resetPending).toBe(false);
+    expect(door?.screen).toBe("idle");
+    expect(door?.orderCode).toBeNull();
+  });
+
+  it("Đưa iPad về màn chờ (resetDevice): resetPending then idle when already online", async () => {
     vi.useFakeTimers();
     let ms = 0;
     const api = createMockStaffApi({

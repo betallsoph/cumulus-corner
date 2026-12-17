@@ -51,7 +51,7 @@ Không đặt `VITE_STAFF_API` (xem `.env.example`) thì dùng mock trong trang.
 
 ## Ngân sách kích thước
 
-`npm run size` với `VITE_STAFF_API=/api/payment/staff` (đo trên nhánh này: **74,3 KB** JS gzip, **6,6 KB** CSS gzip). Trần: 120 KB JS, 20 KB CSS.
+`npm run size` với `VITE_STAFF_API=/api/payment/staff` (đo trên nhánh này: **74,9 KB** JS gzip, **6,8 KB** CSS gzip). Trần: 120 KB JS, 20 KB CSS.
 
 ## Phiên bản thư viện (`package.json`)
 

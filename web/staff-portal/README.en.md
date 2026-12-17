@@ -51,7 +51,7 @@ Without `VITE_STAFF_API` (see `.env.example`), the board uses the in-page mock s
 
 ## Size budget (production build)
 
-Measured with `npm run size` after `VITE_STAFF_API=/api/payment/staff` (last run on this branch: **74.3 KB** JS gzip, **6.6 KB** CSS gzip). Caps: 120 KB JS, 20 KB CSS.
+Measured with `npm run size` after `VITE_STAFF_API=/api/payment/staff` (last run on this branch: **74.9 KB** JS gzip, **6.8 KB** CSS gzip). Caps: 120 KB JS, 20 KB CSS.
 
 ## Library versions (`package.json`)
 

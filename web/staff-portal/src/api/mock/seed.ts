@@ -287,12 +287,24 @@ export function buildScenarioSeed(
               } as StaffOrder["ticket"]),
           }
         : {};
+    const orderCode = `D${code}`;
+    code += 1;
+    const paidBankPayment =
+      row.status === "paid"
+        ? [
+            {
+              amountVnd: amt,
+              at: iso(createdMs + 20_000),
+              ref: `TP${orderCode}`,
+            },
+          ]
+        : null;
     push(
-      baseOrder(`seed-${i}`, `D${code++}`, row.pkgId, amt, createdMs, {
-        status: row.status,
+      baseOrder(`seed-${i}`, orderCode, row.pkgId, amt, createdMs, {
         ...partial,
+        status: row.status,
         ...withTicket,
-        payments: partial.payments ?? [],
+        payments: partial.payments ?? paidBankPayment ?? [],
       }),
       row.pin,
     );

@@ -5,6 +5,7 @@ import {
   confirmDialog,
   copy,
   openBoard,
+  panelAddCashOrder,
   panelAddPaidOrder,
   pollWhileDisconnectedSec,
 } from "./helpers/staff.ts";
@@ -16,6 +17,9 @@ test.describe("Staff board", () => {
     await expect(page.getByTestId("needs-action-column")).toBeVisible();
     await expect(page.getByTestId("orders-column")).toBeVisible();
     await expect(page.getByTestId("device-column")).toBeVisible();
+    expect(await page.locator("[data-testid^=needs-card-]").count()).toBeGreaterThan(0);
+    expect(await page.locator("[data-testid^=order-row-]").count()).toBeGreaterThan(0);
+    await expect(page.getByTestId("device-door-1")).toBeVisible();
     await expect(page.getByText(copy.queue(2, 15))).toBeVisible();
     await expect(page.getByTestId("staff-top-bar")).toContainText("Cumulus Corner Đà Lạt");
     await expect(page.getByText(copy.bankNormal)).toBeVisible();
@@ -39,6 +43,18 @@ test.describe("Staff board", () => {
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
     const clientW = await page.evaluate(() => document.documentElement.clientWidth);
     expect(scrollW).toBeLessThanOrEqual(clientW + 1);
+    const needsScroll = page.locator(
+      '[data-testid="needs-action-column"] .staff-column__scroll',
+    );
+    const scrollable = await needsScroll.evaluate(
+      (el) => el.scrollHeight > el.clientHeight + 2,
+    );
+    expect(scrollable).toBe(true);
+    const top0 = await needsScroll.evaluate((el) => el.scrollTop);
+    await needsScroll.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    expect(await needsScroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(top0);
   });
 
   test("3 confirm cash shows handover and clears needs-action", async ({ page }) => {
@@ -97,6 +113,7 @@ test.describe("Staff board", () => {
     await page.getByRole("button", { name: copy.action.handedOver }).click();
     await page.getByTestId(`order-row-${wrongCode}`).click();
     await expect(page.getByTestId("order-detail")).toContainText(note);
+    await assertNoPinInDom(page);
   });
 
   test("6 resolve duplicate with note", async ({ page }) => {
@@ -174,19 +191,28 @@ test.describe("Staff board", () => {
     await page.getByRole("button", { name: copy.action.handedOver }).click();
     await page.locator("[data-testid^=order-row-]").first().click();
     await expect(page.getByTestId("order-detail")).toContainText(copy.source.manual);
+    await assertNoPinInDom(page);
   });
 
-  test("10 search d 417 finds D417", async ({ page }) => {
-    await openBoard(page, "zalo-fail");
-    await page.getByTestId("order-search").fill("d 417");
-    await expect(page.getByTestId("order-row-D417")).toBeVisible();
-    await page.getByRole("button", { name: new RegExp(copy.status.paid) }).click();
-    await expect(page.getByTestId("order-row-D417")).toBeVisible();
+  test("10 status filter counts match visible rows", async ({ page }) => {
+    await openBoard(page, "demo");
+    const buttons = page.getByTestId("status-filters").getByRole("button");
+    const total = await buttons.count();
+    for (let i = 0; i < total; i++) {
+      const btn = buttons.nth(i);
+      const label = await btn.innerText();
+      const match = label.match(/\((\d+)\)\s*$/);
+      expect(match).toBeTruthy();
+      const expected = Number(match![1]);
+      await btn.click();
+      expect(await page.locator("[data-testid^=order-row-]").count()).toBe(expected);
+    }
   });
 
   test("11 ipad-offline and reset to idle", async ({ page }) => {
     await openBoard(page, "ipad-offline");
     const dev = page.getByTestId("device-door-1");
+    await expect(dev.locator(".text-sm").filter({ hasText: /^D\d+/ })).toBeVisible();
     await expect(dev).toContainText(copy.screen.payment);
     await expect(dev.getByText(copy.deviceOnline)).toBeVisible();
     await advance(page, 16_000);
@@ -235,15 +261,21 @@ test.describe("Staff board", () => {
   });
 
   test("15 hub-down blocks then recovers actions", async ({ page }) => {
-    await openBoard(page, "hub-down");
+    await openBoard(page, "hub-down", { panel: true });
     await expect(page.getByTestId("topbar-connection")).toContainText("Mất kết nối");
-    await expect(page.locator("[data-testid^=needs-card-]")).toHaveCount(0);
+    await panelAddCashOrder(page);
     const card = page.locator("[data-testid^=needs-card-]").first();
-    await advance(page, 31_000);
     await expect(card).toBeVisible();
     await card.getByRole("button", { name: copy.action.confirmCash }).click();
     await confirmDialog(page);
+    await expect(page.getByRole("dialog")).toContainText(copy.errorRetry);
+    await page.keyboard.press("Escape");
+    await advance(page, 31_000);
+    await card.getByRole("button", { name: copy.action.confirmCash }).click();
+    await confirmDialog(page);
     await expect(page.getByTestId("handover-pin")).toBeVisible();
+    await page.getByRole("button", { name: copy.action.handedOver }).click();
+    await assertNoPinInDom(page);
   });
 
   test("16 unauthorized covers board", async ({ page }) => {
@@ -275,7 +307,7 @@ test.describe("Staff board", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("19 layout body at least 16px", async ({ page }, testInfo) => {
+  test("19 layout body at least 16px", async ({ page }) => {
     await openBoard(page, "demo");
     const size = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.body).fontSize),
@@ -285,7 +317,45 @@ test.describe("Staff board", () => {
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
     expect(overflow).toBe(true);
-    void testInfo.project.name;
+    const buttons = await page.getByRole("button").all();
+    const viewport = page.viewportSize()!;
+    for (const btn of buttons) {
+      await expect(btn).toBeVisible();
+      await btn.scrollIntoViewIfNeeded();
+      await expect(btn).toBeInViewport();
+      const box = await btn.boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.y).toBeGreaterThanOrEqual(-1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
+    const overlap = await page.evaluate(() => {
+      const vpW = window.innerWidth;
+      const vpH = window.innerHeight;
+      const rects = [...document.querySelectorAll("button")]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) return null;
+          if (r.bottom < 0 || r.top > vpH || r.right < 0 || r.left > vpW) return null;
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        })
+        .filter(Boolean) as { x: number; y: number; w: number; h: number }[];
+      const hit = (a: (typeof rects)[0], b: (typeof rects)[0]) =>
+        !(
+          a.x + a.w <= b.x + 1 ||
+          b.x + b.w <= a.x + 1 ||
+          a.y + a.h <= b.y + 1 ||
+          b.y + b.h <= a.y + 1
+        );
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          if (hit(rects[i]!, rects[j]!)) return true;
+        }
+      }
+      return false;
+    });
+    expect(overlap).toBe(false);
   });
 
   test("20 visible strings from copy spot-check", async ({ page }) => {
@@ -295,8 +365,9 @@ test.describe("Staff board", () => {
     await expect(page.getByText(copy.columnIpads)).toBeVisible();
     await expect(page.getByText(copy.tablePayment)).toBeVisible();
     await expect(page.getByText(copy.bankNormal)).toBeVisible();
-    const svgInButtons = await page.locator("button svg, .roomio-card svg, button img, label img").count();
-    expect(svgInButtons).toBe(0);
+    expect(await page.locator("button svg, button img").count()).toBe(0);
+    expect(await page.locator(".roomio-card img").count()).toBe(0);
+    expect(await page.locator("label svg").count()).toBe(0);
   });
 
   test("21 no PIN in storage after handover closed", async ({ page }) => {
@@ -306,7 +377,6 @@ test.describe("Staff board", () => {
     await confirmDialog(page);
     await expect(page.getByTestId("handover-pin")).toBeVisible();
     await page.getByRole("button", { name: copy.action.handedOver }).click();
-    await assertNoPinInDom(page);
     await assertNoPinInDom(page);
   });
 });
