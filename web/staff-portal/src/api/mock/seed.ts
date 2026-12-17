@@ -264,7 +264,7 @@ export function buildScenarioSeed(
           { amountVnd: price("thuong-luu"), at: iso(nowMs - 100_000), ref: "T-dup3" },
           { amountVnd: price("thuong-luu"), at: iso(nowMs - 95_000), ref: "T-dup4" },
         ],
-        ticket: { queueNumber: "A003", issuedAt: iso(nowMs - 90_000), expiresAt: iso(nowMs - 90_000 + PIN_TTL_MS) },
+        ticket: { queueNumber: "A021", issuedAt: iso(nowMs - 90_000), expiresAt: iso(nowMs - 90_000 + PIN_TTL_MS) },
       },
       pin: "121212",
     },

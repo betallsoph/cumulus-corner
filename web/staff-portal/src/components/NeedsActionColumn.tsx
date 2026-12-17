@@ -41,6 +41,9 @@ export function NeedsActionColumn({
             );
             const waitClass = waitMin >= waitingWarnMin ? "staff-wait--warn" : "";
             const received = paymentReceivedVnd(o);
+            const showAmountSplit =
+              o.needsActionReason === "wrong_amount" ||
+              (o.needsActionReason === "duplicate" && received != null);
             return (
               <div
                 key={o.id}
@@ -53,9 +56,20 @@ export function NeedsActionColumn({
                 <div className="text-sm mt-2">
                   {packageName(catalog, o.packageId)} · {o.people} {copy.peopleUnit}
                 </div>
-                <div className="font-medium mt-1">
-                  {money(received != null ? received : o.amountVnd)}
-                </div>
+                {showAmountSplit && received != null ? (
+                  <>
+                    <div className="font-medium mt-1">
+                      {copy.cardAmountReceived} {money(received)}
+                    </div>
+                    <div className="font-medium mt-1">
+                      {copy.cardAmountPrice} {money(o.amountVnd)}
+                    </div>
+                  </>
+                ) : (
+                  <div className="font-medium mt-1">
+                    {money(received != null ? received : o.amountVnd)}
+                  </div>
+                )}
                 <div className="text-sm mt-1 tabular">{clockTime(o.createdAt)}</div>
                 <div className={`text-sm mt-1 tabular ${waitClass}`}>
                   {waitedFor(o.createdAt, nowMs)}

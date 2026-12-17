@@ -18,6 +18,8 @@ export const copy = {
 
   searchPlaceholder: "Tìm mã đơn",
   filterAll: "Tất cả",
+  cardAmountReceived: "Đã nhận",
+  cardAmountPrice: "Giá",
   zaloFailed: "Gửi Zalo lỗi",
 
   status: {

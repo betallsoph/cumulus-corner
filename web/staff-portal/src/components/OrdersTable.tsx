@@ -72,7 +72,7 @@ export function OrdersTable({
       <input
         ref={searchRef}
         type="search"
-        className="staff-search"
+        className="staff-search roomio-input"
         placeholder={copy.searchPlaceholder}
         value={search}
         onChange={(e) => onSearch(e.target.value)}
@@ -84,7 +84,9 @@ export function OrdersTable({
             key={f}
             type="button"
             className={
-              statusFilter === f ? "roomio-tab roomio-tab--on" : "roomio-tab"
+              statusFilter === f
+                ? "roomio-button text-base px-3 py-1.5"
+                : "roomio-button-white text-base px-3 py-1.5"
             }
             onClick={() => onFilter(f)}
           >
