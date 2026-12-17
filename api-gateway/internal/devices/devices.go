@@ -100,6 +100,11 @@ func (s *Store) poll() {
 	}
 }
 
+// ReloadNow forces a reload from disk (used after key commands in-process).
+func (s *Store) ReloadNow() error {
+	return s.reload()
+}
+
 func (s *Store) reload() error {
 	data, err := os.ReadFile(s.path)
 	if err != nil {

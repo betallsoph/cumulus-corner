@@ -55,6 +55,11 @@ type Timeouts struct {
 	HealthCheckSec int `json:"healthCheckSec"`
 }
 
+// ApplyDefaults fills unset numeric fields with plan defaults. Does not validate.
+func (c *Config) ApplyDefaults() error {
+	return c.applyDefaults()
+}
+
 // Load reads and validates a config file.
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
