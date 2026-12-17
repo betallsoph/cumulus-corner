@@ -17,6 +17,8 @@ test.describe("Staff board", () => {
     await expect(page.getByTestId("orders-column")).toBeVisible();
     await expect(page.getByTestId("device-column")).toBeVisible();
     await expect(page.getByText(copy.queue(2, 15))).toBeVisible();
+    await expect(page.getByTestId("staff-top-bar")).toContainText("Cumulus Corner Đà Lạt");
+    await expect(page.getByText(copy.bankNormal)).toBeVisible();
     const t0 = await page.getByTestId("topbar-clock").innerText();
     await advance(page, 2000);
     const t1 = await page.getByTestId("topbar-clock").innerText();
@@ -28,6 +30,12 @@ test.describe("Staff board", () => {
     const cards = page.locator("[data-testid^=needs-card-]");
     await expect(cards.first()).toBeVisible();
     expect(await cards.count()).toBeGreaterThanOrEqual(6);
+    for (const reason of Object.values(copy.reason)) {
+      expect(
+        await page.locator("[data-testid^=needs-card-]").filter({ hasText: reason }).count(),
+      ).toBeGreaterThan(0);
+    }
+    await expect(cards.first()).toContainText("D405");
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
     const clientW = await page.evaluate(() => document.documentElement.clientWidth);
     expect(scrollW).toBeLessThanOrEqual(clientW + 1);
@@ -56,6 +64,8 @@ test.describe("Staff board", () => {
       .click();
     await confirmDialog(page);
     await expect(page.getByRole("dialog")).toContainText(copy.errorConflict);
+    await advance(page, 2500);
+    await expect(page.getByTestId("order-row-D900")).toContainText(copy.status.expired);
   });
 
   test("5 issue ticket requires note on late and wrong amount", async ({ page }) => {
@@ -97,6 +107,7 @@ test.describe("Staff board", () => {
       .first();
     const code = (await card.getAttribute("data-testid"))!.replace("needs-card-", "");
     await card.getByRole("button", { name: copy.action.resolve }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: copy.dialogConfirm })).toBeDisabled();
     await confirmDialog(page, "hoàn 99k chuyển khoản");
     await expect(page.locator(`[data-testid="needs-card-${code}"]`)).toHaveCount(0);
     await page.getByTestId(`order-row-${code}`).click();
@@ -115,6 +126,29 @@ test.describe("Staff board", () => {
     await expect(page.getByRole("dialog").getByRole("button", { name: copy.dialogConfirm })).toBeDisabled();
     await confirmDialog(page, "đã hoàn tiền cho khách");
     await expect(page.getByTestId(`order-row-${code}`)).toContainText(copy.status.cancelled);
+
+    await openBoard(page, "demo");
+    await page
+      .locator("[data-testid^=order-row-]")
+      .filter({ hasText: copy.status.expired })
+      .first()
+      .click();
+    await expect(
+      page.getByTestId("order-detail").getByRole("button", { name: copy.action.cancel }),
+    ).toHaveCount(0);
+    await page
+      .locator("[data-testid^=order-row-]")
+      .filter({ hasText: copy.status.cancelled })
+      .first()
+      .click();
+    await expect(
+      page.getByTestId("order-detail").getByRole("button", { name: copy.action.cancel }),
+    ).toHaveCount(0);
+    await openBoard(page, "zalo-fail");
+    await page.getByTestId("order-row-D417").click();
+    await expect(
+      page.getByTestId("order-detail").getByRole("button", { name: copy.action.cancel }),
+    ).toHaveCount(0);
   });
 
   test("8 reveal pin opens handover and records history", async ({ page }) => {
@@ -125,7 +159,7 @@ test.describe("Staff board", () => {
     await expect(page.getByTestId("handover-pin")).toBeVisible();
     await page.getByRole("button", { name: copy.action.handedOver }).click();
     await assertNoPinInDom(page);
-    await expect(page.getByTestId("order-detail")).toContainText("pin_revealed");
+    await expect(page.getByTestId("order-detail")).toContainText(copy.historyAction.pin_revealed);
   });
 
   test("9 manual ticket uses package price and creates manual order", async ({ page }) => {
@@ -146,6 +180,8 @@ test.describe("Staff board", () => {
     await openBoard(page, "zalo-fail");
     await page.getByTestId("order-search").fill("d 417");
     await expect(page.getByTestId("order-row-D417")).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(copy.status.paid) }).click();
+    await expect(page.getByTestId("order-row-D417")).toBeVisible();
   });
 
   test("11 ipad-offline and reset to idle", async ({ page }) => {
@@ -153,9 +189,11 @@ test.describe("Staff board", () => {
     const dev = page.getByTestId("device-door-1");
     await expect(dev).toContainText(copy.screen.payment);
     await expect(dev.getByText(copy.deviceOnline)).toBeVisible();
-    await advance(page, 11_000);
+    await advance(page, 16_000);
     await expect(dev.getByText(copy.deviceOffline)).toBeVisible();
-    await advance(page, 30_000);
+    await advance(page, 20_000);
+    await expect(dev.getByText(copy.deviceOffline)).toBeVisible();
+    await advance(page, 5_000);
     await expect(dev.getByText(copy.deviceOnline)).toBeVisible();
     await dev.getByRole("button", { name: copy.action.resetIpad }).click();
     await expect(page.getByRole("dialog")).toContainText("màn chờ");
@@ -184,6 +222,7 @@ test.describe("Staff board", () => {
   test("13 bank-off shows red bank line", async ({ page }) => {
     await openBoard(page, "bank-off");
     await expect(page.getByText(copy.bankOff)).toBeVisible();
+    await expect(page.locator(".staff-topbar__bank--off")).toContainText(copy.bankOff);
   });
 
   test("14 stream-down polls new panel order", async ({ page }) => {
@@ -197,13 +236,12 @@ test.describe("Staff board", () => {
 
   test("15 hub-down blocks then recovers actions", async ({ page }) => {
     await openBoard(page, "hub-down");
+    await expect(page.getByTestId("topbar-connection")).toContainText("Mất kết nối");
+    await expect(page.locator("[data-testid^=needs-card-]")).toHaveCount(0);
     const card = page.locator("[data-testid^=needs-card-]").first();
-    await card.getByRole("button").click();
-    await confirmDialog(page);
-    await expect(page.getByRole("dialog")).toContainText(copy.errorRetry);
-    await page.getByRole("button", { name: copy.dialogCancel }).click();
     await advance(page, 31_000);
-    await card.getByRole("button").click();
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: copy.action.confirmCash }).click();
     await confirmDialog(page);
     await expect(page.getByTestId("handover-pin")).toBeVisible();
   });
@@ -215,7 +253,7 @@ test.describe("Staff board", () => {
 
   test("17 zalo-fail row shows error line", async ({ page }) => {
     await openBoard(page, "zalo-fail");
-    await expect(page.getByText(copy.zaloFailed)).toBeVisible();
+    await expect(page.getByTestId("order-row-D417").getByText(copy.zaloFailed)).toBeVisible();
   });
 
   test("18 keyboard shortcuts", async ({ page }) => {
@@ -255,7 +293,9 @@ test.describe("Staff board", () => {
     await expect(page.getByText(copy.columnNeedsAction)).toBeVisible();
     await expect(page.getByText(copy.columnToday)).toBeVisible();
     await expect(page.getByText(copy.columnIpads)).toBeVisible();
-    const svgInButtons = await page.locator("button svg, .roomio-card svg").count();
+    await expect(page.getByText(copy.tablePayment)).toBeVisible();
+    await expect(page.getByText(copy.bankNormal)).toBeVisible();
+    const svgInButtons = await page.locator("button svg, .roomio-card svg, button img, label img").count();
     expect(svgInButtons).toBe(0);
   });
 
@@ -277,7 +317,19 @@ test.describe("Screenshots", () => {
       testInfo.project.name !== "desk-2560" && testInfo.project.name !== "desk-2048",
       "screenshots on 2560 and 2048 only",
     );
-    for (const demo of ["demo", "rush", "bank-off"] as const) {
+    for (const demo of [
+      "demo",
+      "quiet",
+      "rush",
+      "ipad-offline",
+      "two-ipads",
+      "bank-off",
+      "stream-down",
+      "hub-down",
+      "conflict",
+      "zalo-fail",
+      "unauthorized",
+    ] as const) {
       await openBoard(page, demo);
       const path = `test-results/screens/${demo}-${testInfo.project.name}.png`;
       await page.screenshot({ path, fullPage: true });

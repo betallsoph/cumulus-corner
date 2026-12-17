@@ -51,7 +51,18 @@ Không đặt `VITE_STAFF_API` (xem `.env.example`) thì dùng mock trong trang.
 
 ## Ngân sách kích thước
 
-`npm run size` với `VITE_STAFF_API=/api/payment/staff`: JS gzip tối đa 120 KB, CSS 20 KB.
+`npm run size` với `VITE_STAFF_API=/api/payment/staff` (đo trên nhánh này: **74,3 KB** JS gzip, **6,6 KB** CSS gzip). Trần: 120 KB JS, 20 KB CSS.
+
+## Phiên bản thư viện (`package.json`)
+
+| Gói | Phiên bản |
+|---|---|
+| react / react-dom | ^19.3.1 |
+| vite | ^8.4.0 |
+| typescript | ~5.9.3 |
+| tailwindcss / @tailwindcss/vite | 4.3.3 |
+| vitest | ^4.0.8 |
+| @playwright/test | ^1.57.0 |
 
 ## Kế hoạch
 

@@ -139,19 +139,38 @@ export function buildScenarioSeed(
   }
 
   if (cfg.name === "zalo-fail") {
+    const zaloRows: Array<{ id: string; code: string; pkg: string; offset: number }> = [
+      { id: "zf-1", code: "D417", pkg: "cap-doi", offset: 300_000 },
+      { id: "zf-2", code: "D418", pkg: "nhom-ban", offset: 240_000 },
+      { id: "zf-3", code: "D419", pkg: "hoc-sinh", offset: 180_000 },
+    ];
+    for (const row of zaloRows) {
+      const amt = price(row.pkg);
+      push(
+        baseOrder(row.id, row.code, row.pkg, amt, nowMs - row.offset, {
+          status: "paid",
+          zalo: "failed",
+          payments: [{ amountVnd: amt, at: iso(nowMs - row.offset + 20_000), ref: `TXZ-${row.code}` }],
+          ticket: {
+            queueNumber: `A0${row.code.slice(-2)}`,
+            issuedAt: iso(nowMs - row.offset + 30_000),
+            expiresAt: iso(nowMs - row.offset + 30_000 + PIN_TTL_MS),
+          },
+        }),
+        `${row.code.slice(-3)}913`,
+      );
+    }
+    return { orders, pins, nextCode: code, nextQueue: queue };
+  }
+
+  if (cfg.name === "hub-down") {
     push(
-      baseOrder("zf-1", "D417", "cap-doi", price("cap-doi"), nowMs - 300_000, {
-        status: "paid",
-        zalo: "failed",
-        payments: [{ amountVnd: price("cap-doi"), at: iso(nowMs - 280_000), ref: "TXZ1" }],
-        ticket: {
-          queueNumber: "A023",
-          issuedAt: iso(nowMs - 270_000),
-          expiresAt: iso(nowMs - 270_000 + PIN_TTL_MS),
-        },
+      baseOrder("hub-cash", "D701", "cap-doi", price("cap-doi"), nowMs - 120_000, {
+        status: "awaiting_cash",
+        method: "cash",
       }),
-      "417913",
     );
+    return { orders, pins, nextCode: code + 1, nextQueue: queue };
   }
 
   if (cfg.name === "conflict") {
@@ -162,37 +181,122 @@ export function buildScenarioSeed(
         expiresAt: iso(nowMs + 2_000),
       }),
     );
+    return { orders, pins, nextCode: code + 1, nextQueue: queue };
   }
 
-  const statuses: Array<Partial<StaffOrder> & { status: StaffOrder["status"] }> = [
-    { status: "awaiting_payment" },
-    { status: "awaiting_cash", method: "cash" },
-    { status: "paid", ticket: { queueNumber: "A001", issuedAt: iso(nowMs), expiresAt: iso(nowMs + PIN_TTL_MS) } },
-    { status: "paid_late", payments: [{ amountVnd: 79_000, at: iso(nowMs - 1000), ref: "T1" }] },
-    { status: "duplicate", needsAction: true, payments: [
-        { amountVnd: 99_000, at: iso(nowMs - 2000), ref: "T2" },
-        { amountVnd: 99_000, at: iso(nowMs - 1500), ref: "T3" },
-      ],
-      ticket: { queueNumber: "A002", issuedAt: iso(nowMs), expiresAt: iso(nowMs + PIN_TTL_MS) },
+  const wantsDemoMix = ["demo", "bank-off", "stream-down", "ipad-offline", "two-ipads"].includes(
+    cfg.name,
+  );
+  if (!wantsDemoMix) {
+    return { orders, pins, nextCode: code, nextQueue: queue };
+  }
+
+  type DemoRow = {
+    pkgId: string;
+    status: StaffOrder["status"];
+    partial?: Partial<StaffOrder>;
+    pin?: string;
+  };
+
+  const demoRows: DemoRow[] = [
+    { pkgId: "hoc-sinh", status: "awaiting_payment" },
+    { pkgId: "cap-doi", status: "awaiting_cash", partial: { method: "cash" } },
+    { pkgId: "nhom-ban", status: "paid", pin: "111222" },
+    {
+      pkgId: "vip-dem",
+      status: "paid_late",
+      partial: {
+        payments: [{ amountVnd: price("vip-dem"), at: iso(nowMs - 50_000), ref: "T-late1" }],
+      },
     },
-    { status: "wrong_amount", payments: [{ amountVnd: 50_000, at: iso(nowMs - 1000), ref: "T4" }] },
-    { status: "expired" },
-    { status: "cancelled" },
+    {
+      pkgId: "thuong-luu",
+      status: "duplicate",
+      partial: {
+        needsAction: true,
+        payments: [
+          { amountVnd: price("thuong-luu"), at: iso(nowMs - 40_000), ref: "T-d1" },
+          { amountVnd: price("thuong-luu"), at: iso(nowMs - 35_000), ref: "T-d2" },
+        ],
+        ticket: { queueNumber: "A002", issuedAt: iso(nowMs - 30_000), expiresAt: iso(nowMs - 30_000 + PIN_TTL_MS) },
+      },
+      pin: "333444",
+    },
+    {
+      pkgId: "cap-doi",
+      status: "wrong_amount",
+      partial: {
+        payments: [{ amountVnd: price("cap-doi") - 10_000, at: iso(nowMs - 45_000), ref: "T-wrong" }],
+      },
+    },
+    { pkgId: "hoc-sinh", status: "expired", partial: { expiresAt: iso(nowMs - 60_000) } },
+    { pkgId: "nhom-ban", status: "cancelled" },
+    { pkgId: "cap-doi", status: "awaiting_payment" },
+    { pkgId: "hoc-sinh", status: "awaiting_cash", partial: { method: "cash" } },
+    { pkgId: "vip-dem", status: "paid", pin: "555666" },
+    {
+      pkgId: "nhom-ban",
+      status: "paid_late",
+      partial: {
+        payments: [{ amountVnd: price("nhom-ban"), at: iso(nowMs - 70_000), ref: "T-late2" }],
+      },
+    },
+    { pkgId: "cap-doi", status: "paid", pin: "777888" },
+    { pkgId: "thuong-luu", status: "awaiting_payment" },
+    { pkgId: "hoc-sinh", status: "paid", pin: "999000" },
+    {
+      pkgId: "vip-dem",
+      status: "wrong_amount",
+      partial: {
+        payments: [{ amountVnd: price("vip-dem") - 20_000, at: iso(nowMs - 80_000), ref: "T-w2" }],
+      },
+    },
+    { pkgId: "cap-doi", status: "expired", partial: { expiresAt: iso(nowMs - 90_000) } },
+    { pkgId: "nhom-ban", status: "cancelled" },
+    { pkgId: "hoc-sinh", status: "awaiting_payment" },
+    { pkgId: "cap-doi", status: "awaiting_cash", partial: { method: "cash" } },
+    {
+      pkgId: "thuong-luu",
+      status: "duplicate",
+      partial: {
+        needsAction: true,
+        payments: [
+          { amountVnd: price("thuong-luu"), at: iso(nowMs - 100_000), ref: "T-dup3" },
+          { amountVnd: price("thuong-luu"), at: iso(nowMs - 95_000), ref: "T-dup4" },
+        ],
+        ticket: { queueNumber: "A003", issuedAt: iso(nowMs - 90_000), expiresAt: iso(nowMs - 90_000 + PIN_TTL_MS) },
+      },
+      pin: "121212",
+    },
   ];
 
-  for (let i = 0; i < 12; i++) {
-    const st = statuses[i % statuses.length];
-    const pkg = pkgs[i % pkgs.length];
-    const id = `seed-${i}`;
-    const pin = st.status === "paid" ? "123456" : undefined;
+  for (let i = 0; i < demoRows.length; i++) {
+    const row = demoRows[i]!;
+    const amt = price(row.pkgId);
+    const createdMs = nowMs - (i + 1) * 90_000;
+    const partial = row.partial ?? {};
+    const withTicket =
+      row.status === "paid" || (row.status === "duplicate" && partial.ticket)
+        ? {
+            ticket:
+              partial.ticket ??
+              ({
+                queueNumber: `A${String(queue + i).padStart(3, "0")}`,
+                issuedAt: iso(createdMs + 30_000),
+                expiresAt: iso(createdMs + 30_000 + PIN_TTL_MS),
+              } as StaffOrder["ticket"]),
+          }
+        : {};
     push(
-      baseOrder(id, `D${code++}`, pkg.id, pkg.priceVnd, nowMs - i * 180_000, {
-        ...st,
-        payments: st.payments ?? [],
+      baseOrder(`seed-${i}`, `D${code++}`, row.pkgId, amt, createdMs, {
+        status: row.status,
+        ...partial,
+        ...withTicket,
+        payments: partial.payments ?? [],
       }),
-      pin,
+      row.pin,
     );
   }
 
-  return { orders: orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), pins, nextCode: code, nextQueue: queue };
+  return { orders: orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), pins, nextCode: code, nextQueue: queue + demoRows.length };
 }

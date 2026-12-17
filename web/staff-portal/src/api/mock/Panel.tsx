@@ -6,16 +6,35 @@ function panelEnabled(): boolean {
   return new URLSearchParams(location.search).get("panel") === "1";
 }
 
+type MockFn =
+  | "addPaidOrder"
+  | "addCashOrder"
+  | "addLatePayment"
+  | "addWrongAmount"
+  | "addDuplicatePayment"
+  | "setBankOnline"
+  | "setStreamUp"
+  | "setDeviceOffline"
+  | "setDeviceOnline"
+  | "setDeviceScreen"
+  | "setHeartbeats";
+
 export function MockPanel() {
   if (!panelEnabled()) return null;
 
-  const run = (fn: "addPaidOrder" | "addCashOrder" | "setBankOnline" | "setStreamUp") => {
+  const run = (fn: MockFn, arg?: string) => {
     void loadStaffApi().then(() => {
-      const mock = (window as unknown as { __staffMock?: Record<string, () => void> })
+      const mock = (window as unknown as { __staffMock?: Record<string, (...a: string[]) => void> })
         .__staffMock;
-      mock?.[fn]?.();
+      mock?.[fn]?.(arg ?? "");
     });
   };
+
+  const btn = (label: string, fn: MockFn) => (
+    <button type="button" className="roomio-button-white w-full mb-1" onClick={() => run(fn)}>
+      {label}
+    </button>
+  );
 
   return (
     <aside
@@ -23,18 +42,23 @@ export function MockPanel() {
       data-testid="mock-panel"
     >
       <p className="font-medium mb-2">{MOCK_BANNER_TEXT}</p>
-      <button type="button" className="roomio-button-white w-full mb-1" onClick={() => run("addPaidOrder")}>
-        Thêm đơn đã trả
+      {btn("Thêm đơn đã trả", "addPaidOrder")}
+      {btn("Thêm đơn tiền mặt", "addCashOrder")}
+      {btn("Thêm tiền về trễ", "addLatePayment")}
+      {btn("Thêm sai số tiền", "addWrongAmount")}
+      {btn("Thêm chuyển trùng", "addDuplicatePayment")}
+      {btn("iPad mất kết nối", "setDeviceOffline")}
+      {btn("iPad kết nối lại", "setDeviceOnline")}
+      <button
+        type="button"
+        className="roomio-button-white w-full mb-1"
+        onClick={() => run("setDeviceScreen", "package")}
+      >
+        iPad đổi màn hình
       </button>
-      <button type="button" className="roomio-button-white w-full mb-1" onClick={() => run("addCashOrder")}>
-        Thêm đơn tiền mặt
-      </button>
-      <button type="button" className="roomio-button-white w-full mb-1" onClick={() => run("setBankOnline")}>
-        Ngân hàng bật/tắt
-      </button>
-      <button type="button" className="roomio-button-white w-full mb-1" onClick={() => run("setStreamUp")}>
-        Kênh bật/tắt
-      </button>
+      {btn("Ngân hàng bật/tắt", "setBankOnline")}
+      {btn("Kênh bật/tắt", "setStreamUp")}
+      {btn("Dừng nhịp iPad", "setHeartbeats")}
     </aside>
   );
 }

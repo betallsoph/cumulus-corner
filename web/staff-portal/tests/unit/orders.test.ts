@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validActions, filterOrders, needsActionSort } from "../../src/orders.ts";
-import type { StaffOrder } from "../../src/api/types.ts";
+import type { OrderStatus, StaffOrder } from "../../src/api/types.ts";
 
 const base = (partial: Partial<StaffOrder>): StaffOrder => ({
   id: "1",
@@ -26,17 +26,73 @@ const base = (partial: Partial<StaffOrder>): StaffOrder => ({
   ...partial,
 });
 
+const ticket = {
+  queueNumber: "A001",
+  issuedAt: "2024-01-01T10:05:00Z",
+  expiresAt: "2024-01-01T10:50:00Z",
+};
+
+const withoutTicket: Record<OrderStatus, string[]> = {
+  awaiting_payment: ["cancel"],
+  awaiting_cash: ["confirmCash", "cancel"],
+  paid: [],
+  paid_late: ["issueTicket", "cancel"],
+  duplicate: ["resolve"],
+  wrong_amount: ["issueTicket", "cancel"],
+  expired: [],
+  cancelled: [],
+};
+
+const withTicket: Record<OrderStatus, string[]> = {
+  awaiting_payment: ["cancel"],
+  awaiting_cash: ["confirmCash", "cancel"],
+  paid: ["revealPin"],
+  paid_late: ["revealPin"],
+  duplicate: ["resolve", "revealPin"],
+  wrong_amount: ["resolve", "revealPin"],
+  expired: [],
+  cancelled: [],
+};
+
 describe("orders", () => {
-  it("validActions awaiting_cash", () => {
-    expect(validActions(base({ status: "awaiting_cash", needsAction: true }))).toEqual([
-      "confirmCash",
-      "cancel",
-    ]);
+  for (const status of Object.keys(withoutTicket) as OrderStatus[]) {
+    it(`validActions ${status} without ticket`, () => {
+      const o = base({
+        status,
+        needsAction: status === "duplicate" || status === "awaiting_cash",
+      });
+      expect(validActions(o)).toEqual(withoutTicket[status]);
+    });
+  }
+
+  for (const status of Object.keys(withTicket) as OrderStatus[]) {
+    it(`validActions ${status} with ticket`, () => {
+      const o = base({
+        status,
+        ticket,
+        needsAction:
+          status === "duplicate" || status === "wrong_amount" || status === "awaiting_cash",
+      });
+      expect(validActions(o)).toEqual(withTicket[status]);
+    });
+  }
+
+  it("resolve not offered on handled duplicate", () => {
+    expect(
+      validActions(base({ status: "duplicate", ticket, needsAction: false })),
+    ).toEqual(["revealPin"]);
   });
+
+  it("resolve not offered on ticketed wrong_amount when handled", () => {
+    expect(
+      validActions(base({ status: "wrong_amount", ticket, needsAction: false })),
+    ).toEqual(["revealPin"]);
+  });
+
   it("filterOrders ignores spaces in search", () => {
-    const orders = [base({ code: "D417" })];
-    expect(filterOrders(orders, "all", "d 417")).toHaveLength(1);
+    expect(filterOrders([base({ code: "D417" })], "all", "d 417")).toHaveLength(1);
   });
+
   it("needsActionSort oldest first", () => {
     const orders = [
       base({ id: "a", needsAction: true, createdAt: "2024-01-01T12:00:00Z" }),

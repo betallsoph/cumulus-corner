@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import http from "node:http";
 import { httpStaffApi } from "../../src/api/client.ts";
 import { ApiError } from "../../src/api/errors.ts";
+import { reconnectBackoffSec, streamSilenceSec } from "../../src/config.ts";
 
 function startServer(
   handler: (req: http.IncomingMessage, res: http.ServerResponse) => void,
@@ -21,6 +22,10 @@ function startServer(
 }
 
 describe("httpStaffApi", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("maps errors and opens SSE", async () => {
     let hits = 0;
     const { url, close } = await startServer((req, res) => {
@@ -47,7 +52,6 @@ describe("httpStaffApi", () => {
         res.write(
           'event: status\ndata: {"queue":null,"paymentOnline":true,"serverTime":"2025-01-01T00:00:00+07:00","shop":{"code":"DL01","name":"T"}}\n\n',
         );
-        res.end();
         return;
       }
       res.writeHead(404);
@@ -64,20 +68,63 @@ describe("httpStaffApi", () => {
         saw = true;
       },
     });
-    await new Promise((r) => setTimeout(r, 1200));
-    expect(saw).toBe(true);
+    await vi.waitFor(() => expect(saw).toBe(true));
     expect(hits).toBeGreaterThanOrEqual(1);
     stop();
     await close();
   });
 
-  it("maps 401", async () => {
-    const { url, close } = await startServer((_req, res) => {
-      res.writeHead(401, { "content-type": "application/json" });
-      res.end(JSON.stringify({ error: { code: "unauthorized_device", message: "n" } }));
+  it("maps 401 and 400 message", async () => {
+    const { url, close } = await startServer((req, res) => {
+      if (req.url === "/status") {
+        res.writeHead(401, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { code: "unauthorized_device", message: "n" } }));
+        return;
+      }
+      if (req.url === "/orders/bad") {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { code: "invalid_request", message: "note required" } }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
     });
     const api = httpStaffApi(url);
     await expect(api.getStatus()).rejects.toBeInstanceOf(ApiError);
+    await expect(api.getOrder("bad")).rejects.toMatchObject({
+      kind: "invalid",
+      message: "note required",
+    });
+    await close();
+  });
+
+  it("reconnects with backoff after stream silence", async () => {
+    let hits = 0;
+    const { url, close } = await startServer((req, res) => {
+      if (req.url !== "/events") {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      hits += 1;
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write('event: status\ndata: {"shop":{"code":"DL01","name":"T"}}\n\n');
+      res.end();
+    });
+    vi.useFakeTimers();
+    const api = httpStaffApi(url);
+    let disconnected = false;
+    const stop = api.subscribe({
+      onDisconnect: () => {
+        disconnected = true;
+      },
+    });
+    await vi.waitFor(() => expect(hits).toBeGreaterThanOrEqual(1));
+    await vi.advanceTimersByTimeAsync(streamSilenceSec * 1000);
+    expect(disconnected).toBe(true);
+    await vi.advanceTimersByTimeAsync(reconnectBackoffSec[0] * 1000);
+    expect(hits).toBe(2);
+    stop();
     await close();
   });
 });

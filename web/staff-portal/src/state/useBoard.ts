@@ -56,6 +56,10 @@ export function useBoard(): BoardState {
         setLoading(false);
         return false;
       }
+      if (e instanceof ApiError && e.kind === "network") {
+        setConnected(false);
+        return true;
+      }
       return true;
     }
   }, [touch]);
@@ -63,7 +67,14 @@ export function useBoard(): BoardState {
   const refreshOrder = useCallback(async (id: string) => {
     const api = apiRef.current;
     if (!api) return;
-    const o = await api.getOrder(id);
+    let o: StaffOrder;
+    try {
+      o = await api.getOrder(id);
+    } catch (e) {
+      if (e instanceof ApiError && e.kind === "unauthorized") setUnauthorized(true);
+      if (e instanceof ApiError && e.kind === "notFound") await refreshAll();
+      throw e;
+    }
     setOrders((prev) => {
       const idx = prev.findIndex((x) => x.id === id);
       if (idx < 0) return [o, ...prev];
@@ -72,7 +83,7 @@ export function useBoard(): BoardState {
       return next;
     });
     touch();
-  }, [touch]);
+  }, [touch, refreshAll]);
 
   useEffect(() => {
     let unsub: (() => void) | undefined;

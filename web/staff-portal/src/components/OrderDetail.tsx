@@ -1,6 +1,6 @@
 import { copy } from "../copy.ts";
 import { clockTime, money } from "../format.ts";
-import { validActions, type StaffAction } from "../orders.ts";
+import { historyActionLabel, validActions, type StaffAction } from "../orders.ts";
 import type { Catalog, StaffOrder } from "../api/types.ts";
 import { StatusLabel } from "./StatusLabel.tsx";
 
@@ -14,6 +14,12 @@ const actionLabel: Record<StaffAction, string> = {
 
 function packageName(catalog: Catalog | null, packageId: string): string {
   return catalog?.packages.find((p) => p.id === packageId)?.name.vi ?? packageId;
+}
+
+function zaloDeliveryLabel(order: StaffOrder): string {
+  if (order.zalo === "failed") return copy.zaloDelivery.failed;
+  if (order.zalo === "sent") return copy.zaloDelivery.sent;
+  return copy.zaloDelivery.none;
 }
 
 export function OrderDetail({
@@ -33,22 +39,32 @@ export function OrderDetail({
     <div className="roomio-card staff-detail" data-testid="order-detail">
       <h3 className="font-medium text-lg">{copy.detailTitle}</h3>
       <dl className="grid grid-cols-2 gap-2 text-sm mt-2">
-        <dt>Mã</dt>
+        <dt>{copy.detailCode}</dt>
         <dd>{order.code}</dd>
-        <dt>Trạng thái</dt>
+        <dt>{copy.detailStatus}</dt>
         <dd>
           <StatusLabel status={order.status} />
         </dd>
-        <dt>Gói</dt>
+        <dt>{copy.detailPackage}</dt>
         <dd>
-          {packageName(catalog, order.packageId)} · {order.people} người
+          {packageName(catalog, order.packageId)} · {order.people} {copy.peopleUnit}
         </dd>
-        <dt>Số tiền</dt>
+        <dt>{copy.detailAmount}</dt>
         <dd>{money(order.amountVnd)}</dd>
-        <dt>Thanh toán</dt>
+        <dt>{copy.detailCreated}</dt>
+        <dd>{clockTime(order.createdAt)}</dd>
+        <dt>{copy.detailExpires}</dt>
+        <dd>{clockTime(order.expiresAt)}</dd>
+        <dt>{copy.detailQueue}</dt>
+        <dd>{order.ticket?.queueNumber ?? "—"}</dd>
+        <dt>{copy.detailPayment}</dt>
         <dd>{copy.paymentMethod[order.method]}</dd>
-        <dt>Nguồn</dt>
+        <dt>{copy.detailSource}</dt>
         <dd>{copy.source[order.source]}</dd>
+        <dt>{copy.detailZaloPhone}</dt>
+        <dd>{order.zaloPhone ?? "—"}</dd>
+        <dt>{copy.detailZaloDelivery}</dt>
+        <dd>{zaloDeliveryLabel(order)}</dd>
       </dl>
       {order.payments.length > 0 && (
         <div className="mt-3">
@@ -67,7 +83,7 @@ export function OrderDetail({
         <ul className="text-sm mt-1 max-h-40 overflow-auto">
           {order.history.map((h, i) => (
             <li key={i}>
-              {clockTime(h.at)} · {h.action}
+              {clockTime(h.at)} · {historyActionLabel(h.action)}
               {h.note ? ` · ${h.note}` : ""}
             </li>
           ))}

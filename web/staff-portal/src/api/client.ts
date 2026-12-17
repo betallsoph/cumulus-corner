@@ -106,6 +106,7 @@ export function httpStaffApi(base: string): StaffApi {
     subscribe(handlers: StreamHandlers) {
       let stopped = false;
       let attempt = 0;
+      let connecting = false;
       let silenceTimer: ReturnType<typeof setTimeout> | undefined;
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
       let streamAbort: AbortController | undefined;
@@ -113,8 +114,12 @@ export function httpStaffApi(base: string): StaffApi {
       const resetSilence = () => {
         if (silenceTimer) clearTimeout(silenceTimer);
         silenceTimer = setTimeout(() => {
+          handlers.onDisconnect?.();
           void streamAbort?.abort();
-          void connect();
+          if (stopped) return;
+          const delay = reconnectBackoffSec[0] * 1000;
+          attempt = 1;
+          setTimeout(() => void connect(), delay);
         }, streamSilenceSec * 1000);
       };
 
@@ -144,7 +149,8 @@ export function httpStaffApi(base: string): StaffApi {
       });
 
       const connect = async () => {
-        if (stopped) return;
+        if (stopped || connecting) return;
+        connecting = true;
         try {
           if (reader) {
             try {
@@ -178,6 +184,8 @@ export function httpStaffApi(base: string): StaffApi {
           const delay = reconnectBackoffSec[idx] * 1000;
           attempt += 1;
           setTimeout(() => void connect(), delay);
+        } finally {
+          connecting = false;
         }
       };
 

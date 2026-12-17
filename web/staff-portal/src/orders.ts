@@ -1,5 +1,5 @@
 import { copy } from "./copy.ts";
-import type { OrderStatus, Screen, StaffOrder } from "./api/types.ts";
+import type { HistoryAction, OrderStatus, Screen, StaffOrder } from "./api/types.ts";
 
 export type StaffAction =
   | "confirmCash"
@@ -58,18 +58,22 @@ export function validActions(order: StaffOrder): StaffAction[] {
       actions.push("confirmCash", "cancel");
       break;
     case "paid":
-      actions.push("revealPin");
+      if (ticketed) actions.push("revealPin");
       break;
     case "paid_late":
       if (!ticketed) actions.push("issueTicket", "cancel");
       else actions.push("revealPin");
       break;
     case "duplicate":
-      actions.push("resolve", "revealPin");
+      if (order.needsAction) actions.push("resolve");
+      if (ticketed) actions.push("revealPin");
       break;
     case "wrong_amount":
       if (!ticketed) actions.push("issueTicket", "cancel");
-      else actions.push("resolve", "revealPin");
+      else {
+        if (order.needsAction) actions.push("resolve");
+        actions.push("revealPin");
+      }
       break;
     default:
       break;
@@ -122,4 +126,8 @@ export function reasonText(order: StaffOrder): string {
 
 export function screenLabel(screen: Screen): string {
   return copy.screen[screen];
+}
+
+export function historyActionLabel(action: HistoryAction): string {
+  return copy.historyAction[action];
 }

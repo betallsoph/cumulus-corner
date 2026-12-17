@@ -13,9 +13,7 @@ export async function openBoard(
   const q = new URLSearchParams({ demo });
   if (opts.panel) q.set("panel", "1");
   await page.goto(`/?${q.toString()}`);
-  await expect(page.getByTestId("staff-board-root")).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("staff-board-root")).toBeVisible();
 }
 
 export async function advance(page: Page, ms: number) {
@@ -25,6 +23,21 @@ export async function advance(page: Page, ms: number) {
 export async function assertNoPinInDom(page: Page) {
   const body = await page.locator("body").innerText();
   expect(body).not.toMatch(/\d{3} \d{3}/);
+  await assertNoPinInStorage(page);
+}
+
+export async function assertNoPinInStorage(page: Page) {
+  const blob = await page.evaluate(() => {
+    const parts: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      parts.push(localStorage.getItem(localStorage.key(i)!) ?? "");
+    }
+    for (let i = 0; i < sessionStorage.length; i++) {
+      parts.push(sessionStorage.getItem(sessionStorage.key(i)!) ?? "");
+    }
+    return parts.join("\n");
+  });
+  expect(blob).not.toMatch(/\b\d{6}\b/);
 }
 
 export async function panelAddPaidOrder(page: Page) {

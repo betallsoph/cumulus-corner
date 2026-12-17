@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ApiError } from "../api/errors.ts";
 import { copy } from "../copy.ts";
 import { money } from "../format.ts";
 import { packageTierBgClass } from "../packageTier.ts";
@@ -19,6 +20,7 @@ export function ManualTicketDialog({
   const [people, setPeople] = useState(2);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!open || !catalog) return null;
 
@@ -73,6 +75,7 @@ export function ManualTicketDialog({
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
+        {error && <p className="text-danger text-sm mb-2">{error}</p>}
         <div className="flex gap-2 justify-end mt-4">
           <button type="button" className="roomio-button-white" onClick={onClose}>
             {copy.dialogCancel}
@@ -84,8 +87,16 @@ export function ManualTicketDialog({
             onClick={() => {
               if (!packageId) return;
               setBusy(true);
+              setError(null);
               void onCreate(packageId, people, note.trim() || null)
                 .then(onClose)
+                .catch((e) => {
+                  if (e instanceof ApiError) {
+                    if (e.kind === "invalid") setError(e.message || copy.errorInvalid);
+                    else if (e.kind === "unauthorized") setError(copy.unauthorized);
+                    else setError(copy.errorRetry);
+                  } else setError(copy.errorRetry);
+                })
                 .finally(() => setBusy(false));
             }}
           >

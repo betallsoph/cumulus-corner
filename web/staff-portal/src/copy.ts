@@ -76,11 +76,57 @@ export const copy = {
   manualTitle: "Tạo vé tay",
   manualPeople: "Số người",
   manualAmount: "Số tiền",
+  peopleUnit: "người",
+
+  tableTime: "Giờ",
+  tableCode: "Mã",
+  tableStatus: "Trạng thái",
+  tablePackage: "Gói",
+  tableAmount: "Số tiền",
+  tablePayment: "Thanh toán",
+  tableQueue: "Số thứ tự",
+  tableZalo: "Zalo",
 
   detailTitle: "Chi tiết đơn",
+  detailCode: "Mã",
+  detailStatus: "Trạng thái",
+  detailPackage: "Gói",
+  detailAmount: "Số tiền",
+  detailPayment: "Thanh toán",
+  detailSource: "Nguồn",
+  detailCreated: "Tạo lúc",
+  detailExpires: "Hết hạn",
+  detailQueue: "Số thứ tự",
+  detailZaloPhone: "SĐT Zalo",
+  detailZaloDelivery: "Gửi Zalo",
   detailPayments: "Thanh toán",
   detailHistory: "Lịch sử",
   detailActions: "Thao tác",
+
+  timeJustNow: "vừa xong",
+  timeMinutes: (n: number) => `${n} phút`,
+  timeHours: (h: number) => `${h} giờ`,
+  timeHoursMinutes: (h: number, m: number) => `${h} giờ ${m} phút`,
+
+  zaloDelivery: {
+    none: "—",
+    sent: "Đã gửi",
+    failed: "Gửi lỗi",
+  } as const,
+
+  historyAction: {
+    created: "Tạo đơn",
+    payment: "Thanh toán",
+    left: "Rời iPad",
+    expired: "Hết hạn",
+    ticket_issued: "Cấp vé",
+    cash_confirmed: "Đã thu tiền mặt",
+    resolved: "Đã xử lý",
+    cancelled: "Đã hủy",
+    pin_revealed: "Hiện mã PIN",
+    zalo_sent: "Gửi Zalo",
+    zalo_failed: "Gửi Zalo lỗi",
+  } as const,
 
   paymentMethod: {
     bank: "Chuyển khoản",
@@ -97,6 +143,8 @@ export const copy = {
   errorNotFound: "Không tìm thấy đơn",
   errorConflict: "Đơn vừa thay đổi, xem lại rồi bấm lại",
   errorRetry: "Chưa làm được, thử lại",
+
+  screenUnknown: "—",
 
   resetConfirm: (name: string, screen: string, code: string | null) =>
     code

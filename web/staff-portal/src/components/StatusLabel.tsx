@@ -2,10 +2,10 @@ import { statusGroup, statusLabel } from "../orders.ts";
 import type { OrderStatus } from "../api/types.ts";
 
 const groupClass = {
-  needs: "staff-label--needs",
-  done: "staff-label--done",
-  ended: "staff-label--ended",
-  error: "staff-label--error",
+  needs: "label-needs",
+  done: "label-done",
+  ended: "label-ended",
+  error: "label-error",
 } as const;
 
 export function StatusLabel({ status }: { status: OrderStatus }) {

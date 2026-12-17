@@ -1,5 +1,5 @@
 import { copy } from "../copy.ts";
-import { money, waitedFor } from "../format.ts";
+import { clockTime, money, paymentReceivedVnd, waitedFor } from "../format.ts";
 import { mainAction, needsActionSort, reasonText } from "../orders.ts";
 import type { StaffOrder } from "../api/types.ts";
 import { waitingWarnMin } from "../config.ts";
@@ -40,6 +40,7 @@ export function NeedsActionColumn({
               (nowMs - new Date(o.createdAt).getTime()) / 60_000,
             );
             const waitClass = waitMin >= waitingWarnMin ? "staff-wait--warn" : "";
+            const received = paymentReceivedVnd(o);
             return (
               <div
                 key={o.id}
@@ -50,9 +51,12 @@ export function NeedsActionColumn({
                 <div className="staff-card__code">{o.code}</div>
                 <div className="mt-1">{reasonText(o)}</div>
                 <div className="text-sm mt-2">
-                  {packageName(catalog, o.packageId)} · {o.people} người
+                  {packageName(catalog, o.packageId)} · {o.people} {copy.peopleUnit}
                 </div>
-                <div className="font-medium mt-1">{money(o.amountVnd)}</div>
+                <div className="font-medium mt-1">
+                  {money(received != null ? received : o.amountVnd)}
+                </div>
+                <div className="text-sm mt-1 tabular">{clockTime(o.createdAt)}</div>
                 <div className={`text-sm mt-1 tabular ${waitClass}`}>
                   {waitedFor(o.createdAt, nowMs)}
                 </div>

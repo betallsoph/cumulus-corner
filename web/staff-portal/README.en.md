@@ -51,7 +51,18 @@ Without `VITE_STAFF_API` (see `.env.example`), the board uses the in-page mock s
 
 ## Size budget (production build)
 
-Measured with `npm run size` after `VITE_STAFF_API=/api/payment/staff`: initial JS and CSS gzip limits 120 KB and 20 KB.
+Measured with `npm run size` after `VITE_STAFF_API=/api/payment/staff` (last run on this branch: **74.3 KB** JS gzip, **6.6 KB** CSS gzip). Caps: 120 KB JS, 20 KB CSS.
+
+## Library versions (`package.json`)
+
+| Package | Version |
+|---|---|
+| react / react-dom | ^19.3.1 |
+| vite | ^8.4.0 |
+| typescript | ~5.9.3 |
+| tailwindcss / @tailwindcss/vite | 4.3.3 |
+| vitest | ^4.0.8 |
+| @playwright/test | ^1.57.0 |
 
 ## Plan reference
 

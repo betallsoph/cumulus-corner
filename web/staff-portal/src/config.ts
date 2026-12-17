@@ -15,6 +15,3 @@ export const waitingWarnMin = 5;
 
 /** Maximum note length — proposed, not decided */
 export const noteMaxLength = 200;
-
-/** Live channel ping interval in the mock (seconds) — proposed, not decided */
-export const streamPingSec = 15;

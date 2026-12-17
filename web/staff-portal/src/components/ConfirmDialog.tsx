@@ -55,7 +55,9 @@ export function ConfirmDialog({
                 .catch((e) => {
                   if (e instanceof ApiError) {
                     if (e.kind === "conflict") setError(copy.errorConflict);
-                    else if (e.kind === "invalid") setError(copy.errorInvalid);
+                    else if (e.kind === "invalid") setError(e.message || copy.errorInvalid);
+                    else if (e.kind === "notFound") setError(copy.errorNotFound);
+                    else if (e.kind === "unauthorized") setError(copy.unauthorized);
                     else setError(copy.errorRetry);
                   } else setError(copy.errorRetry);
                 })

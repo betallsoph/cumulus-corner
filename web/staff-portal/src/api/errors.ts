@@ -18,16 +18,17 @@ export class ApiError extends Error {
 }
 
 export async function apiErrorFromResponse(res: Response): Promise<ApiError> {
-  if (res.status === 400) return new ApiError("invalid");
-  if (res.status === 401) return new ApiError("unauthorized");
-  if (res.status === 404) return new ApiError("notFound");
-  if (res.status === 409) return new ApiError("conflict");
   let body: ErrorBody | null = null;
   try {
     body = (await res.json()) as ErrorBody;
   } catch {
     /* ignore */
   }
-  if (body?.error?.code === "invalid_state") return new ApiError("conflict");
-  return new ApiError("network", `HTTP ${res.status}`);
+  const msg = body?.error?.message;
+  if (res.status === 400) return new ApiError("invalid", msg);
+  if (res.status === 401) return new ApiError("unauthorized", msg);
+  if (res.status === 404) return new ApiError("notFound", msg);
+  if (res.status === 409) return new ApiError("conflict", msg);
+  if (body?.error?.code === "invalid_state") return new ApiError("conflict", msg);
+  return new ApiError("network", msg ?? `HTTP ${res.status}`);
 }

@@ -3,7 +3,13 @@ import { loadStaffApi } from "./api/index.ts";
 import type { DeviceStatus, Handover, StaffOrder } from "./api/types.ts";
 import { ApiError } from "./api/errors.ts";
 import { copy } from "./copy.ts";
-import { actionNeedsNote, mainAction, screenLabel, type StaffAction } from "./orders.ts";
+import {
+  actionNeedsNote,
+  mainAction,
+  needsActionSort,
+  screenLabel,
+  type StaffAction,
+} from "./orders.ts";
 import { attachShortcuts } from "./shortcuts.ts";
 import { useBoard } from "./state/useBoard.ts";
 import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
@@ -64,7 +70,7 @@ export default function App() {
   );
 
   const needsIds = useMemo(
-    () => board.orders.filter((o) => o.needsAction).map((o) => o.id),
+    () => needsActionSort(board.orders).map((o) => o.id),
     [board.orders],
   );
 
@@ -200,6 +206,9 @@ export default function App() {
             if (e instanceof ApiError && e.kind === "conflict") {
               await board.refreshOrder(pending.order.id);
             }
+            if (e instanceof ApiError && e.kind === "notFound") {
+              await board.refreshAll();
+            }
             throw e;
           }
         }}
@@ -213,7 +222,7 @@ export default function App() {
           resetDevice
             ? copy.resetConfirm(
                 resetDevice.name,
-                resetDevice.screen ? screenLabel(resetDevice.screen) : "—",
+                resetDevice.screen ? screenLabel(resetDevice.screen) : copy.screenUnknown,
                 resetDevice.orderCode,
               )
             : ""

@@ -1,6 +1,6 @@
 import { useMemo, type RefObject } from "react";
 import { copy } from "../copy.ts";
-import { money } from "../format.ts";
+import { clockTime, money } from "../format.ts";
 import {
   filterOrders,
   statusLabel,
@@ -96,12 +96,14 @@ export function OrdersTable({
         <table className="staff-table">
           <thead>
             <tr>
-              <th>Giờ</th>
-              <th>Mã</th>
-              <th>Trạng thái</th>
-              <th>Gói</th>
-              <th>Số tiền</th>
-              <th>Zalo</th>
+              <th>{copy.tableTime}</th>
+              <th>{copy.tableCode}</th>
+              <th>{copy.tableStatus}</th>
+              <th>{copy.tablePackage}</th>
+              <th>{copy.tableAmount}</th>
+              <th>{copy.tablePayment}</th>
+              <th>{copy.tableQueue}</th>
+              <th>{copy.tableZalo}</th>
             </tr>
           </thead>
           <tbody>
@@ -113,7 +115,7 @@ export function OrdersTable({
                 onClick={() => onSelect(o.id)}
                 style={{ cursor: "pointer" }}
               >
-                <td className="tabular">{new Date(o.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}</td>
+                <td className="tabular">{clockTime(o.createdAt)}</td>
                 <td className="font-medium">{o.code}</td>
                 <td>
                   <StatusLabel status={o.status} />
@@ -122,6 +124,8 @@ export function OrdersTable({
                   {packageName(catalog, o.packageId)} · {o.people}
                 </td>
                 <td>{money(o.amountVnd)}</td>
+                <td>{copy.paymentMethod[o.method]}</td>
+                <td>{o.ticket?.queueNumber ?? "—"}</td>
                 <td>
                   {o.zaloPhone ?? "—"}
                   {o.zalo === "failed" && (
