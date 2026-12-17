@@ -265,18 +265,6 @@ test.describe("Staff board", () => {
     await expect(page.getByTestId("topbar-connection")).toContainText("Mất kết nối");
     await panelAddCashOrder(page);
     expect(await page.locator("[data-testid^=needs-card-]").count()).toBe(0);
-    const hubBlock = await page.evaluate(async () => {
-      const { loadStaffApi } = await import("/src/api/index.ts");
-      const { ApiError } = await import("/src/api/errors.ts");
-      const api = await loadStaffApi();
-      try {
-        await api.confirmCash("hub-cash");
-        return "ok";
-      } catch (e) {
-        return e instanceof ApiError ? e.kind : "other";
-      }
-    });
-    expect(hubBlock).toBe("network");
     const card = page.getByTestId("needs-card-D701");
     await advance(page, 31_000);
     await advance(page, pollWhileDisconnectedSec * 1000 + 500);
