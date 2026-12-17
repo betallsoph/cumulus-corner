@@ -1,0 +1,147 @@
+@import "./roomio-layout.css";
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  @apply bg-white text-black antialiased;
+  font-family: "Google Sans", sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+.staff-board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.staff-columns {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(400px, 2fr) minmax(240px, 0.9fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+}
+
+.staff-column {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.staff-code-xl {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.staff-pin-xl {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.label-needs {
+  @apply bg-orange-100 text-black;
+}
+.label-done {
+  @apply bg-green-100 text-black;
+}
+.label-ended {
+  @apply bg-gray-100 text-black;
+}
+.label-error {
+  @apply bg-red-100 text-black;
+}
+
+.text-danger {
+  @apply text-red-600;
+}
+
+.wait-warn,
+.staff-wait--warn {
+  @apply text-red-600 font-semibold;
+}
+
+.staff-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.staff-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 16px;
+}
+
+.staff-topbar__bank--off,
+.staff-topbar__conn--off,
+.staff-zalo-fail {
+  color: #dc2626;
+}
+
+.staff-column__title {
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.staff-column__scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: calc(100vh - 12rem);
+}
+
+.staff-card__code {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.staff-search {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  font-size: 16px;
+}
+
+.staff-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.staff-table {
+  width: 100%;
+  font-size: 16px;
+  border-collapse: collapse;
+}
+
+.staff-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  font-size: 1.25rem;
+  padding: 2rem;
+  z-index: 100;
+}

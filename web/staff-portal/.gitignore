@@ -1,0 +1,6 @@
+node_modules
+dist
+.dist-prod-check
+test-results
+*.local
+.DS_Store
