@@ -308,9 +308,9 @@ test.describe("Kiosk flows (phase 8)", () => {
     }
   });
 
-  test("26 — kiosk: on-page locks (plan §10)", async ({ page }) => {
+  test("26 — kiosk: on-page locks (plan §10)", async ({ page }, testInfo) => {
     await openPos(page, "demo");
     await onIdleScreen(page);
-    await assertKioskPageLocks(page);
+    await assertKioskPageLocks(page, testInfo.project.name);
   });
 });

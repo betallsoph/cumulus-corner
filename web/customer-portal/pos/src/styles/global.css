@@ -45,8 +45,9 @@ body {
   overscroll-behavior: none;
 }
 
-img {
-  -webkit-touch-callout: none;
+img,
+.pos-idle__slide {
+  -webkit-touch-callout: none !important;
 }
 
 body.pos-kiosk {
