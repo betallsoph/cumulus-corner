@@ -87,7 +87,12 @@ export function resolveScenario(name: string): ScenarioConfig {
     case "stream-down":
       return { ...base, streamUp: false };
     case "hub-down":
-      return { ...base, hubDownUntilMs: 30_000, autoOrderEveryMs: null };
+      return {
+        ...base,
+        hubDownUntilMs: 30_000,
+        autoOrderEveryMs: null,
+        autoCashOrderAfterMs: null,
+      };
     case "conflict":
       return { ...base, conflictOnConfirmCash: true, autoCashOrderAfterMs: 5_000 };
     case "zalo-fail":

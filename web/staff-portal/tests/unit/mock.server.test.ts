@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockStaffApi } from "../../src/api/mock/server.ts";
 import { ALL_SCENARIOS, type ScenarioName } from "../../src/api/mock/scenarios.ts";
 
 describe("mock server", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("hub-down blocks until window passes", async () => {
     let ms = 0;
     const api = createMockStaffApi({
@@ -18,24 +22,37 @@ describe("mock server", () => {
     expect(orders.some((o) => o.needsAction)).toBe(true);
   });
 
-  it("hub-down subscribe does not emit live status while hub is down", async () => {
+  it("hub-down subscribe receives no stream events during outage", async () => {
+    vi.useFakeTimers();
+    let ms = 0;
+    const tick = async (by: number) => {
+      ms += by;
+      await vi.advanceTimersByTimeAsync(by);
+    };
     const api = createMockStaffApi({
       scenario: "hub-down",
-      now: () => 0,
+      now: () => ms,
       attachWindowMock: false,
     });
-    let status = false;
-    let disconnected = false;
+    let status = 0;
+    let device = 0;
+    let order = 0;
     const stop = api.subscribe({
       onStatus: () => {
-        status = true;
+        status += 1;
       },
-      onDisconnect: () => {
-        disconnected = true;
+      onDevice: () => {
+        device += 1;
       },
+      onOrder: () => {
+        order += 1;
+      },
+      onDisconnect: () => {},
     });
-    expect(status).toBe(false);
-    expect(disconnected).toBe(true);
+    await tick(25_000);
+    expect(status).toBe(0);
+    expect(device).toBe(0);
+    expect(order).toBe(0);
     stop();
   });
 

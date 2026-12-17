@@ -174,6 +174,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     const d = devices.get(id);
     if (!d) return;
     const snap = deviceSnapshot(d);
+    if (!liveStreamActive()) return;
     for (const h of listeners) h.onDevice?.(snap);
     pushSse("device", JSON.stringify(snap));
   };
@@ -181,6 +182,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
   const emitOrder = (o: StaffOrder) => {
     const clean = recomputeNeeds(o);
     orders.set(clean.id, clean);
+    if (!liveStreamActive()) return;
     for (const h of listeners) h.onOrder?.(clean);
     pushSse("order", JSON.stringify(clean));
   };
@@ -193,13 +195,14 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
   });
 
   const emitStatus = () => {
+    if (!liveStreamActive()) return;
     const s = status();
     for (const h of listeners) h.onStatus?.(s);
     pushSse("status", JSON.stringify(s));
   };
 
   const pushSse = (event: string, data: string) => {
-    if (!streamUp) return;
+    if (!liveStreamActive()) return;
     sseChunks.push(`event: ${event}\ndata: ${data}\n\n`);
   };
 
@@ -279,6 +282,8 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
   const hubUp = () =>
     cfg.hubDownUntilMs == null || nowFn() - startedAt >= cfg.hubDownUntilMs;
 
+  const liveStreamActive = () => streamUp && hubUp();
+
   const guardHub = () => {
     if (!hubUp()) throw new ApiError("network");
   };
@@ -311,7 +316,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       d.lastBeat = t;
       d.lastSeenAt = new Date(t).toISOString();
     }
-    tickDevices();
+    if (hubUp()) tickDevices();
     schedule(5000, beat);
   });
 
@@ -381,6 +386,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
 
   if (cfg.autoCashOrderAfterMs != null) {
     schedule(cfg.autoCashOrderAfterMs, () => {
+      if (!hubUp()) return;
       const pkg = cat.packages[0];
       const created = nowFn();
       const id = `auto-cash-${created}`;
@@ -609,7 +615,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       else handlers.onConnect?.();
 
       const ping = () => {
-        if (streamUp && hubUp()) {
+        if (liveStreamActive()) {
           sseChunks.push(`: ping\n\n`);
         }
         schedule(MOCK_SSE_PING_MS, ping);
