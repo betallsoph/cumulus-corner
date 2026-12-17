@@ -1,0 +1,114 @@
+{
+  "packages": [
+    {
+      "id": "hoc-sinh",
+      "tier": 1,
+      "name": {
+        "vi": "Học Sinh Đà Lạt",
+        "en": "Học Sinh Đà Lạt"
+      },
+      "priceVnd": 39000,
+      "minutes": {
+        "total": 12,
+        "shoot": 5,
+        "select": 7
+      },
+      "poses": 6,
+      "outputs": {
+        "vi": "2 dải ảnh dọc 2x6. Không kèm ảnh số",
+        "en": "2 photo strips (2x6). No digital copies"
+      },
+      "digital": false,
+      "highlight": false,
+      "maxPeople": null
+    },
+    {
+      "id": "cap-doi",
+      "tier": 2,
+      "name": {
+        "vi": "Đà Lạt Cặp Đôi",
+        "en": "Đà Lạt Cặp Đôi"
+      },
+      "priceVnd": 79000,
+      "minutes": {
+        "total": 12,
+        "shoot": 5,
+        "select": 7
+      },
+      "poses": 8,
+      "outputs": {
+        "vi": "2 dải ảnh dọc 2x6. Quét QR tải ảnh gốc",
+        "en": "2 photo strips (2x6). Scan the QR code for the originals"
+      },
+      "digital": true,
+      "highlight": false,
+      "maxPeople": null
+    },
+    {
+      "id": "nhom-ban",
+      "tier": 3,
+      "name": {
+        "vi": "Nhóm Bạn Du Hí",
+        "en": "Nhóm Bạn Du Hí"
+      },
+      "priceVnd": 99000,
+      "minutes": {
+        "total": 15,
+        "shoot": 6,
+        "select": 9
+      },
+      "poses": 10,
+      "outputs": {
+        "vi": "2 tấm ảnh lớn 4x6. Ảnh gốc và GIF",
+        "en": "2 large 4x6 prints. Original photos and a GIF"
+      },
+      "digital": true,
+      "highlight": false,
+      "maxPeople": null
+    },
+    {
+      "id": "vip-dem",
+      "tier": 4,
+      "name": {
+        "vi": "Combo VIP Đêm",
+        "en": "Combo VIP Đêm"
+      },
+      "priceVnd": 149000,
+      "minutes": {
+        "total": 18,
+        "shoot": 7,
+        "select": 11
+      },
+      "poses": null,
+      "outputs": {
+        "vi": "5 tấm ảnh lớn. Toàn bộ ảnh và video tua nhanh",
+        "en": "5 large prints. All photos and a time-lapse video"
+      },
+      "digital": true,
+      "highlight": true,
+      "maxPeople": null
+    },
+    {
+      "id": "thuong-luu",
+      "tier": 5,
+      "name": {
+        "vi": "Gói Thượng Lưu",
+        "en": "Gói Thượng Lưu"
+      },
+      "priceVnd": 169000,
+      "minutes": {
+        "total": 22,
+        "shoot": 8,
+        "select": 14
+      },
+      "poses": null,
+      "outputs": {
+        "vi": "6 tấm ảnh lớn. Toàn bộ ảnh và video tua nhanh",
+        "en": "6 large prints. All photos and a time-lapse video"
+      },
+      "digital": true,
+      "highlight": false,
+      "maxPeople": null
+    }
+  ]
+}

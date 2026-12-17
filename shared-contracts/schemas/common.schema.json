@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "$defs": {
+    "Lang": {
+      "description": "Customer UI language for the ticket page session.",
+      "type": "string",
+      "enum": ["vi", "en"]
+    },
+    "Text": {
+      "description": "Bilingual copy; both locales required for catalog and package fields.",
+      "type": "object",
+      "properties": {
+        "vi": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["vi", "en"],
+      "additionalProperties": false
+    }
+  }
+}

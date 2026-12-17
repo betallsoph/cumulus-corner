@@ -1,0 +1,13 @@
+Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
+# Hợp đồng và dữ liệu dùng chung
+
+Thư mục này giữ kiểu dữ liệu, bảng giá và hợp đồng API dùng chung giữa trang mua vé trên iPad, api-gateway, payment và các phần khác của Cumulus Corner.
+
+## Cấu trúc
+
+- `schemas/` — gốc kiểu dữ liệu (JSON Schema 2020-12). `common.schema.json`: `Text`, `Lang`. `package.schema.json`: `Package`, `Catalog`. `pos.schema.json`: các kiểu còn lại của hợp đồng trang mua vé.
+- `data/` — dữ liệu dùng chung, ví dụ `packages.json` (năm gói chụp; mô tả đầy đủ ở mục 8.7 kế hoạch trang mua vé).
+- `api/` — hợp đồng API theo từng trang. Trang mua vé: [`api/pos.md`](api/pos.md) (tiếng Việt), [`api/pos.en.md`](api/pos.en.md) (tiếng Anh), OpenAPI [`api/pos.openapi.yaml`](api/pos.openapi.yaml).
+
+Tọa độ khung ảnh nằm ở `layout/` (theo docx mục 4.5), không đặt trong thư mục này.

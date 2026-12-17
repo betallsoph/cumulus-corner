@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 
-// Trang tĩnh, nhúng thẳng CSS vào HTML để mở nhanh nhất trên 4G.
+// Static site; inline CSS in HTML for fastest first paint on 4G.
 export default defineConfig({
   output: "static",
   build: {

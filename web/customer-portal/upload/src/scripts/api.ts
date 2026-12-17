@@ -1,28 +1,28 @@
-// Hợp đồng API giữa trang gửi ảnh và phần chạy trên mây (phần đó chưa làm).
+// API contract between the upload page and the cloud backend (not implemented yet).
 //
 //   GET  {API}/upload-sessions/{token}
 //        200 -> UploadSession
-//        404 -> mã không tồn tại
+//        404 -> token not found
 //   POST {API}/upload-sessions/{token}/files      body: { contentType, bytes }
-//        200 -> FileSlot (chỗ để gửi một ảnh lên kho lưu trữ)
-//        410 -> mã hết hạn hoặc phiên đã kết thúc (body: { status })
-//        413 -> ảnh quá lớn; 429 -> đã đủ số ảnh
-//   PUT  {FileSlot.uploadUrl}                     body: tệp ảnh (gửi thẳng lên kho, không qua máy chủ)
+//        200 -> FileSlot (presigned slot to upload one image to storage)
+//        410 -> token expired or session ended (body: { status })
+//        413 -> image too large; 429 -> max file count reached
+//   PUT  {FileSlot.uploadUrl}                     body: image file (direct to storage, not via app server)
 //   POST {API}/upload-sessions/{token}/files/{fileId}/complete
-//        200 -> { ok: true }; máy buồng sẽ được báo có ảnh mới
+//        200 -> { ok: true }; booth is notified of a new image
 //
-// Khi chưa cấu hình PUBLIC_UPLOAD_API, trang chạy bằng dữ liệu giả (mockApi).
-// Mã thử: demo (bình thường), soon (hết hạn sau 25 giây), flaky (lần gửi đầu tiên bị lỗi rồi tự thử lại),
-//         offline (lần nào gửi cũng lỗi), expired, closed, invalid.
+// When PUBLIC_UPLOAD_API is unset, the page uses mock data (mockApi).
+// Demo tokens: demo (normal), soon (expires in 25s), flaky (first upload fails then retries),
+//         offline (every upload fails), expired, closed, invalid.
 
 export type SessionStatus = "open" | "expired" | "closed";
 
 export interface UploadSession {
   boothNumber: number;
   expiresAt: string; // ISO 8601
-  maxFiles: number; // tổng số ảnh được gửi trong phiên
-  uploaded: number; // số ảnh đã gửi trước đó
-  maxBytes: number; // dung lượng tối đa mỗi ảnh sau khi thu nhỏ
+  maxFiles: number; // total images allowed in the session
+  uploaded: number; // images already uploaded before this visit
+  maxBytes: number; // max size per image after client resize
   status: SessionStatus;
 }
 
@@ -47,7 +47,7 @@ export interface UploadApi {
   completeFile(token: string, fileId: string): Promise<void>;
 }
 
-// ---------- API thật ----------
+// ---------- real API ----------
 
 async function mapError(res: Response): Promise<ApiError> {
   if (res.status === 404) return new ApiError("invalid");
@@ -72,7 +72,7 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
 }
 
 function xhrPut(slot: FileSlot, blob: Blob, onProgress: (sent: number) => void): Promise<void> {
-  // Dùng XMLHttpRequest vì fetch chưa báo được tiến độ gửi lên.
+  // XMLHttpRequest because fetch does not report upload progress.
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(slot.method, slot.uploadUrl);
@@ -108,7 +108,7 @@ export function httpApi(base: string): UploadApi {
   };
 }
 
-// ---------- Dữ liệu giả ----------
+// ---------- mock data ----------
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

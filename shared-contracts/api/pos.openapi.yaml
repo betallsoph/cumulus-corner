@@ -1,0 +1,232 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner — Ticket purchase page API (POS)
+  description: |
+    Proposed draft; to be finalized when implementing api-gateway and payment.
+    Source document and page behavior conventions: `shared-contracts/api/pos.md`.
+    `Authorization: Device <key>` is sent only when the iPad has `pos.deviceKey` (8.1);
+    not globally required for every route in this file.
+    Data types refer to JSON Schema under `shared-contracts/schemas/`.
+    Five-package table: `shared-contracts/data/packages.json`.
+  version: 0.1.0-proposed
+
+servers:
+  - url: /api/payment/pos
+    description: Example base URL (VITE_POS_API at page build time)
+
+paths:
+  /catalog:
+    get:
+      operationId: getCatalog
+      summary: Photo package list
+      responses:
+        "200":
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/package.schema.json#/$defs/Catalog"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /status:
+    get:
+      operationId: getStatus
+      summary: Queue and payment status
+      responses:
+        "200":
+          description: PosStatus
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/PosStatus"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Create order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/pos.schema.json#/$defs/CreateOrderRequest"
+      responses:
+        "201":
+          description: New order
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/Order"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "503":
+          description: payment_offline (bank method when banking is unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Get order by internal id
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/Order"
+        "404":
+          description: order_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/cash:
+    post:
+      operationId: payCash
+      summary: Move order to awaiting cash payment
+      description: |
+        Returns 200 `Order` moved to `awaiting_cash`.
+        Server may still match late incoming bank transfers when applicable (pos.md 8.3).
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order (awaiting_cash)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/Order"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/renew:
+    post:
+      operationId: renewOrder
+      summary: Renew QR code (existing order)
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order with new bank details (or unchanged if ticket already issued)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/Order"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/leave:
+    post:
+      operationId: leaveOrder
+      summary: Guest leaves screen; order kept until expiresAt
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "204":
+          description: Acknowledged
+        default:
+          $ref: "#/components/responses/Error"
+
+  /device/heartbeat:
+    post:
+      operationId: postHeartbeat
+      summary: iPad status heartbeat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/pos.schema.json#/$defs/Heartbeat"
+      responses:
+        "204":
+          description: OK
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /events:
+    get:
+      operationId: subscribeEvents
+      summary: Real-time event channel (Server-Sent Events)
+      description: |
+        Page reads via `fetch`, not `EventSource` (when the iPad has a key it must send
+        `Authorization: Device <key>` — EventSource cannot attach custom headers).
+        Authorization header is sent only when `pos.deviceKey` is in memory; without a key,
+        the connection omits that header (pos.md 8.1, 8.4).
+        Events:
+        - `order` — data is this iPad's Order
+        - `status` — data is PosStatus
+        - `catalog` — data is `{}`
+        - `reset` — data example `{"reason":"staff"}`
+        `: ping` line every 15 seconds keeps the connection alive.
+        On disconnect: reconnect after 1, 2, 5, 10 seconds then every 10 seconds; silence over 35 seconds counts as disconnected (see pos.md 8.5).
+      responses:
+        "200":
+          description: text/event-stream stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    DeviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        Per-device optional: value `Device <key>` when the iPad has stored `pos.deviceKey`
+        (pos.md 8.1). Not required on every route; gateway may reject unknown devices when a key is present.
+
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+
+  responses:
+    Error:
+      description: Generic error
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"

@@ -1,14 +1,14 @@
-/* Màu và chữ gom hết ở đây; có nhận diện thương hiệu thì chỉ cần thay khối :root. */
+/* Colors and typography; swap :root for brand overrides. */
 :root {
-  --mist: #edf1ef;      /* nền, sương Đà Lạt */
-  --paper: #ffffff;     /* bề mặt */
-  --ink: #1f2c28;       /* chữ chính, xanh thông đậm */
-  --muted: #5a6964;     /* chữ phụ */
-  --line: #cfd9d5;      /* viền */
-  --pine: #2e5c4f;      /* nút chính */
+  --mist: #edf1ef;      /* background, Da Lat mist */
+  --paper: #ffffff;     /* surfaces */
+  --ink: #1f2c28;       /* primary text, deep pine */
+  --muted: #5a6964;     /* secondary text */
+  --line: #cfd9d5;      /* borders */
+  --pine: #2e5c4f;      /* primary button */
   --pine-press: #234a3f;
-  --pine-soft: #dbe7e2; /* nền khi chọn, thanh tiến độ */
-  --off: #9fb5ae;       /* nút chưa bấm được */
+  --pine-soft: #dbe7e2; /* selection background, progress track */
+  --off: #9fb5ae;       /* disabled button */
   --danger: #a3301d;
 
   --radius-s: 10px;
@@ -53,7 +53,7 @@ body {
   white-space: nowrap;
 }
 
-/* ---------- đầu trang ---------- */
+/* ---------- page header ---------- */
 .top {
   display: flex;
   align-items: center;
@@ -73,7 +73,7 @@ body {
   text-underline-offset: 3px;
 }
 
-/* ---------- tên buồng: chỗ nổi nhất trang ---------- */
+/* ---------- booth name: main visual focus ---------- */
 .hero { margin: 28px 0 8px; }
 .lead { margin: 0; font-size: 17px; color: var(--muted); }
 .booth {
@@ -102,7 +102,7 @@ body {
 .muted { color: var(--muted); }
 .intro { color: var(--ink); max-width: 34ch; }
 
-/* ---------- ảnh đã chọn ---------- */
+/* ---------- selected photos ---------- */
 .photos {
   list-style: none;
   margin: 0 0 12px;
@@ -142,7 +142,7 @@ body {
 }
 .remove:disabled { visibility: hidden; }
 
-/* ---------- nút chọn ảnh ---------- */
+/* ---------- photo picker ---------- */
 .picker {
   display: flex;
   align-items: center;
@@ -160,7 +160,7 @@ body {
 .picker:has(input:disabled) { opacity: 0.45; cursor: default; }
 .picker:has(input:focus-visible) { outline: 3px solid var(--pine); outline-offset: 3px; }
 
-/* ---------- đồng ý ---------- */
+/* ---------- consent ---------- */
 .consent {
   display: grid;
   grid-template-columns: 24px 1fr;
@@ -179,7 +179,7 @@ body {
 
 .error { margin: 8px 0 0; color: var(--danger); font-size: 15px; }
 
-/* ---------- vùng nút gửi, dính đáy để bấm bằng ngón cái ---------- */
+/* ---------- send area: sticky bottom for thumb reach ---------- */
 .actions {
   position: sticky;
   bottom: 0;
@@ -211,7 +211,7 @@ body {
 button:focus-visible,
 .consent input:focus-visible { outline: 3px solid var(--pine); outline-offset: 3px; }
 
-/* ---------- chân trang ---------- */
+/* ---------- footer ---------- */
 footer { margin-top: auto; padding: 24px 0 max(20px, env(safe-area-inset-bottom)); }
 .foot { margin: 0 0 6px; font-size: 13px; line-height: 1.45; color: var(--muted); max-width: 46ch; }
 
