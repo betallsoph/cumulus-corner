@@ -14,8 +14,10 @@ describe("mock server", () => {
       now: () => ms,
       attachWindowMock: false,
     });
+    await api.getStatus();
+    ms = 6_000;
     await expect(api.getStatus()).rejects.toMatchObject({ kind: "network" });
-    ms = 31_000;
+    ms = 36_000;
     const st = await api.getStatus();
     expect(st.shop.code).toBe("DL01");
     const orders = await api.listOrders();
@@ -34,6 +36,7 @@ describe("mock server", () => {
       now: () => ms,
       attachWindowMock: false,
     });
+    await tick(6_000);
     let status = 0;
     let device = 0;
     let order = 0;
@@ -49,7 +52,7 @@ describe("mock server", () => {
       },
       onDisconnect: () => {},
     });
-    await tick(25_000);
+    await tick(20_000);
     expect(status).toBe(0);
     expect(device).toBe(0);
     expect(order).toBe(0);
@@ -124,7 +127,7 @@ describe("mock server", () => {
       await api.getStatus();
     },
     "hub-down": async (api) => {
-      await expect(api.getStatus()).rejects.toMatchObject({ kind: "network" });
+      await api.getStatus();
     },
     conflict: async (api) => {
       const cash = (await api.listOrders()).find((o) => o.code === "D900");

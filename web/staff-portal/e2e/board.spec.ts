@@ -7,6 +7,8 @@ import {
   openBoard,
   panelAddCashOrder,
   panelAddPaidOrder,
+  mockHubDownDurationMs,
+  mockHubUpBeforeMs,
   pollWhileDisconnectedSec,
 } from "./helpers/staff.ts";
 
@@ -262,13 +264,22 @@ test.describe("Staff board", () => {
 
   test("15 hub-down blocks then recovers actions", async ({ page }) => {
     await openBoard(page, "hub-down", { panel: true });
-    await expect(page.getByTestId("topbar-connection")).toContainText("Mất kết nối");
-    await panelAddCashOrder(page);
-    expect(await page.locator("[data-testid^=needs-card-]").count()).toBe(0);
     const card = page.getByTestId("needs-card-D701");
-    await advance(page, 31_000);
-    await advance(page, pollWhileDisconnectedSec * 1000 + 500);
     await expect(card).toBeVisible();
+    await expect(page.getByTestId("topbar-connection")).toContainText(copy.connectionLive);
+    await advance(page, mockHubUpBeforeMs);
+    await expect(page.getByTestId("topbar-connection")).toContainText("Mất kết nối");
+    const needsCountBefore = await page.locator("[data-testid^=needs-card-]").count();
+    await panelAddCashOrder(page);
+    await advance(page, 1_000);
+    expect(await page.locator("[data-testid^=needs-card-]").count()).toBe(needsCountBefore);
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: copy.action.confirmCash }).click();
+    await confirmDialog(page);
+    await expect(page.getByRole("dialog")).toContainText(copy.errorRetry);
+    await page.keyboard.press("Escape");
+    await advance(page, mockHubDownDurationMs);
+    await advance(page, pollWhileDisconnectedSec * 1000 + 500);
     await card.getByRole("button", { name: copy.action.confirmCash }).click();
     await confirmDialog(page);
     await expect(page.getByTestId("handover-pin")).toBeVisible();

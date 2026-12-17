@@ -279,8 +279,14 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     return { order: recomputeNeeds(order), handover };
   };
 
-  const hubUp = () =>
-    cfg.hubDownUntilMs == null || nowFn() - startedAt >= cfg.hubDownUntilMs;
+  const hubUp = () => {
+    if (cfg.hubDownUntilMs == null) return true;
+    const elapsed = nowFn() - startedAt;
+    const grace = cfg.hubUpBeforeMs ?? 0;
+    if (elapsed < grace) return true;
+    if (elapsed < grace + cfg.hubDownUntilMs) return false;
+    return true;
+  };
 
   const liveStreamActive = () => streamUp && hubUp();
 
@@ -414,6 +420,15 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
           history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
         }),
       );
+    });
+  }
+
+  if (cfg.hubUpBeforeMs != null && cfg.hubDownUntilMs != null) {
+    schedule(cfg.hubUpBeforeMs, () => {
+      for (const h of listeners) h.onDisconnect?.();
+    });
+    schedule(cfg.hubUpBeforeMs + cfg.hubDownUntilMs, () => {
+      for (const h of listeners) h.onConnect?.();
     });
   }
 

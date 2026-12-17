@@ -15,3 +15,7 @@ export const waitingWarnMin = 5;
 
 /** Maximum note length — proposed, not decided */
 export const noteMaxLength = 200;
+
+/** hub-down scenario: hub up at mock start, then outage length — proposed, not decided */
+export const mockHubUpBeforeMs = 5_000;
+export const mockHubDownDurationMs = 30_000;

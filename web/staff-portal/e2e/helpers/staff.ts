@@ -1,6 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import { copy } from "../../src/copy.ts";
-import { pollWhileDisconnectedSec } from "../../src/config.ts";
+import {
+  mockHubDownDurationMs,
+  mockHubUpBeforeMs,
+  pollWhileDisconnectedSec,
+} from "../../src/config.ts";
 
 export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
 
@@ -56,4 +60,4 @@ export async function confirmDialog(page: Page, note?: string) {
   await page.getByRole("dialog").getByRole("button", { name: copy.dialogConfirm }).click();
 }
 
-export { copy, pollWhileDisconnectedSec };
+export { copy, mockHubDownDurationMs, mockHubUpBeforeMs, pollWhileDisconnectedSec };

@@ -63,8 +63,10 @@ describe("staff mock contract", () => {
     }
 
     if (name === "hub-down") {
+      await api.getStatus();
+      t += 6_000;
       await expect(api.getStatus()).rejects.toBeInstanceOf(ApiError);
-      t += 31_000;
+      t += 30_000;
       const st = await api.getStatus();
       expect(validateStatus(st)).toBe(true);
       return;

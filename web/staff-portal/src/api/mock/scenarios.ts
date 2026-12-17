@@ -1,3 +1,5 @@
+import { mockHubDownDurationMs, mockHubUpBeforeMs } from "../../config.ts";
+
 export type ScenarioName =
   | "demo"
   | "quiet"
@@ -32,6 +34,8 @@ export interface ScenarioConfig {
   unauthorized: boolean;
   streamUp: boolean;
   hubDownUntilMs: number | null;
+  /** Hub answers normally for this long after mock start, then stays down for hubDownUntilMs. */
+  hubUpBeforeMs: number | null;
   ipadOfflineAtMs: number | null;
   ipadOnlineAtMs: number | null;
   twoIpads: boolean;
@@ -55,6 +59,7 @@ export function resolveScenario(name: string): ScenarioConfig {
     unauthorized: false,
     streamUp: true,
     hubDownUntilMs: null,
+    hubUpBeforeMs: null,
     ipadOfflineAtMs: null,
     ipadOnlineAtMs: null,
     twoIpads: false,
@@ -89,7 +94,8 @@ export function resolveScenario(name: string): ScenarioConfig {
     case "hub-down":
       return {
         ...base,
-        hubDownUntilMs: 30_000,
+        hubUpBeforeMs: mockHubUpBeforeMs,
+        hubDownUntilMs: mockHubDownDurationMs,
         autoOrderEveryMs: null,
         autoCashOrderAfterMs: null,
       };
