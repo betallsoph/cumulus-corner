@@ -89,8 +89,13 @@ func Test404NoRoute(t *testing.T) {
 	srv, _, key, _ := testGateway(t, "http://127.0.0.1:9", 5)
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/nope", nil)
 	req.Header.Set("Authorization", "Device "+key)
-	resp, _ := http.DefaultClient.Do(req)
-	defer resp.Body.Close()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Body != nil {
+		defer resp.Body.Close()
+	}
 	if resp.StatusCode != 404 {
 		t.Fatalf("%d", resp.StatusCode)
 	}
@@ -176,8 +181,13 @@ func Test403WrongKind(t *testing.T) {
 	defer srv.Close()
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/payment/pos/catalog", nil)
 	req.Header.Set("Authorization", "Device "+staffKey)
-	resp, _ := http.DefaultClient.Do(req)
-	defer resp.Body.Close()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Body != nil {
+		defer resp.Body.Close()
+	}
 	if resp.StatusCode != 403 {
 		t.Fatalf("%d", resp.StatusCode)
 	}
@@ -215,8 +225,13 @@ func Test502UpstreamDown(t *testing.T) {
 	srv, _, key, _ := testGateway(t, addr, 5)
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/payment/pos/catalog", nil)
 	req.Header.Set("Authorization", "Device "+key)
-	resp, _ := http.DefaultClient.Do(req)
-	defer resp.Body.Close()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Body != nil {
+		defer resp.Body.Close()
+	}
 	if resp.StatusCode != 502 {
 		t.Fatalf("%d", resp.StatusCode)
 	}
@@ -252,8 +267,13 @@ func Test413BodyTooLarge(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/payment/pos/orders", strings.NewReader(body))
 	req.Header.Set("Authorization", "Device "+key)
 	req.ContentLength = int64(len(body))
-	resp, _ := http.DefaultClient.Do(req)
-	defer resp.Body.Close()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Body != nil {
+		defer resp.Body.Close()
+	}
 	if resp.StatusCode != 413 {
 		t.Fatalf("%d", resp.StatusCode)
 	}

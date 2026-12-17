@@ -1,0 +1,318 @@
+package fakepay
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// Server exposes fake payment HTTP handlers.
+type Server struct {
+	store *Store
+}
+
+// NewServer builds handlers around a store.
+func NewServer(store *Store) *Server { return &Server{store: store} }
+
+// Handler returns the root HTTP handler.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.HandleFunc("/pos/", s.handlePos)
+	mux.HandleFunc("/staff/", s.handleStaff)
+	return mux
+}
+
+func (s *Server) requireGatewayHeaders(w http.ResponseWriter, r *http.Request) (deviceID, shopID string, ok bool) {
+	deviceID = r.Header.Get("X-Device-Id")
+	shopID = r.Header.Get("X-Shop-Id")
+	if deviceID == "" || shopID == "" {
+		writeError(w, http.StatusUnauthorized, "unauthorized_device", "missing gateway headers")
+		return "", "", false
+	}
+	return deviceID, shopID, true
+}
+
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"code": code, "message": msg}})
+}
+
+func (s *Server) handlePos(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/pos/events" {
+		s.posEvents(w, r)
+		return
+	}
+	_, shop, ok := s.requireGatewayHeaders(w, r)
+	if !ok {
+		return
+	}
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/pos/catalog":
+		s.posCatalog(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/pos/status":
+		s.posStatus(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/pos/orders":
+		s.posCreateOrder(w, r, shop)
+	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/pos/orders/"):
+		s.posGetOrder(w, r, strings.TrimPrefix(r.URL.Path, "/pos/orders/"))
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/cash"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/pos/orders/"), "/cash")
+		s.posSwitchCash(w, r, id)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/renew"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/pos/orders/"), "/renew")
+		s.posRenew(w, r, id)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/leave"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/pos/orders/"), "/leave")
+		s.posLeave(w, r, id)
+	case r.Method == http.MethodPost && r.URL.Path == "/pos/device/heartbeat":
+		s.posHeartbeat(w, r)
+	default:
+		writeError(w, http.StatusNotFound, "route_not_found", "not found")
+	}
+}
+
+func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/staff/events" {
+		s.staffEvents(w, r)
+		return
+	}
+	if _, _, ok := s.requireGatewayHeaders(w, r); !ok {
+		return
+	}
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/status":
+		s.staffStatus(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/catalog":
+		s.staffCatalog(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/orders":
+		s.staffListOrders(w, r)
+	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/staff/orders/"):
+		id := strings.TrimPrefix(r.URL.Path, "/staff/orders/")
+		s.staffGetOrder(w, r, id)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/confirm-cash"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/orders/"), "/confirm-cash")
+		s.staffConfirmCash(w, r, id)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/reveal-pin"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/orders/"), "/reveal-pin")
+		s.staffRevealPin(w, r, id)
+	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/devices/") && strings.HasSuffix(r.URL.Path, "/reset"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/devices/"), "/reset")
+		s.staffResetDevice(w, r, id)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/devices":
+		s.staffListDevices(w, r)
+	default:
+		writeError(w, http.StatusNotFound, "route_not_found", "not found")
+	}
+}
+
+func (s *Server) posCatalog(w http.ResponseWriter, r *http.Request) {
+	cat, err := s.store.Catalog()
+	if err != nil {
+		writeError(w, 500, "internal", "catalog")
+		return
+	}
+	writeJSON(w, http.StatusOK, cat)
+}
+
+func (s *Server) posStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"queue":         nil,
+		"paymentOnline": s.store.bankOnline,
+		"serverTime":    s.store.now().Format(time.RFC3339),
+	})
+}
+
+func (s *Server) staffStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"queue":         nil,
+		"paymentOnline": s.store.bankOnline,
+		"serverTime":    s.store.now().Format(time.RFC3339),
+		"shop":          map[string]string{"code": s.store.ShopCode, "name": s.store.ShopName},
+	})
+}
+
+func (s *Server) staffCatalog(w http.ResponseWriter, r *http.Request) { s.posCatalog(w, r) }
+
+func (s *Server) posCreateOrder(w http.ResponseWriter, r *http.Request, shop string) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return
+	}
+	method, _ := body["method"].(string)
+	if method == "bank" && !s.store.bankOnline {
+		writeError(w, 503, "payment_offline", "bank offline")
+		return
+	}
+	deviceID := r.Header.Get("X-Device-Id")
+	rec, err := s.store.createOrder(deviceID, shop, body, method)
+	if err != nil {
+		writeError(w, 400, "invalid_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, rec.posJSON)
+	s.store.broadcastPosOrder(deviceID, rec.posJSON)
+	s.store.broadcastStaffOrder(rec.staffJSON)
+}
+
+func (s *Server) posGetOrder(w http.ResponseWriter, r *http.Request, id string) {
+	rec, ok := s.store.getOrder(id)
+	if !ok {
+		writeError(w, 404, "order_not_found", "not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, rec.posJSON)
+}
+
+func (s *Server) posSwitchCash(w http.ResponseWriter, r *http.Request, id string) {
+	rec, err := s.store.setStatus(id, "awaiting_cash", "cash")
+	if err != nil {
+		writeError(w, 404, "order_not_found", "not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, rec.posJSON)
+	s.store.broadcastPosOrder(rec.deviceID, rec.posJSON)
+	s.store.broadcastStaffOrder(rec.staffJSON)
+}
+
+func (s *Server) posRenew(w http.ResponseWriter, r *http.Request, id string) {
+	rec, err := s.store.renewOrder(id)
+	if err != nil {
+		writeError(w, 404, "order_not_found", "not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, rec.posJSON)
+}
+
+func (s *Server) posLeave(w http.ResponseWriter, r *http.Request, id string) {
+	w.WriteHeader(http.StatusNoContent)
+	_, _ = io.Copy(io.Discard, r.Body)
+	_ = id
+}
+
+func (s *Server) posHeartbeat(w http.ResponseWriter, r *http.Request) {
+	var hb map[string]any
+	_ = json.NewDecoder(r.Body).Decode(&hb)
+	deviceID := r.Header.Get("X-Device-Id")
+	s.store.recordHeartbeat(deviceID, hb)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) staffListOrders(w http.ResponseWriter, r *http.Request) {
+	orders := s.store.listStaffOrders()
+	writeJSON(w, http.StatusOK, map[string]any{"orders": orders})
+}
+
+func (s *Server) staffGetOrder(w http.ResponseWriter, r *http.Request, id string) {
+	rec, ok := s.store.getOrder(id)
+	if !ok {
+		writeError(w, 404, "order_not_found", "not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, rec.staffJSON)
+}
+
+func (s *Server) staffConfirmCash(w http.ResponseWriter, r *http.Request, id string) {
+	handover, order, err := s.store.confirmCash(id)
+	if err != nil {
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"order": order, "handover": handover})
+	s.store.broadcastPosOrder(orderDeviceID(order), orderPosView(s.store, id))
+	s.store.broadcastStaffOrder(order)
+}
+
+func (s *Server) staffRevealPin(w http.ResponseWriter, r *http.Request, id string) {
+	h, err := s.store.revealPin(id)
+	if err != nil {
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, h)
+}
+
+func (s *Server) staffResetDevice(w http.ResponseWriter, r *http.Request, id string) {
+	s.store.resetDevice(id)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) staffListDevices(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"devices": s.store.listDevices()})
+}
+
+func (s *Server) posEvents(w http.ResponseWriter, r *http.Request) {
+	deviceID, _, ok := s.requireGatewayHeaders(w, r)
+	if !ok {
+		return
+	}
+	sse, ok := newSSE(w)
+	if !ok {
+		writeError(w, 500, "internal", "no flush")
+		return
+	}
+	s.store.addPosSub(deviceID, sse)
+	defer s.store.removePosSub(deviceID, sse)
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			sse.close()
+			return
+		case <-ticker.C:
+			sse.ping()
+		}
+	}
+}
+
+func (s *Server) staffEvents(w http.ResponseWriter, r *http.Request) {
+	if _, _, ok := s.requireGatewayHeaders(w, r); !ok {
+		return
+	}
+	sse, ok := newSSE(w)
+	if !ok {
+		writeError(w, 500, "internal", "no flush")
+		return
+	}
+	s.store.addStaffSub(sse)
+	defer s.store.removeStaffSub(sse)
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			sse.close()
+			return
+		case <-ticker.C:
+			sse.ping()
+		}
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func orderDeviceID(order map[string]any) string {
+	if v, ok := order["deviceId"].(string); ok {
+		return v
+	}
+	return ""
+}
+
+func orderPosView(st *Store, id string) map[string]any {
+	rec, ok := st.getOrder(id)
+	if !ok {
+		return nil
+	}
+	return rec.posJSON
+}
