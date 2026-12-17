@@ -13,9 +13,9 @@ export async function openBoard(
   const q = new URLSearchParams({ demo });
   if (opts.panel) q.set("panel", "1");
   await page.goto(`/?${q.toString()}`);
-  await expect(
-    page.getByTestId("staff-board-root").or(page.getByTestId("unauthorized-overlay")),
-  ).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("staff-board-root")).toBeVisible({
+    timeout: 60_000,
+  });
 }
 
 export async function advance(page: Page, ms: number) {

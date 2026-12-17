@@ -87,6 +87,22 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
   devices.set("door-1", mkDevice("door-1", "iPad cửa 1"));
   if (cfg.twoIpads) devices.set("door-2", mkDevice("door-2", "iPad cửa 2"));
 
+  const primeDevice = (deviceId: string, order: StaffOrder | undefined, screen: DeviceState["screen"]) => {
+    const d = devices.get(deviceId);
+    if (!d || !order) return;
+    d.screen = screen;
+    d.orderId = order.id;
+    d.orderCode = order.code;
+  };
+  if (cfg.name === "ipad-offline" || cfg.name === "two-ipads") {
+    const sample = [...orders.values()].find((o) => o.status === "awaiting_payment") ?? [...orders.values()][0];
+    primeDevice("door-1", sample, "payment");
+    if (cfg.twoIpads) {
+      const d2 = devices.get("door-2");
+      if (d2) d2.screen = "package";
+    }
+  }
+
   let bankOnline = cfg.paymentOnline;
   let streamUp = cfg.streamUp;
   type TimedJob = { at: number; fn: () => void };
@@ -265,7 +281,8 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
   });
 
   if (cfg.ipadOfflineAtMs != null) {
-    schedule(cfg.ipadOfflineAtMs, () => {
+    // Run after the 5s device heartbeat so it does not immediately refresh lastBeat.
+    schedule(cfg.ipadOfflineAtMs + 600, () => {
       const d = devices.get("door-1");
       if (d) {
         d.lastBeat = nowFn() - mockDeviceOfflineSec * 1000 - 1000;

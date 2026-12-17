@@ -187,6 +187,7 @@ export default function App() {
       </div>
 
       <ConfirmDialog
+        key={pending ? `${pending.order.id}:${pending.action}` : "action-none"}
         open={pending != null}
         title={pending ? confirmTitle(pending.action) : ""}
         needsNote={pending ? actionNeedsNote(pending.action, pending.order) : false}
@@ -206,6 +207,7 @@ export default function App() {
       />
 
       <ConfirmDialog
+        key={resetDevice ? `reset:${resetDevice.id}` : "reset-none"}
         open={resetDevice != null}
         title={
           resetDevice
