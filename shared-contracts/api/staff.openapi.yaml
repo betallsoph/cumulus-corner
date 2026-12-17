@@ -1,0 +1,322 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner — Staff board API
+  description: |
+    Proposed draft; to be finalized when implementing api-gateway and payment.
+    Source document: `shared-contracts/api/staff.md`.
+    `Authorization: Device <key>` when the counter PC has `staff.deviceKey`.
+    Data types refer to JSON Schema under `shared-contracts/schemas/`.
+  version: 0.1.0-proposed
+
+servers:
+  - url: /api/payment/staff
+    description: Example base URL (VITE_STAFF_API at page build time)
+
+paths:
+  /status:
+    get:
+      operationId: getStaffStatus
+      summary: Shop, queue, bank and server clock
+      responses:
+        "200":
+          description: StaffStatus
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/StaffStatus"
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /catalog:
+    get:
+      operationId: getStaffCatalog
+      summary: This shop's package prices
+      responses:
+        "200":
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/package.schema.json#/$defs/Catalog"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders:
+    get:
+      operationId: listStaffOrders
+      summary: Orders for a day
+      parameters:
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: YYYY-MM-DD in shop time; default today
+      responses:
+        "200":
+          description: Order list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/StaffOrderList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}:
+    get:
+      operationId: getStaffOrder
+      summary: Get one order
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: StaffOrder
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/StaffOrder"
+        "404":
+          description: order_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/confirm-cash:
+    post:
+      operationId: confirmCash
+      summary: Cash received; issue ticket
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Updated order and handover
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
+        "409":
+          description: invalid_state (not awaiting_cash)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/issue-ticket:
+    post:
+      operationId: issueTicket
+      summary: Issue ticket for late or wrong-amount order
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/NoteRequest"
+      responses:
+        "200":
+          description: Updated order and handover
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
+        "409":
+          description: invalid_state
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/resolve:
+    post:
+      operationId: resolveOrder
+      summary: Mark duplicate or wrong-amount order handled
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/NoteRequest"
+      responses:
+        "200":
+          description: StaffOrder
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/StaffOrder"
+        "409":
+          description: invalid_state
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/cancel:
+    post:
+      operationId: cancelStaffOrder
+      summary: Cancel order without ticket
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/NoteRequest"
+      responses:
+        "200":
+          description: StaffOrder
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/StaffOrder"
+        "409":
+          description: invalid_state (has ticket)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /orders/{id}/reveal-pin:
+    post:
+      operationId: revealPin
+      summary: Show ticket PIN again
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Handover
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Handover"
+        "409":
+          description: invalid_state (no ticket)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /tickets:
+    post:
+      operationId: createManualTicket
+      summary: Create manual cash ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/ManualTicketRequest"
+      responses:
+        "201":
+          description: New order and handover
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /devices:
+    get:
+      operationId: listDevices
+      summary: Door iPad statuses
+      responses:
+        "200":
+          description: Device list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/DeviceStatusList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /devices/{id}/reset:
+    post:
+      operationId: resetDevice
+      summary: Send iPad back to idle
+      parameters:
+        - $ref: "#/components/parameters/DeviceId"
+      responses:
+        "204":
+          description: Reset queued
+        default:
+          $ref: "#/components/responses/Error"
+
+  /events:
+    get:
+      operationId: subscribeStaffEvents
+      summary: Real-time event channel (SSE)
+      description: |
+        Read via `fetch` with optional `Authorization: Device <key>`.
+        Events: `order` (StaffOrder), `device` (DeviceStatus), `status` (StaffStatus),
+        `catalog` ({}). `: ping` every 15 seconds.
+      responses:
+        "200":
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "401":
+          description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    DeviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Value `Device <key>` when `staff.deviceKey` is stored.
+
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    DeviceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+
+  responses:
+    Error:
+      description: Generic error
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
