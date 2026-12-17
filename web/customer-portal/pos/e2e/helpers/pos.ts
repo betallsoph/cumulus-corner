@@ -5,6 +5,82 @@ import { expect, type Page } from "@playwright/test";
 export const VALID_PHONE = "0912345678";
 export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
 
+/** Landscape flow projects (Chromium and WebKit names when configured). */
+export function isIpadLandscapeProject(projectName: string): boolean {
+  return projectName === "ipad-ngang" || projectName === "ipad-ngang-webkit";
+}
+
+export function isIpadPortraitProject(projectName: string): boolean {
+  return projectName === "ipad-doc" || projectName === "ipad-doc-webkit";
+}
+
+/** Plan §10 on-page kiosk locks: zoom, overscroll, selection, callout, links, relative assets. */
+export async function assertKioskPageLocks(page: Page): Promise<void> {
+  const inputs = await page.locator('input:not([type="hidden"]), textarea').count();
+  expect(inputs, "no text inputs or textareas").toBe(0);
+
+  const externalLinks = await page.locator('a[href^="http"]').count();
+  expect(externalLinks, "no http(s) links").toBe(0);
+  const anyLinks = await page.locator("a[href]").count();
+  expect(anyLinks, "no navigable anchor links").toBe(0);
+
+  const locks = await page.evaluate(() => {
+    const vp = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
+    const viewportBlocksZoom = vp.includes("user-scalable=no");
+
+    const gestureTypes = ["gesturestart", "gesturechange", "gestureend"] as const;
+    const gestures: Record<(typeof gestureTypes)[number], boolean> = {
+      gesturestart: false,
+      gesturechange: false,
+      gestureend: false,
+    };
+    for (const type of gestureTypes) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      document.dispatchEvent(event);
+      gestures[type] = event.defaultPrevented;
+    }
+
+    const htmlStyle = getComputedStyle(document.documentElement);
+    const bodyStyle = getComputedStyle(document.body);
+
+    const img = document.querySelector("img");
+    const imgTouchCallout = img ? getComputedStyle(img).getPropertyValue("-webkit-touch-callout") : null;
+
+    const badAssetRefs: string[] = [];
+    for (const el of document.querySelectorAll(
+      "script[src], link[rel='stylesheet'][href], link[rel='modulepreload'][href]",
+    )) {
+      const ref = el.getAttribute("src") ?? el.getAttribute("href") ?? "";
+      if (ref.startsWith("/")) {
+        badAssetRefs.push(`${el.tagName.toLowerCase()} ${ref}`);
+      }
+    }
+
+    return {
+      viewportBlocksZoom,
+      gestures,
+      overscrollHtml: htmlStyle.overscrollBehavior,
+      overscrollBody: bodyStyle.overscrollBehavior,
+      userSelectHtml: htmlStyle.userSelect,
+      userSelectBody: bodyStyle.userSelect,
+      webkitUserSelectBody: bodyStyle.getPropertyValue("-webkit-user-select"),
+      imgTouchCallout,
+      badAssetRefs,
+    };
+  });
+
+  expect(locks.viewportBlocksZoom, "viewport meta user-scalable=no").toBe(true);
+  expect(locks.gestures.gesturestart, "gesturestart defaultPrevented").toBe(true);
+  expect(locks.gestures.gesturechange, "gesturechange defaultPrevented").toBe(true);
+  expect(locks.gestures.gestureend, "gestureend defaultPrevented").toBe(true);
+  expect(locks.overscrollHtml, "html overscroll-behavior: none").toBe("none");
+  expect(locks.overscrollBody, "body overscroll-behavior: none").toBe("none");
+  expect(locks.userSelectBody, "body user-select: none").toBe("none");
+  expect(locks.webkitUserSelectBody.trim(), "body -webkit-user-select: none").toBe("none");
+  expect(locks.imgTouchCallout, "img -webkit-touch-callout: none").toBe("none");
+  expect(locks.badAssetRefs, "relative script/stylesheet paths in document").toEqual([]);
+}
+
 /** Screenshot into test-results/screens by project and language */
 export async function shot(
   page: Page,

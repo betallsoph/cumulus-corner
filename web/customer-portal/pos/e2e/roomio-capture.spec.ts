@@ -9,6 +9,7 @@ import {
   startVi,
   tapNext,
   waitPaymentWaiting,
+  isIpadLandscapeProject,
 } from "./helpers/pos";
 
 const captureDir =
@@ -26,7 +27,7 @@ async function saveShot(page: import("@playwright/test").Page, name: string, suf
 
 test.describe("roomio before/after captures", () => {
   test("five screens — idle, package, info, payment, done", async ({ page }, testInfo) => {
-    const landscape = testInfo.project.name === "ipad-ngang";
+    const landscape = isIpadLandscapeProject(testInfo.project.name);
     const suffix = landscape ? "1194x834" : "834x1194";
     await page.setViewportSize(
       landscape ? { width: 1194, height: 834 } : { width: 834, height: 1194 },
