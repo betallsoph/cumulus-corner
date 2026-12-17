@@ -4,13 +4,31 @@
   "version": "0.1.0",
   "description": "Customer phone page to upload booth background images",
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "test": "vitest run",
+    "size": "node scripts/check-size.mjs",
+    "e2e": "playwright test && playwright test -c playwright.fake.config.ts",
+    "check": "npm run typecheck && npm run test && npm run build && npm run size"
   },
   "dependencies": {
     "astro": "^7.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "piexifjs": "^1.0.6",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
   }
 }

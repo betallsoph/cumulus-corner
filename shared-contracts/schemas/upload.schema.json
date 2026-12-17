@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "upload.schema.json",
+  "$defs": {
+    "SessionStatus": {
+      "description": "Upload session lifecycle as returned by the app API.",
+      "type": "string",
+      "enum": ["open", "expired", "closed"]
+    },
+    "UploadSession": {
+      "description": "Session limits and booth context for one QR token.",
+      "type": "object",
+      "properties": {
+        "boothNumber": { "type": "integer", "minimum": 1 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "maxFiles": { "type": "integer", "minimum": 1 },
+        "uploaded": { "type": "integer", "minimum": 0 },
+        "maxBytes": { "type": "integer", "minimum": 1 },
+        "status": { "$ref": "#/$defs/SessionStatus" }
+      },
+      "required": ["boothNumber", "expiresAt", "maxFiles", "uploaded", "maxBytes", "status"],
+      "additionalProperties": false
+    },
+    "FileSlot": {
+      "description": "Presigned target to PUT one resized JPEG directly to object storage.",
+      "type": "object",
+      "properties": {
+        "fileId": { "type": "string", "minLength": 1 },
+        "uploadUrl": { "type": "string", "minLength": 1 },
+        "method": { "type": "string", "const": "PUT" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "required": ["fileId", "uploadUrl", "method", "headers"],
+      "additionalProperties": false
+    },
+    "CreateFileRequest": {
+      "description": "Ask the app server for a storage slot before uploading bytes.",
+      "type": "object",
+      "properties": {
+        "contentType": { "type": "string", "minLength": 1 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["contentType", "bytes"],
+      "additionalProperties": false
+    },
+    "Gone410Body": {
+      "description": "Why POST /files returned 410; mapError maps closed vs expired on the page.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["expired", "closed"]
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "CompleteFileResponse": {
+      "description": "Ack after storage PUT and booth notification.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean", "const": true }
+      },
+      "required": ["ok"],
+      "additionalProperties": false
+    }
+  }
+}

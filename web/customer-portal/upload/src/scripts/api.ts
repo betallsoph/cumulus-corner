@@ -1,19 +1,4 @@
-// API contract between the upload page and the cloud backend (not implemented yet).
-//
-//   GET  {API}/upload-sessions/{token}
-//        200 -> UploadSession
-//        404 -> token not found
-//   POST {API}/upload-sessions/{token}/files      body: { contentType, bytes }
-//        200 -> FileSlot (presigned slot to upload one image to storage)
-//        410 -> token expired or session ended (body: { status })
-//        413 -> image too large; 429 -> max file count reached
-//   PUT  {FileSlot.uploadUrl}                     body: image file (direct to storage, not via app server)
-//   POST {API}/upload-sessions/{token}/files/{fileId}/complete
-//        200 -> { ok: true }; booth is notified of a new image
-//
-// When PUBLIC_UPLOAD_API is unset, the page uses mock data (mockApi).
-// Demo tokens: demo (normal), soon (expires in 25s), flaky (first upload fails then retries),
-//         offline (every upload fails), expired, closed, invalid.
+// App-server upload API: shared-contracts/api/upload.en.md (mock when PUBLIC_UPLOAD_API is unset).
 
 export type SessionStatus = "open" | "expired" | "closed";
 
@@ -34,8 +19,8 @@ export interface FileSlot {
 }
 
 export class ApiError extends Error {
-  constructor(public kind: "invalid" | "expired" | "closed" | "tooLarge" | "tooMany" | "network", message = kind) {
-    super(message);
+  constructor(public kind: "invalid" | "expired" | "closed" | "tooLarge" | "tooMany" | "network", message?: string) {
+    super(message ?? kind);
   }
 }
 

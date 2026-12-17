@@ -12,6 +12,8 @@ Cần Node 22.12 trở lên.
 npm install
 npm run dev          # mở http://localhost:4321/?t=demo
 npm run build        # xuất trang tĩnh ra thư mục dist/
+npm run check        # kiểm tra kiểu (astro check), build, ngân sách kích thước gzip
+npm run e2e          # Playwright (build + preview, dữ liệu giả và API giả)
 ```
 
 Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạy bằng dữ liệu giả. Đổi mã sau `?t=` để thử từng trạng thái:
@@ -26,6 +28,12 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 | `closed` | Phiên chụp đã kết thúc |
 | `invalid` | Mã không tồn tại |
 
+### Kiểm tra (`npm run check` và `npm run e2e`)
+
+`npm run check` chạy `astro check`, `astro build` và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~2,7 KB HTML, ~5,4 KB JS), build thất bại nếu vượt quá 15%.
+
+`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): `astro build` rồi `astro preview`. Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
+
 ## Trang làm gì
 
 - Ảnh được xoay đúng chiều, thu nhỏ còn cạnh dài tối đa 3840 điểm ảnh và nén JPEG ngay trên điện thoại. Nén lại cũng bỏ luôn thông tin vị trí trong ảnh.
@@ -37,7 +45,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 
 ## Hợp đồng API
 
-Ghi ở đầu `src/scripts/api.ts`. Phần chạy trên mây (chưa làm) phải trả đúng như vậy.
+Ghi ở [`shared-contracts/api/upload.md`](../../../shared-contracts/api/upload.md) (bản tiếng Anh [`upload.en.md`](../../../shared-contracts/api/upload.en.md), bản OpenAPI [`upload.openapi.yaml`](../../../shared-contracts/api/upload.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/upload.schema.json`](../../../shared-contracts/schemas/upload.schema.json)). Phần chạy trên mây (chưa làm) phải trả đúng như vậy.
 
 ## Việc app buồng chụp (Swift) phải khớp
 
