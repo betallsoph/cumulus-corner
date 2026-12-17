@@ -3,6 +3,6 @@
   "short_name": "Mua vé",
   "display": "standalone",
   "start_url": "./",
-  "background_color": "#EDF1EF",
-  "theme_color": "#EDF1EF"
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff"
 }
