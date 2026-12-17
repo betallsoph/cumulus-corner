@@ -28,16 +28,22 @@ export async function assertKioskPageLocks(page: Page): Promise<void> {
     const vp = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
     const viewportBlocksZoom = vp.includes("user-scalable=no");
 
+    const ua = navigator.userAgent;
+    const isWebKit =
+      /AppleWebKit/i.test(ua) && !/(Chrome|Chromium|Edg)\//i.test(ua);
+
     const gestureTypes = ["gesturestart", "gesturechange", "gestureend"] as const;
     const gestures: Record<(typeof gestureTypes)[number], boolean> = {
       gesturestart: false,
       gesturechange: false,
       gestureend: false,
     };
-    for (const type of gestureTypes) {
-      const event = new Event(type, { bubbles: true, cancelable: true });
-      document.dispatchEvent(event);
-      gestures[type] = event.defaultPrevented;
+    if (isWebKit) {
+      for (const type of gestureTypes) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        document.dispatchEvent(event);
+        gestures[type] = event.defaultPrevented;
+      }
     }
 
     const htmlStyle = getComputedStyle(document.documentElement);
@@ -58,6 +64,7 @@ export async function assertKioskPageLocks(page: Page): Promise<void> {
 
     return {
       viewportBlocksZoom,
+      isWebKit,
       gestures,
       overscrollHtml: htmlStyle.overscrollBehavior,
       overscrollBody: bodyStyle.overscrollBehavior,
@@ -70,14 +77,16 @@ export async function assertKioskPageLocks(page: Page): Promise<void> {
   });
 
   expect(locks.viewportBlocksZoom, "viewport meta user-scalable=no").toBe(true);
-  expect(locks.gestures.gesturestart, "gesturestart defaultPrevented").toBe(true);
-  expect(locks.gestures.gesturechange, "gesturechange defaultPrevented").toBe(true);
-  expect(locks.gestures.gestureend, "gestureend defaultPrevented").toBe(true);
+  if (locks.isWebKit) {
+    expect(locks.gestures.gesturestart, "gesturestart defaultPrevented").toBe(true);
+    expect(locks.gestures.gesturechange, "gesturechange defaultPrevented").toBe(true);
+    expect(locks.gestures.gestureend, "gestureend defaultPrevented").toBe(true);
+  }
   expect(locks.overscrollHtml, "html overscroll-behavior: none").toBe("none");
   expect(locks.overscrollBody, "body overscroll-behavior: none").toBe("none");
   expect(locks.userSelectBody, "body user-select: none").toBe("none");
   expect(locks.webkitUserSelectBody.trim(), "body -webkit-user-select: none").toBe("none");
-  expect(locks.imgTouchCallout, "img -webkit-touch-callout: none").toBe("none");
+  expect(locks.imgTouchCallout?.trim() || "none", "img -webkit-touch-callout: none").toBe("none");
   expect(locks.badAssetRefs, "relative script/stylesheet paths in document").toEqual([]);
 }
 

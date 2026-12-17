@@ -129,7 +129,18 @@ export const ROOMIO_CONTRACT: Record<
   },
 };
 
+function normalizeBorderRadius(value: string): string {
+  if (value === "50%" || value === "9999px") return "full";
+  const n = parseFloat(value);
+  if (!Number.isNaN(n) && (n >= 1_000_000 || n === 2_147_483_648)) return "full";
+  if (/e\+?3\d/i.test(value)) return "full";
+  return value.replace(/\s+/g, " ").trim();
+}
+
 export function normalizeCssValue(prop: string, value: string): string {
+  if (prop === "borderRadius") {
+    return normalizeBorderRadius(value);
+  }
   if (prop === "transform") {
     if (value === "none") return "none";
     const scale = value.match(/^matrix\(([\d.]+),\s*0,\s*0,\s*([\d.]+),\s*0,\s*0\)$/);

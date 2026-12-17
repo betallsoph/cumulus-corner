@@ -310,7 +310,7 @@ test.describe("Kiosk flows (phase 8)", () => {
 
   test("26 — kiosk: on-page locks (plan §10)", async ({ page }) => {
     await openPos(page, "demo");
-    await startVi(page);
+    await onIdleScreen(page);
     await assertKioskPageLocks(page);
   });
 });
