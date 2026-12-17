@@ -80,6 +80,7 @@ function PosApp({ api }: { api: PosApi }) {
         history.replaceState(null, "", next);
         clearCurrentOrderId();
         clearMockPersisted();
+        window.__posMock?.resetRuntime?.();
         sessionStorage.setItem(key, scenarioName);
         return;
       }
