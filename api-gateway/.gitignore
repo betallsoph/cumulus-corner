@@ -1,0 +1,4 @@
+devices.json
+dist/
+test-results/
+e2e/node_modules/
