@@ -3,10 +3,14 @@ package gateway
 import (
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 
+	"github.com/betallsoph/cumulus-corner/api-gateway/internal/accesslog"
 	"github.com/betallsoph/cumulus-corner/api-gateway/internal/config"
 	"github.com/betallsoph/cumulus-corner/api-gateway/internal/devices"
+	"github.com/betallsoph/cumulus-corner/api-gateway/internal/health"
+	"github.com/betallsoph/cumulus-corner/api-gateway/internal/limit"
 )
 
 // Handler is the root HTTP handler for the gateway.
@@ -18,6 +22,7 @@ type Handler struct {
 	proxies     map[string]*proxySet
 	posStatic   http.Handler
 	staffStatic http.Handler
+	limiter     *limit.Store
 }
 
 // New builds the gateway HTTP handler.
@@ -26,7 +31,7 @@ func New(cfg *config.Config, store *devices.Store, version string) (http.Handler
 	if err != nil {
 		return nil, err
 	}
-	h := &Handler{
+	core := &Handler{
 		cfg:         cfg,
 		devices:     store,
 		version:     version,
@@ -34,8 +39,12 @@ func New(cfg *config.Config, store *devices.Store, version string) (http.Handler
 		proxies:     proxies,
 		posStatic:   newStaticHandler("/pos/", cfg.Static.PosDir),
 		staffStatic: newStaticHandler("/staff/", cfg.Static.StaffDir),
+		limiter:     limit.NewStore(cfg.Limits),
 	}
-	return http.HandlerFunc(h.ServeHTTP), nil
+	var h http.Handler = http.HandlerFunc(core.ServeHTTP)
+	h = corsMiddleware(cfg, h)
+	h = accesslog.Middleware(h)
+	return h, nil
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -43,7 +52,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	clientIP := clientIP(r)
 
 	if r.URL.Path == "/healthz" {
-		h.serveHealth(w, r)
+		health.Handler(h.cfg, h.version)(w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/pos/") || r.URL.Path == "/pos" {
@@ -63,6 +72,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		ar, dev := authenticate(h.cfg, h.devices, r.URL.Path, r.Header.Get("Authorization"))
+		authed := ar == authOK
+		if allow, retry := h.limiter.Allow(r, dev.ID, authed); !allow {
+			w.Header().Set("Retry-After", strconv.Itoa(retry))
+			WriteError(w, requestID, http.StatusTooManyRequests, "rate_limited", "rate limited")
+			return
+		}
 		switch ar {
 		case authMissing, authUnknown, authRevoked:
 			WriteError(w, requestID, http.StatusUnauthorized, "unauthorized_device", "unauthorized device")
@@ -93,11 +108,6 @@ func (h *Handler) matchRoute(path string) (string, *proxySet) {
 		}
 	}
 	return "", nil
-}
-
-func (h *Handler) serveHealth(w http.ResponseWriter, r *http.Request) {
-	// Implemented in health package during phase 5; minimal 200 for phase 4 tests when not wired.
-	writeHealthPlaceholder(w, h.cfg, h.version)
 }
 
 func clientIP(r *http.Request) string {

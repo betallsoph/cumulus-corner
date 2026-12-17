@@ -30,12 +30,9 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 			return nil, err
 		}
 		route := route
-		transport := &http.Transport{
-			Proxy: http.ProxyFromEnvironment,
-			DialContext: (&net.Dialer{
-				Timeout: time.Duration(cfg.Timeouts.ConnectSec) * time.Second,
-			}).DialContext,
-			ResponseHeaderTimeout: time.Duration(cfg.Timeouts.ResponseSec) * time.Second,
+		transport := &adaptiveTransport{
+			connect:  time.Duration(cfg.Timeouts.ConnectSec) * time.Second,
+			response: time.Duration(cfg.Timeouts.ResponseSec) * time.Second,
 		}
 		proxy := &httputil.ReverseProxy{
 			Transport: transport,
@@ -82,6 +79,25 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 type ctxKey string
 
 const ctxRequestID ctxKey = "requestID"
+
+type adaptiveTransport struct {
+	connect  time.Duration
+	response time.Duration
+}
+
+func (t *adaptiveTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	tr := &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout: t.connect,
+		}).DialContext,
+		ResponseHeaderTimeout: t.response,
+	}
+	if isEventsPath(req.URL.Path) {
+		tr.ResponseHeaderTimeout = 0
+	}
+	return tr.RoundTrip(req)
+}
 
 func isEventsPath(path string) bool {
 	return strings.HasSuffix(path, "/events")
