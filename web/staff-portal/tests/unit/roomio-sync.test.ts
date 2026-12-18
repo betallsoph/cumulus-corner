@@ -43,7 +43,7 @@ function bounceTouchTargetBlock(source: string): string {
   throw new Error("unclosed bounceTouchTarget");
 }
 
-/** Pointer/hover/bounce handlers shared between staff runtime and POS React hook. */
+/** Pointer/hover/bounce handlers shared between staff runtime and POS Svelte module. */
 function listenerCore(source: string): string {
   const start = source.indexOf("function handlePointerDown");
   if (start < 0) throw new Error("missing handlePointerDown");
@@ -70,29 +70,29 @@ describe("roomio shared files stay in sync with ticket page", () => {
     );
   });
 
-  it("document-tap-feedback-runtime.ts matches POS listener logic (not the React module)", () => {
+  it("document-tap-feedback-runtime.ts matches POS listener logic (Svelte ticket module)", () => {
     const staffShipped = read("document-tap-feedback-runtime.ts");
-    const posHook = readFileSync(
-      path.join(posRoot, "src/useDocumentTapFeedback.ts"),
+    const posTapFeedback = readFileSync(
+      path.join(posRoot, "src/documentTapFeedback.ts"),
       "utf8",
     );
 
     expect(staffShipped).toContain("attachDocumentTapFeedback");
     expect(staffShipped).not.toMatch(/\breact\b/i);
-    expect(posHook).toContain("useDocumentTapFeedback");
-    expect(posHook).toContain("useEffect");
+    expect(posTapFeedback).toContain("installDocumentTapFeedback");
+    expect(posTapFeedback).not.toMatch(/\breact\b/i);
 
-    expect(staffShipped).not.toBe(posHook);
+    expect(staffShipped).not.toBe(posTapFeedback);
 
     expect(hoverActionSelectorBlock(staffShipped)).toBe(
-      hoverActionSelectorBlock(posHook),
+      hoverActionSelectorBlock(posTapFeedback),
     );
     expect(bounceTouchTargetBlock(staffShipped)).toBe(
-      bounceTouchTargetBlock(posHook),
+      bounceTouchTargetBlock(posTapFeedback),
     );
-    expect(listenerCore(staffShipped)).toBe(listenerCore(posHook));
+    expect(listenerCore(staffShipped)).toBe(listenerCore(posTapFeedback));
     expect(tapFeedbackSharedBehavior(staffShipped)).toBe(
-      tapFeedbackSharedBehavior(posHook),
+      tapFeedbackSharedBehavior(posTapFeedback),
     );
   });
 
