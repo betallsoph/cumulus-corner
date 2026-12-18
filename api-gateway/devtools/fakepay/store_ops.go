@@ -296,10 +296,30 @@ func (s *Store) recordHeartbeat(deviceID string, hb map[string]any) {
 	}
 	d.lastBeat = now
 	after := deviceSignalAt(d, now)
+	d.lastTickOnline = after.online
 	changed := created || before != after
 	s.mu.Unlock()
 	if changed {
 		s.broadcastStaffDevice(deviceID)
+	}
+}
+
+// pollDeviceOffline notifies staff when a device crosses from online to offline.
+func (s *Store) pollDeviceOffline() {
+	s.mu.Lock()
+	now := s.now()
+	var ids []string
+	for id, d := range s.devices {
+		was := d.lastTickOnline
+		is := deviceOnlineAt(d, now)
+		d.lastTickOnline = is
+		if was && !is {
+			ids = append(ids, id)
+		}
+	}
+	s.mu.Unlock()
+	for _, id := range ids {
+		s.broadcastStaffDevice(id)
 	}
 }
 

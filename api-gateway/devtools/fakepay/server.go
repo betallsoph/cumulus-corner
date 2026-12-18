@@ -5,16 +5,45 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
 // Server exposes fake payment HTTP handlers.
 type Server struct {
-	store *Store
+	store    *Store
+	stopOnce sync.Once
+	stopCh   chan struct{}
+	wg       sync.WaitGroup
 }
 
 // NewServer builds handlers around a store.
-func NewServer(store *Store) *Server { return &Server{store: store} }
+func NewServer(store *Store) *Server {
+	s := &Server{store: store, stopCh: make(chan struct{})}
+	s.wg.Add(1)
+	go s.runDeviceOfflineTicker()
+	return s
+}
+
+// Close stops background tasks such as the device offline ticker.
+func (s *Server) Close() {
+	s.stopOnce.Do(func() { close(s.stopCh) })
+	s.wg.Wait()
+}
+
+func (s *Server) runDeviceOfflineTicker() {
+	defer s.wg.Done()
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-s.stopCh:
+			return
+		case <-ticker.C:
+			s.store.pollDeviceOffline()
+		}
+	}
+}
 
 // Handler returns the root HTTP handler.
 func (s *Server) Handler() http.Handler {

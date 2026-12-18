@@ -26,6 +26,8 @@ type Store struct {
 	devices    map[string]*deviceRecord
 	posSubs    map[string][]*sseWriter
 	staffSubs  []*sseWriter
+
+	nowFn func() time.Time
 }
 
 type orderRecord struct {
@@ -35,15 +37,16 @@ type orderRecord struct {
 }
 
 type deviceRecord struct {
-	id           string
-	name         string
-	lastBeat     time.Time
-	screen       string
-	lang         string
-	orderID      string
-	orderCode    string
-	build        string
-	resetPending bool
+	id             string
+	name           string
+	lastBeat       time.Time
+	screen         string
+	lang           string
+	orderID        string
+	orderCode      string
+	build          string
+	resetPending   bool
+	lastTickOnline bool
 }
 
 // deviceOfflineSec matches staff board mockDeviceOfflineSec.
@@ -110,7 +113,15 @@ func (s *Store) Catalog() (map[string]any, error) {
 	return cat, nil
 }
 
-func (s *Store) now() time.Time { return time.Now().UTC() }
+func (s *Store) now() time.Time {
+	if s.nowFn != nil {
+		return s.nowFn()
+	}
+	return time.Now().UTC()
+}
+
+// SetNowFunc pins time for tests (fake clock).
+func (s *Store) SetNowFunc(fn func() time.Time) { s.nowFn = fn }
 
 func randomPin() (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(900000))

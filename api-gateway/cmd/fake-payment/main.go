@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/betallsoph/cumulus-corner/api-gateway/devtools/fakepay"
 )
@@ -21,9 +25,21 @@ func main() {
 		log.Fatal(err)
 	}
 	srv := fakepay.NewServer(store)
-	log.Printf("fake-payment listening on %s", *addr)
-	if err := http.ListenAndServe(*addr, srv.Handler()); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	defer srv.Close()
+	httpSrv := &http.Server{Addr: *addr, Handler: srv.Handler()}
+
+	go func() {
+		log.Printf("fake-payment listening on %s", *addr)
+		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+	<-sig
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = httpSrv.Shutdown(ctx)
 }

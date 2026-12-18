@@ -80,8 +80,9 @@ func newAPIEnv(t *testing.T, autoPaySec int) *apiEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := NewServer(store)
-	ts := httptest.NewServer(s.Handler())
+	srv := NewServer(store)
+	t.Cleanup(srv.Close)
+	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &apiEnv{t: t, store: store, server: ts, client: ts.Client()}
 }
