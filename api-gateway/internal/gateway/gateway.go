@@ -72,6 +72,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.HasPrefix(r.URL.Path, "/api/") {
+		if apiPathSuspicious(r) {
+			WriteError(w, requestID, http.StatusNotFound, "route_not_found", "route not found")
+			return
+		}
 		ar, dev := authenticate(h.cfg, h.devices, r.URL.Path, r.Header.Get("Authorization"))
 		knownDevice := ar == authOK || ar == authForbidden
 		if knownDevice {
@@ -100,7 +104,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			r.Body = http.MaxBytesReader(&maxBytesWriter{ResponseWriter: w, requestID: requestID}, r.Body, h.cfg.Limits.MaxBodyBytes)
 		}
 		_ = prefix
-		forwardUpstream(ps, h.cfg, w, r, dev.ID, dev.Kind, dev.ShopID, requestID, clientIP)
+		forwardUpstream(ps, w, r, dev.ID, dev.Kind, dev.ShopID, requestID, clientIP)
 		return
 	}
 
