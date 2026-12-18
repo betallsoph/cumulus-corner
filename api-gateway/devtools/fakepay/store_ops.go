@@ -251,15 +251,37 @@ func (s *Store) listStaffOrders(day string) []map[string]any {
 	return out
 }
 
+type deviceSignal struct {
+	screen  string
+	lang    string
+	orderID string
+	build   string
+	online  bool
+}
+
+func deviceSignalAt(d *deviceRecord, at time.Time) deviceSignal {
+	return deviceSignal{
+		screen:  d.screen,
+		lang:    d.lang,
+		orderID: d.orderID,
+		build:   d.build,
+		online:  deviceOnlineAt(d, at),
+	}
+}
+
 func (s *Store) recordHeartbeat(deviceID string, hb map[string]any) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	now := s.now()
 	d := s.devices[deviceID]
-	if d == nil {
+	created := d == nil
+	var before deviceSignal
+	if !created {
+		before = deviceSignalAt(d, now)
+	}
+	if created {
 		d = &deviceRecord{id: deviceID, name: deviceID}
 		s.devices[deviceID] = d
 	}
-	d.lastBeat = s.now()
 	if scr, ok := hb["screen"].(string); ok {
 		d.screen = scr
 	}
@@ -272,18 +294,22 @@ func (s *Store) recordHeartbeat(deviceID string, hb map[string]any) {
 	if oid, ok := hb["orderId"].(string); ok {
 		d.orderID = oid
 	}
+	d.lastBeat = now
+	after := deviceSignalAt(d, now)
+	changed := created || before != after
+	s.mu.Unlock()
+	if changed {
+		s.broadcastStaffDevice(deviceID)
+	}
 }
 
 func (s *Store) listDevices() []map[string]any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []map[string]any{}
+	now := s.now()
 	for _, d := range s.devices {
-		out = append(out, map[string]any{
-			"id": d.id, "name": d.name, "online": true, "lastSeenAt": d.lastBeat.Format(time.RFC3339),
-			"screen": d.screen, "lang": d.lang, "orderId": nullStr(d.orderID), "orderCode": nullStr(d.orderCode),
-			"build": d.build, "resetPending": d.resetPending,
-		})
+		out = append(out, deviceJSON(d, now))
 	}
 	return out
 }
@@ -443,14 +469,23 @@ func (s *Store) broadcastStaffDevice(id string) {
 	}
 }
 
+func deviceJSON(d *deviceRecord, at time.Time) map[string]any {
+	lastSeen := ""
+	if !d.lastBeat.IsZero() {
+		lastSeen = d.lastBeat.Format(time.RFC3339)
+	}
+	return map[string]any{
+		"id": d.id, "name": d.name, "online": deviceOnlineAt(d, at), "lastSeenAt": lastSeen,
+		"screen": d.screen, "lang": d.lang, "orderId": nullStr(d.orderID), "orderCode": nullStr(d.orderCode),
+		"build": d.build, "resetPending": d.resetPending,
+	}
+}
+
 func (s *Store) listDevicesLocked() []map[string]any {
 	out := []map[string]any{}
+	now := s.now()
 	for _, d := range s.devices {
-		out = append(out, map[string]any{
-			"id": d.id, "name": d.name, "online": true, "lastSeenAt": d.lastBeat.Format(time.RFC3339),
-			"screen": d.screen, "lang": d.lang, "orderId": nullStr(d.orderID), "orderCode": nullStr(d.orderCode),
-			"build": d.build, "resetPending": d.resetPending,
-		})
+		out = append(out, deviceJSON(d, now))
 	}
 	return out
 }

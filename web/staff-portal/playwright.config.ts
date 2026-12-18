@@ -13,7 +13,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `npm run build && npm run preview -- --port ${previewPort}`,
+    command: `npm run build && npm run preview -- --strictPort --port ${previewPort}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },

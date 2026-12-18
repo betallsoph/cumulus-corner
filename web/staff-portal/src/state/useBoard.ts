@@ -31,6 +31,7 @@ export function useBoard(): BoardState {
   const [mock, setMock] = useState(!staffApiBase());
   const apiRef = useRef<Awaited<ReturnType<typeof loadStaffApi>> | null>(null);
   const connectedRef = useRef(false);
+  const hadLiveConnectRef = useRef(false);
 
   const touch = useCallback(() => setLastUpdateAt(now()), []);
 
@@ -128,8 +129,11 @@ export function useBoard(): BoardState {
           },
           onCatalog: () => void refreshAll(),
           onConnect: () => {
+            const reconnect = hadLiveConnectRef.current;
             connectedRef.current = true;
+            hadLiveConnectRef.current = true;
             setConnected(true);
+            if (reconnect) void refreshAll();
           },
           onDisconnect: () => {
             connectedRef.current = false;

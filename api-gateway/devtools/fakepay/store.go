@@ -46,6 +46,16 @@ type deviceRecord struct {
 	resetPending bool
 }
 
+// deviceOfflineSec matches staff board mockDeviceOfflineSec.
+const deviceOfflineSec = 15
+
+func deviceOnlineAt(d *deviceRecord, at time.Time) bool {
+	if d == nil || d.lastBeat.IsZero() {
+		return false
+	}
+	return at.Sub(d.lastBeat) < deviceOfflineSec*time.Second
+}
+
 // NewStore loads catalog metadata and defaults.
 func NewStore(shopCode string, autoPaySec int) (*Store, error) {
 	if autoPaySec <= 0 {
