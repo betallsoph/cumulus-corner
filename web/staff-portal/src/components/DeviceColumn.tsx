@@ -38,6 +38,7 @@ export function DeviceColumn({
             <button
               type="button"
               className="roomio-button-white mt-3 w-full"
+              disabled={d.resetPending}
               onClick={() => onReset(d)}
             >
               {copy.action.resetIpad}

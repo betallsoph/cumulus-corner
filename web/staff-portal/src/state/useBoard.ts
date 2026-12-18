@@ -30,6 +30,7 @@ export function useBoard(): BoardState {
   const [lastUpdateAt, setLastUpdateAt] = useState<Date | null>(null);
   const [mock, setMock] = useState(!staffApiBase());
   const apiRef = useRef<Awaited<ReturnType<typeof loadStaffApi>> | null>(null);
+  const connectedRef = useRef(false);
 
   const touch = useCallback(() => setLastUpdateAt(now()), []);
 
@@ -126,8 +127,14 @@ export function useBoard(): BoardState {
             touch();
           },
           onCatalog: () => void refreshAll(),
-          onConnect: () => setConnected(true),
-          onDisconnect: () => setConnected(false),
+          onConnect: () => {
+            connectedRef.current = true;
+            setConnected(true);
+          },
+          onDisconnect: () => {
+            connectedRef.current = false;
+            setConnected(false);
+          },
         });
       } catch (e) {
         if (e instanceof ApiError && e.kind === "unauthorized") setUnauthorized(true);
@@ -136,7 +143,7 @@ export function useBoard(): BoardState {
     })();
 
     const pollTimer = setInterval(() => {
-      if (!connected) void refreshAll().catch(() => {});
+      if (!connectedRef.current) void refreshAll().catch(() => {});
     }, pollWhileDisconnectedSec * 1000);
 
     return () => {
@@ -144,7 +151,7 @@ export function useBoard(): BoardState {
       unsub?.();
       clearInterval(pollTimer);
     };
-  }, [connected, refreshAll, touch]);
+  }, [refreshAll, touch]);
 
   return {
     loading,

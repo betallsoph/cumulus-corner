@@ -86,7 +86,10 @@ test.describe("Gateway end-to-end", () => {
 
     const deviceCard = staff.getByTestId(`device-${env.posDeviceId}`);
     await expect(deviceCard).toBeVisible({ timeout: 30_000 });
-    await deviceCard.getByRole("button", { name: "Đưa iPad về màn chờ" }).click();
+    const resetBtn = deviceCard.getByRole("button", { name: "Đưa iPad về màn chờ" });
+    await expect(resetBtn).toBeEnabled();
+    await resetBtn.click();
+    await expect(staff.getByRole("dialog")).toContainText("màn chờ", { timeout: 15_000 });
     await staff.getByRole("dialog").getByRole("button", { name: "Xác nhận" }).click();
     await expect(posBank.locator(".pos-idle")).toBeVisible({ timeout: 30_000 });
 
