@@ -1,4 +1,5 @@
-import { act } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StaffApi, StreamHandlers } from "../../src/api/types.ts";
@@ -85,7 +86,7 @@ describe("useBoard live reconnect", () => {
 
   it("calls refreshAll once when the live channel reconnects after a drop", async () => {
     await act(async () => {
-      root.render(Mount());
+      root.render(createElement(Mount));
     });
     await vi.waitFor(() => expect(stream).toBeDefined());
     await vi.waitFor(() => expect(statusCalls).toBe(1));
