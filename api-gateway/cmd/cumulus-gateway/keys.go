@@ -12,6 +12,8 @@ import (
 	"github.com/betallsoph/cumulus-corner/api-gateway/internal/devices"
 )
 
+const defaultConfigPath = "config.json"
+
 func keysCommand(args []string) {
 	if len(args) == 0 {
 		printKeysUsage()
@@ -32,19 +34,19 @@ func keysCommand(args []string) {
 
 func printKeysUsage() {
 	fmt.Fprintf(os.Stderr, "Usage:\n")
-	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys add --config <file> --kind <kind> --name <name> [--shop <code>]\n")
-	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys list --config <file>\n")
-	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys revoke --config <file> <id>\n")
+	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys add --kind <kind> --name <name> [--shop <code>] [--config <file>]\n")
+	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys list [--config <file>]\n")
+	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys revoke <id> [--config <file>]\n")
 }
 
 func keysAdd(args []string) {
 	fs := flag.NewFlagSet("keys add", flag.ExitOnError)
-	configPath := fs.String("config", "", "path to config JSON file")
+	configPath := fs.String("config", defaultConfigPath, "path to config JSON file")
 	kind := fs.String("kind", "", "device kind")
 	name := fs.String("name", "", "device display name")
 	shop := fs.String("shop", "", "shop code (defaults to config shopId)")
 	_ = fs.Parse(args)
-	if *configPath == "" || *kind == "" || *name == "" {
+	if *kind == "" || *name == "" {
 		printKeysUsage()
 		os.Exit(2)
 	}
@@ -76,9 +78,9 @@ func keysAdd(args []string) {
 
 func keysList(args []string) {
 	fs := flag.NewFlagSet("keys list", flag.ExitOnError)
-	configPath := fs.String("config", "", "path to config JSON file")
+	configPath := fs.String("config", defaultConfigPath, "path to config JSON file")
 	_ = fs.Parse(args)
-	if *configPath == "" {
+	if fs.NArg() != 0 {
 		printKeysUsage()
 		os.Exit(2)
 	}
@@ -107,10 +109,9 @@ func keysList(args []string) {
 
 func keysRevoke(args []string) {
 	fs := flag.NewFlagSet("keys revoke", flag.ExitOnError)
-	configPath := fs.String("config", "", "path to config JSON file")
+	configPath := fs.String("config", defaultConfigPath, "path to config JSON file")
 	_ = fs.Parse(args)
-	rest := fs.Args()
-	if *configPath == "" || len(rest) != 1 {
+	if fs.NArg() != 1 {
 		printKeysUsage()
 		os.Exit(2)
 	}
@@ -119,7 +120,7 @@ func keysRevoke(args []string) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if err := devices.RevokeDevice(cfg.DeviceFile, rest[0]); err != nil {
+	if err := devices.RevokeDevice(cfg.DeviceFile, fs.Arg(0)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

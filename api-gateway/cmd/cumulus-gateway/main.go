@@ -30,9 +30,9 @@ func printUsage() {
 	fmt.Fprintf(os.Stderr, "cumulus-gateway %s\n\n", version)
 	fmt.Fprintf(os.Stderr, "Usage:\n")
 	fmt.Fprintf(os.Stderr, "  cumulus-gateway serve -config <file>\n")
-	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys add --config <file> --kind <kind> --name <name> [--shop <code>]\n")
-	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys list --config <file>\n")
-	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys revoke --config <file> <id>\n")
+	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys add --kind <kind> --name <name> [--shop <code>] [--config <file>]\n")
+	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys list [--config <file>]\n")
+	fmt.Fprintf(os.Stderr, "  cumulus-gateway keys revoke <id> [--config <file>]\n")
 	fmt.Fprintf(os.Stderr, "  cumulus-gateway --version\n")
 }
 

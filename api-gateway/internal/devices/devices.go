@@ -47,9 +47,8 @@ type Store struct {
 	path     string
 	interval time.Duration
 
-	mu        sync.RWMutex
-	devices   []Device
-	hashIndex map[string]int
+	mu      sync.RWMutex
+	devices []Device
 
 	stop chan struct{}
 	wg   sync.WaitGroup
@@ -114,31 +113,34 @@ func (s *Store) reload() error {
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		return err
 	}
-	idx := make(map[string]int, len(parsed.Devices))
-	for i, d := range parsed.Devices {
-		idx[d.KeyHash] = i
-	}
 	s.mu.Lock()
 	s.devices = parsed.Devices
-	s.hashIndex = idx
 	s.mu.Unlock()
 	return nil
 }
 
-// LookupByKey finds a device by plaintext key.
+// LookupByKey finds a device by plaintext key using constant-time hash compare.
 func (s *Store) LookupByKey(key string) (Device, error) {
-	hash := HashKey(key)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	i, ok := s.hashIndex[hash]
-	if !ok {
+	var match *Device
+	for i := range s.devices {
+		if !KeyMatchesHash(key, s.devices[i].KeyHash) {
+			continue
+		}
+		if match != nil {
+			return Device{}, ErrUnknown
+		}
+		d := s.devices[i]
+		match = &d
+	}
+	if match == nil {
 		return Device{}, ErrUnknown
 	}
-	d := s.devices[i]
-	if d.RevokedAt != nil {
+	if match.RevokedAt != nil {
 		return Device{}, ErrRevoked
 	}
-	return d, nil
+	return *match, nil
 }
 
 // List returns devices without key material.
