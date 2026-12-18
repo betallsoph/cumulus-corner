@@ -8,6 +8,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/betallsoph/cumulus-corner/api-gateway/internal/accesslog"
@@ -22,8 +23,44 @@ type proxySet struct {
 	upstream *url.URL
 }
 
+var transportCache sync.Map
+
+type serviceTransports struct {
+	normal *http.Transport
+	live   *http.Transport
+}
+
+func transportsForService(base string, connect, response time.Duration) *serviceTransports {
+	if v, ok := transportCache.Load(base); ok {
+		return v.(*serviceTransports)
+	}
+	pair := &serviceTransports{
+		normal: newHTTPTransport(connect, response, false),
+		live:   newHTTPTransport(connect, response, true),
+	}
+	actual, _ := transportCache.LoadOrStore(base, pair)
+	return actual.(*serviceTransports)
+}
+
+func newHTTPTransport(connect, response time.Duration, live bool) *http.Transport {
+	hdrTimeout := response
+	if live {
+		hdrTimeout = 0
+	}
+	return &http.Transport{
+		Proxy: nil,
+		DialContext: (&net.Dialer{
+			Timeout: connect,
+		}).DialContext,
+		ResponseHeaderTimeout: hdrTimeout,
+		ForceAttemptHTTP2:     true,
+	}
+}
+
 func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 	out := make(map[string]*proxySet)
+	connect := time.Duration(cfg.Timeouts.ConnectSec) * time.Second
+	response := time.Duration(cfg.Timeouts.ResponseSec) * time.Second
 	for _, route := range cfg.Routes {
 		raw := cfg.Services[route.Upstream]
 		target, err := url.Parse(raw)
@@ -31,10 +68,7 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 			return nil, err
 		}
 		route := route
-		transport := &adaptiveTransport{
-			connect:  time.Duration(cfg.Timeouts.ConnectSec) * time.Second,
-			response: time.Duration(cfg.Timeouts.ResponseSec) * time.Second,
-		}
+		tr := transportsForService(raw, connect, response)
 		rewrite := func(pr *httputil.ProxyRequest) {
 			pr.Out.URL.Scheme = target.Scheme
 			pr.Out.URL.Host = target.Host
@@ -53,13 +87,13 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 		}
 		errHandler := proxyErrorHandler()
 		normal := &httputil.ReverseProxy{
-			Transport:     transport,
+			Transport:     tr.normal,
 			Rewrite:       rewrite,
 			FlushInterval: 0,
 			ErrorHandler:  errHandler,
 		}
 		live := &httputil.ReverseProxy{
-			Transport:     transport,
+			Transport:     tr.live,
 			Rewrite:       rewrite,
 			FlushInterval: -1,
 			ErrorHandler:  errHandler,
@@ -94,25 +128,6 @@ func proxyErrorHandler() func(http.ResponseWriter, *http.Request, error) {
 		}
 		WriteError(w, id, http.StatusBadGateway, "upstream_unavailable", "upstream unavailable")
 	}
-}
-
-type adaptiveTransport struct {
-	connect  time.Duration
-	response time.Duration
-}
-
-func (t *adaptiveTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	tr := &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
-		DialContext: (&net.Dialer{
-			Timeout: t.connect,
-		}).DialContext,
-		ResponseHeaderTimeout: t.response,
-	}
-	if isEventsPath(req.URL.Path) {
-		tr.ResponseHeaderTimeout = 0
-	}
-	return tr.RoundTrip(req)
 }
 
 func isEventsPath(path string) bool {
