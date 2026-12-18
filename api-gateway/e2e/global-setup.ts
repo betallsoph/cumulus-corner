@@ -63,12 +63,21 @@ export default async function globalSetup() {
 
   execSync(`"${gw}" keys revoke --config "${cfg}" "${revoked.id}"`, { cwd: dist });
 
+  const baseUrl = "http://127.0.0.1:8080";
   const deadline = Date.now() + 10_000;
   let staffOk = false;
   let posOk = false;
   while (Date.now() < deadline) {
-    staffOk = await fetch(staff.link).then((r) => r.status === 200).catch(() => false);
-    posOk = await fetch(pos.link).then((r) => r.status === 200).catch(() => false);
+    staffOk = await fetch(`${baseUrl}/api/payment/staff/status`, {
+      headers: { authorization: `Device ${staff.key}` },
+    })
+      .then((r) => r.status === 200)
+      .catch(() => false);
+    posOk = await fetch(`${baseUrl}/api/payment/pos/status`, {
+      headers: { authorization: `Device ${pos.key}` },
+    })
+      .then((r) => r.status === 200)
+      .catch(() => false);
     if (staffOk && posOk) break;
     await new Promise((r) => setTimeout(r, 200));
   }
@@ -81,7 +90,7 @@ export default async function globalSetup() {
   const stack = {
     fpPid: fpProc.pid,
     gwPid: gwProc.pid,
-    baseUrl: "http://127.0.0.1:8080",
+    baseUrl,
     posLink: pos.link,
     staffLink: staff.link,
     posDeviceId: pos.id,
