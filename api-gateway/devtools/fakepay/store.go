@@ -110,7 +110,7 @@ func randomPin() (string, error) {
 	return fmt.Sprintf("%06d", int(n.Int64())+100000), nil
 }
 
-func (s *Store) nextCode() string {
+func (s *Store) nextCodeLocked() string {
 	c := s.codeSeq
 	s.codeSeq++
 	return fmt.Sprintf("D%d", c)

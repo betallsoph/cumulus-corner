@@ -27,7 +27,8 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 	}
 	now := s.now()
 	id := fmt.Sprintf("ord-%d", now.UnixNano())
-	code := s.nextCode()
+	s.mu.Lock()
+	code := s.nextCodeLocked()
 	status := "awaiting_payment"
 	if method == "cash" {
 		status = "awaiting_cash"
@@ -61,7 +62,6 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 		staff["needsActionReason"] = "awaiting_cash"
 	}
 	rec := &orderRecord{posJSON: pos, staffJSON: staff, deviceID: deviceID}
-	s.mu.Lock()
 	s.orders[id] = rec
 	s.mu.Unlock()
 	if method == "bank" {
@@ -127,17 +127,25 @@ func (s *Store) setStatus(id, status, method string) (*orderRecord, error) {
 	rec.posJSON["method"] = method
 	rec.staffJSON["status"] = status
 	rec.staffJSON["method"] = method
+	if status == "awaiting_cash" {
+		rec.staffJSON["needsAction"] = true
+		rec.staffJSON["needsActionReason"] = "awaiting_cash"
+	} else {
+		rec.staffJSON["needsAction"] = false
+		rec.staffJSON["needsActionReason"] = nil
+	}
 	return rec, nil
 }
 
 func (s *Store) renewOrder(id string) (*orderRecord, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	rec, ok := s.orders[id]
 	if !ok {
+		s.mu.Unlock()
 		return nil, errors.New("missing")
 	}
 	if rec.posJSON["ticket"] != nil {
+		s.mu.Unlock()
 		return rec, nil
 	}
 	now := s.now()
@@ -147,18 +155,24 @@ func (s *Store) renewOrder(id string) (*orderRecord, error) {
 		"qrPayload": "MOCK", "transferNote": rec.posJSON["code"].(string) + " Cumulus",
 		"expiresAt": now.Add(10 * time.Minute).Format(time.RFC3339),
 	}
+	rec.staffJSON["status"] = "awaiting_payment"
+	rec.staffJSON["method"] = "bank"
+	orderID := rec.posJSON["id"].(string)
+	s.mu.Unlock()
+	go s.scheduleAutoPay(orderID)
 	return rec, nil
 }
 
 func (s *Store) confirmCash(id string) (map[string]any, map[string]any, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	rec, ok := s.orders[id]
 	if !ok || rec.staffJSON["status"] != "awaiting_cash" {
+		s.mu.Unlock()
 		return nil, nil, errors.New("not awaiting cash")
 	}
 	pin, err := randomPin()
 	if err != nil {
+		s.mu.Unlock()
 		return nil, nil, err
 	}
 	now := s.now()
@@ -176,7 +190,13 @@ func (s *Store) confirmCash(id string) (map[string]any, map[string]any, error) {
 	handover := map[string]any{
 		"orderId": id, "code": rec.posJSON["code"], "queueNumber": queue, "pin": pin, "expiresAt": exp.Format(time.RFC3339),
 	}
-	return handover, rec.staffJSON, nil
+	deviceID := rec.deviceID
+	posSnap := cloneMap(rec.posJSON)
+	staffSnap := cloneMap(rec.staffJSON)
+	s.mu.Unlock()
+	s.broadcastPosOrder(deviceID, posSnap)
+	s.broadcastStaffOrder(staffSnap)
+	return handover, staffSnap, nil
 }
 
 func (s *Store) revealPin(id string) (map[string]any, error) {
@@ -197,11 +217,26 @@ func (s *Store) revealPin(id string) (map[string]any, error) {
 	}, nil
 }
 
-func (s *Store) listStaffOrders() []map[string]any {
+func (s *Store) listStaffOrders(day string) []map[string]any {
+	loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
+	if err != nil {
+		loc = time.UTC
+	}
+	if strings.TrimSpace(day) == "" {
+		day = s.now().In(loc).Format("2006-01-02")
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := make([]map[string]any, 0, len(s.orders))
 	for _, rec := range s.orders {
+		created, _ := rec.staffJSON["createdAt"].(string)
+		t, err := time.Parse(time.RFC3339, created)
+		if err != nil {
+			continue
+		}
+		if t.In(loc).Format("2006-01-02") != day {
+			continue
+		}
 		out = append(out, cloneMap(rec.staffJSON))
 	}
 	return out
@@ -253,19 +288,23 @@ func nullStr(s string) any {
 
 func (s *Store) resetDevice(id string) {
 	s.mu.Lock()
-	sub, ok := s.posSubs[id]
+	if d := s.devices[id]; d != nil {
+		d.resetPending = true
+	}
+	subs := append([]*sseWriter(nil), s.posSubs[id]...)
 	s.mu.Unlock()
 	payload, _ := json.Marshal(map[string]string{"reason": "staff"})
-	for _, sse := range sub {
+	for _, sse := range subs {
 		sse.send("reset", string(payload))
 	}
-	_ = ok
+	s.broadcastStaffDevice(id)
 }
 
 func (s *Store) addPosSub(deviceID string, sse *sseWriter) {
 	s.mu.Lock()
 	s.posSubs[deviceID] = append(s.posSubs[deviceID], sse)
 	s.mu.Unlock()
+	s.flushPosLiveHello(deviceID, sse)
 }
 
 func (s *Store) removePosSub(deviceID string, sse *sseWriter) {
@@ -284,6 +323,7 @@ func (s *Store) addStaffSub(sse *sseWriter) {
 	s.mu.Lock()
 	s.staffSubs = append(s.staffSubs, sse)
 	s.mu.Unlock()
+	s.flushStaffLiveHello(sse)
 }
 
 func (s *Store) removeStaffSub(sse *sseWriter) {
@@ -323,6 +363,207 @@ func cloneMap(in map[string]any) map[string]any {
 		out[k] = v
 	}
 	return out
+}
+
+func (s *Store) posStatusPayload() map[string]any {
+	return map[string]any{
+		"queue":         nil,
+		"paymentOnline": s.bankOnline,
+		"serverTime":    s.now().Format(time.RFC3339),
+	}
+}
+
+func (s *Store) staffStatusPayload() map[string]any {
+	return map[string]any{
+		"queue":         nil,
+		"paymentOnline": s.bankOnline,
+		"serverTime":    s.now().Format(time.RFC3339),
+		"shop":          map[string]string{"code": s.ShopCode, "name": s.ShopName},
+	}
+}
+
+func (s *Store) flushPosLiveHello(deviceID string, sse *sseWriter) {
+	st, _ := json.Marshal(s.posStatusPayload())
+	sse.send("status", string(st))
+	s.mu.Lock()
+	d := s.devices[deviceID]
+	if d != nil && d.resetPending {
+		payload, _ := json.Marshal(map[string]string{"reason": "staff"})
+		s.mu.Unlock()
+		sse.send("reset", string(payload))
+		return
+	}
+	s.mu.Unlock()
+}
+
+func (s *Store) flushStaffLiveHello(sse *sseWriter) {
+	st, _ := json.Marshal(s.staffStatusPayload())
+	sse.send("status", string(st))
+	for _, snap := range s.listDevices() {
+		b, _ := json.Marshal(snap)
+		sse.send("device", string(b))
+	}
+}
+
+func (s *Store) broadcastStaffDevice(id string) {
+	s.mu.Lock()
+	devs := s.listDevicesLocked()
+	subs := append([]*sseWriter(nil), s.staffSubs...)
+	s.mu.Unlock()
+	var snap map[string]any
+	for _, d := range devs {
+		if d["id"] == id {
+			snap = d
+			break
+		}
+	}
+	if snap == nil {
+		return
+	}
+	b, _ := json.Marshal(snap)
+	for _, sse := range subs {
+		sse.send("device", string(b))
+	}
+}
+
+func (s *Store) listDevicesLocked() []map[string]any {
+	out := []map[string]any{}
+	for _, d := range s.devices {
+		out = append(out, map[string]any{
+			"id": d.id, "name": d.name, "online": true, "lastSeenAt": d.lastBeat.Format(time.RFC3339),
+			"screen": d.screen, "lang": d.lang, "orderId": nullStr(d.orderID), "orderCode": nullStr(d.orderCode),
+			"build": d.build, "resetPending": d.resetPending,
+		})
+	}
+	return out
+}
+
+func (s *Store) issueTicket(id string, note string) (map[string]any, map[string]any, error) {
+	s.mu.Lock()
+	rec, ok := s.orders[id]
+	if !ok {
+		s.mu.Unlock()
+		return nil, nil, errors.New("missing")
+	}
+	st, _ := rec.staffJSON["status"].(string)
+	if rec.staffJSON["ticket"] != nil || (st != "paid_late" && st != "wrong_amount") {
+		s.mu.Unlock()
+		return nil, nil, errors.New("conflict")
+	}
+	at := s.now().Format(time.RFC3339)
+	rec.staffJSON["history"] = append(rec.staffJSON["history"].([]any), map[string]any{
+		"at": at, "action": "ticket_issued", "note": note, "by": "staff-board",
+	})
+	if err := s.issueTicketLocked(rec); err != nil {
+		s.mu.Unlock()
+		return nil, nil, err
+	}
+	handover := map[string]any{
+		"orderId": id, "code": rec.posJSON["code"], "queueNumber": rec.posJSON["ticket"].(map[string]any)["queueNumber"],
+		"pin": rec.posJSON["ticket"].(map[string]any)["pin"], "expiresAt": rec.posJSON["ticket"].(map[string]any)["expiresAt"],
+	}
+	order := cloneMap(rec.staffJSON)
+	s.mu.Unlock()
+	return handover, order, nil
+}
+
+func (s *Store) resolveOrder(id, note string) (map[string]any, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, ok := s.orders[id]
+	na, _ := rec.staffJSON["needsAction"].(bool)
+	if !ok || !na {
+		return nil, errors.New("conflict")
+	}
+	st, _ := rec.staffJSON["status"].(string)
+	if st != "duplicate" && !(st == "wrong_amount" && rec.staffJSON["ticket"] != nil) {
+		return nil, errors.New("conflict")
+	}
+	rec.staffJSON["needsAction"] = false
+	rec.staffJSON["needsActionReason"] = nil
+	rec.staffJSON["history"] = append(rec.staffJSON["history"].([]any), map[string]any{
+		"at": s.now().Format(time.RFC3339), "action": "resolved", "note": note, "by": "staff-board",
+	})
+	out := cloneMap(rec.staffJSON)
+	go s.broadcastStaffOrder(out)
+	return out, nil
+}
+
+func (s *Store) cancelOrder(id, note string) (map[string]any, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, ok := s.orders[id]
+	if !ok || rec.staffJSON["ticket"] != nil {
+		return nil, errors.New("conflict")
+	}
+	st, _ := rec.staffJSON["status"].(string)
+	if st == "expired" || st == "cancelled" {
+		return nil, errors.New("conflict")
+	}
+	rec.staffJSON["status"] = "cancelled"
+	rec.staffJSON["needsAction"] = false
+	rec.staffJSON["needsActionReason"] = nil
+	rec.staffJSON["history"] = append(rec.staffJSON["history"].([]any), map[string]any{
+		"at": s.now().Format(time.RFC3339), "action": "cancelled", "note": note, "by": "staff-board",
+	})
+	out := cloneMap(rec.staffJSON)
+	go s.broadcastStaffOrder(out)
+	return out, nil
+}
+
+func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[string]any, error) {
+	pkgID, _ := body["packageId"].(string)
+	note, _ := body["note"].(string)
+	people, _ := body["people"].(float64)
+	cat, err := s.Catalog()
+	if err != nil {
+		return nil, nil, err
+	}
+	pkgs, _ := cat["packages"].([]any)
+	var price float64
+	for _, p := range pkgs {
+		m, _ := p.(map[string]any)
+		if m["id"] == pkgID {
+			price, _ = m["priceVnd"].(float64)
+		}
+	}
+	if price == 0 {
+		return nil, nil, errors.New("unknown package")
+	}
+	now := s.now()
+	s.mu.Lock()
+	id := fmt.Sprintf("manual-%d", now.UnixNano())
+	code := s.nextCodeLocked()
+	staff := map[string]any{
+		"id": id, "code": code, "shopCode": s.ShopCode, "source": "manual", "deviceId": nil,
+		"status": "paid", "method": "cash", "packageId": pkgID, "people": int(people),
+		"amountVnd": int(price), "lang": "vi", "zaloPhone": nil, "zalo": "none",
+		"createdAt": now.Format(time.RFC3339), "expiresAt": now.Add(30 * time.Minute).Format(time.RFC3339),
+		"payments": []any{}, "ticket": nil,
+		"needsAction": false, "needsActionReason": nil,
+		"history": []any{map[string]any{"at": now.Format(time.RFC3339), "action": "created", "note": note, "by": "staff-board"}},
+	}
+	pos := map[string]any{
+		"id": id, "code": code, "status": "paid", "method": "cash",
+		"packageId": pkgID, "people": int(people), "amountVnd": int(price),
+		"lang": "vi", "zaloPhone": nil,
+		"createdAt": now.Format(time.RFC3339), "expiresAt": now.Add(30 * time.Minute).Format(time.RFC3339),
+		"bank": nil, "ticket": nil,
+	}
+	rec := &orderRecord{posJSON: pos, staffJSON: staff, deviceID: ""}
+	s.orders[id] = rec
+	if err := s.issueTicketLocked(rec); err != nil {
+		s.mu.Unlock()
+		return nil, nil, err
+	}
+	handover := map[string]any{
+		"orderId": id, "code": code, "queueNumber": pos["ticket"].(map[string]any)["queueNumber"],
+		"pin": pos["ticket"].(map[string]any)["pin"], "expiresAt": pos["ticket"].(map[string]any)["expiresAt"],
+	}
+	order := cloneMap(rec.staffJSON)
+	s.mu.Unlock()
+	go s.broadcastStaffOrder(order)
+	return handover, order, nil
 }
 
 func (s *Store) logsSafe() bool {

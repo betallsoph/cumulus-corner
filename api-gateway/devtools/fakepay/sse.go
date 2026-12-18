@@ -42,7 +42,17 @@ func (s *sseWriter) send(event string, data string) {
 	s.w.(http.Flusher).Flush()
 }
 
-func (s *sseWriter) ping() { s.send("", "") }
+func (s *sseWriter) ping() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	select {
+	case <-s.done:
+		return
+	default:
+	}
+	_, _ = fmt.Fprint(s.w, ": ping\n\n")
+	s.w.(http.Flusher).Flush()
+}
 
 func (s *sseWriter) close() {
 	s.mu.Lock()

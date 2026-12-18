@@ -94,13 +94,34 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 		s.staffListOrders(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/staff/orders/"):
 		id := strings.TrimPrefix(r.URL.Path, "/staff/orders/")
+		if strings.Contains(id, "/") {
+			writeError(w, http.StatusNotFound, "route_not_found", "not found")
+			return
+		}
 		s.staffGetOrder(w, r, id)
-	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/confirm-cash"):
-		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/orders/"), "/confirm-cash")
-		s.staffConfirmCash(w, r, id)
-	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/reveal-pin"):
-		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/orders/"), "/reveal-pin")
-		s.staffRevealPin(w, r, id)
+	case r.Method == http.MethodPost && r.URL.Path == "/staff/tickets":
+		s.staffManualTicket(w, r)
+	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/orders/"):
+		rest := strings.TrimPrefix(r.URL.Path, "/staff/orders/")
+		switch {
+		case strings.HasSuffix(rest, "/confirm-cash"):
+			id := strings.TrimSuffix(rest, "/confirm-cash")
+			s.staffConfirmCash(w, r, id)
+		case strings.HasSuffix(rest, "/issue-ticket"):
+			id := strings.TrimSuffix(rest, "/issue-ticket")
+			s.staffIssueTicket(w, r, id)
+		case strings.HasSuffix(rest, "/resolve"):
+			id := strings.TrimSuffix(rest, "/resolve")
+			s.staffResolve(w, r, id)
+		case strings.HasSuffix(rest, "/cancel"):
+			id := strings.TrimSuffix(rest, "/cancel")
+			s.staffCancel(w, r, id)
+		case strings.HasSuffix(rest, "/reveal-pin"):
+			id := strings.TrimSuffix(rest, "/reveal-pin")
+			s.staffRevealPin(w, r, id)
+		default:
+			writeError(w, http.StatusNotFound, "route_not_found", "not found")
+		}
 	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/devices/") && strings.HasSuffix(r.URL.Path, "/reset"):
 		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/devices/"), "/reset")
 		s.staffResetDevice(w, r, id)
@@ -205,7 +226,7 @@ func (s *Server) posHeartbeat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) staffListOrders(w http.ResponseWriter, r *http.Request) {
-	orders := s.store.listStaffOrders()
+	orders := s.store.listStaffOrders(r.URL.Query().Get("day"))
 	writeJSON(w, http.StatusOK, map[string]any{"orders": orders})
 }
 
@@ -225,8 +246,73 @@ func (s *Server) staffConfirmCash(w http.ResponseWriter, r *http.Request, id str
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"order": order, "handover": handover})
-	s.store.broadcastPosOrder(orderDeviceID(order), orderPosView(s.store, id))
-	s.store.broadcastStaffOrder(order)
+}
+
+func decodeNote(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return "", false
+	}
+	note, _ := body["note"].(string)
+	if strings.TrimSpace(note) == "" {
+		writeError(w, 400, "invalid_request", "note required")
+		return "", false
+	}
+	return note, true
+}
+
+func (s *Server) staffIssueTicket(w http.ResponseWriter, r *http.Request, id string) {
+	note, ok := decodeNote(w, r)
+	if !ok {
+		return
+	}
+	handover, order, err := s.store.issueTicket(id, note)
+	if err != nil {
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"order": order, "handover": handover})
+}
+
+func (s *Server) staffResolve(w http.ResponseWriter, r *http.Request, id string) {
+	note, ok := decodeNote(w, r)
+	if !ok {
+		return
+	}
+	order, err := s.store.resolveOrder(id, note)
+	if err != nil {
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+func (s *Server) staffCancel(w http.ResponseWriter, r *http.Request, id string) {
+	note, ok := decodeNote(w, r)
+	if !ok {
+		return
+	}
+	order, err := s.store.cancelOrder(id, note)
+	if err != nil {
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+func (s *Server) staffManualTicket(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return
+	}
+	handover, order, err := s.store.createManualTicket(body)
+	if err != nil {
+		writeError(w, 400, "invalid_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"order": order, "handover": handover})
 }
 
 func (s *Server) staffRevealPin(w http.ResponseWriter, r *http.Request, id string) {
