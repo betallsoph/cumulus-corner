@@ -15,11 +15,11 @@ import (
 )
 
 type proxySet struct {
-	proxy      *httputil.ReverseProxy
-	prefix     string
-	strip      bool
-	upstream   *url.URL
-	isUpstream func(*http.Request) bool
+	normal   *httputil.ReverseProxy
+	live     *httputil.ReverseProxy
+	prefix   string
+	strip    bool
+	upstream *url.URL
 }
 
 func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
@@ -35,51 +35,65 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 			connect:  time.Duration(cfg.Timeouts.ConnectSec) * time.Second,
 			response: time.Duration(cfg.Timeouts.ResponseSec) * time.Second,
 		}
-		proxy := &httputil.ReverseProxy{
-			Transport: transport,
-			Rewrite: func(pr *httputil.ProxyRequest) {
-				pr.Out.URL.Scheme = target.Scheme
-				pr.Out.URL.Host = target.Host
-				pr.Out.Host = target.Host
-				outPath := pr.In.URL.Path
-				if route.StripPrefix && strings.HasPrefix(outPath, route.Prefix) {
-					outPath = strings.TrimPrefix(outPath, route.Prefix)
-					if outPath == "" {
-						outPath = "/"
-					} else if !strings.HasPrefix(outPath, "/") {
-						outPath = "/" + outPath
-					}
+		rewrite := func(pr *httputil.ProxyRequest) {
+			pr.Out.URL.Scheme = target.Scheme
+			pr.Out.URL.Host = target.Host
+			pr.Out.Host = target.Host
+			outPath := pr.In.URL.Path
+			if route.StripPrefix && strings.HasPrefix(outPath, route.Prefix) {
+				outPath = strings.TrimPrefix(outPath, route.Prefix)
+				if outPath == "" {
+					outPath = "/"
+				} else if !strings.HasPrefix(outPath, "/") {
+					outPath = "/" + outPath
 				}
-				pr.Out.URL.Path = outPath
-				pr.Out.URL.RawQuery = pr.In.URL.RawQuery
-			},
-			ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-				id := accesslog.RequestIDFromContext(r.Context())
-				var maxErr *http.MaxBytesError
-				if errors.As(err, &maxErr) {
-					WriteError(w, id, http.StatusRequestEntityTooLarge, "request_too_large", "request body too large")
-					return
-				}
-				if errors.Is(err, context.DeadlineExceeded) {
-					WriteError(w, id, http.StatusGatewayTimeout, "upstream_timeout", "upstream timed out")
-					return
-				}
-				var netErr net.Error
-				if errors.As(err, &netErr) && netErr.Timeout() {
-					WriteError(w, id, http.StatusGatewayTimeout, "upstream_timeout", "upstream timed out")
-					return
-				}
-				WriteError(w, id, http.StatusBadGateway, "upstream_unavailable", "upstream unavailable")
-			},
+			}
+			pr.Out.URL.Path = outPath
+			pr.Out.URL.RawQuery = pr.In.URL.RawQuery
+		}
+		errHandler := proxyErrorHandler()
+		normal := &httputil.ReverseProxy{
+			Transport:     transport,
+			Rewrite:       rewrite,
+			FlushInterval: 0,
+			ErrorHandler:  errHandler,
+		}
+		live := &httputil.ReverseProxy{
+			Transport:     transport,
+			Rewrite:       rewrite,
+			FlushInterval: -1,
+			ErrorHandler:  errHandler,
 		}
 		out[route.Prefix] = &proxySet{
-			proxy:    proxy,
+			normal:   normal,
+			live:     live,
 			prefix:   route.Prefix,
 			strip:    route.StripPrefix,
 			upstream: target,
 		}
 	}
 	return out, nil
+}
+
+func proxyErrorHandler() func(http.ResponseWriter, *http.Request, error) {
+	return func(w http.ResponseWriter, r *http.Request, err error) {
+		id := accesslog.RequestIDFromContext(r.Context())
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			WriteError(w, id, http.StatusRequestEntityTooLarge, "request_too_large", "request body too large")
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			WriteError(w, id, http.StatusGatewayTimeout, "upstream_timeout", "upstream timed out")
+			return
+		}
+		var netErr net.Error
+		if errors.As(err, &netErr) && netErr.Timeout() {
+			WriteError(w, id, http.StatusGatewayTimeout, "upstream_timeout", "upstream timed out")
+			return
+		}
+		WriteError(w, id, http.StatusBadGateway, "upstream_unavailable", "upstream unavailable")
+	}
 }
 
 type adaptiveTransport struct {
@@ -105,12 +119,7 @@ func isEventsPath(path string) bool {
 	return strings.HasSuffix(path, "/events")
 }
 
-func forwardUpstream(ps *proxySet, cfg *config.Config, w http.ResponseWriter, r *http.Request, deviceID, deviceKind, shopID, requestID, clientIP string) {
-	if isEventsPath(r.URL.Path) {
-		ps.proxy.FlushInterval = -1
-	} else {
-		ps.proxy.FlushInterval = 0
-	}
+func forwardUpstream(ps *proxySet, w http.ResponseWriter, r *http.Request, deviceID, deviceKind, shopID, requestID, clientIP string) {
 	stripSpoofedHeaders(r.Header)
 	r.Header.Set("X-Device-Id", deviceID)
 	r.Header.Set("X-Device-Kind", deviceKind)
@@ -118,7 +127,11 @@ func forwardUpstream(ps *proxySet, cfg *config.Config, w http.ResponseWriter, r 
 	r.Header.Set("X-Request-Id", requestID)
 	r.Header.Set("X-Forwarded-For", clientIP)
 	r = r.WithContext(accesslog.WithRequestID(r.Context(), requestID))
-	ps.proxy.ServeHTTP(w, r)
+	proxy := ps.normal
+	if isEventsPath(r.URL.Path) {
+		proxy = ps.live
+	}
+	proxy.ServeHTTP(w, r)
 }
 
 type responseWithRequestID struct {
