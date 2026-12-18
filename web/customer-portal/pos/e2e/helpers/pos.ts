@@ -198,7 +198,7 @@ export async function advance(page: Page, ms: number): Promise<void> {
 export async function waitPaymentWaiting(page: Page): Promise<void> {
   await page.locator("#pay-status-line").waitFor({ state: "visible" });
   await expect(page.locator("#pay-status-line")).toContainText(
-    /Đang chờ tiền về|Waiting for payment/,
+    /Đang chờ tiền về|Waiting for your payment/,
   );
 }
 

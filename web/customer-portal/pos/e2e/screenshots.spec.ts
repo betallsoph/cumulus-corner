@@ -14,6 +14,7 @@ import {
   toggleConsent,
   toggleLang,
   VALID_PHONE,
+  waitPaymentWaiting,
 } from "./helpers/pos";
 
 test.describe("28 — Report screenshots", () => {
@@ -42,7 +43,7 @@ test.describe("28 — Report screenshots", () => {
       await enterPhoneDigits(page, VALID_PHONE);
       await toggleConsent(page);
       await tapNext(page);
-      await page.locator("#pay-status-line").waitFor();
+      await waitPaymentWaiting(page);
       await shot(page, project, lang, "payment-4a");
 
       await advance(page, 8_000);
