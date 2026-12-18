@@ -77,9 +77,12 @@ body.pos-kiosk {
 
 /* ---------- full-screen shell ---------- */
 .pos-shell {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
@@ -91,8 +94,23 @@ body.pos-kiosk {
 .pos-main {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.pos-screen-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pos-screen-host > * {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .pos-panel-dock {
@@ -382,6 +400,60 @@ body.pos-kiosk {
   }
 }
 
+@media (orientation: landscape) {
+  .pos-screen-body--package {
+    padding: 6px 16px 8px !important;
+  }
+
+  .pos-screen-body--package .pos-pkg-grid--fit {
+    gap: 6px;
+    margin-bottom: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-content: start;
+  }
+
+  .pos-screen-body--package .pos-pkg-card {
+    min-height: 0;
+    padding: 6px 8px;
+  }
+
+  .pos-screen-body--package .pos-pkg-card__name,
+  .pos-screen-body--package .pos-pkg-card__price {
+    margin-bottom: 2px;
+  }
+
+  .pos-screen-body--package .pos-pkg-card__meta {
+    line-height: 1.15;
+  }
+
+  .pos-screen-body--package .pos-title {
+    margin-bottom: 4px;
+  }
+
+  .pos-screen-body--package .pos-steps {
+    margin-bottom: 4px;
+  }
+
+  .pos-screen-body--package .pos-top {
+    margin-bottom: 2px;
+  }
+
+  .pos-screen-body--package .pos-people {
+    margin-bottom: 6px;
+  }
+
+  .pos-screen-body--package .pos-people__label {
+    margin-bottom: 6px;
+    font-size: 20px;
+  }
+
+  .pos-screen-body--package .pos-btn-row {
+    margin-top: 4px;
+    padding-top: 0;
+  }
+}
+
 /* ---------- people count ---------- */
 .pos-people {
   margin-bottom: 20px;
@@ -487,6 +559,12 @@ body.pos-kiosk {
   }
 }
 
+.pos-idle__starts .roomio-button,
+.pos-idle__starts .roomio-button-white {
+  white-space: nowrap;
+  line-height: 64px;
+}
+
 /* ---------- info screen / phone field ---------- */
 .pos-phone-box {
   margin: 16px 0 20px;
@@ -513,6 +591,46 @@ body.pos-kiosk {
   text-align: center;
 }
 
+@media (orientation: landscape) {
+  .pos-screen-body--info {
+    padding: 6px 16px 8px !important;
+  }
+
+  .pos-screen-body--info .pos-title {
+    margin-bottom: 2px !important;
+  }
+
+  .pos-screen-body--info .pos-lead {
+    margin-bottom: 4px !important;
+  }
+
+  .pos-screen-body--info .pos-phone-box {
+    margin: 0 0 4px !important;
+    padding: 10px 12px;
+    min-height: 56px;
+  }
+
+  .pos-screen-body--info .pos-consent {
+    min-height: 56px;
+    padding: 4px 8px;
+    margin-top: 4px !important;
+  }
+
+  .pos-screen-body--info .pos-keypad {
+    gap: 6px;
+    margin-bottom: 0;
+    max-width: 420px;
+  }
+
+  .pos-screen-body--info .pos-btn-row {
+    margin-top: 4px !important;
+  }
+
+  .pos-screen-body--info .pos-skip-note {
+    margin-top: 2px;
+  }
+}
+
 /* ---------- numeric keypad ---------- */
 .pos-keypad {
   display: grid;
@@ -525,6 +643,8 @@ body.pos-kiosk {
 .pos-keypad__key {
   min-height: 64px;
   font-size: 24px;
+  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .pos-keypad__wide {
@@ -639,6 +759,12 @@ body.pos-kiosk {
   @apply rounded-lg border-2 border-black bg-white text-center shadow-secondary;
 }
 
+.pos-done-block .pos-display {
+  white-space: nowrap !important;
+  font-size: clamp(28px, 5vw, 52px) !important;
+  line-height: 1.05;
+}
+
 .pos-done-block__label {
   margin: 0 0 8px;
   font-size: 20px;
@@ -654,7 +780,11 @@ body.pos-kiosk {
 
 /* ---------- auxiliary screens ---------- */
 .pos-screen-body {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   padding: 16px 20px 24px;
   max-width: 960px;
   margin: 0 auto;
@@ -704,8 +834,13 @@ body.pos-kiosk {
   text-align: center;
 }
 
-.pos-shell--banner .pos-screen-body {
-  padding-bottom: 48px;
+.pos-shell.pos-shell--banner {
+  padding-bottom: calc(44px + env(safe-area-inset-bottom));
+}
+
+.pos-shell--banner .pos-screen-body,
+.pos-shell--banner .pos-idle {
+  padding-bottom: 48px !important;
 }
 
 /* ---------- simulation panel ---------- */

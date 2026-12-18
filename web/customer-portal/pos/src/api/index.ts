@@ -20,7 +20,7 @@ async function doLoadPosApi(): Promise<PosApi> {
     cached = httpPosApi(String(import.meta.env.VITE_POS_API).trim());
     return cached;
   }
-  const { createMockPosApi } = await import("./mock/server.ts");
+  const { createMockPosApi } = await import("./mock/pos-mock.ts");
   if (isFreshMockVisit()) {
     cached = null;
   }

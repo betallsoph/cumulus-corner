@@ -1,0 +1,291 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { loadStaffApi } from "../api/index.ts";
+  import type { DeviceStatus, Handover, StaffOrder } from "../api/types.ts";
+  import { ApiError } from "../api/errors.ts";
+  import { copy } from "../copy.ts";
+  import {
+    actionNeedsNote,
+    mainAction,
+    needsActionSort,
+    screenLabel,
+    type StaffAction,
+  } from "../orders.ts";
+  import { attachShortcuts } from "../shortcuts.ts";
+  import { createBoard } from "../state/board.svelte.ts";
+  import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import DeviceColumn from "../components/DeviceColumn.svelte";
+  import HandoverDialog from "../components/HandoverDialog.svelte";
+  import ManualTicketDialog from "../components/ManualTicketDialog.svelte";
+  import NeedsActionColumn from "../components/NeedsActionColumn.svelte";
+  import OrderDetail from "../components/OrderDetail.svelte";
+  import OrdersTable from "../components/OrdersTable.svelte";
+  import TopBar from "../components/TopBar.svelte";
+  import MockPanel from "../api/mock/Panel.svelte";
+  import MockBanner from "../api/mock/MockBanner.svelte";
+  import type { StatusFilter } from "../orders.ts";
+
+  type PendingAction = {
+    order: StaffOrder;
+    action: StaffAction;
+  };
+
+  function confirmTitle(action: StaffAction): string {
+    switch (action) {
+      case "confirmCash":
+        return copy.confirmCashTitle;
+      case "issueTicket":
+        return copy.issueTicketTitle;
+      case "resolve":
+        return copy.resolveTitle;
+      case "cancel":
+        return copy.cancelConfirm;
+      case "revealPin":
+        return copy.revealPinTitle;
+      default:
+        return copy.dialogConfirm;
+    }
+  }
+
+  const board = createBoard();
+
+  let selectedId = $state<string | null>(null);
+  let statusFilter = $state<StatusFilter>("all");
+  let search = $state("");
+  let pending = $state<PendingAction | null>(null);
+  let resetDevice = $state<DeviceStatus | null>(null);
+  let manualOpen = $state(false);
+  let handover = $state<Handover | null>(null);
+  let searchRef = $state<HTMLInputElement | null>(null);
+
+  let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
+
+  const selectedOrder = $derived(
+    board.orders.find((o) => o.id === selectedId) ?? null,
+  );
+
+  const needsIds = $derived(needsActionSort(board.orders).map((o) => o.id));
+
+  const panelOpen =
+    typeof location !== "undefined" &&
+    new URLSearchParams(location.search).get("panel") === "1";
+
+  async function runAction(
+    order: StaffOrder,
+    action: StaffAction,
+    note: string | null,
+  ) {
+    const api = apiRef;
+    if (!api) throw new ApiError("network");
+    if (action === "confirmCash") {
+      const res = await api.confirmCash(order.id);
+      handover = res.handover;
+      await board.refreshOrder(order.id);
+      return;
+    }
+    if (action === "issueTicket") {
+      const res = await api.issueTicket(order.id, { note: note! });
+      handover = res.handover;
+      await board.refreshOrder(order.id);
+      return;
+    }
+    if (action === "resolve") {
+      await api.resolve(order.id, { note: note! });
+      await board.refreshOrder(order.id);
+      return;
+    }
+    if (action === "cancel") {
+      await api.cancel(order.id, { note: note! });
+      await board.refreshOrder(order.id);
+      return;
+    }
+    if (action === "revealPin") {
+      const h = await api.revealPin(order.id);
+      handover = h;
+      await board.refreshOrder(order.id);
+    }
+  }
+
+  onMount(() => {
+    const stopBoard = board.start();
+    void loadStaffApi().then((a) => {
+      apiRef = a;
+    });
+
+    const stopShortcuts = attachShortcuts({
+      focusSearch: () => searchRef?.focus(),
+      openManual: () => {
+        manualOpen = true;
+      },
+      moveSelection: (delta) => {
+        if (needsIds.length === 0) return;
+        const cur = selectedId ?? needsIds[0]!;
+        const idx = needsIds.indexOf(cur);
+        const next = needsIds[(idx + delta + needsIds.length) % needsIds.length]!;
+        selectedId = next;
+      },
+      activateSelection: () => {
+        const o = board.orders.find((x) => x.id === selectedId);
+        if (!o) return;
+        const m = mainAction(o);
+        if (m) pending = { order: o, action: m };
+      },
+      closeDialog: () => {
+        pending = null;
+        manualOpen = false;
+        handover = null;
+        resetDevice = null;
+      },
+    });
+
+    return () => {
+      stopBoard();
+      stopShortcuts();
+    };
+  });
+</script>
+
+{#if board.unauthorized}
+  <div class="staff-overlay" data-testid="staff-board-root">
+    <p data-testid="unauthorized-overlay">{copy.unauthorized}</p>
+  </div>
+{:else if board.loading}
+  <div class="staff-shell" data-testid="staff-board-root">
+    {copy.pageTitle}
+  </div>
+{:else}
+  <div class="staff-shell" data-testid="staff-board-root">
+    {#if board.mock}
+      <MockBanner />
+    {/if}
+    <TopBar
+      status={board.status}
+      connected={board.connected}
+      lastUpdateIso={board.lastUpdateAt?.toISOString() ?? null}
+      onManual={() => {
+        manualOpen = true;
+      }}
+    />
+    <div class="staff-columns">
+      <NeedsActionColumn
+        orders={board.orders}
+        catalog={board.catalog}
+        {selectedId}
+        onSelect={(id) => {
+          selectedId = id;
+        }}
+        onMainAction={(order, action) => {
+          pending = { order, action };
+        }}
+      />
+      <div class="staff-column">
+        <OrdersTable
+          orders={board.orders}
+          catalog={board.catalog}
+          {statusFilter}
+          {search}
+          {selectedId}
+          onFilter={(f) => {
+            statusFilter = f;
+          }}
+          onSearch={(q) => {
+            search = q;
+          }}
+          onSelect={(id) => {
+            selectedId = id;
+          }}
+          bind:searchRef
+        />
+        <OrderDetail
+          order={selectedOrder}
+          catalog={board.catalog}
+          onAction={(order, action) => {
+            pending = { order, action };
+          }}
+        />
+      </div>
+      <DeviceColumn
+        devices={board.devices}
+        onReset={(d) => {
+          resetDevice = d;
+        }}
+      />
+    </div>
+
+    {#key pending ? `${pending.order.id}:${pending.action}` : "action-none"}
+      <ConfirmDialog
+        open={pending != null}
+        title={pending ? confirmTitle(pending.action) : ""}
+        needsNote={pending ? actionNeedsNote(pending.action, pending.order) : false}
+        onConfirm={async (note) => {
+          const cur = pending;
+          if (!cur) return;
+          try {
+            await runAction(cur.order, cur.action, note);
+            pending = null;
+          } catch (e) {
+            if (e instanceof ApiError && e.kind === "conflict") {
+              await board.refreshOrder(cur.order.id);
+            }
+            if (e instanceof ApiError && e.kind === "notFound") {
+              await board.refreshAll();
+            }
+            throw e;
+          }
+        }}
+        onClose={() => {
+          pending = null;
+        }}
+      />
+    {/key}
+
+    {#key resetDevice ? `reset:${resetDevice.id}` : "reset-none"}
+      <ConfirmDialog
+        open={resetDevice != null}
+        title={resetDevice
+          ? copy.resetConfirm(
+              resetDevice.name,
+              resetDevice.screen ? screenLabel(resetDevice.screen) : copy.screenUnknown,
+              resetDevice.orderCode,
+            )
+          : ""}
+        needsNote={false}
+        onConfirm={async () => {
+          const api = apiRef;
+          if (api && resetDevice) await api.resetDevice(resetDevice.id);
+          resetDevice = null;
+          await board.refreshAll();
+        }}
+        onClose={() => {
+          resetDevice = null;
+        }}
+      />
+    {/key}
+
+    <ManualTicketDialog
+      open={manualOpen}
+      catalog={board.catalog}
+      onCreate={async (packageId, people, note) => {
+        const api = apiRef;
+        if (!api) return;
+        const res = await api.createManualTicket({ packageId, people, note });
+        handover = res.handover;
+        await board.refreshAll();
+      }}
+      onClose={() => {
+        manualOpen = false;
+      }}
+    />
+
+    <HandoverDialog
+      {handover}
+      onClose={() => {
+        handover = null;
+      }}
+    />
+
+    {#if panelOpen}
+      <MockPanel />
+    {/if}
+  </div>
+{/if}

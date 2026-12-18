@@ -1,4 +1,4 @@
 dist/
+.svelte-kit/
 test-results/
 playwright-report/
-.astro/

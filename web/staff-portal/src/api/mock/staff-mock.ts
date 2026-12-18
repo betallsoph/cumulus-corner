@@ -1,0 +1,870 @@
+import type {
+  Catalog,
+  DeviceStatus,
+  Handover,
+  ManualTicketRequest,
+  NoteRequest,
+  StaffApi,
+  StaffOrder,
+  StaffStatus,
+  StreamHandlers,
+} from "../types.ts";
+import { ApiError } from "../errors.ts";
+import { mockDeviceOfflineSec } from "../../config.ts";
+import { buildScenarioSeed } from "./seed.ts";
+import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
+
+import catalogJson from "../../../../../shared-contracts/data/packages.json";
+
+const SHOP = { code: "DL01", name: "Cumulus Corner Đà Lạt" };
+const PIN_TTL_MS = 45 * 60 * 1000;
+const ORDER_TTL_MS = 30 * 60 * 1000;
+const MOCK_SSE_PING_MS = 5000;
+const MOCK_SSE_DRAIN_MS = 50;
+
+export interface MockOptions {
+  scenario?: string;
+  now?: () => number;
+  attachWindowMock?: boolean;
+}
+
+function catalog(): Catalog {
+  return catalogJson as Catalog;
+}
+
+function recomputeNeeds(o: StaffOrder): StaffOrder {
+  let needsAction = false;
+  let needsActionReason: StaffOrder["needsActionReason"] = null;
+  if (o.status === "awaiting_cash") {
+    needsAction = true;
+    needsActionReason = "awaiting_cash";
+  } else if (o.status === "paid_late" && !o.ticket) {
+    needsAction = true;
+    needsActionReason = "late_no_ticket";
+  } else if (o.status === "wrong_amount" && !o.ticket) {
+    needsAction = true;
+    needsActionReason = "wrong_amount";
+  } else if (o.status === "wrong_amount" && o.ticket && o.needsAction) {
+    needsAction = true;
+    needsActionReason = "wrong_amount";
+  } else if (o.status === "duplicate" && o.needsAction) {
+    needsAction = true;
+    needsActionReason = "duplicate";
+  }
+  return { ...o, needsAction, needsActionReason };
+}
+
+export function createMockStaffApi(options: MockOptions = {}): StaffApi {
+  const rawNow = options.now ?? (() => Date.now());
+  const scenarioName = options.scenario ?? readDemoFromLocation();
+  const cfg = resolveScenario(scenarioName);
+  const startedAt = rawNow();
+
+  const cat = catalog();
+  const seed = buildScenarioSeed(cfg, cat, rawNow());
+  const orders = new Map<string, StaffOrder>();
+  for (const o of seed.orders) orders.set(o.id, o);
+  const pins = new Map<string, string>(Object.entries(seed.pins));
+  let codeSeq = seed.nextCode;
+  let queueSeq = seed.nextQueue;
+
+  const listeners = new Set<StreamHandlers>();
+  const sseChunks: string[] = [];
+
+  type DeviceState = DeviceStatus & {
+    lastBeat: number | null;
+    heartbeatsEnabled: boolean;
+    offlineUntilMs: number | null;
+  };
+  const devices = new Map<string, DeviceState>();
+  const mkDevice = (id: string, name: string): DeviceState => ({
+    id,
+    name,
+    online: true,
+    lastSeenAt: new Date(rawNow()).toISOString(),
+    screen: "idle",
+    lang: "vi",
+    orderId: null,
+    orderCode: null,
+    build: "pos-mock",
+    resetPending: false,
+    lastBeat: rawNow(),
+    heartbeatsEnabled: true,
+    offlineUntilMs: null,
+  });
+  devices.set("door-1", mkDevice("door-1", "iPad cửa 1"));
+  if (cfg.twoIpads) devices.set("door-2", mkDevice("door-2", "iPad cửa 2"));
+
+  const primeDevice = (deviceId: string, order: StaffOrder | undefined, screen: DeviceState["screen"]) => {
+    const d = devices.get(deviceId);
+    if (!d || !order) return;
+    d.screen = screen;
+    d.orderId = order.id;
+    d.orderCode = order.code;
+  };
+  if (cfg.name === "ipad-offline" || cfg.name === "two-ipads") {
+    const sample = [...orders.values()].find((o) => o.status === "awaiting_payment") ?? [...orders.values()][0];
+    primeDevice("door-1", sample, "payment");
+    if (cfg.twoIpads) {
+      const d2 = devices.get("door-2");
+      if (d2) d2.screen = "package";
+    }
+  }
+
+  let bankOnline = cfg.paymentOnline;
+  let streamUp = cfg.streamUp;
+  type TimedJob = { at: number; fn: () => void };
+  const timedJobs: TimedJob[] = [];
+  let lastPumpedAt = -Infinity;
+  let pumping = false;
+
+  const pump = () => {
+    if (pumping) return;
+    pumping = true;
+    try {
+      const now = rawNow();
+      lastPumpedAt = now;
+      timedJobs.sort((a, b) => a.at - b.at);
+      while (timedJobs.length > 0 && timedJobs[0].at <= now) {
+        const job = timedJobs.shift()!;
+        job.fn();
+      }
+    } finally {
+      pumping = false;
+    }
+  };
+
+  const nowFn = () => {
+    const n = rawNow();
+    if (n > lastPumpedAt) pump();
+    return n;
+  };
+
+  const schedule = (ms: number, fn: () => void) => {
+    const at = rawNow() + ms;
+    timedJobs.push({ at, fn });
+    const delay = Math.max(0, at - rawNow());
+    if (delay === 0) queueMicrotask(() => pump());
+    else if (typeof setTimeout !== "undefined") setTimeout(() => pump(), delay);
+  };
+
+  const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
+
+  const deviceSnapshot = (d: DeviceState): DeviceStatus => {
+    const offlineMs = mockDeviceOfflineSec * 1000;
+    const t = nowFn();
+  const forcedOffline = d.offlineUntilMs != null && t < d.offlineUntilMs;
+    const online =
+      !forcedOffline && d.lastBeat != null && t - d.lastBeat < offlineMs;
+    return {
+      id: d.id,
+      name: d.name,
+      online,
+      lastSeenAt: d.lastSeenAt,
+      screen: d.screen,
+      lang: d.lang,
+      orderId: d.orderId,
+      orderCode: d.orderCode,
+      build: d.build,
+      resetPending: d.resetPending,
+    };
+  };
+
+  const emitDevice = (id: string) => {
+    const d = devices.get(id);
+    if (!d) return;
+    const snap = deviceSnapshot(d);
+    if (!liveStreamActive()) return;
+    for (const h of listeners) h.onDevice?.(snap);
+    pushSse("device", JSON.stringify(snap));
+  };
+
+  const emitOrder = (o: StaffOrder) => {
+    const clean = recomputeNeeds(o);
+    orders.set(clean.id, clean);
+    if (!liveStreamActive()) return;
+    for (const h of listeners) h.onOrder?.(clean);
+    pushSse("order", JSON.stringify(clean));
+  };
+
+  const status = (): StaffStatus => ({
+    queue: cfg.queue,
+    paymentOnline: bankOnline,
+    serverTime: new Date(nowFn()).toISOString(),
+    shop: SHOP,
+  });
+
+  const emitStatus = () => {
+    if (!liveStreamActive()) return;
+    const s = status();
+    for (const h of listeners) h.onStatus?.(s);
+    pushSse("status", JSON.stringify(s));
+  };
+
+  const pushSse = (event: string, data: string) => {
+    if (!liveStreamActive()) return;
+    sseChunks.push(`event: ${event}\ndata: ${data}\n\n`);
+  };
+
+  const putOrder = (o: StaffOrder) => {
+    const next = recomputeNeeds(o);
+    orders.set(next.id, next);
+    emitOrder(next);
+  };
+
+  const conflictSeed = orders.get("conflict-cash");
+  if (conflictSeed) {
+    const delay = Math.max(0, new Date(conflictSeed.expiresAt).getTime() - rawNow());
+    schedule(delay, () => {
+      const cur = orders.get("conflict-cash");
+      if (!cur || cur.status !== "awaiting_cash") return;
+      const at = new Date(nowFn()).toISOString();
+      putOrder({
+        ...cur,
+        status: "expired",
+        needsAction: false,
+        history: [...cur.history, { at, action: "expired", note: null, by: "staff-mock" }],
+      });
+    });
+  }
+
+  const nextCode = () => {
+    const c = codeSeq;
+    codeSeq += 1;
+    return `D${c}`;
+  };
+
+  const nextQueue = () => {
+    const n = `A${String(queueSeq).padStart(3, "0")}`;
+    queueSeq += 1;
+    return n;
+  };
+
+  const buildTicket = (o: StaffOrder, at: number): { order: StaffOrder; handover: Handover } => {
+    const pin = randomPin();
+    const issuedAt = new Date(at).toISOString();
+    const expiresAt = new Date(at + PIN_TTL_MS).toISOString();
+    const queueNumber = nextQueue();
+    pins.set(o.id, pin);
+    const ticket = { queueNumber, issuedAt, expiresAt };
+    const order: StaffOrder = {
+      ...o,
+      status: o.status === "awaiting_cash" ? "paid" : o.status,
+      ticket,
+      history: [
+        ...o.history,
+        {
+          at: issuedAt,
+          action: "ticket_issued",
+          note: null,
+          by: "staff-board",
+        },
+      ],
+    };
+  if (o.status === "awaiting_cash") {
+      order.history.push({
+        at: issuedAt,
+        action: "cash_confirmed",
+        note: null,
+        by: "staff-board",
+      });
+    }
+    const handover: Handover = {
+      orderId: o.id,
+      code: o.code,
+      queueNumber,
+      pin,
+      expiresAt,
+    };
+    return { order: recomputeNeeds(order), handover };
+  };
+
+  const hubUp = () => {
+    if (cfg.hubDownUntilMs == null) return true;
+    const elapsed = nowFn() - startedAt;
+    const grace = cfg.hubUpBeforeMs ?? 0;
+    if (elapsed < grace) return true;
+    if (elapsed < grace + cfg.hubDownUntilMs) return false;
+    return true;
+  };
+
+  const liveStreamActive = () => streamUp && hubUp();
+
+  const guardHub = () => {
+    if (!hubUp()) throw new ApiError("network");
+  };
+
+  const guardAuth = () => {
+    if (cfg.unauthorized) throw new ApiError("unauthorized");
+  };
+
+  const requireNote = (body: NoteRequest) => {
+    if (!body.note?.trim()) throw new ApiError("invalid", "note required");
+  };
+
+  const tickDevices = () => {
+    for (const [id, d] of devices) {
+      if (d.lastBeat != null) {
+        d.lastSeenAt = new Date(d.lastBeat).toISOString();
+      }
+      emitDevice(id);
+    }
+  };
+
+  schedule(5000, function beat() {
+    const t = nowFn();
+    for (const d of devices.values()) {
+      if (!d.heartbeatsEnabled) continue;
+      if (d.offlineUntilMs != null && t < d.offlineUntilMs) continue;
+      if (d.offlineUntilMs != null && t >= d.offlineUntilMs) {
+        d.offlineUntilMs = null;
+      }
+      d.lastBeat = t;
+      d.lastSeenAt = new Date(t).toISOString();
+    }
+    if (hubUp()) tickDevices();
+    schedule(5000, beat);
+  });
+
+  if (cfg.ipadOfflineAtMs != null && cfg.ipadOnlineAtMs != null) {
+    schedule(cfg.ipadOfflineAtMs, () => {
+      const d = devices.get("door-1");
+      if (d) {
+        d.offlineUntilMs = startedAt + cfg.ipadOnlineAtMs!;
+        d.lastBeat = nowFn() - mockDeviceOfflineSec * 1000 - 1000;
+        emitDevice("door-1");
+      }
+    });
+    schedule(cfg.ipadOnlineAtMs, () => {
+      const d = devices.get("door-1");
+      if (d) {
+        d.offlineUntilMs = null;
+        d.lastBeat = nowFn();
+        emitDevice("door-1");
+        if (d.resetPending) {
+          schedule(1500, () => {
+            if (!deviceSnapshot(d).online) return;
+            d.resetPending = false;
+            d.screen = "idle";
+            d.orderId = null;
+            d.orderCode = null;
+            d.lastBeat = nowFn();
+            emitDevice("door-1");
+          });
+        }
+      }
+    });
+  }
+
+  if (cfg.autoOrderEveryMs != null) {
+    const addPaid = () => {
+      const pkg = cat.packages[codeSeq % cat.packages.length];
+      const id = `auto-${codeSeq}`;
+      const created = nowFn();
+      const o = recomputeNeeds({
+        id,
+        code: nextCode(),
+        shopCode: SHOP.code,
+        source: "ipad",
+        deviceId: "door-1",
+        status: "paid",
+        method: "bank",
+        packageId: pkg.id,
+        people: 2,
+        amountVnd: pkg.priceVnd,
+        lang: "vi",
+        zaloPhone: "0912 *** 678",
+        zalo: "sent",
+        createdAt: new Date(created).toISOString(),
+        expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+        payments: [{ amountVnd: pkg.priceVnd, at: new Date(created).toISOString(), ref: `AUTO${codeSeq}` }],
+        ticket: null,
+        needsAction: false,
+        needsActionReason: null,
+        history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+      });
+      const issued = buildTicket(o, created);
+      putOrder(issued.order);
+      schedule(cfg.autoOrderEveryMs!, addPaid);
+    };
+    schedule(cfg.autoOrderEveryMs, addPaid);
+  }
+
+  if (cfg.autoCashOrderAfterMs != null) {
+    schedule(cfg.autoCashOrderAfterMs, () => {
+      if (!hubUp()) return;
+      const pkg = cat.packages[0];
+      const created = nowFn();
+      const id = `auto-cash-${created}`;
+      putOrder(
+        recomputeNeeds({
+          id,
+          code: nextCode(),
+          shopCode: SHOP.code,
+          source: "ipad",
+          deviceId: "door-1",
+          status: "awaiting_cash",
+          method: "cash",
+          packageId: pkg.id,
+          people: 2,
+          amountVnd: pkg.priceVnd,
+          lang: "vi",
+          zaloPhone: null,
+          zalo: "none",
+          createdAt: new Date(created).toISOString(),
+          expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+          payments: [],
+          ticket: null,
+          needsAction: true,
+          needsActionReason: "awaiting_cash",
+          history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+        }),
+      );
+    });
+  }
+
+  if (cfg.hubUpBeforeMs != null && cfg.hubDownUntilMs != null) {
+    schedule(cfg.hubUpBeforeMs, () => {
+      for (const h of listeners) h.onDisconnect?.();
+    });
+    schedule(cfg.hubUpBeforeMs + cfg.hubDownUntilMs, () => {
+      for (const h of listeners) h.onConnect?.();
+    });
+  }
+
+  const api: StaffApi = {
+    mock: true,
+    async getStatus() {
+      guardAuth();
+      guardHub();
+      return status();
+    },
+    async getCatalog() {
+      guardAuth();
+      guardHub();
+      return cat;
+    },
+    async listOrders() {
+      guardAuth();
+      guardHub();
+      return [...orders.values()].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    },
+    async getOrder(id) {
+      guardAuth();
+      guardHub();
+      const o = orders.get(id);
+      if (!o) throw new ApiError("notFound");
+      return o;
+    },
+    async confirmCash(id) {
+      guardAuth();
+      guardHub();
+      const o = orders.get(id);
+      if (!o) throw new ApiError("notFound");
+      if (o.status !== "awaiting_cash") throw new ApiError("conflict");
+      if (new Date(o.expiresAt).getTime() < nowFn()) throw new ApiError("conflict");
+      if (cfg.conflictOnConfirmCash && id.startsWith("conflict")) {
+        throw new ApiError("conflict");
+      }
+      const issued = buildTicket(o, nowFn());
+      putOrder(issued.order);
+      return issued;
+    },
+    async issueTicket(id, body: NoteRequest) {
+      guardAuth();
+      guardHub();
+      requireNote(body);
+      const o = orders.get(id);
+      if (!o) throw new ApiError("notFound");
+      if (o.ticket) throw new ApiError("conflict");
+      if (o.status !== "paid_late" && o.status !== "wrong_amount") {
+        throw new ApiError("conflict");
+      }
+      const atNote = new Date(nowFn()).toISOString();
+      const next = {
+        ...o,
+        history: [...o.history],
+      };
+      const issued = buildTicket(next, nowFn());
+      issued.order.history.push({
+        at: atNote,
+        action: "ticket_issued",
+        note: body.note,
+        by: "staff-board",
+      });
+      putOrder(issued.order);
+      return issued;
+    },
+    async resolve(id, body: NoteRequest) {
+      guardAuth();
+      guardHub();
+      requireNote(body);
+      const o = orders.get(id);
+      if (!o) throw new ApiError("notFound");
+      if (!o.needsAction) throw new ApiError("conflict");
+      if (o.status !== "duplicate" && !(o.status === "wrong_amount" && o.ticket)) {
+        throw new ApiError("conflict");
+      }
+      const next = recomputeNeeds({
+        ...o,
+        needsAction: false,
+        history: [
+          ...o.history,
+          { at: new Date(nowFn()).toISOString(), action: "resolved", note: body.note, by: "staff-board" },
+        ],
+      });
+      putOrder(next);
+      return next;
+    },
+    async cancel(id, body: NoteRequest) {
+      guardAuth();
+      guardHub();
+      requireNote(body);
+      const o = orders.get(id);
+      if (!o) throw new ApiError("notFound");
+      if (o.ticket) throw new ApiError("conflict");
+      if (o.status === "expired" || o.status === "cancelled") throw new ApiError("conflict");
+      const next = recomputeNeeds({
+        ...o,
+        status: "cancelled",
+        history: [
+          ...o.history,
+          { at: new Date(nowFn()).toISOString(), action: "cancelled", note: body.note, by: "staff-board" },
+        ],
+      });
+      putOrder(next);
+      return next;
+    },
+    async revealPin(id) {
+      guardAuth();
+      guardHub();
+      const o = orders.get(id);
+      if (!o?.ticket) throw new ApiError("conflict");
+      const pin = pins.get(id);
+      if (!pin) throw new ApiError("conflict");
+      const at = new Date(nowFn()).toISOString();
+      putOrder({
+        ...o,
+        history: [...o.history, { at, action: "pin_revealed", note: null, by: "staff-board" }],
+      });
+      return {
+        orderId: o.id,
+        code: o.code,
+        queueNumber: o.ticket.queueNumber,
+        pin,
+        expiresAt: o.ticket.expiresAt,
+      };
+    },
+    async createManualTicket(body: ManualTicketRequest) {
+      guardAuth();
+      guardHub();
+      const pkg = cat.packages.find((p) => p.id === body.packageId);
+      if (!pkg) throw new ApiError("invalid");
+      const created = nowFn();
+      const id = `manual-${created}`;
+      const o: StaffOrder = recomputeNeeds({
+        id,
+        code: nextCode(),
+        shopCode: SHOP.code,
+        source: "manual",
+        deviceId: null,
+        status: "paid",
+        method: "cash",
+        packageId: pkg.id,
+        people: body.people,
+        amountVnd: pkg.priceVnd,
+        lang: "vi",
+        zaloPhone: null,
+        zalo: "none",
+        createdAt: new Date(created).toISOString(),
+        expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+        payments: [],
+        ticket: null,
+        needsAction: false,
+        needsActionReason: null,
+        history: [
+          { at: new Date(created).toISOString(), action: "created", note: body.note, by: "staff-board" },
+        ],
+      });
+      const issued = buildTicket(o, created);
+      putOrder(issued.order);
+      return issued;
+    },
+    async listDevices() {
+      guardAuth();
+      guardHub();
+      return [...devices.values()].map((d) => deviceSnapshot(d));
+    },
+    async resetDevice(id) {
+      guardAuth();
+      guardHub();
+      const d = devices.get(id);
+      if (!d) throw new ApiError("notFound");
+      d.resetPending = true;
+      emitDevice(id);
+      const finishWhenOnline = () => {
+        if (!deviceSnapshot(d).online) {
+          schedule(200, finishWhenOnline);
+          return;
+        }
+        schedule(1500, () => {
+          if (!deviceSnapshot(d).online) {
+            finishWhenOnline();
+            return;
+          }
+          d.resetPending = false;
+          d.screen = "idle";
+          d.orderId = null;
+          d.orderCode = null;
+          d.lastBeat = nowFn();
+          emitDevice(id);
+        });
+      };
+      finishWhenOnline();
+    },
+    subscribe(handlers) {
+      listeners.add(handlers);
+      if (!hubUp() || !streamUp) handlers.onDisconnect?.();
+      else handlers.onConnect?.();
+
+      const ping = () => {
+        if (liveStreamActive()) {
+          sseChunks.push(`: ping\n\n`);
+        }
+        schedule(MOCK_SSE_PING_MS, ping);
+      };
+      schedule(MOCK_SSE_PING_MS, ping);
+
+      const drain = () => {
+        while (sseChunks.length > 0) {
+          const chunk = sseChunks.shift()!;
+          const blocks = chunk.split("\n\n").filter(Boolean);
+          for (const block of blocks) {
+            if (block.startsWith(":")) continue;
+            const lines = block.split("\n");
+            let event = "message";
+            let data = "";
+            for (const line of lines) {
+              if (line.startsWith("event:")) event = line.slice(6).trim();
+              if (line.startsWith("data:")) data = line.slice(5).trimStart();
+            }
+            if (event === "order" && data) handlers.onOrder?.(JSON.parse(data) as StaffOrder);
+            if (event === "device" && data) handlers.onDevice?.(JSON.parse(data) as DeviceStatus);
+            if (event === "status" && data) handlers.onStatus?.(JSON.parse(data) as StaffStatus);
+            if (event === "catalog") handlers.onCatalog?.();
+          }
+        }
+        schedule(MOCK_SSE_DRAIN_MS, drain);
+      };
+      schedule(MOCK_SSE_DRAIN_MS, drain);
+
+      if (hubUp()) {
+        emitStatus();
+        for (const id of devices.keys()) emitDevice(id);
+      }
+
+      return () => {
+        listeners.delete(handlers);
+      };
+    },
+  };
+
+  if (options.attachWindowMock !== false && typeof window !== "undefined") {
+    (window as unknown as { __staffMock?: unknown }).__staffMock = {
+      setBankOnline() {
+        bankOnline = !bankOnline;
+        emitStatus();
+      },
+      setStreamUp() {
+        streamUp = !streamUp;
+        if (streamUp) handlersConnect();
+        else handlersDisconnect();
+      },
+      addCashOrder() {
+        const pkg = cat.packages[0];
+        const created = nowFn();
+        putOrder(
+          recomputeNeeds({
+            id: `panel-cash-${created}`,
+            code: nextCode(),
+            shopCode: SHOP.code,
+            source: "ipad",
+            deviceId: "door-1",
+            status: "awaiting_cash",
+            method: "cash",
+            packageId: pkg.id,
+            people: 2,
+            amountVnd: pkg.priceVnd,
+            lang: "vi",
+            zaloPhone: null,
+            zalo: "none",
+            createdAt: new Date(created).toISOString(),
+            expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+            payments: [],
+            ticket: null,
+            needsAction: true,
+            needsActionReason: "awaiting_cash",
+            history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+          }),
+        );
+      },
+      addPaidOrder() {
+        const pkg = cat.packages[0];
+        const created = nowFn();
+        const o = recomputeNeeds({
+          id: `panel-${created}`,
+          code: nextCode(),
+          shopCode: SHOP.code,
+          source: "ipad",
+          deviceId: "door-1",
+          status: "paid",
+          method: "bank",
+          packageId: pkg.id,
+          people: 2,
+          amountVnd: pkg.priceVnd,
+          lang: "vi",
+          zaloPhone: "0912 *** 678",
+          zalo: "sent",
+          createdAt: new Date(created).toISOString(),
+          expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+          payments: [
+            { amountVnd: pkg.priceVnd, at: new Date(created).toISOString(), ref: `PNL${created}` },
+          ],
+          ticket: null,
+          needsAction: false,
+          needsActionReason: null,
+          history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+        });
+        const issued = buildTicket(o, created);
+        putOrder(issued.order);
+      },
+      addLatePayment() {
+        const pkg = cat.packages[1];
+        const created = nowFn();
+        putOrder(
+          recomputeNeeds({
+            id: `panel-late-${created}`,
+            code: nextCode(),
+            shopCode: SHOP.code,
+            source: "ipad",
+            deviceId: "door-1",
+            status: "paid_late",
+            method: "bank",
+            packageId: pkg.id,
+            people: 2,
+            amountVnd: pkg.priceVnd,
+            lang: "vi",
+            zaloPhone: null,
+            zalo: "none",
+            createdAt: new Date(created).toISOString(),
+            expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+            payments: [{ amountVnd: pkg.priceVnd, at: new Date(created).toISOString(), ref: `L${created}` }],
+            ticket: null,
+            needsAction: true,
+            needsActionReason: "late_no_ticket",
+            history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+          }),
+        );
+      },
+      addWrongAmount() {
+        const pkg = cat.packages[3] ?? cat.packages[0];
+        const created = nowFn();
+        const paid = pkg.priceVnd - 10_000;
+        putOrder(
+          recomputeNeeds({
+            id: `panel-wrong-${created}`,
+            code: nextCode(),
+            shopCode: SHOP.code,
+            source: "ipad",
+            deviceId: "door-1",
+            status: "wrong_amount",
+            method: "bank",
+            packageId: pkg.id,
+            people: 2,
+            amountVnd: pkg.priceVnd,
+            lang: "vi",
+            zaloPhone: null,
+            zalo: "none",
+            createdAt: new Date(created).toISOString(),
+            expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+            payments: [{ amountVnd: paid, at: new Date(created).toISOString(), ref: `W${created}` }],
+            ticket: null,
+            needsAction: true,
+            needsActionReason: "wrong_amount",
+            history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+          }),
+        );
+      },
+      addDuplicatePayment() {
+        const pkg = cat.packages[4] ?? cat.packages[0];
+        const created = nowFn();
+        putOrder(
+          recomputeNeeds({
+            id: `panel-dup-${created}`,
+            code: nextCode(),
+            shopCode: SHOP.code,
+            source: "ipad",
+            deviceId: "door-1",
+            status: "duplicate",
+            method: "bank",
+            packageId: pkg.id,
+            people: 2,
+            amountVnd: pkg.priceVnd,
+            lang: "vi",
+            zaloPhone: null,
+            zalo: "none",
+            createdAt: new Date(created).toISOString(),
+            expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+            payments: [
+              { amountVnd: pkg.priceVnd, at: new Date(created).toISOString(), ref: `D1${created}` },
+              { amountVnd: pkg.priceVnd, at: new Date(created + 1000).toISOString(), ref: `D2${created}` },
+            ],
+            ticket: {
+              queueNumber: nextQueue(),
+              issuedAt: new Date(created).toISOString(),
+              expiresAt: new Date(created + PIN_TTL_MS).toISOString(),
+            },
+            needsAction: true,
+            needsActionReason: "duplicate",
+            history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
+          }),
+        );
+      },
+      setDeviceOffline(deviceId = "door-1") {
+        const d = devices.get(deviceId);
+        if (!d) return;
+        d.offlineUntilMs = nowFn() + 60_000;
+        d.lastBeat = nowFn() - mockDeviceOfflineSec * 1000 - 1000;
+        emitDevice(deviceId);
+      },
+      setDeviceOnline(deviceId = "door-1") {
+        const d = devices.get(deviceId);
+        if (!d) return;
+        d.offlineUntilMs = null;
+        d.lastBeat = nowFn();
+        emitDevice(deviceId);
+      },
+      setDeviceScreen(screenName: string) {
+        const d = devices.get("door-1");
+        if (!d || !screenName) return;
+        d.screen = screenName as DeviceState["screen"];
+        emitDevice("door-1");
+      },
+      setHeartbeats(enabled: boolean) {
+        for (const d of devices.values()) d.heartbeatsEnabled = enabled;
+        tickDevices();
+      },
+      scenario: scenarioName,
+    };
+    function handlersConnect() {
+      for (const h of listeners) h.onConnect?.();
+    }
+    function handlersDisconnect() {
+      for (const h of listeners) h.onDisconnect?.();
+    }
+  }
+
+  return api;
+}

@@ -128,6 +128,7 @@ test.describe("mock API (PUBLIC_UPLOAD_API unset)", () => {
   test("robots noindex, referrer no-referrer, robots.txt", async ({ page, request, baseURL }) => {
     await openToken(page, "demo");
     await waitPastLoading(page);
+    await expect(page.locator('script[src="./upload.js"]')).toHaveCount(1);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
     await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
     const robots = await request.get(new URL("/robots.txt", baseURL!).toString());

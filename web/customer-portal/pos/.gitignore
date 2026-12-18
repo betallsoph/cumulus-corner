@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 test-results
 dist
+build
+.svelte-kit
 .dist-prod-check
 dist-ssr
 *.local

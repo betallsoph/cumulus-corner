@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "staff.schema.json",
+  "$defs": {
+    "Shop": {
+      "description": "Shop identity on the staff board.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 }
+      },
+      "required": ["code", "name"],
+      "additionalProperties": false
+    },
+    "StaffStatus": {
+      "description": "Queue, bank, server clock and shop for the staff board.",
+      "type": "object",
+      "properties": {
+        "queue": {
+          "oneOf": [
+            { "$ref": "pos.schema.json#/$defs/Queue" },
+            { "type": "null" }
+          ]
+        },
+        "paymentOnline": { "type": "boolean" },
+        "serverTime": { "type": "string", "format": "date-time" },
+        "shop": { "$ref": "#/$defs/Shop" }
+      },
+      "required": ["queue", "paymentOnline", "serverTime", "shop"],
+      "additionalProperties": false
+    },
+    "Payment": {
+      "description": "One bank transfer matched to an order.",
+      "type": "object",
+      "properties": {
+        "amountVnd": { "type": "integer" },
+        "at": { "type": "string", "format": "date-time" },
+        "ref": { "type": "string", "minLength": 1 }
+      },
+      "required": ["amountVnd", "at", "ref"],
+      "additionalProperties": false
+    },
+    "HistoryAction": {
+      "type": "string",
+      "enum": [
+        "created",
+        "payment",
+        "left",
+        "expired",
+        "ticket_issued",
+        "cash_confirmed",
+        "resolved",
+        "cancelled",
+        "pin_revealed",
+        "zalo_sent",
+        "zalo_failed"
+      ]
+    },
+    "HistoryEntry": {
+      "type": "object",
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "action": { "$ref": "#/$defs/HistoryAction" },
+        "note": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "by": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        }
+      },
+      "required": ["at", "action", "note", "by"],
+      "additionalProperties": false
+    },
+    "StaffTicket": {
+      "description": "Issued ticket without PIN (PIN only in Handover).",
+      "type": "object",
+      "properties": {
+        "queueNumber": { "type": "string", "minLength": 1 },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["queueNumber", "issuedAt", "expiresAt"],
+      "additionalProperties": false
+    },
+    "ZaloDelivery": {
+      "type": "string",
+      "enum": ["none", "queued", "sent", "failed"]
+    },
+    "StaffOrderSource": {
+      "type": "string",
+      "enum": ["ipad", "manual"]
+    },
+    "StaffOrder": {
+      "description": "Order on the staff board; never includes a PIN.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "shopCode": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/StaffOrderSource" },
+        "deviceId": {
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "status": { "$ref": "pos.schema.json#/$defs/OrderStatus" },
+        "method": { "type": "string", "enum": ["bank", "cash"] },
+        "packageId": { "type": "string", "minLength": 1 },
+        "people": { "type": "integer", "minimum": 1 },
+        "amountVnd": { "type": "integer", "minimum": 1 },
+        "lang": { "$ref": "common.schema.json#/$defs/Lang" },
+        "zaloPhone": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "zalo": { "$ref": "#/$defs/ZaloDelivery" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "payments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Payment" }
+        },
+        "ticket": {
+          "oneOf": [{ "$ref": "#/$defs/StaffTicket" }, { "type": "null" }]
+        },
+        "needsAction": { "type": "boolean" },
+        "needsActionReason": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "awaiting_cash",
+                "late_no_ticket",
+                "wrong_amount",
+                "duplicate"
+              ]
+            },
+            { "type": "null" }
+          ]
+        },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/HistoryEntry" }
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "shopCode",
+        "source",
+        "deviceId",
+        "status",
+        "method",
+        "packageId",
+        "people",
+        "amountVnd",
+        "lang",
+        "zaloPhone",
+        "zalo",
+        "createdAt",
+        "expiresAt",
+        "payments",
+        "ticket",
+        "needsAction",
+        "needsActionReason",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "StaffOrderList": {
+      "type": "object",
+      "properties": {
+        "orders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StaffOrder" }
+        }
+      },
+      "required": ["orders"],
+      "additionalProperties": false
+    },
+    "Handover": {
+      "description": "Queue number and PIN right after ticket actions or reveal-pin.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "queueNumber": { "type": "string", "minLength": 1 },
+        "pin": {
+          "type": "string",
+          "pattern": "^[0-9]{6}$"
+        },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "code", "queueNumber", "pin", "expiresAt"],
+      "additionalProperties": false
+    },
+    "OrderHandoverResponse": {
+      "type": "object",
+      "properties": {
+        "order": { "$ref": "#/$defs/StaffOrder" },
+        "handover": { "$ref": "#/$defs/Handover" }
+      },
+      "required": ["order", "handover"],
+      "additionalProperties": false
+    },
+    "DeviceStatus": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "online": { "type": "boolean" },
+        "lastSeenAt": {
+          "oneOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ]
+        },
+        "screen": {
+          "oneOf": [
+            { "$ref": "pos.schema.json#/$defs/Screen" },
+            { "type": "null" }
+          ]
+        },
+        "lang": {
+          "oneOf": [
+            { "$ref": "common.schema.json#/$defs/Lang" },
+            { "type": "null" }
+          ]
+        },
+        "orderId": {
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "orderCode": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "build": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "resetPending": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "name",
+        "online",
+        "lastSeenAt",
+        "screen",
+        "lang",
+        "orderId",
+        "orderCode",
+        "build",
+        "resetPending"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceStatusList": {
+      "type": "object",
+      "properties": {
+        "devices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DeviceStatus" }
+        }
+      },
+      "required": ["devices"],
+      "additionalProperties": false
+    },
+    "NoteRequest": {
+      "type": "object",
+      "properties": {
+        "note": { "type": "string", "minLength": 1, "maxLength": 200 }
+      },
+      "required": ["note"],
+      "additionalProperties": false
+    },
+    "ManualTicketRequest": {
+      "type": "object",
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1 },
+        "people": { "type": "integer", "minimum": 1 },
+        "note": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        }
+      },
+      "required": ["packageId", "people", "note"],
+      "additionalProperties": false
+    },
+    "EmptyCatalogEvent": {
+      "type": "object",
+      "additionalProperties": false
+    }
+  }
+}

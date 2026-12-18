@@ -6,13 +6,13 @@ Khách quét mã QR trên màn hình buồng chụp, chọn tối đa 3 ảnh tr
 
 ## Chạy thử
 
-Cần Node 22.12 trở lên.
+Cần Node 22.17 trở lên.
 
 ```bash
 npm install
 npm run dev          # mở http://localhost:4321/?t=demo
 npm run build        # xuất trang tĩnh ra thư mục dist/
-npm run check        # kiểm tra kiểu (astro check), build, ngân sách kích thước gzip
+npm run check        # kiểm tra kiểu (SvelteKit + svelte-check), build, ngân sách kích thước gzip
 npm run e2e          # Playwright (build + preview, dữ liệu giả và API giả)
 ```
 
@@ -30,9 +30,9 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 
 ### Kiểm tra (`npm run check` và `npm run e2e`)
 
-`npm run check` chạy `astro check`, `astro build` và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~2,7 KB HTML, ~5,4 KB JS), build thất bại nếu vượt quá 15%.
+`npm run check` chạy `svelte-check`, `vite build` (SvelteKit) và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~2,7 KB HTML, ~5,4 KB JS), build thất bại nếu vượt quá 15%.
 
-`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): `astro build` rồi máy chủ tĩnh `scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground, không dùng `astro preview`). Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
+`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): SvelteKit build rồi máy chủ tĩnh `scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
 
 ## Trang làm gì
 
@@ -40,7 +40,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 - Ảnh gửi thẳng lên kho lưu trữ qua link do API cấp, không đi qua máy chủ.
 - Lỗi mạng thì tự thử lại 3 lần; vẫn lỗi thì hiện nút Gửi lại.
 - Tiếng Việt và tiếng Anh, tự chọn theo ngôn ngữ của máy, có nút đổi.
-- Không có biểu tượng hay emoji. Màu và chữ gom ở đầu `src/styles/global.css`.
+- Không có biểu tượng hay emoji. Màu và chữ gom ở đầu `src/app.css`. Giao diện dùng SvelteKit: `npm run dev` chạy logic gửi ảnh qua client Kit (`onMount` → `#lib/upload`, CSR khi `import.meta.env.DEV`). `npm run preview` (sau build) và `dist/` dùng shell tĩnh kèm `./upload.js` (preview phục vụ từ `.svelte-kit/output/client/`).
 - HTML khoảng 2,7KB và JS khoảng 5,4KB sau khi nén.
 
 ## Hợp đồng API

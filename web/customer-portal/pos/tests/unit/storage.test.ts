@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as storageApi from "../../src/storage";
 import {
   clearCurrentOrderId,
+  consumeDeviceKeyFromLocation,
   readCurrentOrderId,
   readDeviceKey,
   storageKeys,
   writeCurrentOrderId,
 } from "../../src/storage";
+
+const VALID_KEY = `ccd_${"A".repeat(43)}`;
 
 function memoryLocalStorage(): Storage {
   const store = new Map<string, string>();
@@ -67,5 +70,31 @@ describe("storage", () => {
   it("no API stores PIN", () => {
     const names = Object.keys(storageApi);
     expect(names.some((n) => /pin/i.test(n))).toBe(false);
+  });
+
+  it("consumeDeviceKeyFromLocation saves valid key and strips query", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("history", { replaceState });
+    consumeDeviceKeyFromLocation({
+      href: `http://shop.example/pos/?key=${VALID_KEY}&x=1`,
+      pathname: "/pos/",
+      search: `?key=${VALID_KEY}&x=1`,
+      hash: "",
+    } as Location);
+    expect(readDeviceKey()).toBe(VALID_KEY);
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/pos/?x=1");
+  });
+
+  it("consumeDeviceKeyFromLocation ignores invalid key but still strips", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("history", { replaceState });
+    consumeDeviceKeyFromLocation({
+      href: "http://shop.example/pos/?key=bad",
+      pathname: "/pos/",
+      search: "?key=bad",
+      hash: "",
+    } as Location);
+    expect(readDeviceKey()).toBeNull();
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/pos/");
   });
 });

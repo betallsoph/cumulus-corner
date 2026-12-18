@@ -8,7 +8,7 @@ Chữ khách thấy nằm trong `src/i18n.ts` (tiếng Việt và tiếng Anh).
 
 ## Chạy thử
 
-Cần Node 22.12 trở lên.
+Cần Node 22.17 trở lên.
 
 ```bash
 npm install
