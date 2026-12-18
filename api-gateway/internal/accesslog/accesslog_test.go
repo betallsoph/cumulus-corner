@@ -41,3 +41,26 @@ func TestAccessLogFieldsAndNoSecrets(t *testing.T) {
 		t.Fatalf("path logged with query: %v", m["path"])
 	}
 }
+
+func TestAccessLogDeviceFields(t *testing.T) {
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+	defer slog.SetDefault(old)
+
+	h := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		SetDeviceForLog(w, DeviceFields{ID: "dev-9", Kind: "pos-ipad", Shop: "DL01"})
+		w.WriteHeader(200)
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/api/payment/pos/status", nil)
+	req = req.WithContext(WithRequestID(req.Context(), "req-dev"))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	line := buf.String()
+	if !strings.Contains(line, `"deviceId":"dev-9"`) {
+		t.Fatalf("deviceId missing: %s", line)
+	}
+	if !strings.Contains(line, `"deviceKind":"pos-ipad"`) || !strings.Contains(line, `"shopId":"DL01"`) {
+		t.Fatalf("device fields missing: %s", line)
+	}
+}

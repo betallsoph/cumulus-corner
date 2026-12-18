@@ -286,6 +286,7 @@ func TestSSEFirstEvent(t *testing.T) {
 		flusher, _ := w.(http.Flusher)
 		_, _ = w.Write([]byte("event: status\ndata: {}\n\n"))
 		flusher.Flush()
+		<-r.Context().Done()
 	}))
 	defer up.Close()
 	srv, _, key, _ := testGateway(t, up.URL, 10)
@@ -330,4 +331,112 @@ func TestStaticAndNoListing(t *testing.T) {
 	// directory listing attempt
 	resp3, _ := http.Get(srv.URL + "/pos/../")
 	resp3.Body.Close()
+}
+
+func TestHealthzRequestID(t *testing.T) {
+	up := httptest.NewServer(http.NotFoundHandler())
+	defer up.Close()
+	srv, _, _, _ := testGateway(t, up.URL, 5)
+	resp, err := http.Get(srv.URL + "/healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if id := resp.Header.Get("X-Request-Id"); id == "" {
+		t.Fatal("missing X-Request-Id on /healthz")
+	}
+}
+
+func TestStaticRequestIDOnError(t *testing.T) {
+	up := httptest.NewServer(http.NotFoundHandler())
+	defer up.Close()
+	srv, _, _, _ := testGateway(t, up.URL, 5)
+	resp, err := http.Get(srv.URL + "/pos/missing.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	if id := resp.Header.Get("X-Request-Id"); id == "" {
+		t.Fatal("missing X-Request-Id on static error")
+	}
+}
+
+func Test413ChunkedBodyTooLarge(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer up.Close()
+	srv, _, key, _ := testGateway(t, up.URL, 5)
+	pr, pw := io.Pipe()
+	go func() {
+		_, _ = pw.Write([]byte(strings.Repeat("x", 2048)))
+		_ = pw.Close()
+	}()
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/payment/pos/orders", pr)
+	req.Header.Set("Authorization", "Device "+key)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+}
+
+func TestForbiddenRouteUsesDeviceLimiter(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Fatal("upstream should not be called")
+	}))
+	defer up.Close()
+	dir := t.TempDir()
+	devPath := filepath.Join(dir, "devices.json")
+	_, staffKey, _ := devices.AddDevice(devPath, "DL01", "staff-pc", "staff")
+	store, _ := devices.Open(devPath, 60)
+	defer store.Close()
+	staticDir := filepath.Join(dir, "static")
+	_ = os.MkdirAll(staticDir, 0o755)
+	cfg := &config.Config{
+		ShopID: "DL01", DeviceFile: devPath,
+		Services: map[string]string{"payment": up.URL},
+		Routes:   []config.Route{{Prefix: "/api/payment/", Upstream: "payment", StripPrefix: true}},
+		DeviceKinds: map[string]config.KindRule{
+			"staff-pc": {AllowedPrefixes: []string{"/api/payment/staff/"}},
+		},
+		Static: config.StaticDirs{PosDir: staticDir, StaffDir: staticDir},
+		Limits: config.Limits{
+			MaxBodyBytes: 1 << 20, PerDevicePerSec: 1, PerDeviceBurst: 1,
+			PerIPPerSec: 1000, PerIPBurst: 1000, RevealPinPerMin: 10, IdleLimiterDropMin: 10,
+		},
+		Timeouts: config.Timeouts{ConnectSec: 1, ResponseSec: 5, HealthCheckSec: 1},
+	}
+	_ = cfg.ApplyDefaults()
+	h, err := New(cfg, store, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+
+	do := func() int {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/payment/pos/catalog", nil)
+		req.Header.Set("Authorization", "Device "+staffKey)
+		req.Header.Set("X-Forwarded-For", "1.2.3.4")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if st := do(); st != http.StatusForbidden {
+		t.Fatalf("first status %d", st)
+	}
+	if st := do(); st != http.StatusTooManyRequests {
+		t.Fatalf("second status %d want 429", st)
+	}
 }

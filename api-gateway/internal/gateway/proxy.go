@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/betallsoph/cumulus-corner/api-gateway/internal/accesslog"
 	"github.com/betallsoph/cumulus-corner/api-gateway/internal/config"
 )
 
@@ -53,7 +54,12 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 				pr.Out.URL.RawQuery = pr.In.URL.RawQuery
 			},
 			ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-				id, _ := r.Context().Value(ctxRequestID).(string)
+				id := accesslog.RequestIDFromContext(r.Context())
+				var maxErr *http.MaxBytesError
+				if errors.As(err, &maxErr) {
+					WriteError(w, id, http.StatusRequestEntityTooLarge, "request_too_large", "request body too large")
+					return
+				}
 				if errors.Is(err, context.DeadlineExceeded) {
 					WriteError(w, id, http.StatusGatewayTimeout, "upstream_timeout", "upstream timed out")
 					return
@@ -75,10 +81,6 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 	}
 	return out, nil
 }
-
-type ctxKey string
-
-const ctxRequestID ctxKey = "requestID"
 
 type adaptiveTransport struct {
 	connect  time.Duration
@@ -115,9 +117,8 @@ func forwardUpstream(ps *proxySet, cfg *config.Config, w http.ResponseWriter, r 
 	r.Header.Set("X-Shop-Id", shopID)
 	r.Header.Set("X-Request-Id", requestID)
 	r.Header.Set("X-Forwarded-For", clientIP)
-	ctx := context.WithValue(r.Context(), ctxRequestID, requestID)
-	r = r.WithContext(ctx)
-	ps.proxy.ServeHTTP(&responseWithRequestID{ResponseWriter: w, id: requestID}, r)
+	r = r.WithContext(accesslog.WithRequestID(r.Context(), requestID))
+	ps.proxy.ServeHTTP(w, r)
 }
 
 type responseWithRequestID struct {
@@ -128,4 +129,14 @@ type responseWithRequestID struct {
 func (w *responseWithRequestID) WriteHeader(code int) {
 	w.Header().Set("X-Request-Id", w.id)
 	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *responseWithRequestID) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (w *responseWithRequestID) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }

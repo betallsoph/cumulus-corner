@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/betallsoph/cumulus-corner/api-gateway/internal/accesslog"
 	"github.com/betallsoph/cumulus-corner/api-gateway/internal/config"
 )
 
@@ -18,6 +19,9 @@ type JSON struct {
 // Handler serves GET /healthz.
 func Handler(cfg *config.Config, version string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if id := accesslog.RequestIDFromContext(r.Context()); id != "" {
+			w.Header().Set("X-Request-Id", id)
+		}
 		if r.Method != http.MethodGet {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return

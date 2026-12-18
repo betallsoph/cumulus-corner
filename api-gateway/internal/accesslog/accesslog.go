@@ -12,7 +12,7 @@ import (
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		wrapped := &writer{ResponseWriter: w}
+		wrapped := &writer{ResponseWriter: w, requestID: RequestIDFromContext(r.Context())}
 		next.ServeHTTP(wrapped, r)
 		path := r.URL.Path
 		if path == "" {
@@ -55,9 +55,24 @@ func (w *writer) Write(p []byte) (int, error) {
 	if w.status == 0 {
 		w.status = http.StatusOK
 	}
+	if w.requestID == "" {
+		w.requestID = w.Header().Get("X-Request-Id")
+	}
 	n, err := w.ResponseWriter.Write(p)
 	w.bytes += n
 	return n, err
+}
+
+// Flush forwards flush to the underlying writer when supported.
+func (w *writer) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+// Unwrap returns the underlying ResponseWriter for http.ResponseController.
+func (w *writer) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }
 
 // SanitizeURLPath returns path without sensitive query parameters.

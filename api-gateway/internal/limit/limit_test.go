@@ -69,3 +69,42 @@ func TestIdleReap(t *testing.T) {
 		t.Fatal("expected allow after reap")
 	}
 }
+
+func TestPerDeviceLimitRecovers(t *testing.T) {
+	cfg := config.Limits{
+		PerDevicePerSec: 10, PerDeviceBurst: 1,
+		PerIPPerSec: 100, PerIPBurst: 100,
+		RevealPinPerMin: 100, IdleLimiterDropMin: 10,
+	}
+	s := NewStore(cfg)
+	req := httptest.NewRequest(http.MethodGet, "/api/payment/pos/status", nil)
+	if allow, _ := s.Allow(req, "dev", true); !allow {
+		t.Fatal("expected first allow")
+	}
+	if allow, _ := s.Allow(req, "dev", true); allow {
+		t.Fatal("expected burst to block second allow")
+	}
+	time.Sleep(300 * time.Millisecond)
+	if allow, _ := s.Allow(req, "dev", true); !allow {
+		t.Fatal("expected allow after token refill")
+	}
+}
+
+func TestPeerIPIgnoresXForwardedFor(t *testing.T) {
+	cfg := config.Limits{
+		PerDevicePerSec: 100, PerDeviceBurst: 100,
+		PerIPPerSec: 2, PerIPBurst: 1,
+		RevealPinPerMin: 100, IdleLimiterDropMin: 10,
+	}
+	s := NewStore(cfg)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.RemoteAddr = "203.0.113.7:1234"
+	req.Header.Set("X-Forwarded-For", "198.51.100.1")
+	if allow, _ := s.Allow(req, "", false); !allow {
+		t.Fatal("expected first allow")
+	}
+	req.Header.Set("X-Forwarded-For", "203.0.113.99")
+	if allow, _ := s.Allow(req, "", false); allow {
+		t.Fatal("expected same peer IP bucket despite XFF change")
+	}
+}

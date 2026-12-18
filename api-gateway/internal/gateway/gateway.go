@@ -42,13 +42,14 @@ func New(cfg *config.Config, store *devices.Store, version string) (http.Handler
 		limiter:     limit.NewStore(cfg.Limits),
 	}
 	var h http.Handler = http.HandlerFunc(core.ServeHTTP)
+	h = requestIDMiddleware(h)
 	h = corsMiddleware(cfg, h)
 	h = accesslog.Middleware(h)
 	return h, nil
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	requestID := newRequestID()
+	requestID := accesslog.RequestIDFromContext(r.Context())
 	clientIP := clientIP(r)
 
 	if r.URL.Path == "/healthz" {
@@ -72,8 +73,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		ar, dev := authenticate(h.cfg, h.devices, r.URL.Path, r.Header.Get("Authorization"))
-		authed := ar == authOK
-		if allow, retry := h.limiter.Allow(r, dev.ID, authed); !allow {
+		knownDevice := ar == authOK || ar == authForbidden
+		if knownDevice {
+			accesslog.SetDeviceForLog(w, accesslog.DeviceFields{
+				ID: dev.ID, Kind: dev.Kind, Shop: dev.ShopID,
+			})
+		}
+		if allow, retry := h.limiter.Allow(r, dev.ID, knownDevice); !allow {
 			w.Header().Set("Retry-After", strconv.Itoa(retry))
 			WriteError(w, requestID, http.StatusTooManyRequests, "rate_limited", "rate limited")
 			return
@@ -91,7 +97,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if r.Body != nil && r.Method != http.MethodGet && r.Method != http.MethodHead {
-			r.Body = http.MaxBytesReader(w, r.Body, h.cfg.Limits.MaxBodyBytes)
+			r.Body = http.MaxBytesReader(&maxBytesWriter{ResponseWriter: w, requestID: requestID}, r.Body, h.cfg.Limits.MaxBodyBytes)
 		}
 		_ = prefix
 		forwardUpstream(ps, h.cfg, w, r, dev.ID, dev.Kind, dev.ShopID, requestID, clientIP)

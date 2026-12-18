@@ -1,6 +1,7 @@
 package limit
 
 import (
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -82,8 +83,9 @@ func (s *Store) get(m map[string]*entry, key string, r rate.Limit, burst int) *r
 }
 
 // Allow reports whether the request may proceed and retry-after seconds when denied.
-func (s *Store) Allow(r *http.Request, deviceID string, authed bool) (bool, int) {
-	if authed {
+// knownDevice is true when the key is valid for a registered device (including forbidden routes).
+func (s *Store) Allow(r *http.Request, deviceID string, knownDevice bool) (bool, int) {
+	if knownDevice {
 		lim := s.get(s.byDevice, deviceID, rate.Limit(s.cfg.PerDevicePerSec), s.cfg.PerDeviceBurst)
 		if !lim.Allow() {
 			return false, retryAfter(lim)
@@ -100,7 +102,7 @@ func (s *Store) Allow(r *http.Request, deviceID string, authed bool) (bool, int)
 		}
 		return true, 0
 	}
-	ip := clientIP(r)
+	ip := peerIP(r)
 	lim := s.get(s.byIP, ip, rate.Limit(s.cfg.PerIPPerSec), s.cfg.PerIPBurst)
 	if !lim.Allow() {
 		return false, retryAfter(lim)
@@ -122,13 +124,9 @@ func retryAfter(lim *rate.Limiter) int {
 	return sec
 }
 
-func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		return strings.TrimSpace(parts[0])
-	}
-	host, _, _ := strings.Cut(r.RemoteAddr, ":")
-	if host == "" {
+func peerIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
