@@ -320,3 +320,9 @@ Running 66 tests using 1 worker
   65 passed (19.1s)
 [exit code 0]
 ```
+
+## What I changed
+
+The reset confirm dialog flake came from `useBoard` listing `connected` in the SSE subscription effect dependencies. Each `onConnect` / `onDisconnect` tore down and recreated the live subscription (cleanup also called `onDisconnect`), which churned the board during bursts of `order` and `device` events right after bank payment. Clicks on “Đưa iPad về màn chờ” could land during that re-render so `setResetDevice` never surfaced a stable dialog; the e2e now waits for the reset confirm dialog text before “Xác nhận”, enables-only guard on the reset button, and disables the reset button while `resetPending`. `pathvalidate_test.go` was missing a final newline (`gofmt -w`).
+
+Fix commit: `b1ef1a5c74949ff041ea5bd1f4ce7f86a84aab0b` (“Fix staff board SSE resubscribe loop and harden gateway e2e reset step”).
