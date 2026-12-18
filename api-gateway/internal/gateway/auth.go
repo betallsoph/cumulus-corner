@@ -66,4 +66,5 @@ func stripSpoofedHeaders(h http.Header) {
 	h.Del("X-Device-Kind")
 	h.Del("X-Shop-Id")
 	h.Del("X-Request-Id")
+	h.Del("X-Forwarded-For")
 }

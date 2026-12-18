@@ -194,11 +194,15 @@ func Test403WrongKind(t *testing.T) {
 }
 
 func TestStripSpoofedHeaders(t *testing.T) {
-	var sawDeviceID string
+	var sawDeviceID, sawXFF string
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sawDeviceID = r.Header.Get("X-Device-Id")
+		sawXFF = r.Header.Get("X-Forwarded-For")
 		if r.Header.Get("X-Shop-Id") == "fake" {
 			t.Fatal("shop not stripped")
+		}
+		if r.Header.Get("X-Forwarded-For") == "spoofed" {
+			t.Fatal("caller XFF not stripped")
 		}
 		w.WriteHeader(200)
 	}))
@@ -208,10 +212,14 @@ func TestStripSpoofedHeaders(t *testing.T) {
 	req.Header.Set("Authorization", "Device "+key)
 	req.Header.Set("X-Device-Id", "fake")
 	req.Header.Set("X-Shop-Id", "fake")
+	req.Header.Set("X-Forwarded-For", "spoofed")
 	resp, _ := http.DefaultClient.Do(req)
 	resp.Body.Close()
 	if sawDeviceID == "fake" {
 		t.Fatal("forwarded spoofed id")
+	}
+	if sawXFF == "" || sawXFF == "spoofed" {
+		t.Fatalf("X-Forwarded-For %q", sawXFF)
 	}
 }
 

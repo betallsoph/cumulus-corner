@@ -84,6 +84,10 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 			}
 			pr.Out.URL.Path = outPath
 			pr.Out.URL.RawQuery = pr.In.URL.RawQuery
+			pr.Out.Header.Del("X-Forwarded-For")
+			if ip := clientIPFromContext(pr.In.Context()); ip != "" {
+				pr.Out.Header.Set("X-Forwarded-For", ip)
+			}
 		}
 		errHandler := proxyErrorHandler()
 		normal := &httputil.ReverseProxy{
@@ -140,8 +144,9 @@ func forwardUpstream(ps *proxySet, w http.ResponseWriter, r *http.Request, devic
 	r.Header.Set("X-Device-Kind", deviceKind)
 	r.Header.Set("X-Shop-Id", shopID)
 	r.Header.Set("X-Request-Id", requestID)
-	r.Header.Set("X-Forwarded-For", clientIP)
-	r = r.WithContext(accesslog.WithRequestID(r.Context(), requestID))
+	ctx := accesslog.WithRequestID(r.Context(), requestID)
+	ctx = withClientIP(ctx, clientIP)
+	r = r.WithContext(ctx)
 	proxy := ps.normal
 	if isEventsPath(r.URL.Path) {
 		proxy = ps.live
