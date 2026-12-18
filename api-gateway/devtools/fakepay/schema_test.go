@@ -67,18 +67,6 @@ func validateDoc(t *testing.T, sch *jsonschema.Schema, doc map[string]any) {
 	}
 }
 
-func validateAny(t *testing.T, sch *jsonschema.Schema, doc any) {
-	t.Helper()
-	raw, _ := json.Marshal(doc)
-	var v any
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
-	if err := sch.Validate(v); err != nil {
-		t.Fatalf("schema: %v for %s", err, raw)
-	}
-}
-
 type apiEnv struct {
 	t      *testing.T
 	store  *Store
@@ -302,17 +290,23 @@ func TestRouteSchemas(t *testing.T) {
 	validateDoc(t, handoverSch, reveal)
 
 	paidID := env.createPOSOrder("dev-pos", "bank")
-	rec, _ := env.store.getOrder(paidID["id"].(string))
-	rec.staffJSON["status"] = "paid_late"
-	rec.staffJSON["ticket"] = nil
+	env.store.mu.Lock()
+	if rec, ok := env.store.orders[paidID["id"].(string)]; ok {
+		rec.staffJSON["status"] = "paid_late"
+		rec.staffJSON["ticket"] = nil
+	}
+	env.store.mu.Unlock()
 	_, issued := env.postJSON("/staff/orders/"+paidID["id"].(string)+"/issue-ticket", "dev-staff", `{"note":"late ticket"}`)
 	validateDoc(t, orderHandover, issued)
 
 	dup := env.createPOSOrder("dev-pos", "cash")
-	dupRec, _ := env.store.getOrder(dup["id"].(string))
-	dupRec.staffJSON["status"] = "duplicate"
-	dupRec.staffJSON["needsAction"] = true
-	dupRec.staffJSON["needsActionReason"] = "duplicate"
+	env.store.mu.Lock()
+	if dupRec, ok := env.store.orders[dup["id"].(string)]; ok {
+		dupRec.staffJSON["status"] = "duplicate"
+		dupRec.staffJSON["needsAction"] = true
+		dupRec.staffJSON["needsActionReason"] = "duplicate"
+	}
+	env.store.mu.Unlock()
 	_, resolved := env.postJSON("/staff/orders/"+dup["id"].(string)+"/resolve", "dev-staff", `{"note":"ok duplicate"}`)
 	validateDoc(t, staffOrder, resolved)
 

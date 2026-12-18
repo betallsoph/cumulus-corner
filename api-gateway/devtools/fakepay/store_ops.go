@@ -113,7 +113,14 @@ func (s *Store) getOrder(id string) (*orderRecord, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, ok := s.orders[id]
-	return rec, ok
+	if !ok {
+		return nil, false
+	}
+	return &orderRecord{
+		posJSON:   cloneMap(rec.posJSON),
+		staffJSON: cloneMap(rec.staffJSON),
+		deviceID:  rec.deviceID,
+	}, true
 }
 
 func (s *Store) setStatus(id, status, method string) (*orderRecord, error) {
@@ -145,8 +152,9 @@ func (s *Store) renewOrder(id string) (*orderRecord, error) {
 		return nil, errors.New("missing")
 	}
 	if rec.posJSON["ticket"] != nil {
+		out := snapshotOrder(rec)
 		s.mu.Unlock()
-		return rec, nil
+		return out, nil
 	}
 	now := s.now()
 	rec.posJSON["status"] = "awaiting_payment"
@@ -158,9 +166,10 @@ func (s *Store) renewOrder(id string) (*orderRecord, error) {
 	rec.staffJSON["status"] = "awaiting_payment"
 	rec.staffJSON["method"] = "bank"
 	orderID := rec.posJSON["id"].(string)
+	out := snapshotOrder(rec)
 	s.mu.Unlock()
 	go s.scheduleAutoPay(orderID)
-	return rec, nil
+	return out, nil
 }
 
 func (s *Store) confirmCash(id string) (map[string]any, map[string]any, error) {
@@ -363,6 +372,14 @@ func cloneMap(in map[string]any) map[string]any {
 		out[k] = v
 	}
 	return out
+}
+
+func snapshotOrder(rec *orderRecord) *orderRecord {
+	return &orderRecord{
+		posJSON:   cloneMap(rec.posJSON),
+		staffJSON: cloneMap(rec.staffJSON),
+		deviceID:  rec.deviceID,
+	}
 }
 
 func (s *Store) posStatusPayload() map[string]any {
