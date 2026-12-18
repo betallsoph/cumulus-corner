@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createMockPosApi } from "../../src/api/mock/server.ts";
+import { createMockPosApi } from "../../src/api/mock/pos-mock.ts";
 import { runFlowEffects } from "../../src/flow/effects.ts";
 import {
   initialFlowState,

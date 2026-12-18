@@ -1,0 +1,47 @@
+{
+  "name": "@cumulus-corner/staff-board",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Staff board at the shop counter",
+  "type": "module",
+  "engines": {
+    "node": ">=22.17.0"
+  },
+  "scripts": {
+    "dev": "vite dev --host --port 5174",
+    "build": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "size": "node scripts/check-size.mjs",
+    "e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run size"
+  },
+  "dependencies": {
+    "svelte": "5.61.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.57.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "4.3.3",
+    "@types/node": "^26.6.6",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-svelte": "^3.13.1",
+    "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
+    "svelte-check": "^4.3.5",
+    "svelte-eslint-parser": "^1.13.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.46.4",
+    "vite": "^8.4.0",
+    "vitest": "^4.0.8",
+    "yaml": "^2.8.2"
+  }
+}

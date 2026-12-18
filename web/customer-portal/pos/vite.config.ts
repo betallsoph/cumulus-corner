@@ -2,8 +2,9 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
+import adapter from "@sveltejs/adapter-static";
+import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -15,8 +16,8 @@ const prodApi =
 function stripMockForProdBuild(): Plugin {
   if (!prodApi) return { name: "pos-mock-dev" };
   const remap: Array<[suffix: string, stub: string]> = [
-    ["mock/server.ts", "mock/prod-stub.ts"],
-    ["mock/Panel.tsx", "mock/prod-stub-panel.tsx"],
+    ["mock/pos-mock.ts", "mock/prod-stub.ts"],
+    ["mock/Panel.svelte", "mock/prod-stub-panel.svelte"],
     ["mock/persist.ts", "mock/prod-stub-persist.ts"],
     ["mock/scenarios.ts", "mock/prod-stub-scenarios.ts"],
   ];
@@ -52,10 +53,24 @@ function posBuildLabel(): string {
   return `pos-${version}`;
 }
 
-// https://vite.dev/config/
 export default defineConfig({
-  base: "./",
-  plugins: [stripMockForProdBuild(), tailwindcss(), react()],
+  plugins: [
+    stripMockForProdBuild(),
+    tailwindcss(),
+    sveltekit({
+      adapter: adapter({
+        pages: "build",
+        assets: "build",
+        strict: true,
+      }),
+      paths: {
+        relative: true,
+      },
+      compilerOptions: {
+        runes: true,
+      },
+    }),
+  ],
   define: {
     "import.meta.env.VITE_POS_BUILD": JSON.stringify(posBuildLabel()),
   },
@@ -65,6 +80,10 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+  },
+  preview: {
+    host: true,
+    port: 4173,
   },
   test: {
     passWithNoTests: true,

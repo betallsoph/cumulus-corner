@@ -8,7 +8,7 @@ Customer-facing copy lives in `src/i18n.ts` (Vietnamese and English).
 
 ## Try it
 
-Requires Node 22.12 or newer.
+Requires Node 22.17 or newer.
 
 ```bash
 npm install

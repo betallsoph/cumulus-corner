@@ -1,4 +1,4 @@
-// Foreground static server for Playwright e2e (avoids Astro preview daemon in agent env).
+// Foreground static server for Playwright e2e (serves Vite dist/ without preview daemon).
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, normalize } from "node:path";

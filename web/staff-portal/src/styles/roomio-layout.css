@@ -1,0 +1,832 @@
+@import 'tailwindcss';
+
+@font-face {
+	font-family: 'Google Sans';
+	src: url('/fonts/GoogleSansOTF/GoogleSans-Regular.otf') format('opentype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Google Sans';
+	src: url('/fonts/GoogleSansOTF/GoogleSans-Medium.otf') format('opentype');
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Google Sans';
+	src: url('/fonts/GoogleSansOTF/GoogleSans-Bold.otf') format('opentype');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+	--font-sans: 'Google Sans', system-ui, sans-serif;
+	--font-mono: 'Google Sans', system-ui, sans-serif;
+
+	/* Floor: match default text-sm so helper copy is never smaller than body. */
+	--text-xs: 0.875rem;
+	--text-xs--line-height: 1.25rem;
+
+	/* anttxqt-style offset shadows */
+	--shadow-primary: 2px 2px 0px -1px #000000;
+	--shadow-secondary: 2px 2px 0px -1px #000000;
+	--shadow-secondary-opposite: -2px 2px 0px -1px #000000;
+
+	/* anttxqt-style colors */
+	--color-blue-150: rgb(205, 227, 254);
+	--color-primary-blue: rgb(191, 219, 254);
+	--color-primary-dark: rgb(96, 165, 250);
+	--color-primary-light: rgb(219, 234, 254);
+	--color-primary-lighter: rgb(239, 246, 255);
+	--color-primary-medium: rgb(191, 219, 254);
+}
+
+@layer base {
+	html,
+	body {
+		overscroll-behavior: none;
+		overflow-x: hidden;
+	}
+
+	@media (max-width: 1023px) {
+		html,
+		body {
+			overflow-x: clip;
+		}
+	}
+
+	body {
+		@apply bg-white text-black antialiased;
+		font-family: 'Google Sans', sans-serif;
+	}
+
+	/* Safe area support for notched phones */
+	.pb-safe {
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+	.pt-safe {
+		padding-top: env(safe-area-inset-top, 0px);
+	}
+
+	a {
+		@apply text-blue-500 transition-colors duration-200 hover:text-blue-600;
+	}
+
+	/* Better mobile tap targets */
+	button,
+	a {
+		touch-action: manipulation;
+	}
+
+	/* Prevent text size adjust on iOS */
+	html {
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* Kill iOS/Chrome tap flash on tabs, toggles, and other non-primary controls */
+	button,
+	a,
+	[role='button'],
+	[role='tab'],
+	[role='menuitem'],
+	[role='option'],
+	input,
+	select,
+	textarea,
+	summary,
+	label[for] {
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* Contain nested scroll bounce without affecting page-level overscroll lock */
+	[class*='overflow-y-auto'],
+	[class*='overflow-y-scroll'] {
+		overscroll-behavior: contain;
+	}
+}
+
+.roomio-grid-bg {
+	background-image:
+		linear-gradient(to right, rgba(156, 163, 175, 0.22) 1px, transparent 1px),
+		linear-gradient(to bottom, rgba(156, 163, 175, 0.22) 1px, transparent 1px);
+	background-size: 50px 50px;
+}
+
+.roomio-card {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-secondary);
+	@apply rounded-lg border-2 border-black bg-white shadow-secondary;
+}
+
+.roomio-blue-card {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-secondary);
+	@apply rounded-lg border-2 border-black bg-blue-100 shadow-secondary;
+}
+
+/* Drawer nhập liệu: cùng hình dáng với drawer chi tiết phòng, nhưng KHÔNG có lớp nền
+ * tối và không blur ở mọi bề ngang. Từ 1024px trở lên nó là panel bên phải, dưới đó
+ * là sheet trắng tràn màn hình do .mobile-sheet-* lo. Lớp phủ vẫn bắt click để bấm ra
+ * ngoài là đóng, nhưng trong suốt nên trang phía sau không bị dìm. */
+.roomio-form-drawer-overlay {
+	@apply fixed inset-0 z-50 flex justify-end;
+}
+
+.roomio-form-drawer-panel {
+	@apply flex h-full w-full max-w-[920px] animate-[slide-left_0.2s_ease-out] flex-col overflow-hidden border-l-2 border-black bg-white shadow-primary max-lg:h-[100dvh] max-lg:max-h-[100dvh] max-lg:w-full max-lg:max-w-none max-lg:animate-none max-lg:rounded-none max-lg:border-0 max-lg:shadow-none sm:w-[85vw] lg:w-[52vw] xl:w-[clamp(32rem,34vw,40rem)] xl:max-w-none;
+}
+
+/* Đầu drawer: tiêu đề + nút đóng, không cuộn theo nội dung. */
+.roomio-form-drawer-head {
+	@apply flex shrink-0 items-center gap-3 px-6 pt-5 select-none max-lg:px-5 max-lg:pt-4;
+}
+
+/* Thân cuộn được ở mọi bề ngang — form thêm phòng dài hơn màn hình là chuyện thường. */
+.roomio-form-drawer-body {
+	@apply min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5 max-lg:px-5 max-lg:py-4;
+}
+
+/* Chân drawer giữ chặt đáy: nút Tạo luôn nhìn thấy, không phải cuộn xuống tìm. */
+.roomio-form-drawer-foot {
+	@apply flex shrink-0 gap-3 border-t-2 border-black px-6 py-4 max-lg:px-5;
+}
+
+/* Nút mới và trang migrate: dùng RoomioButton ($lib/RoomioButton.svelte) + roomio-button-classes. */
+.roomio-button {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-primary);
+	@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border-2 border-black bg-blue-200 px-4 py-2 text-sm font-bold text-black shadow-primary transition-all disabled:pointer-events-none disabled:opacity-50;
+}
+
+.roomio-button-white {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-primary);
+	@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border-2 border-black bg-white px-4 py-2 text-sm font-bold text-black shadow-primary transition-all disabled:pointer-events-none disabled:opacity-50;
+}
+
+/* One primary-action contract across web, admin and staff.
+ * Older CTAs used yellow, amber, or green. Status badges are not buttons and deliberately keep
+ * their semantic colours. */
+:where(button, a):is(
+		[class~='bg-blue-200'],
+		[class~='bg-blue-300'],
+		[class~='bg-yellow-200'],
+		[class~='bg-amber-200'],
+		[class~='bg-green-200'],
+		[class~='bg-green-300']
+	):not(.room-card, .property-card) {
+	background-color: var(--color-primary-blue) !important;
+	color: #000 !important;
+}
+
+/* Elevated primary actions inherit the exact pointer treatment from "Thêm tòa nhà".
+ * We intentionally exclude flat controls (tabs, switches, cancel actions) and touch devices. */
+@media (hover: hover) and (pointer: fine) {
+	:where(button, a):is(
+			[class~='bg-blue-200'],
+			[class~='bg-blue-300'],
+			[class~='bg-yellow-200'],
+			[class~='bg-amber-200'],
+			[class~='bg-green-200'],
+			[class~='bg-green-300']
+		):is([class*='shadow-primary'], [class*='shadow-secondary'], .roomio-button):not(
+			.toolbar-action,
+			.modal-action,
+			.room-card,
+			.property-card
+		) {
+		--hover-x: 50%;
+		--hover-y: 50%;
+		position: relative;
+		z-index: 0;
+		isolation: isolate;
+		overflow: hidden;
+	}
+
+	:where(button, a):is(
+			[class~='bg-blue-200'],
+			[class~='bg-blue-300'],
+			[class~='bg-yellow-200'],
+			[class~='bg-amber-200'],
+			[class~='bg-green-200'],
+			[class~='bg-green-300']
+		):is([class*='shadow-primary'], [class*='shadow-secondary'], .roomio-button):not(
+			.toolbar-action,
+			.modal-action,
+			.room-card,
+			.property-card
+		)::before {
+		position: absolute;
+		/* Keep the white wipe behind every button label, including legacy CTAs whose
+		 * text is not wrapped in a dedicated label element. */
+		z-index: -1;
+		inset: 0;
+		background: #fff;
+		clip-path: circle(0 at var(--hover-x) var(--hover-y));
+		content: '';
+		transition: clip-path 320ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:where(button, a):is(
+			[class~='bg-blue-200'],
+			[class~='bg-blue-300'],
+			[class~='bg-yellow-200'],
+			[class~='bg-amber-200'],
+			[class~='bg-green-200'],
+			[class~='bg-green-300']
+		):is([class*='shadow-primary'], [class*='shadow-secondary'], .roomio-button):not(
+			.toolbar-action,
+			.modal-action,
+			.room-card,
+			.property-card
+		):not(:disabled):not([aria-disabled='true']):hover {
+		color: #2563eb !important;
+	}
+
+	:where(button, a):is(
+			[class~='bg-blue-200'],
+			[class~='bg-blue-300'],
+			[class~='bg-yellow-200'],
+			[class~='bg-amber-200'],
+			[class~='bg-green-200'],
+			[class~='bg-green-300']
+		):is([class*='shadow-primary'], [class*='shadow-secondary'], .roomio-button):not(
+			.toolbar-action,
+			.modal-action,
+			.room-card,
+			.property-card
+		):not(:disabled):not([aria-disabled='true']):hover
+		> :is(span, svg) {
+		color: #2563eb !important;
+	}
+
+	:where(button, a):is(
+			[class~='bg-blue-200'],
+			[class~='bg-blue-300'],
+			[class~='bg-yellow-200'],
+			[class~='bg-amber-200'],
+			[class~='bg-green-200'],
+			[class~='bg-green-300']
+		):is([class*='shadow-primary'], [class*='shadow-secondary'], .roomio-button):not(
+			.toolbar-action,
+			.modal-action,
+			.room-card,
+			.property-card
+		):not(:disabled):not([aria-disabled='true']):hover::before {
+		clip-path: circle(160% at var(--hover-x) var(--hover-y));
+	}
+}
+
+.roomio-display-link {
+	@apply text-sm font-medium text-zinc-500 transition-colors duration-200 hover:text-black;
+}
+
+.roomio-display-link-active {
+	@apply font-semibold text-black;
+}
+
+/* Flat dashboard tabs: the active label uses the theme blue while the shared divider
+ * carries the underline, keeping tabs lighter than a card or segmented control. */
+.roomio-tabs {
+	@apply -mb-px flex min-w-0 items-center gap-6;
+}
+
+.roomio-tab {
+	@apply shrink-0 border-b-2 border-transparent pb-3 text-sm font-bold text-zinc-500 transition-colors hover:text-black;
+}
+
+.roomio-tab-active {
+	@apply border-black text-blue-600;
+}
+
+.roomio-section {
+	@apply border-t-2 border-black/20 pt-6 sm:pt-8;
+}
+
+.roomio-window {
+	@apply overflow-hidden rounded-lg border-2 border-black bg-white shadow-secondary;
+}
+
+.roomio-window-bar {
+	@apply flex items-center justify-between border-b-2 border-black bg-zinc-100 px-3 py-2 sm:px-4 sm:py-3;
+}
+
+[role='dialog'] {
+	box-shadow: none !important;
+}
+
+.roomio-window-dots {
+	@apply flex items-center gap-1.5 sm:gap-2;
+}
+
+.roomio-window-dot {
+	@apply h-2.5 w-2.5 rounded-full border border-black sm:h-3 sm:w-3;
+}
+
+.room-card,
+.property-card {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-secondary);
+}
+
+[class*='shadow-primary'] {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-primary);
+}
+
+[class*='shadow-secondary'] {
+	--tap-depth: 1px;
+	--tap-shadow: var(--shadow-secondary);
+}
+
+:where(button, a, [role='button']):where(
+	[class*='shadow-primary'],
+	[class*='shadow-secondary'],
+	.roomio-card,
+	.roomio-blue-card,
+	.roomio-button,
+	.roomio-button-white
+) {
+	transition-property: background-color, border-color, color, opacity, transform, box-shadow;
+	transition-duration: 150ms, 150ms, 150ms, 150ms, 200ms, 200ms;
+	transition-timing-function:
+		ease, ease, ease, ease, cubic-bezier(0.34, 1.56, 0.64, 1), cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:where(button, a, [role='button']):where(
+		[class*='shadow-primary'],
+		[class*='shadow-secondary'],
+		.roomio-card,
+		.roomio-blue-card,
+		.roomio-button,
+		.roomio-button-white
+	):active {
+	transform: translate(var(--tap-depth, 1px), var(--tap-depth, 1px)) !important;
+	box-shadow: none !important;
+	transition:
+		transform 80ms ease,
+		box-shadow 80ms ease !important;
+}
+
+.tap-bounce {
+	animation: tap-bounce 250ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.tap-sink {
+	transform: translate(var(--tap-depth, 1px), var(--tap-depth, 1px)) !important;
+	box-shadow: none !important;
+	transition:
+		transform 80ms ease,
+		box-shadow 80ms ease !important;
+}
+
+:is(.toolbar-action, .modal-action) {
+	--hover-x: 50%;
+	--hover-y: 50%;
+	position: relative;
+	z-index: 0;
+	isolation: isolate;
+	overflow: hidden;
+}
+
+:is(.toolbar-action, .modal-action)::before {
+	position: absolute;
+	/* Some older actions still render a text node directly. A negative stack layer
+	 * keeps the wipe behind that text instead of turning the button into a blank box. */
+	z-index: -1;
+	inset: 0;
+	background: #fff;
+	clip-path: circle(0 at var(--hover-x) var(--hover-y));
+	content: '';
+	transition: clip-path 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:is(.toolbar-action, .modal-action):not(:disabled):hover::before {
+	clip-path: circle(160% at var(--hover-x) var(--hover-y));
+}
+
+:is(.toolbar-action, .modal-action):not(:disabled):not([aria-disabled='true']):hover {
+	color: #2563eb !important;
+}
+
+:is(.toolbar-action, .modal-action):not(:disabled):not([aria-disabled='true']):hover
+	> :is(span, svg) {
+	color: #2563eb !important;
+}
+
+:is(.toolbar-action-label, .modal-action-label) {
+	position: relative;
+	z-index: 1;
+	display: inline-block;
+	transform-origin: center;
+	transition: color 150ms ease;
+}
+
+:is(.toolbar-action, .modal-action):not(:disabled):hover
+	:is(.toolbar-action-label, .modal-action-label) {
+	color: #2563eb;
+	font-weight: 900;
+	animation: toolbar-action-label-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:is(.toolbar-action, .modal-action) > svg {
+	position: relative;
+	z-index: 1;
+}
+
+/* Pill segmented control — equal-width columns (widest label) + sliding indicator */
+.segmented-control {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	align-items: stretch;
+	justify-items: stretch;
+	width: max-content;
+	max-width: 100%;
+	border: 2px solid #000;
+	border-radius: 0.5rem;
+	background: #fff;
+	padding: 0.25rem;
+}
+
+.segmented-control.segmented-control-2 {
+	grid-template-columns: repeat(2, 1fr);
+}
+
+.segmented-control.segmented-control-4 {
+	grid-template-columns: repeat(4, 1fr);
+}
+
+.segmented-control.segmented-control-pulse {
+	transform-origin: center;
+	animation: segmented-control-pulse 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.segmented-control-indicator {
+	position: absolute;
+	top: 4px;
+	left: 0;
+	z-index: 0;
+	height: calc(100% - 8px);
+	width: var(--segmented-w, 0px);
+	border-radius: 6px;
+	background-color: #dbeafe;
+	pointer-events: none;
+	transform: translateX(var(--segmented-x, 0px));
+	transition:
+		transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+		width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Invoice tabs skip first-paint grow; in-page controls keep the base transition. */
+.segmented-control-indicator.segmented-control-indicator--unready {
+	transition: none;
+}
+
+.segmented-control-indicator.segmented-control-indicator--ready {
+	transition:
+		transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+		width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.segmented-control-option {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	padding: 0.5rem 0.75rem;
+	border: none;
+	background: transparent;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	font-weight: 900;
+	color: #71717a;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.segmented-control-option[aria-selected='true'] {
+	color: #000;
+}
+
+.segmented-control-option-label {
+	display: inline-block;
+	text-align: center;
+	transform-origin: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.segmented-control-option:not([aria-selected='true']):not(:disabled):not(
+			[aria-disabled='true']
+		):hover {
+		color: #2563eb;
+	}
+
+	.segmented-control-option:not([aria-selected='true']):not(:disabled):not(
+			[aria-disabled='true']
+		):hover
+		.segmented-control-option-label {
+		color: #2563eb;
+		animation: toolbar-action-label-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+}
+
+@keyframes toolbar-action-label-pop {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	52% {
+		transform: scale(1.08);
+	}
+}
+
+@keyframes segmented-control-pulse {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	40% {
+		transform: scale(1.025);
+	}
+	72% {
+		transform: scale(0.995);
+	}
+}
+
+@media (max-width: 767px) {
+	.segmented-control {
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.segmented-control.segmented-control-pulse {
+		animation: none;
+	}
+
+	.segmented-control-indicator,
+	.segmented-control-indicator.segmented-control-indicator--ready {
+		transition: none;
+	}
+}
+
+@media (min-width: 1280px) {
+	.dashboard-main:has(.tenant-split-open),
+	.dashboard-main:has(.rooms-split-open),
+	.dashboard-main:has(.invoice-split-open),
+	.dashboard-main:has(.buildings-split-open) {
+		max-width: none;
+	}
+}
+
+@keyframes tap-bounce {
+	0% {
+		transform: translate(var(--tap-depth, 1px), var(--tap-depth, 1px));
+		box-shadow: none;
+	}
+	1% {
+		transform: translate(
+			calc(var(--tap-depth, 1px) - 0.05px),
+			calc(var(--tap-depth, 1px) - 0.05px)
+		);
+		box-shadow: var(--tap-shadow, var(--shadow-secondary));
+	}
+	50% {
+		transform: translate(-0.5px, -0.5px);
+		box-shadow: var(--tap-shadow, var(--shadow-secondary));
+	}
+	100% {
+		transform: translate(0, 0);
+		box-shadow: var(--tap-shadow, var(--shadow-secondary));
+	}
+}
+
+.ghost-tab:active,
+.ghost-tab.tap-sink,
+.ghost-tab.tap-bounce {
+	transform: none !important;
+	box-shadow: unset !important;
+	animation: none !important;
+}
+
+/* Mobile: lock sheet scroll; tabs skip press bounce (≤1023px, includes Galaxy S10 360×760) */
+@media (max-width: 1023px) {
+	html.room-detail-open,
+	body.room-detail-open,
+	html:has(.mobile-sheet-overlay),
+	body:has(.mobile-sheet-overlay) {
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+
+	.ghost-tab:active,
+	.ghost-tab.tap-sink,
+	.ghost-tab.tap-bounce,
+	.roomio-tab:active,
+	.roomio-tab.tap-sink,
+	.roomio-tab.tap-bounce {
+		transform: none !important;
+		box-shadow: unset !important;
+		animation: none !important;
+	}
+
+	.ghost-tab,
+	.roomio-tab {
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.roomio-tabs {
+		min-width: 0;
+	}
+
+	.mobile-sheet-overlay {
+		justify-content: flex-start;
+		align-items: stretch;
+		padding: 0;
+		background: #fff;
+		backdrop-filter: none;
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+
+	body:has(.mobile-sheet-overlay) .tenants-mobile-sticky-cta {
+		display: none;
+	}
+
+	.mobile-sheet-panel {
+		flex: 1 1 auto;
+		align-self: stretch;
+		width: 100% !important;
+		max-width: none !important;
+		min-width: 0 !important;
+		height: 100% !important;
+		max-height: 100% !important;
+		margin: 0 !important;
+		transform: none !important;
+		animation: none !important;
+		border-left-width: 0 !important;
+		border-radius: 0 !important;
+		box-shadow: none !important;
+	}
+
+	.mobile-sheet-scroll {
+		scrollbar-width: none;
+		overscroll-behavior: none;
+		-webkit-overflow-scrolling: auto;
+	}
+
+	.mobile-sheet-scroll::-webkit-scrollbar {
+		display: none !important;
+		width: 0 !important;
+		height: 0 !important;
+	}
+
+	/* Room for hard offset button shadows (shadow-secondary) above sheet bottom clip */
+	.mobile-sheet-footer {
+		overflow: visible;
+		padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
+	}
+
+	.room-detail-mobile-surface,
+	.tenant-detail-mobile-surface {
+		overscroll-behavior: none;
+		-webkit-overflow-scrolling: auto;
+	}
+
+	.room-detail-overlay {
+		overscroll-behavior: none;
+	}
+
+	/* Building detail sheet — compact mobile type (Galaxy S10 360px, ≤1023px).
+	 * Add class "building-detail-sheet" to the dialog content wrapper in buildings/+page.svelte. */
+	.building-detail-sheet .mobile-sheet-scroll > :not([hidden]) ~ :not([hidden]) {
+		margin-top: 0.75rem;
+	}
+
+	.building-detail-sheet .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+		margin-top: 0.75rem;
+	}
+
+	.building-detail-sheet .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+		margin-top: 0.5rem;
+	}
+
+	.building-detail-sheet .mt-4 {
+		margin-top: 0.75rem;
+	}
+
+	.building-detail-sheet .grid.grid-cols-3 {
+		gap: 0.75rem;
+	}
+
+	/* "Chi tiết …" modal title */
+	.building-detail-sheet .mobile-sheet-scroll > .flex.items-start span.font-black {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+
+	/* Property name */
+	.building-detail-sheet h3.text-2xl {
+		font-size: 1.125rem;
+		line-height: 1.25;
+	}
+
+	/* Address value */
+	.building-detail-sheet p.text-sm.text-blue-600 + p.text-base {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+
+	/* Room stat numbers */
+	.building-detail-sheet .grid.grid-cols-3 p.text-2xl {
+		font-size: 1rem;
+		line-height: 1.5rem;
+	}
+
+	/* Blue section labels — keep compact */
+	.building-detail-sheet :is(h4, label).text-sm.text-blue-600 {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+}
+
+/* Hide number input spinners */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+	-webkit-appearance: none !important;
+	margin: 0 !important;
+	display: none !important;
+}
+
+input[type='number'] {
+	-moz-appearance: textfield !important;
+	appearance: textfield !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+	width: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+	background: #93c5fd;
+	border: 2px solid black;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: #60a5fa;
+}
+
+/* Selection Color */
+::selection {
+	background: rgb(147, 197, 253);
+	color: black;
+}
+
+/* Admin portal modals and global confirm popup — scrollable body, locked page behind. */
+body.adm-dialog-open,
+body.roomio-confirm-open {
+	overflow: hidden;
+}
+
+.adm-dialog-panel {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	max-height: min(95vh, 100dvh - 2rem);
+	overflow: hidden;
+}
+
+.adm-dialog-panel--payos,
+.adm-dialog-panel--grant {
+	max-height: min(90vh, 100dvh - 2rem);
+}
+
+.adm-dialog-body {
+	min-height: 0;
+	flex: 1 1 auto;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px) {
+	.adm-dialog-panel {
+		max-height: min(96vh, 100dvh - 0.75rem);
+	}
+}

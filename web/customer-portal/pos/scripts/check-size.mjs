@@ -1,12 +1,12 @@
 // Phase 9: production build (VITE_POS_API set), measure initial gzip JS/CSS, block mock strings.
 import { execSync } from "node:child_process";
-import { readFile, readdir, rm, stat } from "node:fs/promises";
+import { readFile, readdir, rm } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 const posRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = join(posRoot, ".dist-prod-check");
+const outDir = join(posRoot, "build");
 
 const LIMIT_JS = 100 * 1024;
 const LIMIT_CSS = 15 * 1024;
@@ -26,17 +26,24 @@ async function walkFiles(dir) {
   return files;
 }
 
+function hrefFromTag(tag) {
+  const m = /href=["']([^"']+)["']/i.exec(tag);
+  return m?.[1] ?? null;
+}
+
 function assetRefsFromHtml(html) {
   const js = [];
   const css = [];
   const scriptRe = /<script[^>]+src=["']([^"']+)["']/gi;
-  const linkRe = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi;
-  const preloadRe =
-    /<link[^>]+rel=["']modulepreload["'][^>]+href=["']([^"']+)["']/gi;
+  const linkTagRe = /<link\b[^>]*>/gi;
   let m;
   while ((m = scriptRe.exec(html))) js.push(m[1]);
-  while ((m = linkRe.exec(html))) css.push(m[1]);
-  while ((m = preloadRe.exec(html))) js.push(m[1]);
+  for (const tag of html.match(linkTagRe) ?? []) {
+    const href = hrefFromTag(tag);
+    if (!href) continue;
+    if (/rel=["']stylesheet["']/i.test(tag)) css.push(href);
+    else if (/rel=["']modulepreload["']/i.test(tag)) js.push(href);
+  }
   return { js: [...new Set(js)], css: [...new Set(css)] };
 }
 
@@ -51,7 +58,7 @@ function kb(bytes) {
 
 await rm(outDir, { recursive: true, force: true });
 
-execSync("npx vite build --outDir .dist-prod-check", {
+execSync("npm run build", {
   cwd: posRoot,
   env: { ...process.env, VITE_POS_API: PROD_API },
   stdio: "inherit",

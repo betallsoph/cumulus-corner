@@ -4,7 +4,7 @@ import addFormats from "ajv-formats";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createMockPosApi } from "../../src/api/mock/server.ts";
+import { createMockPosApi } from "../../src/api/mock/pos-mock.ts";
 import {
   ALL_SCENARIOS,
   resolveScenario,
@@ -191,7 +191,8 @@ describe("shared-contracts and mock server", () => {
     }
     if (cfg.bankDropAfterMs != null) {
       await advanceFake(cfg.bankDropAfterMs + 100, bump, api);
-      expect(lastStatus?.paymentOnline).toBe(false);
+      expect(lastStatus).not.toBeNull();
+      expect(lastStatus!.paymentOnline).toBe(false);
     }
     if (cfg.hubDropAfterMs != null) {
       await advanceFake(cfg.hubDropAfterMs + 100, bump, api);

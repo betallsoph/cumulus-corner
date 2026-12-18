@@ -4,7 +4,7 @@ import addFormats from "ajv-formats";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ApiError, mockApi, type FileSlot, type UploadSession } from "../../src/scripts/api.ts";
+import { ApiError, mockApi, type FileSlot, type UploadSession } from "../../src/lib/api.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const schemasDir = path.join(root, "shared-contracts/schemas");

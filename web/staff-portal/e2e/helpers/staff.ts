@@ -1,0 +1,63 @@
+import { expect, type Page } from "@playwright/test";
+import { copy } from "../../src/copy.ts";
+import {
+  mockHubDownDurationMs,
+  mockHubUpBeforeMs,
+  pollWhileDisconnectedSec,
+} from "../../src/config.ts";
+
+export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
+
+export async function openBoard(
+  page: Page,
+  demo: string,
+  opts: { panel?: boolean } = {},
+) {
+  await page.clock.install({ time: FIXED_CLOCK });
+  const q = new URLSearchParams({ demo });
+  if (opts.panel) q.set("panel", "1");
+  await page.goto(`/?${q.toString()}`);
+  await expect(page.getByTestId("staff-board-root")).toBeVisible();
+}
+
+export async function advance(page: Page, ms: number) {
+  await page.clock.runFor(ms);
+}
+
+export async function assertNoPinInDom(page: Page) {
+  const body = await page.locator("body").innerText();
+  expect(body.replace(/\s/g, "")).not.toMatch(/\b\d{6}\b/);
+  expect(body).not.toMatch(/\d{3} \d{3}/);
+  await assertNoPinInStorage(page);
+}
+
+export async function assertNoPinInStorage(page: Page) {
+  const blob = await page.evaluate(() => {
+    const parts: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      parts.push(localStorage.getItem(localStorage.key(i)!) ?? "");
+    }
+    for (let i = 0; i < sessionStorage.length; i++) {
+      parts.push(sessionStorage.getItem(sessionStorage.key(i)!) ?? "");
+    }
+    return parts.join("\n");
+  });
+  expect(blob).not.toMatch(/\b\d{6}\b/);
+}
+
+export async function panelAddPaidOrder(page: Page) {
+  await page.getByTestId("mock-panel").getByRole("button", { name: "Thêm đơn đã trả" }).click();
+}
+
+export async function panelAddCashOrder(page: Page) {
+  await page.getByTestId("mock-panel").getByRole("button", { name: "Thêm đơn tiền mặt" }).click();
+}
+
+export async function confirmDialog(page: Page, note?: string) {
+  if (note != null) {
+    await page.getByRole("dialog").locator("textarea").fill(note);
+  }
+  await page.getByRole("dialog").getByRole("button", { name: copy.dialogConfirm }).click();
+}
+
+export { copy, mockHubDownDurationMs, mockHubUpBeforeMs, pollWhileDisconnectedSec };

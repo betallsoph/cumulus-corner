@@ -17,24 +17,37 @@ function kb(bytes) {
 }
 
 function assetRefsFromHtml(html) {
-  const js = [];
+  const refs = new Set();
+  const preloadRe = /<link[^>]+rel=["']modulepreload["'][^>]+href=["']([^"']+)["']/gi;
+  const preloadRe2 = /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']modulepreload["']/gi;
   const scriptRe = /<script[^>]+src=["']([^"']+)["']/gi;
+  const importRe = /import\s*\(\s*["']([^"']+\.js)["']\s*\)/g;
   let m;
-  while ((m = scriptRe.exec(html))) js.push(m[1]);
-  return [...new Set(js)];
+  for (const re of [preloadRe, preloadRe2, scriptRe, importRe]) {
+    while ((m = re.exec(html))) refs.add(m[1]);
+  }
+  return [...refs];
 }
 
 function resolveAsset(outRoot, ref) {
-  return join(outRoot, ref.replace(/^\.\//, ""));
+  return join(outRoot, ref.replace(/^\//, "").replace(/^\.\//, ""));
 }
 
 const htmlRaw = await readFile(join(dist, "index.html"));
 const htmlGzip = gzipSync(htmlRaw).length;
 const htmlKb = kb(htmlGzip);
 
-const { js } = { js: assetRefsFromHtml(htmlRaw.toString("utf8")) };
+const htmlText = htmlRaw.toString("utf8");
+let jsRefs = assetRefsFromHtml(htmlText);
+if (!jsRefs.length && htmlText.includes("_app/immutable/entry/start")) {
+  console.error("size: expected script references in HTML");
+  process.exit(1);
+}
+if (jsRefs.length === 0 || htmlText.includes('src="./upload.js"')) {
+  if (!jsRefs.includes("./upload.js")) jsRefs.push("./upload.js");
+}
 let jsGzip = 0;
-for (const ref of js) {
+for (const ref of jsRefs) {
   jsGzip += gzipSync(await readFile(resolveAsset(dist, ref))).length;
 }
 const jsKb = kb(jsGzip);
@@ -45,7 +58,7 @@ const jsLimit = BASELINE_JS_KB * MAX_RATIO;
 console.log(`Upload page gzip (baseline HTML ${BASELINE_HTML_KB} KB, JS ${BASELINE_JS_KB} KB, max +15%):`);
 console.log(`  HTML ${htmlKb.toFixed(2)} KB (limit ${htmlLimit.toFixed(2)} KB)`);
 console.log(`  JS   ${jsKb.toFixed(2)} KB (limit ${jsLimit.toFixed(2)} KB)`);
-if (js.length) console.log(`  JS files: ${js.join(", ")}`);
+if (jsRefs.length) console.log(`  JS files: ${jsRefs.join(", ")}`);
 
 let failed = false;
 if (htmlKb > htmlLimit) {

@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+.svelte-kit
+.dist-prod-check
+test-results
+playwright-report
+*.local
+.DS_Store
