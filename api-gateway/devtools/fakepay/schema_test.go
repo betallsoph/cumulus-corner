@@ -510,6 +510,7 @@ func TestOrderCodesUniqueUnderConcurrency(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewServer(store)
+	t.Cleanup(s.Close)
 	ts := httptest.NewServer(s.Handler())
 	defer ts.Close()
 	client := ts.Client()
