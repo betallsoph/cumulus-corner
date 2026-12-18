@@ -79,18 +79,25 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
   const timedJobs: TimedJob[] = [];
   let lastPumpedAt = -Infinity;
   let pumping = false;
+  let pumpAgain = false;
 
   const pump = () => {
-    if (pumping) return;
+    if (pumping) {
+      pumpAgain = true;
+      return;
+    }
     pumping = true;
     try {
-      const now = rawNow();
-      lastPumpedAt = now;
-      timedJobs.sort((a, b) => a.at - b.at);
-      while (timedJobs.length > 0 && timedJobs[0].at <= now) {
-        const job = timedJobs.shift()!;
-        job.fn();
-      }
+      do {
+        pumpAgain = false;
+        const now = rawNow();
+        lastPumpedAt = now;
+        timedJobs.sort((a, b) => a.at - b.at);
+        while (timedJobs.length > 0 && timedJobs[0].at <= now) {
+          const job = timedJobs.shift()!;
+          job.fn();
+        }
+      } while (pumpAgain);
     } finally {
       pumping = false;
     }
@@ -417,7 +424,23 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
     },
   };
 
+  const resetRuntime = () => {
+    orders.clear();
+    timedJobs.length = 0;
+    payDueAt.clear();
+    resumePayWhenHubUp.length = 0;
+    lastPumpedAt = -Infinity;
+    pumpAgain = false;
+    codeSeq = 417;
+    queueSeq = 21;
+    hubForced = true;
+    hubDownSince = null;
+    bankOnline = cfg.paymentOnline;
+    queue = cfg.queue;
+  };
+
   const controls = {
+    resetRuntime,
     pay(kind: "ok" | "wrong" | "late-ticket" | "late-no-ticket") {
       const last = [...orders.values()].find((o) => o.status === "awaiting_payment");
       if (last) applyPay(last, kind);

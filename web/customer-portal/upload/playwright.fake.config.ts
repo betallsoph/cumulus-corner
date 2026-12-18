@@ -16,10 +16,10 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${previewPort}`,
   },
   webServer: {
-    command: `npm run build && npm run preview -- --port ${previewPort} --host 127.0.0.1 --force`,
+    command: `npm run build && node scripts/serve-dist.mjs --port ${previewPort} --host 127.0.0.1`,
     url: `http://127.0.0.1:${previewPort}`,
     env: { ...process.env, PUBLIC_UPLOAD_API: fakeApi },
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 180_000,
   },
   projects: [

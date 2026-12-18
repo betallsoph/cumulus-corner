@@ -32,7 +32,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 
 `npm run check` chạy `astro check`, `astro build` và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~2,7 KB HTML, ~5,4 KB JS), build thất bại nếu vượt quá 15%.
 
-`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): `astro build` rồi `astro preview`. Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
+`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): `astro build` rồi máy chủ tĩnh `scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground, không dùng `astro preview`). Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
 
 ## Trang làm gì
 
