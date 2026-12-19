@@ -74,11 +74,14 @@ type apiEnv struct {
 	client *http.Client
 }
 
-func newAPIEnv(t *testing.T, autoPaySec int) *apiEnv {
+func newAPIEnv(t *testing.T, autoPaySec int, nowFn ...func() time.Time) *apiEnv {
 	t.Helper()
 	store, err := NewStore("DL01", autoPaySec)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(nowFn) > 0 && nowFn[0] != nil {
+		store.SetNowFunc(nowFn[0])
 	}
 	srv := NewServer(store)
 	t.Cleanup(srv.Close)
@@ -142,7 +145,11 @@ func (e *apiEnv) createPOSOrder(device, method string) map[string]any {
 }
 
 func heartbeatBody() string {
-	return `{"screen":"idle","lang":"vi","orderId":null,"build":"test-build","at":"` + time.Now().UTC().Format(time.RFC3339) + `"}`
+	return heartbeatBodyAt(time.Now().UTC())
+}
+
+func heartbeatBodyAt(at time.Time) string {
+	return `{"screen":"idle","lang":"vi","orderId":null,"build":"test-build","at":"` + at.Format(time.RFC3339) + `"}`
 }
 
 type sseReader struct {
@@ -246,7 +253,9 @@ func TestRouteSchemas(t *testing.T) {
 	deviceList := loadValidator(t, "staff.schema.json", "#/$defs/DeviceStatusList")
 	deviceStatus := loadValidator(t, "staff.schema.json", "#/$defs/DeviceStatus")
 
-	env := newAPIEnv(t, 8)
+	start := time.Date(2025, 6, 1, 10, 0, 0, 0, time.UTC)
+	clk := newFakeClock(start)
+	env := newAPIEnv(t, 8, clk.Now)
 
 	validateDoc(t, posCatalog, env.getJSON("/pos/catalog", "dev-pos"))
 	validateDoc(t, posStatus, env.getJSON("/pos/status", "dev-pos"))
@@ -257,6 +266,7 @@ func TestRouteSchemas(t *testing.T) {
 	validateDoc(t, posOrder, cash)
 	cashID := cash["id"].(string)
 
+	clk.Advance(time.Millisecond)
 	bank := env.createPOSOrder("dev-pos", "bank")
 	validateDoc(t, posOrder, bank)
 	bankID := bank["id"].(string)
@@ -264,7 +274,7 @@ func TestRouteSchemas(t *testing.T) {
 	validateDoc(t, posOrder, env.getJSON("/pos/orders/"+cashID, "dev-pos"))
 	validateDoc(t, staffOrder, env.getJSON("/staff/orders/"+cashID, "dev-staff"))
 
-	day := time.Now().UTC().Format("2006-01-02")
+	day := start.Format("2006-01-02")
 	list := env.getJSON("/staff/orders?day="+day, "dev-staff")
 	validateDoc(t, staffOrderList, list)
 
@@ -279,7 +289,7 @@ func TestRouteSchemas(t *testing.T) {
 		t.Fatalf("leave status %d", statusLeave)
 	}
 
-	statusHB, _ := env.postJSON("/pos/device/heartbeat", "dev-pos", heartbeatBody())
+	statusHB, _ := env.postJSON("/pos/device/heartbeat", "dev-pos", heartbeatBodyAt(start))
 	if statusHB != http.StatusNoContent {
 		t.Fatalf("heartbeat status %d", statusHB)
 	}
@@ -290,6 +300,7 @@ func TestRouteSchemas(t *testing.T) {
 	_, reveal := env.postJSON("/staff/orders/"+cashID+"/reveal-pin", "dev-staff", "")
 	validateDoc(t, handoverSch, reveal)
 
+	clk.Advance(time.Millisecond)
 	paidID := env.createPOSOrder("dev-pos", "bank")
 	env.store.mu.Lock()
 	if rec, ok := env.store.orders[paidID["id"].(string)]; ok {
@@ -300,6 +311,7 @@ func TestRouteSchemas(t *testing.T) {
 	_, issued := env.postJSON("/staff/orders/"+paidID["id"].(string)+"/issue-ticket", "dev-staff", `{"note":"late ticket"}`)
 	validateDoc(t, orderHandover, issued)
 
+	clk.Advance(time.Millisecond)
 	dup := env.createPOSOrder("dev-pos", "cash")
 	env.store.mu.Lock()
 	if dupRec, ok := env.store.orders[dup["id"].(string)]; ok {
@@ -311,6 +323,7 @@ func TestRouteSchemas(t *testing.T) {
 	_, resolved := env.postJSON("/staff/orders/"+dup["id"].(string)+"/resolve", "dev-staff", `{"note":"ok duplicate"}`)
 	validateDoc(t, staffOrder, resolved)
 
+	clk.Advance(time.Millisecond)
 	cancelTarget := env.createPOSOrder("dev-pos", "bank")
 	_, cancelled := env.postJSON("/staff/orders/"+cancelTarget["id"].(string)+"/cancel", "dev-staff", `{"note":"customer left"}`)
 	validateDoc(t, staffOrder, cancelled)
@@ -321,7 +334,7 @@ func TestRouteSchemas(t *testing.T) {
 	}
 	validateDoc(t, orderHandover, manual)
 
-	env.postJSON("/pos/device/heartbeat", "ipad-a", heartbeatBody())
+	env.postJSON("/pos/device/heartbeat", "ipad-a", heartbeatBodyAt(start))
 	devices := env.getJSON("/staff/devices", "dev-staff")
 	validateDoc(t, deviceList, devices)
 
@@ -367,7 +380,9 @@ func TestRouteSchemas(t *testing.T) {
 
 func TestCashFlowBankFlowReset(t *testing.T) {
 	posOrder := loadValidator(t, "pos.schema.json", "#/$defs/Order")
-	env := newAPIEnv(t, 1)
+	start := time.Date(2025, 6, 1, 10, 0, 0, 0, time.UTC)
+	clk := newFakeClock(start)
+	env := newAPIEnv(t, 1, clk.Now)
 
 	resp1, r1 := env.openSSE("/pos/events", "ipad-1")
 	defer resp1.Body.Close()
@@ -438,15 +453,18 @@ func TestCashFlowBankFlowReset(t *testing.T) {
 	}
 
 	bankID := env.createPOSOrder("ipad-1", "bank")["id"].(string)
-	time.Sleep(1500 * time.Millisecond)
+	clk.Advance(1500 * time.Millisecond)
+	env.store.runDueAutoPays()
 	paid := env.getJSON("/pos/orders/"+bankID, "ipad-1")
 	if paid["status"] != "paid" {
 		t.Fatalf("bank pay status %v", paid["status"])
 	}
 
+	clk.Advance(time.Millisecond)
 	renewID := env.createPOSOrder("ipad-1", "bank")["id"].(string)
 	_, _ = env.postJSON("/pos/orders/"+renewID+"/renew", "ipad-1", "")
-	time.Sleep(1500 * time.Millisecond)
+	clk.Advance(1500 * time.Millisecond)
+	env.store.runDueAutoPays()
 	renewed := env.getJSON("/pos/orders/"+renewID, "ipad-1")
 	if renewed["status"] != "paid" {
 		t.Fatalf("renew bank autopay status %v", renewed["status"])
@@ -492,8 +510,7 @@ func TestStaffOrdersDayFilter(t *testing.T) {
 	// 18:00 UTC is the next calendar day in Asia/Ho_Chi_Minh (UTC+7).
 	fixed := time.Date(2025, 6, 15, 18, 0, 0, 0, time.UTC)
 	clk := newFakeClock(fixed)
-	env := newAPIEnv(t, 8)
-	env.store.SetNowFunc(clk.Now)
+	env := newAPIEnv(t, 8, clk.Now)
 
 	_ = env.createPOSOrder("dev-pos", "cash")
 

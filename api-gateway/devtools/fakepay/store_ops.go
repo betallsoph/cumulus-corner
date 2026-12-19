@@ -71,7 +71,15 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 }
 
 func (s *Store) scheduleAutoPay(id string) {
-	time.Sleep(time.Duration(s.AutoPaySeconds) * time.Second)
+	d := time.Duration(s.AutoPaySeconds) * time.Second
+	if s.usingFakeTime() {
+		wake := s.now().Add(d)
+		s.mu.Lock()
+		s.pendingAutoPay = append(s.pendingAutoPay, pendingAutoPay{id: id, wakeAt: wake})
+		s.mu.Unlock()
+		return
+	}
+	time.Sleep(d)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, ok := s.orders[id]
@@ -79,6 +87,35 @@ func (s *Store) scheduleAutoPay(id string) {
 		return
 	}
 	s.issueTicketLocked(rec)
+}
+
+func (s *Store) runDueAutoPays() {
+	if !s.usingFakeTime() {
+		return
+	}
+	now := s.now()
+	s.mu.Lock()
+	var remain []pendingAutoPay
+	var fire []string
+	for _, p := range s.pendingAutoPay {
+		if !now.Before(p.wakeAt) {
+			fire = append(fire, p.id)
+		} else {
+			remain = append(remain, p)
+		}
+	}
+	s.pendingAutoPay = remain
+	s.mu.Unlock()
+	for _, id := range fire {
+		s.mu.Lock()
+		rec, ok := s.orders[id]
+		if !ok || rec.posJSON["status"] != "awaiting_payment" {
+			s.mu.Unlock()
+			continue
+		}
+		_ = s.issueTicketLocked(rec)
+		s.mu.Unlock()
+	}
 }
 
 func (s *Store) issueTicketLocked(rec *orderRecord) error {

@@ -33,8 +33,7 @@ func TestPollDeviceOfflineOnTransitionOnly(t *testing.T) {
 	start := time.Date(2025, 6, 1, 10, 0, 0, 0, time.UTC)
 	clk := newFakeClock(start)
 
-	env := newAPIEnv(t, 99)
-	env.store.SetNowFunc(clk.Now)
+	env := newAPIEnv(t, 99, clk.Now)
 
 	staffResp, staffSR := env.openSSE("/staff/events", "dev-staff")
 	defer staffResp.Body.Close()
