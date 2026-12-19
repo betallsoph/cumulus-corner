@@ -66,11 +66,13 @@ test.describe("fake download API (PUBLIC_DOWNLOAD_API set)", () => {
   test("unknown code 404", async ({ page }) => {
     await openSession(page, "missing-session");
     await expectView(page, "#view-not-found");
+    await expect(page.locator("#view-not-found h2")).toContainText(/not found|không tìm thấy/i);
   });
 
   test("too many requests 429", async ({ page }) => {
     await openSession(page, "toomany");
     await expectView(page, "#view-too-many");
+    await expect(page.locator("#view-too-many h2")).toContainText(/too many|quá nhiều/i);
   });
 
   test("network failure then retry", async ({ page }) => {
