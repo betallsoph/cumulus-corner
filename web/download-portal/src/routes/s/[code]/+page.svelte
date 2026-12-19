@@ -15,7 +15,7 @@
   <title>{vi("pageTitle")}</title>
 </svelte:head>
 
-<main class="page" data-download-shell>
+<main class="page roomio-grid-bg" data-download-shell>
   <span class="visually-hidden" data-download-shell-status>Download portal shell</span>
 
   <header class="top">
@@ -41,13 +41,13 @@
     <p class="meta" id="ready-shot"></p>
     <p class="meta muted-line" id="ready-expires"></p>
     <ul class="grid" id="grid"></ul>
-    <a class="btn-primary" id="download-all" href="/" download hidden>{vi("downloadAll")}</a>
+    <a class="btn-primary roomio-button" id="download-all" href="/" download hidden>{vi("downloadAll")}</a>
   </section>
 
   <section class="view" id="view-locked" hidden aria-live="polite">
-    <p class="banner" id="locked-banner" hidden></p>
+    <p class="banner roomio-card" id="locked-banner" hidden></p>
     <ul class="grid" id="grid-locked"></ul>
-    <button type="button" class="btn-primary" id="unlock-btn" data-t="unlock">{vi("unlock")}</button>
+    <button type="button" class="btn-primary roomio-button" id="unlock-btn" data-t="unlock">{vi("unlock")}</button>
   </section>
 
   <section class="view" id="view-expired" hidden>
@@ -68,7 +68,7 @@
   <section class="view" id="view-network" hidden>
     <h2 data-t="networkTitle">{vi("networkTitle")}</h2>
     <p data-t="networkBody">{vi("networkBody")}</p>
-    <button type="button" class="btn-secondary" id="retry" data-t="retry">{vi("retry")}</button>
+    <button type="button" class="btn-secondary roomio-button-white" id="retry" data-t="retry">{vi("retry")}</button>
   </section>
 
   <footer>
@@ -78,19 +78,19 @@
 </main>
 
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
-  <button type="button" class="overlay-close" id="overlay-close" data-t="fullViewClose">{vi("fullViewClose")}</button>
+  <button type="button" class="overlay-close roomio-button-white" id="overlay-close" data-t="fullViewClose">{vi("fullViewClose")}</button>
   <div class="overlay-media" id="overlay-media"></div>
-  <button type="button" class="btn-primary" id="overlay-save" style="margin-top: 12px" hidden data-t="save">{vi("save")}</button>
+  <button type="button" class="btn-primary roomio-button" id="overlay-save" style="margin-top: 12px" hidden data-t="save">{vi("save")}</button>
 </div>
 
 <div class="sheet-backdrop" id="sheet-backdrop" role="presentation" hidden></div>
-<div class="sheet" id="payment-sheet" role="dialog" aria-modal="true" aria-labelledby="pay-title" hidden>
+<div class="sheet roomio-card" id="payment-sheet" role="dialog" aria-modal="true" aria-labelledby="pay-title" hidden>
   <h2 id="pay-title" data-t="paymentTitle">{vi("paymentTitle")}</h2>
-  <div class="qr-wrap">
+  <div class="qr-wrap roomio-card">
     <img id="pay-qr" alt="" width="400" height="400" />
   </div>
   <p class="qr-hint" data-t="qrHint">{vi("qrHint")}</p>
-  <ul class="copy-list">
+  <ul class="copy-list roomio-card">
     <li class="copy-row">
       <div>
         <span class="copy-label" data-t="bankName">{vi("bankName")}</span>
@@ -130,9 +130,9 @@
   <p class="sheet-status" id="pay-wait" data-t="waitingPayment" hidden>{vi("waitingPayment")}</p>
   <p class="sheet-status" id="pay-expired" data-t="paymentExpired" hidden>{vi("paymentExpired")}</p>
   <div class="sheet-actions">
-    <button type="button" class="btn-primary" id="pay-restart" data-t="startUnlockAgain" hidden>
+    <button type="button" class="btn-primary roomio-button" id="pay-restart" data-t="startUnlockAgain" hidden>
       {vi("startUnlockAgain")}
     </button>
-    <button type="button" class="btn-secondary" id="sheet-close" data-t="close">{vi("close")}</button>
+    <button type="button" class="btn-secondary roomio-button-white" id="sheet-close" data-t="close">{vi("close")}</button>
   </div>
 </div>
