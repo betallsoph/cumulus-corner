@@ -15,8 +15,8 @@ export const dict = {
     save: "Lưu",
     downloadAll: "Tải tất cả",
     lockedBanner:
-      "Gói chụp không kèm bản digital. Mua file digital và video với {amount}.",
-    unlock: "Mở khóa file digital",
+      "Gói của bạn chưa có bản số. Mua ảnh số và video với {amount}.",
+    unlock: "Mua bản số {amount}",
     paymentTitle: "Thanh toán chuyển khoản",
     qrHint:
       "Nhấn giữ mã QR để lưu, rồi mở ảnh trong app ngân hàng để quét.",
@@ -32,7 +32,7 @@ export const dict = {
     startUnlockAgain: "Tạo lại mã thanh toán",
     close: "Đóng",
     expiredTitle: "Liên kết đã hết hạn",
-    expiredBody: "Liên kết này hết hạn ngày {date}. Không còn file để tải.",
+    expiredBody: "Liên kết này hết hạn ngày {date}. Không còn ảnh để tải.",
     notFoundTitle: "Không tìm thấy ảnh",
     notFoundBody:
       "Kiểm tra lại liên kết trong tin nhắn Zalo hoặc mã QR trên ảnh in.",
@@ -58,7 +58,7 @@ export const dict = {
     downloadAll: "Download all",
     lockedBanner:
       "Your package has no digital copy. Get digital files and video for {amount}.",
-    unlock: "Unlock digital files",
+    unlock: "Buy digital copy {amount}",
     paymentTitle: "Bank transfer payment",
     qrHint: "Long-press the QR code to save it, then open it in your banking app to scan.",
     bankName: "Bank",

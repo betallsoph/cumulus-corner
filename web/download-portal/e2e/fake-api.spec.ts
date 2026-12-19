@@ -101,12 +101,12 @@ test.describe("fake download API (PUBLIC_DOWNLOAD_API set)", () => {
   test("language toggle remembered after reload", async ({ page }) => {
     await openSession(page, "locked");
     await expectView(page, "#view-locked");
-    await expect(page.locator("#unlock-btn")).toContainText(/Mở khóa file digital/);
+    await expect(page.locator("#unlock-btn")).toContainText(/Mua bản số 10\.000đ/);
     await page.locator("#lang").click();
-    await expect(page.locator("#unlock-btn")).toContainText(/Unlock digital files/);
+    await expect(page.locator("#unlock-btn")).toContainText(/Buy digital copy 10,000 VND/);
     await page.reload();
     await expectView(page, "#view-locked");
-    await expect(page.locator("#unlock-btn")).toContainText(/Unlock digital files/);
+    await expect(page.locator("#unlock-btn")).toContainText(/Buy digital copy 10,000 VND/);
   });
 
   test("save uses download fallback when canShare is false", async ({ page }) => {

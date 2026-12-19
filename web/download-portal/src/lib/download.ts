@@ -70,7 +70,9 @@ function applyStaticText() {
   document.documentElement.lang = state.lang;
   document.title = tr("pageTitle");
   document.querySelectorAll<HTMLElement>("[data-t]").forEach((node) => {
-    node.textContent = tr(node.dataset.t as Key);
+    const key = node.dataset.t as Key;
+    if (key === "unlock") return;
+    node.textContent = tr(key);
   });
   el("lang").textContent = tr("switchLang");
 }
@@ -103,7 +105,9 @@ function renderLockedBanner() {
     return;
   }
   banner.hidden = false;
-  banner.textContent = tr("lockedBanner", { amount: formatVnd(s.unlock.amount) });
+  banner.textContent = tr("lockedBanner", {
+    amount: formatVnd(s.unlock.amount, state.lang),
+  });
 }
 
 function renderGrid() {
@@ -150,6 +154,9 @@ function renderDownloadAll() {
 function renderUnlockBtn() {
   const btn = el<HTMLButtonElement>("unlock-btn");
   btn.disabled = state.unlockBusy;
+  const amount = state.session?.unlock?.amount;
+  if (amount == null) return;
+  btn.textContent = tr("unlock", { amount: formatVnd(amount, state.lang) });
 }
 
 function openFullView(file: DownloadFile) {
@@ -195,7 +202,7 @@ function renderPaymentSheet() {
   el("pay-bank").textContent = p.bank.bankName;
   el("pay-acct").textContent = p.bank.accountNumber;
   el("pay-name").textContent = p.bank.accountName;
-  el("pay-amount").textContent = formatVnd(p.amount);
+  el("pay-amount").textContent = formatVnd(p.amount, state.lang);
   el("pay-note").textContent = p.bank.transferNote;
   el("pay-wait").hidden = state.paymentStatus !== "pending";
   el("pay-expired").hidden = state.paymentStatus !== "expired";
@@ -389,6 +396,7 @@ function onLangToggle() {
   renderExpiredBody();
   renderLockedBanner();
   renderDownloadAll();
+  renderUnlockBtn();
   renderPaymentSheet();
 }
 

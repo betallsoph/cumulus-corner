@@ -9,13 +9,20 @@ describe("formatDownloadDate", () => {
 });
 
 describe("formatVnd", () => {
-  it("uses dot grouping and a d suffix", () => {
-    expect(formatVnd(10_000)).toBe("10.000d");
-    expect(formatVnd(990_000)).toBe("990.000d");
-    expect(formatVnd(0)).toBe("0d");
+  it("uses dot grouping and đ suffix in Vietnamese", () => {
+    expect(formatVnd(10_000, "vi")).toBe("10.000đ");
+    expect(formatVnd(990_000, "vi")).toBe("990.000đ");
+    expect(formatVnd(0, "vi")).toBe("0đ");
+  });
+
+  it("uses en-US grouping and VND in English", () => {
+    expect(formatVnd(10_000, "en")).toBe("10,000 VND");
+    expect(formatVnd(990_000, "en")).toBe("990,000 VND");
+    expect(formatVnd(0, "en")).toBe("0 VND");
   });
 
   it("keeps a minus sign for negative amounts", () => {
-    expect(formatVnd(-10_000)).toBe("-10.000d");
+    expect(formatVnd(-10_000, "vi")).toBe("-10.000đ");
+    expect(formatVnd(-10_000, "en")).toBe("-10,000 VND");
   });
 });
