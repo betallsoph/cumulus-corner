@@ -150,23 +150,6 @@ body {
   background: none;
 }
 
-/* Package card tier backgrounds — same rules as ticket page (pos global.css). */
-.roomio-card.pos-pkg-card.bg-yellow-100 {
-  background-color: var(--color-yellow-100);
-}
-.roomio-card.pos-pkg-card.bg-pink-100 {
-  background-color: var(--color-pink-100);
-}
-.roomio-card.pos-pkg-card.bg-green-100 {
-  background-color: var(--color-green-100);
-}
-.roomio-card.pos-pkg-card.bg-violet-100 {
-  background-color: var(--color-violet-100);
-}
-.roomio-card.pos-pkg-card.bg-orange-100 {
-  background-color: var(--color-orange-100);
-}
-
 .thumb-btn:focus-visible {
   outline: 3px solid rgb(37 99 235);
   outline-offset: 3px;
@@ -269,10 +252,12 @@ body {
   position: fixed;
   inset: 0;
   z-index: 40;
-  @apply bg-black/90;
+  min-height: 100dvh;
+  @apply bg-black;
   display: flex;
   flex-direction: column;
   padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
 .overlay-media {
