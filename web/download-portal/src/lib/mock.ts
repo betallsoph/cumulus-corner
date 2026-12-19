@@ -1,5 +1,7 @@
 // In-browser mock for shared-contracts/api/download.en.md (when PUBLIC_DOWNLOAD_API is unset).
 
+import manifest from "./fixture-manifest.json";
+
 export type DownloadStatus = "processing" | "ready" | "locked" | "expired";
 
 export type DownloadLang = "vi" | "en" | null;
@@ -68,9 +70,14 @@ function mediaOrigin(): string {
   return "http://127.0.0.1:4322";
 }
 
-function fixtureUrl(fileName: string, watermark = false): string {
-  const base = `${mediaOrigin()}/fixtures/${fileName}`;
-  return watermark ? `${base}?watermark=1` : base;
+function fixtureUrl(fileName: string, lockedPreview = false): string {
+  const rel = lockedPreview ? `locked/${fileName}` : fileName;
+  return `${mediaOrigin()}/fixtures/${rel}`;
+}
+
+function fixtureBytes(fileName: string, lockedPreview = false): number {
+  const key = lockedPreview ? `locked/${fileName}` : fileName;
+  return manifest[key as keyof typeof manifest] ?? 0;
 }
 
 function sessionTimes() {
@@ -79,49 +86,49 @@ function sessionTimes() {
   return { shotAt, expiresAt };
 }
 
-function sampleFiles(watermark: boolean): DownloadFile[] {
+function sampleFiles(lockedPreview: boolean): DownloadFile[] {
   return [
     {
       id: "print-1",
       kind: "print",
-      url: fixtureUrl("photo-a.jpg", watermark),
-      thumbUrl: fixtureUrl("thumb-a.jpg", watermark),
+      url: fixtureUrl("photo-a.jpg", lockedPreview),
+      thumbUrl: fixtureUrl("thumb-a.jpg", lockedPreview),
       width: 48,
       height: 32,
-      bytes: 400,
+      bytes: fixtureBytes("photo-a.jpg", lockedPreview),
       contentType: "image/jpeg",
       fileName: "print.jpg",
     },
     {
       id: "photo-1",
       kind: "photo",
-      url: fixtureUrl("photo-b.jpg", watermark),
-      thumbUrl: fixtureUrl("thumb-b.jpg", watermark),
+      url: fixtureUrl("photo-b.jpg", lockedPreview),
+      thumbUrl: fixtureUrl("thumb-b.jpg", lockedPreview),
       width: 40,
       height: 40,
-      bytes: 420,
+      bytes: fixtureBytes("photo-b.jpg", lockedPreview),
       contentType: "image/jpeg",
       fileName: "photo.jpg",
     },
     {
       id: "gif-1",
       kind: "gif",
-      url: fixtureUrl("booth.gif", watermark),
-      thumbUrl: fixtureUrl("booth.gif", watermark),
+      url: fixtureUrl("booth.gif", lockedPreview),
+      thumbUrl: fixtureUrl("booth.gif", lockedPreview),
       width: 16,
       height: 16,
-      bytes: 180,
+      bytes: fixtureBytes("booth.gif", lockedPreview),
       contentType: "image/gif",
       fileName: "booth.gif",
     },
     {
       id: "video-1",
       kind: "video",
-      url: fixtureUrl("clip.mp4", watermark),
-      thumbUrl: fixtureUrl("thumb-c.jpg", watermark),
+      url: fixtureUrl("clip.mp4", lockedPreview),
+      thumbUrl: fixtureUrl("thumb-c.jpg", lockedPreview),
       width: 64,
       height: 48,
-      bytes: 900,
+      bytes: fixtureBytes("clip.mp4", lockedPreview),
       contentType: "video/mp4",
       fileName: "clip.mp4",
     },
