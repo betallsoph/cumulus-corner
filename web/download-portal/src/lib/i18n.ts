@@ -19,7 +19,7 @@ export const dict = {
     unlock: "Mua bản số {amount}",
     paymentTitle: "Thanh toán chuyển khoản",
     qrHint:
-      "Nhấn giữ mã QR để lưu, rồi mở ảnh trong app ngân hàng để quét.",
+      "Nhấn giữ mã quét để lưu, rồi mở ảnh trong ứng dụng ngân hàng để quét.",
     bankName: "Ngân hàng",
     accountNumber: "Số tài khoản",
     accountName: "Chủ tài khoản",
@@ -35,7 +35,7 @@ export const dict = {
     expiredBody: "Liên kết này hết hạn ngày {date}. Không còn ảnh để tải.",
     notFoundTitle: "Không tìm thấy ảnh",
     notFoundBody:
-      "Kiểm tra lại liên kết trong tin nhắn Zalo hoặc mã QR trên ảnh in.",
+      "Kiểm tra lại liên kết trong tin nhắn Zalo hoặc mã quét trên ảnh in.",
     tooManyTitle: "Thử quá nhiều lần",
     tooManyBody: "Vui lòng thử lại sau vài phút.",
     networkTitle: "Không tải được",
