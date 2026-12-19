@@ -40,7 +40,7 @@
   <section class="view" id="view-form" hidden>
     <p class="intro" id="intro"></p>
     <ul class="photos" id="photos" aria-live="polite"></ul>
-    <label class="picker roomio-card empty" id="picker">
+    <label class="picker roomio-button-white empty" id="picker">
       <input class="visually-hidden" type="file" id="file" accept="image/*" multiple />
       <span id="pick-text">{vi("pick")}</span>
     </label>
