@@ -39,6 +39,8 @@ jobs:
             slug: staff-portal
           - project: web/customer-portal/upload
             slug: upload
+          - project: web/download-portal
+            slug: download-portal
     defaults:
       run:
         working-directory: ${{ matrix.project }}
