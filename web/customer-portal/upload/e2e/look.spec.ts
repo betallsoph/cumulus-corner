@@ -4,6 +4,7 @@ import {
   assertUploadCardChromeMatchesTicket,
   assertUploadMatchesTicket,
   readLookParity,
+  openPosTicketPackageRoomioCard,
   TICKET_CARD_REFERENCE_SELECTOR,
   UPLOAD_CARD_LOADING_SELECTOR,
   UPLOAD_CHOOSE_PHOTOS_SELECTOR,
@@ -25,6 +26,10 @@ test.describe("look parity vs POS ticket page", () => {
 
     await openPosTicketIdle(ticket);
     await openToken(page, "demo");
+    await Promise.all([
+      page.locator(UPLOAD_CARD_LOADING_SELECTOR).waitFor({ state: "visible" }),
+      openPosTicketPackageRoomioCard(ticket),
+    ]);
     await assertUploadCardChromeMatchesTicket(
       ticket.locator(TICKET_CARD_REFERENCE_SELECTOR).first(),
       page.locator(UPLOAD_CARD_LOADING_SELECTOR),

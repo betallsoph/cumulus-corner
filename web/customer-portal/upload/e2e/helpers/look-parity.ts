@@ -1,4 +1,4 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const LOOK_PARITY_PROPS = [
   "border",
@@ -23,8 +23,8 @@ export const ROOMIO_CARD_WHITE_BG = "rgb(255, 255, 255)";
 /** Primary button on the idle ticket screen. */
 export const TICKET_PRIMARY_BUTTON_SELECTOR = ".pos-idle__starts .roomio-button";
 
-/** Idle carousel window: real roomio card chrome on the ticket build (not a package card). */
-export const TICKET_CARD_REFERENCE_SELECTOR = ".pos-idle .roomio-window";
+/** Visible `.roomio-card` on the package screen (shape reference for card chrome only). */
+export const TICKET_CARD_REFERENCE_SELECTOR = "button.roomio-card.pos-pkg-card";
 
 export const UPLOAD_PRIMARY_SELECTOR = "#send";
 export const UPLOAD_CHOOSE_PHOTOS_SELECTOR = "#picker";
@@ -89,4 +89,10 @@ export async function assertUploadCardChromeMatchesTicket(
 
 export function assertCardBackgroundWhite(snapshot: LookParitySnapshot, label: string): void {
   expect(snapshot.backgroundColor, `${label} · backgroundColor`).toBe(ROOMIO_CARD_WHITE_BG);
+}
+
+/** Vietnamese start → package screen with a visible ticket `.roomio-card`. */
+export async function openPosTicketPackageRoomioCard(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
+  await page.locator(TICKET_CARD_REFERENCE_SELECTOR).first().waitFor({ state: "visible", timeout: 15_000 });
 }

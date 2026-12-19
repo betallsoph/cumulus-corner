@@ -4,8 +4,8 @@ export const TICKET_BASE = "http://127.0.0.1:4324";
 
 export const TICKET_PRIMARY_SELECTOR = ".pos-idle__starts .roomio-button";
 
-/** Idle carousel window: real roomio card chrome on the ticket build (not a package card). */
-export const TICKET_CARD_REFERENCE_SELECTOR = ".pos-idle .roomio-window";
+/** Visible `.roomio-card` on the package screen (shape reference for card chrome only). */
+export const TICKET_CARD_REFERENCE_SELECTOR = "button.roomio-card.pos-pkg-card";
 
 export const DOWNLOAD_PRIMARY_SELECTOR = "#download-all";
 export const DOWNLOAD_CARD_SELECTOR = "#view-ready .thumb-btn.roomio-card";
@@ -92,4 +92,10 @@ export async function openTicketIdle(page: Page): Promise<void> {
     timeout: 15_000,
   });
   await page.locator(TICKET_PRIMARY_SELECTOR).first().waitFor({ state: "visible" });
+}
+
+/** Vietnamese start → package screen with a visible ticket `.roomio-card`. */
+export async function openTicketPackageRoomioCard(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
+  await page.locator(TICKET_CARD_REFERENCE_SELECTOR).first().waitFor({ state: "visible", timeout: 15_000 });
 }
