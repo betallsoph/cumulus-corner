@@ -159,10 +159,26 @@ body {
 }
 
 .thumb {
+  position: relative;
   aspect-ratio: 1;
   border-radius: var(--radius-s);
   background: var(--pine-soft);
   overflow: hidden;
+}
+
+.thumb-label {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(31 44 40 / 0.72);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  pointer-events: none;
 }
 
 .thumb img {
@@ -271,9 +287,18 @@ body {
 
 .overlay-media img,
 .overlay-media video {
+  width: 100%;
   max-width: 100%;
-  max-height: 100%;
+  max-height: min(75vh, 75dvh);
   object-fit: contain;
+}
+
+.overlay-save-msg {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgb(255 235 235 / 0.95);
+  text-align: center;
 }
 
 .overlay-close {

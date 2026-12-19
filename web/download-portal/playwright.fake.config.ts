@@ -7,7 +7,7 @@ const fakeApi = `http://127.0.0.1:${fakeApiPort}/download`;
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /fake-api\.spec\.ts/,
+  testMatch: /(fake-api|save)\.spec\.ts/,
   timeout: 180_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,
