@@ -1,16 +1,18 @@
 <script lang="ts">
-  import { readDownloadSessionCodeFromPathname } from "#lib/download-session-code";
+  import { t } from "#lib/i18n";
+  import { detectPhoneLang } from "#lib/lang";
 
-  const code = $derived(readDownloadSessionCodeFromPathname());
+  const lang = detectPhoneLang();
 </script>
 
 <svelte:head>
-  <title>Tải ảnh · Cumulus Corner</title>
+  <title>{t(lang, "pageTitle")}</title>
 </svelte:head>
 
 <main class="page" data-download-shell>
-  <p class="muted" data-download-shell-status>Download portal shell</p>
-  {#if code}
-    <p class="muted" data-session-code hidden>{code}</p>
-  {/if}
+  <span class="visually-hidden" data-download-shell-status>Download portal shell</span>
+  <section class="view">
+    <h2>{t(lang, "notFoundTitle")}</h2>
+    <p>{t(lang, "notFoundBody")}</p>
+  </section>
 </main>
