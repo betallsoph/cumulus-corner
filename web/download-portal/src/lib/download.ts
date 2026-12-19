@@ -8,6 +8,7 @@ import {
 } from "#lib/api";
 import { readDownloadApiErrorKind } from "#lib/api-error";
 import { readDownloadSessionCodeFromPathname } from "#lib/download-session-code";
+import { createSaveController, type SaveController } from "#lib/download-save";
 import { sortDownloadFiles } from "#lib/file-order";
 import { formatDownloadDate, formatVnd } from "#lib/format";
 import { t, type Key, type Lang } from "#lib/i18n";
@@ -25,6 +26,8 @@ type Screen =
   | "network";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+let saveUi: SaveController;
 
 const state = {
   lang: "vi" as Lang,
@@ -71,10 +74,11 @@ function applyStaticText() {
   document.title = tr("pageTitle");
   document.querySelectorAll<HTMLElement>("[data-t]").forEach((node) => {
     const key = node.dataset.t as Key;
-    if (key === "unlock") return;
+    if (key === "unlock" || node.id === "overlay-save") return;
     node.textContent = tr(key);
   });
   el("lang").textContent = tr("switchLang");
+  saveUi?.setLang(state.lang);
 }
 
 function setMockNote() {
@@ -132,6 +136,12 @@ function renderGrid() {
     img.height = file.height;
     img.loading = "lazy";
     thumb.appendChild(img);
+    if (file.kind === "video" || file.kind === "gif") {
+      const label = document.createElement("span");
+      label.className = "thumb-label";
+      label.textContent = file.kind === "video" ? "Video" : "GIF";
+      thumb.appendChild(label);
+    }
     btn.appendChild(thumb);
     li.appendChild(btn);
     ul.appendChild(li);
@@ -182,13 +192,12 @@ function openFullView(file: DownloadFile) {
     mediaEl = img;
   }
   media.appendChild(mediaEl);
-  const saveBtn = el<HTMLButtonElement>("overlay-save");
-  saveBtn.hidden = state.screen !== "ready";
-  saveBtn.onclick = () => void saveFile(file);
+  saveUi.open(file, state.lang, state.screen === "ready");
 }
 
 function closeFullView() {
   state.fullFile = null;
+  saveUi.close();
   el("overlay").hidden = true;
 }
 
@@ -278,29 +287,6 @@ async function fetchFileBlob(file: DownloadFile): Promise<Blob> {
   }
   if (!res.ok) throw new DownloadApiError("network", `HTTP ${res.status}`);
   return res.blob();
-}
-
-async function saveFile(file: DownloadFile) {
-  try {
-    const blob = await fetchFileBlob(file);
-    const type = blob.type || file.contentType;
-    const f = new File([blob], file.fileName, { type });
-    if (typeof navigator.canShare === "function" && navigator.canShare({ files: [f] })) {
-      await navigator.share({ files: [f] });
-      return;
-    }
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = objectUrl;
-    a.download = file.fileName;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(objectUrl);
-  } catch {
-    // user cancelled share or network failure
-  }
 }
 
 async function openUnlockSheet() {
@@ -401,11 +387,20 @@ function onLangToggle() {
 }
 
 export function startDownloadPage() {
+  const saveBtn = el<HTMLButtonElement>("overlay-save");
+  const saveMessageEl = document.createElement("p");
+  saveMessageEl.id = "overlay-save-msg";
+  saveMessageEl.className = "overlay-save-msg";
+  saveMessageEl.hidden = true;
+  saveBtn.insertAdjacentElement("afterend", saveMessageEl);
+  saveUi = createSaveController(fetchFileBlob, { saveBtn, messageEl: saveMessageEl });
+
   state.lang = resolveDownloadLang(null);
   applyStaticText();
   setMockNote();
   showScreen("loading");
 
+  saveBtn.addEventListener("click", () => saveUi.handleSaveClick());
   el("lang").addEventListener("click", onLangToggle);
   el("retry").addEventListener("click", () => void loadSession());
   el("unlock-btn").addEventListener("click", () => void openUnlockSheet());

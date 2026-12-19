@@ -5,7 +5,7 @@ const uploadPort = 4321;
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /mock\.spec\.ts/,
+  testMatch: /(mock|save)\.spec\.ts/,
   timeout: 180_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,
