@@ -22,37 +22,40 @@ test.describe("look parity vs POS ticket page", () => {
     page,
     context,
   }) => {
-    const ticket = await context.newPage();
+    const ticketIdle = await context.newPage();
+    await openPosTicketIdle(ticketIdle);
+    await openToken(page, "demo");
+    await expectForm(page);
 
-    await openPosTicketIdle(ticket);
+    await assertUploadMatchesTicket(
+      ticketIdle.locator(TICKET_PRIMARY_BUTTON_SELECTOR).first(),
+      page.locator(UPLOAD_PRIMARY_SELECTOR),
+      "primary button",
+    );
+
+    await assertUploadMatchesTicket(
+      ticketIdle.locator(TICKET_SECONDARY_BUTTON_SELECTOR).first(),
+      page.locator(UPLOAD_CHOOSE_PHOTOS_SELECTOR),
+      "choose photos button",
+    );
+
+    const ticketCard = await context.newPage();
+    await openPosTicketIdle(ticketCard);
     await openToken(page, "demo");
     await Promise.all([
       page.locator(UPLOAD_CARD_LOADING_SELECTOR).waitFor({ state: "visible" }),
-      openPosTicketPackageRoomioCard(ticket),
+      openPosTicketPackageRoomioCard(ticketCard),
     ]);
     await assertUploadCardChromeMatchesTicket(
-      ticket.locator(TICKET_CARD_REFERENCE_SELECTOR).first(),
+      ticketCard.locator(TICKET_CARD_REFERENCE_SELECTOR).first(),
       page.locator(UPLOAD_CARD_LOADING_SELECTOR),
       "card",
     );
     const uploadCard = await readLookParity(page.locator(UPLOAD_CARD_LOADING_SELECTOR));
     assertCardBackgroundWhite(uploadCard, "card");
 
-    await expectForm(page);
-
-    await assertUploadMatchesTicket(
-      ticket.locator(TICKET_PRIMARY_BUTTON_SELECTOR).first(),
-      page.locator(UPLOAD_PRIMARY_SELECTOR),
-      "primary button",
-    );
-
-    await assertUploadMatchesTicket(
-      ticket.locator(TICKET_SECONDARY_BUTTON_SELECTOR).first(),
-      page.locator(UPLOAD_CHOOSE_PHOTOS_SELECTOR),
-      "choose photos button",
-    );
-
-    await ticket.close();
+    await ticketIdle.close();
+    await ticketCard.close();
   });
 
   test("choose more photos secondary button matches ticket page", async ({ page, context }) => {
