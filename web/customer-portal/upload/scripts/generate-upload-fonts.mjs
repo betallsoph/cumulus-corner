@@ -41,8 +41,12 @@ const SUBSET_UNICODES = [
   "U+01AF-01B0",
   "U+0300-0301",
   "U+0303-0304",
+  "U+0306-0307",
   "U+0308-0309",
+  "U+030B-030C",
+  "U+0312",
   "U+0323",
+  "U+0326",
   "U+1EA0-1EF9",
   "U+2000-206F",
   "U+20AC",
@@ -56,7 +60,7 @@ const SUBSET_UNICODES = [
   "U+FFFD",
 ].join(",");
 
-/** Weights used on the upload page (src/app.css): 400 body, 600 UI, 700 hero. */
+/** Weights used on the upload page look CSS: 400 body, 700 emphasis. */
 const WEIGHTS = [
   { source: "GoogleSans-Regular.otf", out: "GoogleSans-Regular.woff2", weight: 400 },
   { source: "GoogleSans-Bold.otf", out: "GoogleSans-Bold.woff2", weight: 700 },
