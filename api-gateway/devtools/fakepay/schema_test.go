@@ -489,18 +489,39 @@ func TestCashFlowBankFlowReset(t *testing.T) {
 }
 
 func TestStaffOrdersDayFilter(t *testing.T) {
+	// 18:00 UTC is the next calendar day in Asia/Ho_Chi_Minh (UTC+7).
+	fixed := time.Date(2025, 6, 15, 18, 0, 0, 0, time.UTC)
+	clk := newFakeClock(fixed)
 	env := newAPIEnv(t, 8)
+	env.store.SetNowFunc(clk.Now)
+
 	_ = env.createPOSOrder("dev-pos", "cash")
-	yesterday := time.Now().UTC().Add(-48 * time.Hour).Format("2006-01-02")
-	list := env.getJSON("/staff/orders?day="+yesterday, "dev-staff")
+
+	loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	utcDay := fixed.Format("2006-01-02")
+	shopDay := fixed.In(loc).Format("2006-01-02")
+	if utcDay == shopDay {
+		t.Fatalf("test setup: utc day %s must differ from shop day %s", utcDay, shopDay)
+	}
+
+	unrelatedDay := fixed.In(loc).Add(-48 * time.Hour).Format("2006-01-02")
+	list := env.getJSON("/staff/orders?day="+unrelatedDay, "dev-staff")
 	orders := list["orders"].([]any)
 	if len(orders) != 0 {
-		t.Fatalf("expected no orders for %s, got %d", yesterday, len(orders))
+		t.Fatalf("expected no orders for %s, got %d", unrelatedDay, len(orders))
 	}
-	today := time.Now().UTC().Format("2006-01-02")
-	listToday := env.getJSON("/staff/orders?day="+today, "dev-staff")
-	if len(listToday["orders"].([]any)) == 0 {
-		t.Fatal("expected orders for today")
+
+	listShop := env.getJSON("/staff/orders?day="+shopDay, "dev-staff")
+	if len(listShop["orders"].([]any)) == 0 {
+		t.Fatalf("expected orders for shop day %s", shopDay)
+	}
+
+	listUTC := env.getJSON("/staff/orders?day="+utcDay, "dev-staff")
+	if len(listUTC["orders"].([]any)) != 0 {
+		t.Fatalf("expected no orders for utc calendar day %s (order belongs to shop day %s)", utcDay, shopDay)
 	}
 }
 

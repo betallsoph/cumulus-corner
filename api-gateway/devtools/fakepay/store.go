@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	_ "time/tzdata"
 )
 
 // Store is shared memory for POS and staff APIs.
