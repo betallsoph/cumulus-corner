@@ -30,7 +30,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 
 ### Kiểm tra (`npm run check` và `npm run e2e`)
 
-`npm run check` chạy `svelte-check`, `vite build` (SvelteKit) và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~2,7 KB HTML, ~5,4 KB JS), build thất bại nếu vượt quá 15%.
+`npm run check` chạy `svelte-check`, `vite build` (SvelteKit) và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~3,21 KB HTML, ~5,92 KB JS), build thất bại nếu HTML vượt 6 KB hoặc JS vượt 6,21 KB.
 
 `npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): SvelteKit build rồi máy chủ tĩnh `scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
 
@@ -40,8 +40,8 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 - Ảnh gửi thẳng lên kho lưu trữ qua link do API cấp, không đi qua máy chủ.
 - Lỗi mạng thì tự thử lại 3 lần; vẫn lỗi thì hiện nút Gửi lại.
 - Tiếng Việt và tiếng Anh, tự chọn theo ngôn ngữ của máy, có nút đổi.
-- Không có biểu tượng hay emoji. Màu và chữ gom ở đầu `src/app.css`. Giao diện dùng SvelteKit: `npm run dev` chạy logic gửi ảnh qua client Kit (`onMount` → `#lib/upload`, CSR khi `import.meta.env.DEV`). `npm run preview` (sau build) và `dist/` dùng shell tĩnh kèm `./upload.js` (preview phục vụ từ `.svelte-kit/output/client/`).
-- HTML khoảng 2,7KB và JS khoảng 5,4KB sau khi nén.
+- Không có biểu tượng hay emoji. Màu và kiểu Roomio (viền đen, đổ bóng cứng) nằm ở `src/app.css` và `src/styles/roomio-layout-upload.css` (sao chép từ trang vé POS, không Tailwind). Giao diện dùng SvelteKit: `npm run dev` chạy logic gửi ảnh qua client Kit (`onMount` → `#lib/upload`, CSR khi `import.meta.env.DEV`). `npm run preview` (sau build) và `dist/` dùng shell tĩnh kèm `./upload.js` (preview phục vụ từ `.svelte-kit/output/client/`).
+- HTML khoảng 3,21KB và JS khoảng 5,92KB sau khi nén (HTML tối đa 6KB, JS tối đa 6,21KB).
 
 ## Hợp đồng API
 

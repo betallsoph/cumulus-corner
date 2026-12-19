@@ -22,6 +22,43 @@ let token = "";
 
 const MAX_TRIES = 3;
 const LANG_KEY = "cc-upload-lang";
+const TAP_TARGET = ".roomio-card,.roomio-button,.roomio-button-white";
+
+function installTapFeedback() {
+  function bounce(el: HTMLElement) {
+    el.classList.remove("tap-sink", "tap-bounce");
+    void el.offsetWidth;
+    el.classList.add("tap-sink");
+    window.setTimeout(() => {
+      if (!document.body.contains(el)) return;
+      el.classList.remove("tap-sink");
+      void el.offsetWidth;
+      el.classList.add("tap-bounce");
+    }, 100);
+  }
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.pointerType !== "touch") return;
+      const hit =
+        e.target instanceof Element
+          ? e.target.closest<HTMLElement>("button,a[href],[role='button']")
+          : null;
+      if (!hit?.matches(TAP_TARGET) || hit.matches(":disabled,[aria-disabled='true']")) return;
+      bounce(hit);
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "animationend",
+    (e) => {
+      if (e.animationName === "tap-bounce" && e.target instanceof HTMLElement) {
+        e.target.classList.remove("tap-bounce");
+      }
+    },
+    { passive: true },
+  );
+}
 
 const state = {
   lang: "vi" as Lang,
@@ -391,6 +428,7 @@ export function startUploadPage() {
   if (started) return;
   started = true;
   initClient();
+  installTapFeedback();
 
   el("lang").addEventListener("click", () => {
     state.lang = state.lang === "vi" ? "en" : "vi";

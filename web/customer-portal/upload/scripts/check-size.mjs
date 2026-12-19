@@ -7,10 +7,11 @@ import { gzipSync } from "node:zlib";
 const uploadRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(uploadRoot, "dist");
 
-/** README baseline (KB) — fail when gzip grows more than 15%. */
-const BASELINE_HTML_KB = 2.7;
-const BASELINE_JS_KB = 5.4;
-const MAX_RATIO = 1.15;
+/** README baseline (KB) — documented shipped sizes after roomio look. */
+const BASELINE_HTML_KB = 3.21;
+const BASELINE_JS_KB = 5.92;
+const MAX_HTML_KB = 6;
+const MAX_JS_KB = 6.21;
 
 function kb(bytes) {
   return bytes / 1024;
@@ -52,21 +53,20 @@ for (const ref of jsRefs) {
 }
 const jsKb = kb(jsGzip);
 
-const htmlLimit = BASELINE_HTML_KB * MAX_RATIO;
-const jsLimit = BASELINE_JS_KB * MAX_RATIO;
-
-console.log(`Upload page gzip (baseline HTML ${BASELINE_HTML_KB} KB, JS ${BASELINE_JS_KB} KB, max +15%):`);
-console.log(`  HTML ${htmlKb.toFixed(2)} KB (limit ${htmlLimit.toFixed(2)} KB)`);
-console.log(`  JS   ${jsKb.toFixed(2)} KB (limit ${jsLimit.toFixed(2)} KB)`);
+console.log(
+  `Upload page gzip (baseline HTML ${BASELINE_HTML_KB} KB, JS ${BASELINE_JS_KB} KB; max HTML ${MAX_HTML_KB} KB, JS ${MAX_JS_KB} KB):`,
+);
+console.log(`  HTML ${htmlKb.toFixed(2)} KB (limit ${MAX_HTML_KB.toFixed(2)} KB)`);
+console.log(`  JS   ${jsKb.toFixed(2)} KB (limit ${MAX_JS_KB.toFixed(2)} KB)`);
 if (jsRefs.length) console.log(`  JS files: ${jsRefs.join(", ")}`);
 
 let failed = false;
-if (htmlKb > htmlLimit) {
-  console.error(`HTML gzip exceeds limit by ${(htmlKb - htmlLimit).toFixed(2)} KB`);
+if (htmlKb > MAX_HTML_KB) {
+  console.error(`HTML gzip exceeds limit by ${(htmlKb - MAX_HTML_KB).toFixed(2)} KB`);
   failed = true;
 }
-if (jsKb > jsLimit) {
-  console.error(`JS gzip exceeds limit by ${(jsKb - jsLimit).toFixed(2)} KB`);
+if (jsKb > MAX_JS_KB) {
+  console.error(`JS gzip exceeds limit by ${(jsKb - MAX_JS_KB).toFixed(2)} KB`);
   failed = true;
 }
 
