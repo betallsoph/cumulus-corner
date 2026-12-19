@@ -62,7 +62,7 @@ body {
 
 .shop {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   @apply text-zinc-500;
 }
 
@@ -82,15 +82,22 @@ body {
   margin-top: 20px;
 }
 
-.view > h2 {
+.view > h2,
+.message-card > h2 {
   margin: 0 0 8px;
   font-size: 26px;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
 
-.view > p {
+.view > p,
+.message-card > p {
   margin: 0 0 16px;
+}
+
+.message-card .progress {
+  margin-bottom: 0;
 }
 
 .meta {
@@ -104,11 +111,16 @@ body {
   @apply text-zinc-500;
 }
 
-.banner {
+.banner,
+.message-card {
   margin: 0 0 16px;
   padding: 14px 16px;
   font-size: 15px;
   line-height: 1.45;
+}
+
+.message-card--inline {
+  margin-bottom: 0;
 }
 
 .grid {
@@ -156,7 +168,7 @@ body {
   background: rgb(0 0 0 / 0.72);
   color: #fff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: 0.02em;
   pointer-events: none;
@@ -184,7 +196,7 @@ body {
   padding: 0 16px;
   font: inherit;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   text-align: center;
   text-decoration: none;
@@ -261,6 +273,7 @@ body {
 
 .overlay-save-msg {
   margin: 8px 0 0;
+  padding: 12px 14px;
   font-size: 15px;
   line-height: 1.4;
   color: rgb(255 235 235 / 0.95);
@@ -325,7 +338,9 @@ body {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .copy-row {
@@ -334,12 +349,7 @@ body {
   gap: 8px;
   align-items: center;
   padding: 12px 14px;
-  @apply border-b-2 border-black;
   font-size: 15px;
-}
-
-.copy-row:last-child {
-  border-bottom: 0;
 }
 
 .copy-label {
@@ -356,7 +366,7 @@ body {
 .copy-btn {
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   @apply text-blue-600;
   background: none;
   border: 0;
@@ -369,6 +379,7 @@ body {
 
 .sheet-status {
   margin: 0 0 12px;
+  padding: 12px 14px;
   font-size: 15px;
   @apply text-zinc-500;
 }

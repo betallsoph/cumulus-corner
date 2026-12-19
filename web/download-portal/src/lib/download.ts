@@ -393,7 +393,7 @@ export function startDownloadPage() {
   const saveBtn = el<HTMLButtonElement>("overlay-save");
   const saveMessageEl = document.createElement("p");
   saveMessageEl.id = "overlay-save-msg";
-  saveMessageEl.className = "overlay-save-msg";
+  saveMessageEl.className = "overlay-save-msg roomio-card";
   saveMessageEl.hidden = true;
   saveBtn.insertAdjacentElement("afterend", saveMessageEl);
   saveUi = createSaveController(fetchFileBlob, { saveBtn, messageEl: saveMessageEl });
