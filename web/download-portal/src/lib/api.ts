@@ -1,5 +1,6 @@
 // App-server download API: shared-contracts/api/download.en.md (mock when PUBLIC_DOWNLOAD_API is unset).
 
+import { PUBLIC_DOWNLOAD_API } from "$app/env/public";
 import type { DownloadSession, UnlockPayment, UnlockStatus } from "./types.ts";
 
 export type DownloadApiErrorKind = "not-found" | "too-many" | "conflict" | "network";
@@ -21,7 +22,7 @@ export interface DownloadApi {
 }
 
 export function readDownloadApiBase(): string {
-  return (import.meta.env.PUBLIC_DOWNLOAD_API as string | undefined)?.trim() ?? "";
+  return PUBLIC_DOWNLOAD_API.trim();
 }
 
 export function mapDownloadApiStatus(status: number): DownloadApiError {

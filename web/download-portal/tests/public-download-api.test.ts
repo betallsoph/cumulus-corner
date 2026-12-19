@@ -1,38 +1,44 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildApiClientBundle } from "./support/build-api-client.mjs";
 
 const portalRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const testFile = fileURLToPath(import.meta.url);
 const configuredBase = "https://download-env-contract.example/download";
-const clientEnvPath = join(portalRoot, ".svelte-kit/generated/build/env/public/client.js");
-const isHarness = process.env.DOWNLOAD_API_ENV_TEST === "1";
 
-function buildWithEnv(publicDownloadApi: string) {
-  execFileSync("npm", ["run", "build"], {
-    cwd: portalRoot,
-    env: { ...process.env, PUBLIC_DOWNLOAD_API: publicDownloadApi },
-    stdio: "pipe",
-  });
+let bundleDir = "";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  if (bundleDir) {
+    rmSync(bundleDir, { recursive: true, force: true });
+    bundleDir = "";
+  }
+});
+
+async function buildProbe(publicDownloadApi: string) {
+  bundleDir = mkdtempSync(join(tmpdir(), "download-api-client-"));
+  return buildApiClientBundle(publicDownloadApi, bundleDir);
 }
 
-function runHarness(publicDownloadApi: string, testName: string) {
-  execFileSync("npx", ["vitest", "run", testFile, "-t", testName], {
-    cwd: portalRoot,
-    env: {
-      ...process.env,
-      DOWNLOAD_API_ENV_TEST: "1",
-      PUBLIC_DOWNLOAD_API: publicDownloadApi,
+describe("PUBLIC_DOWNLOAD_API in production client bundles", () => {
+  it(
+    "inlines the configured API base into client JS that imports api.ts",
+    async () => {
+      const bundlePath = await buildProbe(configuredBase);
+      const src = readFileSync(bundlePath, "utf8");
+      expect(src).toContain(configuredBase);
     },
-    stdio: "pipe",
-  });
-}
+    120_000,
+  );
 
-if (isHarness) {
-  describe("PUBLIC_DOWNLOAD_API harness", () => {
-    it("uses the configured base for HTTP session fetch", async () => {
+  it(
+    "uses the configured base for HTTP session fetch from the built client",
+    async () => {
+      const bundlePath = await buildProbe(configuredBase);
       const session = {
         status: "ready",
         shotAt: "2024-06-01T05:00:00+07:00",
@@ -51,39 +57,24 @@ if (isHarness) {
       );
       vi.stubGlobal("fetch", fetchMock);
 
-      const { getDownloadSession } = await import("../src/lib/api.ts");
+      const { getDownloadSession } = await import(pathToFileURL(bundlePath).href);
       await getDownloadSession("share-code");
 
       expect(fetchMock).toHaveBeenCalledWith(
         `${configuredBase}/download-sessions/share-code`,
         expect.objectContaining({ cache: "no-store" }),
       );
-    });
+    },
+    120_000,
+  );
 
-    it("routes to the mock stub when PUBLIC_DOWNLOAD_API is empty", async () => {
-      const { getDownloadSession } = await import("../src/lib/api.ts");
+  it(
+    "routes to the mock stub when PUBLIC_DOWNLOAD_API is empty in the built client",
+    async () => {
+      const bundlePath = await buildProbe("");
+      const { getDownloadSession } = await import(pathToFileURL(bundlePath).href);
       await expect(getDownloadSession("share-code")).rejects.toThrow(/mock not implemented/);
-    });
-  });
-} else {
-  describe("PUBLIC_DOWNLOAD_API", () => {
-    it(
-      "is emitted into the SvelteKit client env module when set at build time",
-      () => {
-        buildWithEnv(configuredBase);
-        const src = readFileSync(clientEnvPath, "utf8");
-        expect(src).toContain(`export const PUBLIC_DOWNLOAD_API = "${configuredBase}"`);
-        buildWithEnv("");
-      },
-      120_000,
-    );
-
-    it("uses the configured base for HTTP session fetch", () => {
-      runHarness(configuredBase, "uses the configured base for HTTP session fetch");
-    });
-
-    it("routes to the mock stub when PUBLIC_DOWNLOAD_API is empty", () => {
-      runHarness("", "routes to the mock stub when PUBLIC_DOWNLOAD_API is empty");
-    });
-  });
-}
+    },
+    120_000,
+  );
+});
