@@ -5,10 +5,10 @@ import {
   assertLookParity,
   DOWNLOAD_CARD_SELECTOR,
   DOWNLOAD_PRIMARY_SELECTOR,
-  openTicketForRoomioCards,
+  openPosTicketPlainWhiteRoomioCard,
   openTicketIdle,
   readLookSnapshot,
-  readTicketWhiteRoomioCardSnapshot,
+  readTicketPlainWhiteRoomioCardSnapshot,
   TICKET_PRIMARY_SELECTOR,
 } from "./helpers/ticket-look";
 
@@ -17,8 +17,8 @@ test.describe("look parity with ticket page (getComputedStyle)", () => {
     await openTicketIdle(page);
     const ticketPrimary = await readLookSnapshot(page, TICKET_PRIMARY_SELECTOR);
 
-    await openTicketForRoomioCards(page);
-    const ticketCard = await readTicketWhiteRoomioCardSnapshot(page);
+    await openPosTicketPlainWhiteRoomioCard(page);
+    const ticketCard = await readTicketPlainWhiteRoomioCardSnapshot(page);
 
     await openSession(page, "ready");
     await waitForReady(page);

@@ -13,11 +13,17 @@ export type LookParitySnapshot = Record<(typeof LOOK_PARITY_PROPS)[number], stri
 /** Canonical white surface for plain `.roomio-card` on the ticket page. */
 export const ROOMIO_CARD_WHITE_BG = "rgb(255, 255, 255)";
 
-export const TICKET_SECONDARY_BUTTON_SELECTOR = ".pos-idle__starts .roomio-button-white";
+/** Primary button on the idle ticket screen. */
+export const TICKET_PRIMARY_BUTTON_SELECTOR = ".pos-idle__starts .roomio-button";
 
 export const UPLOAD_PRIMARY_SELECTOR = "#send";
 export const UPLOAD_CHOOSE_PHOTOS_SELECTOR = "#picker";
-export const UPLOAD_CARD_SELECTOR = "#mock-note";
+/** Live upload shell card (always in DOM; not the demo-only mock note). */
+export const UPLOAD_CARD_SELECTOR = "#view-message";
+
+/** Package-screen card without a tier tint class (plain white `roomio-card`). */
+export const TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR =
+  "button.roomio-card.pos-pkg-card:not(.bg-yellow-100):not(.bg-pink-100):not(.bg-green-100):not(.bg-violet-100):not(.bg-orange-100)";
 
 export async function readLookParity(locator: Locator): Promise<LookParitySnapshot> {
   await locator.waitFor({ state: "attached" });
@@ -31,17 +37,6 @@ export async function readLookParity(locator: Locator): Promise<LookParitySnapsh
       backgroundColor: cs.backgroundColor,
     };
   });
-}
-
-export async function findWhiteRoomioCardIndex(page: Page): Promise<number> {
-  return page.evaluate((whiteBg) => {
-    const cards = [...document.querySelectorAll(".roomio-card")];
-    const index = cards.findIndex((el) => getComputedStyle(el).backgroundColor === whiteBg);
-    if (index < 0) {
-      throw new Error(`no white .roomio-card on ticket page build (expected background ${whiteBg})`);
-    }
-    return index;
-  }, ROOMIO_CARD_WHITE_BG);
 }
 
 export async function assertUploadMatchesTicket(
@@ -66,4 +61,17 @@ export async function assertUploadMatchesTicket(
 
 export function assertCardBackgroundWhite(snapshot: LookParitySnapshot, label: string): void {
   expect(snapshot.backgroundColor, `${label} · backgroundColor`).toBe(ROOMIO_CARD_WHITE_BG);
+}
+
+/** Vietnamese start → package screen with a visible plain white `.roomio-card`. */
+export async function openPosTicketPlainWhiteRoomioCard(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
+  const card = page.locator(TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR).first();
+  await card.waitFor({ state: "visible", timeout: 15_000 });
+  await card.evaluate((el, whiteBg) => {
+    const bg = getComputedStyle(el).backgroundColor;
+    if (bg !== whiteBg) {
+      throw new Error(`expected plain white roomio card background ${whiteBg}, got ${bg}`);
+    }
+  }, ROOMIO_CARD_WHITE_BG);
 }

@@ -2,26 +2,21 @@ import { test } from "@playwright/test";
 import {
   assertCardBackgroundWhite,
   assertUploadMatchesTicket,
-  findWhiteRoomioCardIndex,
+  openPosTicketPlainWhiteRoomioCard,
   readLookParity,
+  TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR,
   UPLOAD_CARD_SELECTOR,
   UPLOAD_CHOOSE_PHOTOS_SELECTOR,
   UPLOAD_PRIMARY_SELECTOR,
 } from "./helpers/look-parity";
 import {
-  ensurePosTicketServer,
   openPosTicketIdle,
-  openPosTicketPackageScreen,
   TICKET_PRIMARY_BUTTON_SELECTOR,
   TICKET_SECONDARY_BUTTON_SELECTOR,
 } from "./helpers/pos-ticket-server";
 import { expectForm, openToken, pickFiles, waitDone, waitReadyCount } from "./helpers/upload";
 
 test.describe("look parity vs POS ticket page", () => {
-  test.beforeAll(async () => {
-    await ensurePosTicketServer();
-  });
-
   test("primary, secondary choose-photos, and white roomio-card match ticket page", async ({
     page,
     context,
@@ -44,10 +39,9 @@ test.describe("look parity vs POS ticket page", () => {
       "choose photos button",
     );
 
-    await openPosTicketPackageScreen(ticket);
-    const whiteIndex = await findWhiteRoomioCardIndex(ticket);
+    await openPosTicketPlainWhiteRoomioCard(ticket);
     await assertUploadMatchesTicket(
-      ticket.locator(".roomio-card").nth(whiteIndex),
+      ticket.locator(TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR).first(),
       page.locator(UPLOAD_CARD_SELECTOR),
       "card",
     );

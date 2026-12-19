@@ -10,6 +10,10 @@ export const DOWNLOAD_CARD_SELECTOR = "#view-ready .thumb-btn.roomio-card";
 /** Canonical white surface for plain `.roomio-card` on the ticket page. */
 export const ROOMIO_CARD_WHITE_BG = "rgb(255, 255, 255)";
 
+/** Package-screen card without a tier tint class (plain white `roomio-card`). */
+export const TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR =
+  "button.roomio-card.pos-pkg-card:not(.bg-yellow-100):not(.bg-pink-100):not(.bg-green-100):not(.bg-violet-100):not(.bg-orange-100)";
+
 export type LookSnapshot = {
   backgroundColor: string;
   fontFamily: string;
@@ -18,20 +22,10 @@ export type LookSnapshot = {
   border: string;
 };
 
-export async function findWhiteRoomioCardIndex(page: Page): Promise<number> {
-  return page.evaluate((whiteBg) => {
-    const cards = [...document.querySelectorAll(".roomio-card")];
-    const index = cards.findIndex((el) => getComputedStyle(el).backgroundColor === whiteBg);
-    if (index < 0) {
-      throw new Error(`no white .roomio-card on ticket page build (expected background ${whiteBg})`);
-    }
-    return index;
-  }, ROOMIO_CARD_WHITE_BG);
-}
-
-export async function readTicketWhiteRoomioCardSnapshot(page: Page): Promise<LookSnapshot> {
-  const index = await findWhiteRoomioCardIndex(page);
-  return page.locator(".roomio-card").nth(index).evaluate((el) => {
+export async function readTicketPlainWhiteRoomioCardSnapshot(page: Page): Promise<LookSnapshot> {
+  const card = page.locator(TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR).first();
+  await card.waitFor({ state: "visible", timeout: 15_000 });
+  return card.evaluate((el) => {
     const cs = getComputedStyle(el);
     const sides = ["Top", "Right", "Bottom", "Left"] as const;
     const border = sides
@@ -105,8 +99,16 @@ export async function openTicketIdle(page: Page): Promise<void> {
   await page.locator(TICKET_PRIMARY_SELECTOR).first().waitFor({ state: "visible" });
 }
 
-export async function openTicketForRoomioCards(page: Page): Promise<void> {
+/** Vietnamese start → package screen with a visible plain white `.roomio-card`. */
+export async function openPosTicketPlainWhiteRoomioCard(page: Page): Promise<void> {
   await openTicketIdle(page);
   await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
-  await page.locator("button.roomio-card").first().waitFor({ state: "visible", timeout: 15_000 });
+  const card = page.locator(TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR).first();
+  await card.waitFor({ state: "visible", timeout: 15_000 });
+  await card.evaluate((el, whiteBg) => {
+    const bg = getComputedStyle(el).backgroundColor;
+    if (bg !== whiteBg) {
+      throw new Error(`expected plain white roomio card background ${whiteBg}, got ${bg}`);
+    }
+  }, ROOMIO_CARD_WHITE_BG);
 }
