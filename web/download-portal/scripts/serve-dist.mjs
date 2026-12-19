@@ -22,17 +22,17 @@ const MIME = {
 function parseArgs(argv) {
   let host = "127.0.0.1";
   let port = 4322;
+  let root = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === "--host" && argv[i + 1]) host = argv[++i];
     else if (argv[i] === "--port" && argv[i + 1]) port = Number(argv[++i]);
+    else if (argv[i] === "--root" && argv[i + 1]) root = argv[++i];
   }
-  return { host, port };
+  return { host, port, root };
 }
 
-const distRoot = normalize(
-  join(dirname(fileURLToPath(import.meta.url)), "..", "dist"),
-);
-const { host, port } = parseArgs(process.argv);
+const { host, port, root } = parseArgs(process.argv);
+const distRoot = normalize(root);
 
 const FALLBACK_CANDIDATES = ["index.html", "200.html"];
 
