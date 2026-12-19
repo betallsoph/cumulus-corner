@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+AG="$(cd "$(dirname "$0")/.." && pwd)"
+DIST="$AG/dist"
+PATH="${HOME}/sdk/go1.27.5/bin:${PATH}"
+
+export PATH
+
+mkdir -p "$DIST/pos" "$DIST/staff"
+
+echo "Building ticket page..."
+(
+  cd "$ROOT/web/customer-portal/pos"
+  VITE_POS_API=/api/payment/pos npm run build
+  rm -rf "$DIST/pos"/*
+  cp -R build/. "$DIST/pos/"
+)
+
+echo "Building staff board..."
+(
+  cd "$ROOT/web/staff-portal"
+  VITE_STAFF_API=/api/payment/staff npm run build
+  rm -rf "$DIST/staff"/*
+  cp -R build/. "$DIST/staff/"
+)
+
+echo "Building Go binaries..."
+(
+  cd "$AG"
+  go build -ldflags "-X main.version=dev" -o "$DIST/cumulus-gateway" ./cmd/cumulus-gateway
+  go build -o "$DIST/fake-payment" ./cmd/fake-payment
+)
+
+cat >"$DIST/dev-config.json" <<'EOF'
+{
+  "listen": "127.0.0.1:8080",
+  "shopId": "DL01",
+  "deviceFile": "devices.json",
+  "deviceReloadIntervalSec": 2,
+  "services": {
+    "payment": "http://127.0.0.1:7001"
+  },
+  "routes": [
+    {
+      "prefix": "/api/payment/",
+      "upstream": "payment",
+      "stripPrefix": true
+    }
+  ],
+  "deviceKinds": {
+    "pos-ipad": {
+      "allowedPrefixes": ["/api/payment/pos/"]
+    },
+    "staff-pc": {
+      "allowedPrefixes": ["/api/payment/staff/"]
+    },
+    "booth": {
+      "allowedPrefixes": []
+    }
+  },
+  "static": {
+    "posDir": "pos",
+    "staffDir": "staff"
+  },
+  "limits": {
+    "perDevicePerSec": 20,
+    "perDeviceBurst": 40,
+    "perIPPerSec": 5,
+    "perIPBurst": 10,
+    "revealPinPerMin": 10,
+    "maxBodyBytes": 1048576,
+    "idleLimiterDropMin": 10
+  },
+  "timeouts": {
+    "connectSec": 2,
+    "responseSec": 10,
+    "healthCheckSec": 1
+  },
+  "corsAllowedOrigins": []
+}
+EOF
+
+echo '{"devices":[]}' >"$DIST/devices.json"
+echo "Dist ready under $DIST"
