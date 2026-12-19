@@ -16,7 +16,7 @@ npm run dev          # open http://localhost:4322/s/ready
 npm run build        # export the static shell to dist/
 npm run preview      # serve dist/ at http://127.0.0.1:4322
 npm run check        # type check, unit tests, build, gzipped JS size budget
-npm run e2e          # Playwright (build + preview, static server scripts/serve-dist.mjs)
+npm run e2e          # Playwright (build + scripts/serve-dist.mjs; mock data then faked API)
 ```
 
 Dev and preview use port **4322** (see `vite.config.ts`).
@@ -48,9 +48,7 @@ With a real backend, set `PUBLIC_DOWNLOAD_API` at build time (e.g. `https://api.
 
 `npm run check` runs `svelte-check`, Vitest (`tests/`), `vite build`, and `npm run size`. The `size` script totals gzipped bytes of JS files referenced from the shell HTML; the build fails above 35 KB.
 
-`npm run e2e` runs Playwright on WebKit (iPhone 15) and Chromium (Pixel 7): build then `node scripts/serve-dist.mjs` serves `dist/` (foreground process). Today it only checks the shell at `/s/<code>`.
-
-When contract-level fake API e2e exists (an `e2e:fake` npm script may not be wired yet), run it separately: build with `PUBLIC_DOWNLOAD_API` pointing at a faked API URL and use **`playwright.fake.config.ts`** (same idea as `web/customer-portal/upload/playwright.fake.config.ts`), without relying on in-browser mock data.
+`npm run e2e` runs `playwright test` then `playwright test -c playwright.fake.config.ts` on WebKit (iPhone 15) and Chromium (Pixel 7). Both use `npm run build` and `node scripts/serve-dist.mjs` to serve `dist/` (foreground process). The first pass leaves `PUBLIC_DOWNLOAD_API` unset, so the page uses in-browser mock data with the `/s/<code>` values in the table above. The second pass sets **`PUBLIC_DOWNLOAD_API`** (see **`playwright.fake.config.ts`**) to the contract fake server `scripts/fake-download-api.mjs`, without in-browser mock data. Today both passes only check the shell at `/s/<code>`.
 
 ## API contract
 

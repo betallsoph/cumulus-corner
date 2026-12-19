@@ -16,7 +16,7 @@ npm run dev          # mở http://localhost:4322/s/ready
 npm run build        # xuất shell tĩnh ra thư mục dist/
 npm run preview      # xem dist/ tại http://127.0.0.1:4322
 npm run check        # kiểm tra kiểu, unit test, build, ngân sách kích thước gzip JS
-npm run e2e          # Playwright (build + preview, máy chủ tĩnh scripts/serve-dist.mjs)
+npm run e2e          # Playwright (build + scripts/serve-dist.mjs; dữ liệu giả rồi API giả)
 ```
 
 Máy dev và preview dùng cổng **4322** (xem `vite.config.ts`).
@@ -48,9 +48,7 @@ Khi có backend thật, đặt `PUBLIC_DOWNLOAD_API` lúc build (ví dụ `https
 
 `npm run check` chạy `svelte-check`, Vitest (`tests/`), `vite build` và `npm run size`. Script `size` đo tổng gzip của các file JS được shell HTML tham chiếu; vượt 35 KB thì build thất bại.
 
-`npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): build rồi `node scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Hiện chỉ kiểm tra shell tại `/s/<mã>`.
-
-Khi đã có bài e2e với API giả theo hợp đồng, chạy riêng (script `e2e:fake` có thể chưa có): build với `PUBLIC_DOWNLOAD_API` trỏ tới URL giả và dùng cấu hình **`playwright.fake.config.ts`** (cùng kiểu `web/customer-portal/upload/playwright.fake.config.ts`), không phụ thuộc dữ liệu giả trong trình duyệt.
+`npm run e2e` chạy `playwright test` rồi `playwright test -c playwright.fake.config.ts` trên WebKit (iPhone 15) và Chromium (Pixel 7). Cả hai lần đều `npm run build` và `node scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Lần đầu không đặt `PUBLIC_DOWNLOAD_API`, nên trang dùng dữ liệu giả trong trình duyệt với các mã `/s/<mã>` trong bảng trên. Lần hai đặt **`PUBLIC_DOWNLOAD_API`** (xem **`playwright.fake.config.ts`**) trỏ tới máy chủ giả theo hợp đồng `scripts/fake-download-api.mjs`, không dùng dữ liệu giả trong trình duyệt. Hiện cả hai lần chỉ kiểm tra shell tại `/s/<mã>`.
 
 ## Hợp đồng API
 
