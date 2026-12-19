@@ -1,1 +1,5 @@
-export const prerender = false;
+export const prerender = true;
+
+export function entries() {
+  return [{ code: "__" }];
+}

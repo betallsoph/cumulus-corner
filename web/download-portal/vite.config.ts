@@ -32,7 +32,7 @@ export default defineConfig(async () => ({
         fallback: "index.html",
       }),
       prerender: {
-        entries: ["/"],
+        entries: ["/", "/s/__"],
       },
     }),
   ],

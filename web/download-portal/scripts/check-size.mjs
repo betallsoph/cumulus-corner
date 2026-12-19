@@ -1,4 +1,4 @@
-// Gzip budget for the download portal shell (initial JS only).
+// Gzip budget for /s/<code> session pages (initial JS only).
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,8 +6,10 @@ import { gzipSync } from "node:zlib";
 
 const portalRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(portalRoot, "dist");
+const SESSION_SHELL = join(dist, "index.html");
+const ROUTE_ID = "/s/[code]";
 
-/** Maximum gzipped size for script assets referenced from the shell HTML. */
+/** Maximum gzipped size for script assets on /s/<code>. */
 const MAX_JS_KB = 35;
 
 function kb(bytes) {
@@ -18,10 +20,11 @@ function assetRefsFromHtml(html) {
   const refs = new Set();
   const preloadRe = /<link[^>]+rel=["']modulepreload["'][^>]+href=["']([^"']+)["']/gi;
   const preloadRe2 = /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']modulepreload["']/gi;
-  const scriptRe = /<script[^>]+src=["']([^"']+)["']/gi;
+  const scriptRe = /<script[^>]+src=["']([^"']+\.js)["'][^>]*>/gi;
   const importRe = /import\s*\(\s*["']([^"']+\.js)["']\s*\)/g;
+  const staticImportRe = /import\s*[\s\S]*?from\s*["']([^"']+\.js)["']/g;
   let m;
-  for (const re of [preloadRe, preloadRe2, scriptRe, importRe]) {
+  for (const re of [preloadRe, preloadRe2, scriptRe, importRe, staticImportRe]) {
     while ((m = re.exec(html))) refs.add(m[1]);
   }
   return [...refs];
@@ -31,24 +34,138 @@ function resolveAsset(outRoot, ref) {
   return join(outRoot, ref.replace(/^\//, "").replace(/^\.\//, ""));
 }
 
-const htmlRaw = await readFile(join(dist, "index.html"));
+function importsFromJs(source) {
+  const refs = new Set();
+  const patterns = [
+    /from\s*["']([^"']+\.js)["']/g,
+    /import\s*\(\s*["']([^"']+\.js)["']\s*\)/g,
+  ];
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(source))) refs.add(m[1]);
+  }
+  return [...refs];
+}
+
+async function loadManifest() {
+  const path = join(portalRoot, ".svelte-kit", "output", "client", ".vite", "manifest.json");
+  try {
+    return JSON.parse(await readFile(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function manifestImports(manifest, key) {
+  const chunk = manifest[key];
+  if (!chunk) return [];
+  const out = [];
+  if (chunk.file) out.push(`/_app/immutable/${chunk.file.replace(/^_app\/immutable\//, "")}`);
+  if (chunk.imports) {
+    for (const id of chunk.imports) {
+      if (id.endsWith(".js") || manifest[id]?.file) out.push(...manifestImports(manifest, id));
+    }
+  }
+  return out;
+}
+
+function routeNodeKey(manifest) {
+  for (const [key, chunk] of Object.entries(manifest)) {
+    if (chunk.name === "nodes/3" || key.includes("nodes/3")) return key;
+  }
+  for (const [key, chunk] of Object.entries(manifest)) {
+    if (chunk.src?.includes("s/[code]/+page.svelte")) return key;
+  }
+  return null;
+}
+
+async function collectSessionJsRefs(htmlText) {
+  const refs = new Set(assetRefsFromHtml(htmlText));
+  const hasKit = htmlText.includes("_app/immutable/entry/start");
+
+  if (refs.has("./download.js") || htmlText.includes("./download.js")) {
+    refs.add("./download.js");
+    const downloadPath = resolveAsset(dist, "./download.js");
+    try {
+      const source = await readFile(downloadPath, "utf8");
+      const queue = importsFromJs(source);
+      while (queue.length) {
+        const rel = queue.pop();
+        if (!rel || refs.has(rel)) continue;
+        refs.add(rel);
+        const nested = resolveAsset(dist, rel);
+        try {
+          queue.push(...importsFromJs(await readFile(nested, "utf8")));
+        } catch {
+          // leaf module
+        }
+      }
+    } catch {
+      console.error("size: missing dist/download.js (run npm run build)");
+      process.exit(1);
+    }
+  }
+
+  if (hasKit) {
+    const manifest = await loadManifest();
+    if (!manifest) {
+      console.error("size: kit client still in shell but vite manifest is missing");
+      process.exit(1);
+    }
+    const start = manifest["node_modules/@sveltejs/kit/src/runtime/client/entry.js"];
+    const clientEntry = manifest["node_modules/@sveltejs/kit/src/runtime/client/client-entry.js"];
+    for (const chunk of [start, clientEntry]) {
+      if (chunk?.file) refs.add(`/_app/immutable/${chunk.file}`);
+    }
+    const routeKey = routeNodeKey(manifest);
+    if (routeKey) {
+      for (const ref of manifestImports(manifest, routeKey)) refs.add(ref);
+    }
+    const appKey = ".svelte-kit/generated/build/client-optimized/app.js";
+    const layoutKey = ".svelte-kit/generated/build/client-optimized/nodes/0.js";
+    for (const key of [appKey, layoutKey, routeKey].filter(Boolean)) {
+      for (const ref of manifestImports(manifest, key)) refs.add(ref);
+    }
+  }
+
+  for (const ref of [...refs]) {
+    if (ref.startsWith("/_app/")) refs.add(ref);
+    else if (!ref.startsWith(".") && !ref.startsWith("/")) refs.add(`/_app/immutable/chunks/${ref}`);
+  }
+
+  return [...refs];
+}
+
+const htmlRaw = await readFile(SESSION_SHELL);
 const htmlText = htmlRaw.toString("utf8");
-const jsRefs = assetRefsFromHtml(htmlText);
+const jsRefs = await collectSessionJsRefs(htmlText);
 
 if (!jsRefs.length) {
-  console.error("size: expected script references in HTML");
+  console.error("size: expected script references for /s/<code> shell");
   process.exit(1);
 }
 
 let jsGzip = 0;
+const measured = [];
 for (const ref of jsRefs) {
-  jsGzip += gzipSync(await readFile(resolveAsset(dist, ref))).length;
+  const filePath = resolveAsset(dist, ref);
+  let bytes;
+  try {
+    bytes = await readFile(filePath);
+  } catch {
+    console.error(`size: missing asset ${ref} (${filePath})`);
+    process.exit(1);
+  }
+  jsGzip += gzipSync(bytes).length;
+  measured.push(ref);
 }
 const jsKb = kb(jsGzip);
 
-console.log(`Download portal initial JS gzip (limit ${MAX_JS_KB} KB):`);
+console.log(`Download portal /s/<code> initial JS gzip (limit ${MAX_JS_KB} KB):`);
+console.log(`  shell ${SESSION_SHELL}`);
+console.log(`  route ${ROUTE_ID}`);
 console.log(`  JS ${jsKb.toFixed(2)} KB`);
-if (jsRefs.length) console.log(`  JS files: ${jsRefs.join(", ")}`);
+console.log(`  JS files: ${measured.join(", ")}`);
 
 if (jsKb > MAX_JS_KB) {
   console.error(`JS gzip exceeds limit by ${(jsKb - MAX_JS_KB).toFixed(2)} KB`);
