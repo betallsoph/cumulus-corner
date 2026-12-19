@@ -1,0 +1,98 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: api-gateway/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+
+  pages:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - project: web/customer-portal/pos
+            slug: pos
+          - project: web/staff-portal
+            slug: staff-portal
+          - project: web/customer-portal/upload
+            slug: upload
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.17"
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run check
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ matrix.slug }}
+          path: |
+            ${{ matrix.project }}/test-results/
+            ${{ matrix.project }}/playwright-report/
+          if-no-files-found: ignore
+
+  gateway-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: api-gateway/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.17"
+      - name: npm ci (pos)
+        working-directory: web/customer-portal/pos
+        run: npm ci
+      - name: npm ci (staff-portal)
+        working-directory: web/staff-portal
+        run: npm ci
+      - name: npm ci (api-gateway e2e)
+        working-directory: api-gateway/e2e
+        run: npm ci
+      - name: Install Playwright (chromium)
+        working-directory: api-gateway/e2e
+        run: npx playwright install --with-deps chromium
+      - name: gateway e2e
+        working-directory: api-gateway/e2e
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-gateway-e2e
+          path: |
+            api-gateway/e2e/test-results/
+            api-gateway/e2e/playwright-report/
+          if-no-files-found: ignore
