@@ -1,0 +1,11 @@
+{
+  "name": "@cumulus-corner/api-gateway-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}

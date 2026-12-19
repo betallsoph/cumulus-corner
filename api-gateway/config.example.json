@@ -1,0 +1,46 @@
+{
+  "listen": "0.0.0.0:8080",
+  "shopId": "DL01",
+  "deviceFile": "./devices.json",
+  "deviceReloadIntervalSec": 2,
+  "services": {
+    "payment": "http://127.0.0.1:7001"
+  },
+  "routes": [
+    {
+      "prefix": "/api/payment/",
+      "upstream": "payment",
+      "stripPrefix": true
+    }
+  ],
+  "deviceKinds": {
+    "pos-ipad": {
+      "allowedPrefixes": ["/api/payment/pos/"]
+    },
+    "staff-pc": {
+      "allowedPrefixes": ["/api/payment/staff/"]
+    },
+    "booth": {
+      "allowedPrefixes": []
+    }
+  },
+  "static": {
+    "posDir": "./dist/pos",
+    "staffDir": "./dist/staff"
+  },
+  "limits": {
+    "perDevicePerSec": 20,
+    "perDeviceBurst": 40,
+    "perIPPerSec": 5,
+    "perIPBurst": 10,
+    "revealPinPerMin": 10,
+    "maxBodyBytes": 1048576,
+    "idleLimiterDropMin": 10
+  },
+  "timeouts": {
+    "connectSec": 2,
+    "responseSec": 10,
+    "healthCheckSec": 1
+  },
+  "corsAllowedOrigins": []
+}

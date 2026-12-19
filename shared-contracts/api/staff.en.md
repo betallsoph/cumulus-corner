@@ -1,0 +1,141 @@
+Vietnamese version: [`staff.md`](staff.md). The two versions match section by section; whenever one changes, change the other in the same commit.
+
+Proposed version, to be decided when building api-gateway and payment
+
+# API contract between the staff board and the server
+
+This contract is **proposed**; it lives in `shared-contracts` like the ticket page contract. Real calls go through api-gateway to payment; the board only knows one base address.
+
+OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contracts/schemas/staff.schema.json`. Reuses `PosStatus`, `OrderStatus`, `Screen`, `ErrorBody` from `pos.schema.json`, `Lang` from `common.schema.json`, and `Catalog` from `package.schema.json`.
+
+## 8.1 General
+
+- The base address comes from `VITE_STAFF_API` at build time, e.g. `/api/payment/staff`. Empty means the board runs on mock data.
+- Every call sends `Authorization: Device <key>` when the machine has a key, read from browser storage key `staff.deviceKey`. How the key gets onto the machine is decided when building the gateway.
+- JSON in and out; times as ISO 8601 with time zone; errors as `{ "error": { "code": "...", "message": "..." } }` like the ticket page.
+
+| HTTP | `code` | What the board does |
+|---|---|---|
+| 400 | `invalid_request` | Show the error inside the open dialog, keep the dialog open |
+| 401 | `unauthorized_device` | Cover the whole board with "Máy này chưa được cấp quyền. Báo quản lý." |
+| 404 | `order_not_found` | Show "Không tìm thấy đơn", reload the list |
+| 409 | `invalid_state` | The order changed elsewhere: show "Đơn vừa thay đổi, xem lại rồi bấm lại", reload that order |
+| other, or network error | | Show "Chưa làm được, thử lại", change nothing on the board |
+
+## 8.2 Data types
+
+Reuses `Lang`, `Text`, `Package`, `Catalog`, `PosStatus`, `OrderStatus`, `Screen` from the ticket page contract.
+
+```ts
+interface StaffStatus extends PosStatus {
+  shop: { code: string; name: string };
+}
+
+interface Payment {
+  amountVnd: number;
+  at: string;
+  ref: string;
+}
+
+type HistoryAction =
+  | "created" | "payment" | "left" | "expired" | "ticket_issued"
+  | "cash_confirmed" | "resolved" | "cancelled" | "pin_revealed"
+  | "zalo_sent" | "zalo_failed";
+
+interface HistoryEntry {
+  at: string;
+  action: HistoryAction;
+  note: string | null;
+  by: string | null;
+}
+
+interface StaffOrder {
+  id: string;
+  code: string;
+  shopCode: string;
+  source: "ipad" | "manual";
+  deviceId: string | null;
+  status: OrderStatus;
+  method: "bank" | "cash";
+  packageId: string;
+  people: number;
+  amountVnd: number;
+  lang: Lang;
+  zaloPhone: string | null;
+  zalo: "none" | "queued" | "sent" | "failed";
+  createdAt: string;
+  expiresAt: string;
+  payments: Payment[];
+  ticket: { queueNumber: string; issuedAt: string; expiresAt: string } | null;
+  needsAction: boolean;
+  needsActionReason: "awaiting_cash" | "late_no_ticket" | "wrong_amount" | "duplicate" | null;
+  history: HistoryEntry[];
+}
+
+interface Handover {
+  orderId: string;
+  code: string;
+  queueNumber: string;
+  pin: string;
+  expiresAt: string;
+}
+
+interface DeviceStatus {
+  id: string;
+  name: string;
+  online: boolean;
+  lastSeenAt: string | null;
+  screen: Screen | null;
+  lang: Lang | null;
+  orderId: string | null;
+  orderCode: string | null;
+  build: string | null;
+  resetPending: boolean;
+}
+
+interface NoteRequest { note: string }
+interface ManualTicketRequest { packageId: string; people: number; note: string | null }
+```
+
+The board never receives a full Zalo number; the server masks it first.
+
+## 8.3 Routes
+
+| Call | Sends | Returns |
+|---|---|---|
+| `GET {API}/status` | | 200 `StaffStatus` |
+| `GET {API}/catalog` | | 200 `Catalog` |
+| `GET {API}/orders?day=YYYY-MM-DD` | | 200 `{ orders: StaffOrder[] }` |
+| `GET {API}/orders/{id}` | | 200 `StaffOrder`; 404 |
+| `POST {API}/orders/{id}/confirm-cash` | | 200 `{ order, handover }`; 409 if no longer `awaiting_cash` |
+| `POST {API}/orders/{id}/issue-ticket` | `NoteRequest` | 200 `{ order, handover }`; 409 if the order cannot get a ticket this way |
+| `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 if there is nothing to handle |
+| `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 if the order has a ticket |
+| `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 if there is no ticket |
+| `POST {API}/tickets` | `ManualTicketRequest` | 201 `{ order, handover }` |
+| `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |
+| `POST {API}/devices/{id}/reset` | | 204 |
+| `GET {API}/events` | | Live channel, section 8.4 |
+
+## 8.4 Live channel
+
+Server-Sent Events, read with `fetch` so the device key can be sent:
+
+```
+event: order
+data: {StaffOrder}
+
+event: device
+data: {DeviceStatus}
+
+event: status
+data: {StaffStatus}
+
+event: catalog
+data: {}
+
+: ping
+```
+
+- The server sends `: ping` every 15 seconds.
+- When the channel drops: reconnect after 1, 2, 5, 10 seconds, then every 10 seconds; more than 35 seconds of silence counts as dropped. While dropped: poll `GET /orders`, `GET /devices`, `GET /status` every 5 seconds.
