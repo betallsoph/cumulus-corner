@@ -8,7 +8,7 @@ const uploadRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(uploadRoot, "dist");
 
 /** README baseline (KB) — documented shipped sizes after roomio look. */
-const BASELINE_HTML_KB = 3.22;
+const BASELINE_HTML_KB = 3.21;
 const BASELINE_JS_KB = 5.92;
 const MAX_HTML_KB = 6;
 const MAX_JS_KB = 6.21;

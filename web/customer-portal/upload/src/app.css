@@ -69,7 +69,7 @@ a {
 
 .shop {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   color: #71717a;
 }
 
@@ -107,7 +107,7 @@ a {
 
 .clock.urgent {
   color: #b91c1c;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .view {
@@ -179,7 +179,7 @@ a {
 
 .photo[data-status="sent"] .photo-meta {
   color: #2563eb;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .remove {
@@ -204,7 +204,7 @@ a {
   justify-content: center;
   min-height: 56px;
   padding: 0 16px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-align: center;
 }
@@ -289,7 +289,7 @@ a {
   min-height: 56px;
   padding: 0 16px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .view .roomio-button-white.btn-block {
