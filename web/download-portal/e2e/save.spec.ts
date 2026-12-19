@@ -79,6 +79,35 @@ test.describe("Save / Web Share", () => {
     await expect.poll(() => shareCallCount(page)).toBe(2);
   });
 
+  test("403 refetch during prepare keeps preparing label disabled", async ({ page }) => {
+    await stubWebShare(page);
+    let assetHits = 0;
+    let releaseRetry: (() => void) | undefined;
+    const retryBlocked = new Promise<void>((resolve) => {
+      releaseRetry = resolve;
+    });
+    await page.route("**/fixtures/photo-a.jpg", async (route) => {
+      assetHits++;
+      if (assetHits === 1) {
+        await route.fulfill({ status: 403, contentType: "text/plain", body: "" });
+        return;
+      }
+      await retryBlocked;
+      await route.continue();
+    });
+    await openSession(page, "ready");
+    await waitForReady(page);
+    await openFirstThumb(page);
+    const save = page.locator("#overlay-save");
+    await expect.poll(() => assetHits).toBeGreaterThanOrEqual(2);
+    await expect(save).toBeDisabled();
+    await expect(save).not.toHaveText(/^(Save|Lưu)$/);
+    await expect(save).toHaveText(/Preparing|Đang chuẩn bị/);
+    releaseRetry!();
+    await waitForSaveReady(page);
+    expect(assetHits).toBeGreaterThanOrEqual(2);
+  });
+
   test("failed fetch shows error message and retry", async ({ page }) => {
     await stubWebShare(page);
     await openSession(page, "ready");

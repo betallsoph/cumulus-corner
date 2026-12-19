@@ -73,9 +73,11 @@ function applyStaticText() {
   document.documentElement.lang = state.lang;
   document.title = tr("pageTitle");
   document.querySelectorAll<HTMLElement>("[data-t]").forEach((node) => {
+    if (node.id === "overlay-save") return;
     node.textContent = tr(node.dataset.t as Key);
   });
   el("lang").textContent = tr("switchLang");
+  saveUi?.setLang(state.lang);
 }
 
 function setMockNote() {
@@ -375,7 +377,6 @@ function onLangToggle() {
   renderLockedBanner();
   renderDownloadAll();
   renderPaymentSheet();
-  if (state.fullFile) saveUi.setLang(state.lang);
 }
 
 export function startDownloadPage() {
