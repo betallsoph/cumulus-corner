@@ -15,7 +15,7 @@ echo "Building ticket page..."
   cd "$ROOT/web/customer-portal/pos"
   VITE_POS_API=/api/payment/pos npm run build
   rm -rf "$DIST/pos"/*
-  cp -R dist/. "$DIST/pos/"
+  cp -R build/. "$DIST/pos/"
 )
 
 echo "Building staff board..."
@@ -23,7 +23,7 @@ echo "Building staff board..."
   cd "$ROOT/web/staff-portal"
   VITE_STAFF_API=/api/payment/staff npm run build
   rm -rf "$DIST/staff"/*
-  cp -R dist/. "$DIST/staff/"
+  cp -R build/. "$DIST/staff/"
 )
 
 echo "Building Go binaries..."
