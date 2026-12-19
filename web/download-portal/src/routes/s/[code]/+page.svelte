@@ -43,13 +43,13 @@
     <p class="meta" id="ready-shot"></p>
     <p class="meta muted-line" id="ready-expires"></p>
     <ul class="grid" id="grid"></ul>
-    <a class="btn-primary roomio-button" id="download-all" href="/" download hidden>{vi("downloadAll")}</a>
+    <a class="btn-primary roomio-button bg-blue-200" id="download-all" href="/" download hidden>{vi("downloadAll")}</a>
   </section>
 
   <section class="view" id="view-locked" hidden aria-live="polite">
     <p class="banner roomio-card" id="locked-banner" hidden></p>
     <ul class="grid" id="grid-locked"></ul>
-    <button type="button" class="btn-primary roomio-button" id="unlock-btn" data-t="unlock">{vi("unlock")}</button>
+    <button type="button" class="btn-primary roomio-button bg-blue-200" id="unlock-btn" data-t="unlock">{vi("unlock")}</button>
   </section>
 
   <section class="view" id="view-expired" hidden>
@@ -90,7 +90,7 @@
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
   <button type="button" class="overlay-close roomio-button-white" id="overlay-close" data-t="fullViewClose">{vi("fullViewClose")}</button>
   <div class="overlay-media" id="overlay-media"></div>
-  <button type="button" class="btn-primary roomio-button" id="overlay-save" style="margin-top: 12px" hidden data-t="save">{vi("save")}</button>
+  <button type="button" class="btn-primary roomio-button bg-blue-200" id="overlay-save" style="margin-top: 12px" hidden data-t="save">{vi("save")}</button>
 </div>
 
 <div class="sheet-backdrop" id="sheet-backdrop" role="presentation" hidden></div>
@@ -140,7 +140,7 @@
   <p class="sheet-status roomio-card" id="pay-wait" data-t="waitingPayment" hidden>{vi("waitingPayment")}</p>
   <p class="sheet-status roomio-card" id="pay-expired" data-t="paymentExpired" hidden>{vi("paymentExpired")}</p>
   <div class="sheet-actions">
-    <button type="button" class="btn-primary roomio-button" id="pay-restart" data-t="startUnlockAgain" hidden>
+    <button type="button" class="btn-primary roomio-button bg-blue-200" id="pay-restart" data-t="startUnlockAgain" hidden>
       {vi("startUnlockAgain")}
     </button>
     <button type="button" class="btn-secondary roomio-button-white" id="sheet-close" data-t="close">{vi("close")}</button>

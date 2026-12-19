@@ -140,11 +140,31 @@ body {
   display: block;
   width: 100%;
   padding: 0;
-  border: 0;
-  background: none;
   cursor: pointer;
   font: inherit;
   text-align: left;
+}
+
+.thumb-btn:not(.roomio-card) {
+  border: 0;
+  background: none;
+}
+
+/* Package card tier backgrounds — same rules as ticket page (pos global.css). */
+.roomio-card.pos-pkg-card.bg-yellow-100 {
+  background-color: var(--color-yellow-100);
+}
+.roomio-card.pos-pkg-card.bg-pink-100 {
+  background-color: var(--color-pink-100);
+}
+.roomio-card.pos-pkg-card.bg-green-100 {
+  background-color: var(--color-green-100);
+}
+.roomio-card.pos-pkg-card.bg-violet-100 {
+  background-color: var(--color-violet-100);
+}
+.roomio-card.pos-pkg-card.bg-orange-100 {
+  background-color: var(--color-orange-100);
 }
 
 .thumb-btn:focus-visible {
