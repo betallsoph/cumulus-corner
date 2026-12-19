@@ -8,6 +8,9 @@ export default defineConfig(async () => ({
       adapter: adapter({ pages: "dist", assets: "dist" }),
     }),
   ],
+  define: {
+    "import.meta.env.PUBLIC_DOWNLOAD_API": JSON.stringify(process.env.PUBLIC_DOWNLOAD_API ?? ""),
+  },
   test: {
     include: ["tests/**/*.test.ts"],
   },

@@ -20,7 +20,7 @@ export interface DownloadApi {
   getDownloadUnlockStatus(code: string, paymentId: string): Promise<UnlockStatus>;
 }
 
-function readApiBase(): string {
+export function readDownloadApiBase(): string {
   return (import.meta.env.PUBLIC_DOWNLOAD_API as string | undefined)?.trim() ?? "";
 }
 
@@ -70,7 +70,7 @@ export function httpDownloadApi(base: string): DownloadApi {
 }
 
 async function resolveApi(): Promise<DownloadApi> {
-  const base = readApiBase();
+  const base = readDownloadApiBase();
   if (base) return httpDownloadApi(base);
   const mock = await import("./mock.ts");
   return {
