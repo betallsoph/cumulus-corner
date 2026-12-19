@@ -1,9 +1,11 @@
 // Inline CSS, attach download.js, and use the /s/__ shell as SPA fallback index.
-import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const publicDownloadApi = String(process.env.PUBLIC_DOWNLOAD_API ?? "").trim();
+const distFixtures = join(root, "dist", "fixtures");
 const downloadJs = join(root, "dist", "download.js");
 const previewClient = join(root, ".svelte-kit", "output", "client", "download.js");
 const shellHtml = join(root, "dist", "s", "__.html");
@@ -49,6 +51,11 @@ async function finalizeHtml(indexPath, { cssRoot, injectDownloadOnly }) {
     html = html.replace("</body>", `    ${DOWNLOAD_SCRIPT}\n  </body>`);
   }
   await writeFile(indexPath, html);
+}
+
+if (publicDownloadApi) {
+  await rm(distFixtures, { recursive: true, force: true });
+  console.log("removed dist/fixtures (PUBLIC_DOWNLOAD_API is set)");
 }
 
 await copyFile(downloadJs, previewClient);
