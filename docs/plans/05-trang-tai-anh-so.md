@@ -5,7 +5,7 @@ Tệp này là kế hoạch của trang tải ảnh số (`web/download-portal/`
 Bản tiếng Anh: [`05-trang-tai-anh-so.en.md`](05-trang-tai-anh-so.en.md) và [`05-trang-tai-anh-so-implement.en.md`](05-trang-tai-anh-so-implement.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 6.1, 6.2, 6.3, 7.5, 9.3, 13.1, 13.4, 13.6, 13.7; hợp đồng trang gửi ảnh nền [`shared-contracts/api/upload.md`](../../shared-contracts/api/upload.md) làm mẫu.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 19/12. Chiều 19/12 PO hỏi còn việc code mới nào để agent làm cho hết lượt dùng; mọi phần còn lại đều còn chỗ chưa chốt, trang này ít chỗ mở nhất nên Claude chọn nó. Mục 13.4 của docx vẫn ghi "bàn sau": bản đầu chỉ chạy bằng dữ liệu giả, làm trên nhánh riêng, PO không ưng thì bỏ nhánh. Mọi chỗ không ghi "Đã chốt" là đề xuất, chờ PO duyệt.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 19/12. Chiều 19/12 PO hỏi còn việc code mới nào để agent làm cho hết lượt dùng; mọi phần còn lại đều còn chỗ chưa chốt, trang này ít chỗ mở nhất nên Claude chọn nó. Mục 13.4 của docx vẫn ghi "bàn sau": bản đầu chỉ chạy bằng dữ liệu giả. Đêm 19/12 bản đầu (đủ các màn, giao diện roomio) đã qua kiểm và gộp vào `main`; chưa thử trên iPhone thật. Mọi chỗ không ghi "Đã chốt" là đề xuất, chờ PO duyệt.
 
 **Cách đọc tệp này**
 
@@ -46,7 +46,8 @@ Bản đầu chỉ có trang và hợp đồng API. Phần chạy phía sau trê
 ## 4. Đề xuất của Claude (chờ PO duyệt)
 
 - **Đề xuất**: thư mục `web/download-portal/`, vì trang không thuộc customer portal. Cổng chạy thử 4322 (trang gửi ảnh nền dùng 4321).
-- **Đề xuất**: cùng bộ công cụ, cùng bản và cùng cách làm với trang gửi ảnh nền (SvelteKit, Svelte 5, TypeScript, vitest, Playwright trên iPhone Safari và Android Chrome, có bước đo dung lượng). Giao diện giống trang gửi ảnh nền.
+- **Đề xuất**: cùng bộ công cụ, cùng bản và cùng cách làm với trang gửi ảnh nền (SvelteKit, Svelte 5, TypeScript, vitest, Playwright trên iPhone Safari và Android Chrome, có bước đo dung lượng). Giao diện: xem dòng Đã chốt ngay dưới.
+- **Đã chốt** (PO, 19/12): giao diện giống trang mua vé, tức chép giao diện roomio từ code trang mua vé; cỡ chữ và cỡ nút giữ theo điện thoại. Thẻ thường nền trắng như roomio, màu nền chỉ dành cho thẻ gói ở trang mua vé.
 - **Đề xuất**: hạn link và giá bản số do máy chủ gửi về, trang không viết cứng. Dữ liệu giả để 30 ngày và 10.000đ.
 - **Đề xuất**: khách đang cầm chính cái điện thoại đó nên không quét được mã QR hiện trên màn hình. Trang hiện ảnh mã QR kèm lời nhắn bấm giữ để lưu rồi mở trong app ngân hàng, và hiện tên ngân hàng, số tài khoản, tên tài khoản, số tiền, nội dung chuyển khoản, mỗi dòng một nút chép. Trang hỏi máy chủ mỗi 3 giây xem tiền về chưa; về rồi thì mở khóa liền.
 - **Đề xuất**: trang web không đăng thẳng lên Instagram hay TikTok được. Nút "Lưu" mở bảng chia sẻ của điện thoại (trong đó có Lưu vào Ảnh, Instagram, TikTok); máy nào không có bảng chia sẻ cho tệp thì tải về như thường.

@@ -5,7 +5,7 @@ This file is the plan for the digital download page (`web/download-portal/`), fi
 Vietnamese version: [`05-trang-tai-anh-so.md`](05-trang-tai-anh-so.md) and [`05-trang-tai-anh-so-implement.md`](05-trang-tai-anh-so-implement.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 6.1, 6.2, 6.3, 7.5, 9.3, 13.1, 13.4, 13.6, 13.7; the upload page contract [`shared-contracts/api/upload.en.md`](../../shared-contracts/api/upload.en.md) as the model.
-- Status: **proposal**, written by Claude on 19/12. On the afternoon of 19/12 the PO asked for new code work the agent could do with its remaining usage; every remaining part still has open points, and this page has the fewest, so Claude picked it. Docx section 13.4 still says "discuss later": the first version runs on mock data only, on its own branch, and the PO can drop the branch. Anything not marked "Decided" is a proposal waiting for the PO.
+- Status: **proposal**, written by Claude on 19/12. On the afternoon of 19/12 the PO asked for new code work the agent could do with its remaining usage; every remaining part still has open points, and this page has the fewest, so Claude picked it. Docx section 13.4 still says "discuss later": the first version runs on mock data only. On the night of 19/12 the first version (all screens, roomio look) passed its checks and was merged into `main`; not yet tried on a real iPhone. Anything not marked "Decided" is a proposal waiting for the PO.
 
 **How to read this file**
 
@@ -46,7 +46,8 @@ The first version is only the page and the API contract. The cloud backend is no
 ## 4. Claude's proposals (waiting for the PO)
 
 - **Proposal**: folder `web/download-portal/`, because the page is not part of the customer portal. Dev port 4322 (the upload page uses 4321).
-- **Proposal**: same tools, same versions and same patterns as the upload page (SvelteKit, Svelte 5, TypeScript, vitest, Playwright on iPhone Safari and Android Chrome, a size check). Same look as the upload page.
+- **Proposal**: same tools, same versions and same patterns as the upload page (SvelteKit, Svelte 5, TypeScript, vitest, Playwright on iPhone Safari and Android Chrome, a size check). Look: see the Decided line just below.
+- **Decided** (PO, 19/12): same look as the ticket page, that is the roomio look copied from the ticket page code; text and button sizes stay phone sized. Plain cards are white as in roomio; background colors belong only to package cards on the ticket page.
 - **Proposal**: the link lifetime and the digital copy price come from the server; the page does not hard-code them. Mock data uses 30 days and 10,000 VND.
 - **Proposal**: the customer is holding the very phone the page is on, so they cannot scan a QR code shown on its screen. The page shows the QR image with a hint to long-press, save it and open it in the banking app, and shows bank name, account number, account name, amount and transfer note, each with a copy button. The page asks the server every 3 seconds whether the money arrived; when it has, the page unlocks right away.
 - **Proposal**: a web page cannot post straight to Instagram or TikTok. The "Save" button opens the phone's share sheet (which has Save to Photos, Instagram, TikTok); phones without a file share sheet get a normal download.
