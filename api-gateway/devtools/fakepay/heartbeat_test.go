@@ -8,7 +8,9 @@ import (
 )
 
 func TestRecordHeartbeatBroadcastsOnMeaningfulChange(t *testing.T) {
-	env := newAPIEnv(t, 1)
+	start := time.Date(2025, 6, 1, 10, 0, 0, 0, time.UTC)
+	clk := newFakeClock(start)
+	env := newAPIEnv(t, 1, clk.Now)
 	staffResp, staffSR := env.openSSE("/staff/events", "dev-staff")
 	defer staffResp.Body.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -17,7 +19,7 @@ func TestRecordHeartbeatBroadcastsOnMeaningfulChange(t *testing.T) {
 		t.Fatalf("status: %v", err)
 	}
 
-	body := `{"screen":"idle","lang":"vi","orderId":null,"build":"test-build","at":"` + time.Now().UTC().Format(time.RFC3339) + `"}`
+	body := `{"screen":"idle","lang":"vi","orderId":null,"build":"test-build","at":"` + start.Format(time.RFC3339) + `"}`
 	status, _ := env.postJSON("/pos/device/heartbeat", "ipad-hb", body)
 	if status != http.StatusNoContent {
 		t.Fatalf("heartbeat status %d", status)
@@ -35,7 +37,9 @@ func TestRecordHeartbeatBroadcastsOnMeaningfulChange(t *testing.T) {
 }
 
 func TestRecordHeartbeatSkipsWhenOnlyTimeChanges(t *testing.T) {
-	env := newAPIEnv(t, 1)
+	start := time.Date(2025, 6, 1, 10, 0, 0, 0, time.UTC)
+	clk := newFakeClock(start)
+	env := newAPIEnv(t, 1, clk.Now)
 	staffResp, staffSR := env.openSSE("/staff/events", "dev-staff")
 	defer staffResp.Body.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -44,7 +48,7 @@ func TestRecordHeartbeatSkipsWhenOnlyTimeChanges(t *testing.T) {
 		t.Fatalf("status: %v", err)
 	}
 
-	body := `{"screen":"pay","lang":"vi","orderId":"ord-1","build":"b1","at":"` + time.Now().UTC().Format(time.RFC3339) + `"}`
+	body := `{"screen":"pay","lang":"vi","orderId":"ord-1","build":"b1","at":"` + start.Format(time.RFC3339) + `"}`
 	if status, _ := env.postJSON("/pos/device/heartbeat", "ipad-skip", body); status != http.StatusNoContent {
 		t.Fatalf("first heartbeat %d", status)
 	}
@@ -54,7 +58,8 @@ func TestRecordHeartbeatSkipsWhenOnlyTimeChanges(t *testing.T) {
 		t.Fatalf("first device event: %v", err)
 	}
 
-	body2 := `{"screen":"pay","lang":"vi","orderId":"ord-1","build":"b1","at":"` + time.Now().UTC().Format(time.RFC3339) + `"}`
+	clk.Advance(5 * time.Second)
+	body2 := `{"screen":"pay","lang":"vi","orderId":"ord-1","build":"b1","at":"` + clk.Now().Format(time.RFC3339) + `"}`
 	if status, _ := env.postJSON("/pos/device/heartbeat", "ipad-skip", body2); status != http.StatusNoContent {
 		t.Fatalf("second heartbeat %d", status)
 	}
