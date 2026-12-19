@@ -1,6 +1,6 @@
 module github.com/betallsoph/cumulus-corner/api-gateway
 
-go 1.27
+go 1.27.0
 
 require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
