@@ -4,7 +4,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import QRCode from "qrcode";
 import sharp from "sharp";
+
+/** Mock VietQR EMV payload (fixture only; not a live payment). */
+const VIETQR_MOCK_PAYLOAD =
+  "00020101021238580010A0000007270121000697042201155204539953037045802VN5913CUMULUS CORNER6010HO CHI MINH62210812MOCKFIXTURE0163048C57";
 
 const execFileAsync = promisify(execFile);
 const portalRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,6 +33,9 @@ async function writeBoth(relPath, buf) {
   return buf.length;
 }
 
+const MOCK_PHOTO_W = 900;
+const MOCK_PHOTO_H = 1350;
+
 async function tinyJpeg(name, w = 48, h = 32, color = { r: 40, g: 120, b: 200 }) {
   return writeBoth(
     name,
@@ -35,6 +43,25 @@ async function tinyJpeg(name, w = 48, h = 32, color = { r: 40, g: 120, b: 200 })
       .jpeg({ quality: 40, mozjpeg: true })
       .toBuffer(),
   );
+}
+
+async function mockPhotoJpeg(name, color = { r: 40, g: 120, b: 200 }) {
+  return writeBoth(
+    name,
+    await sharp({ create: { width: MOCK_PHOTO_W, height: MOCK_PHOTO_H, channels: 3, background: color } })
+      .jpeg({ quality: 28, mozjpeg: true, chromaSubsampling: "4:2:0" })
+      .toBuffer(),
+  );
+}
+
+async function vietQrPng() {
+  const qrBuf = await QRCode.toBuffer(VIETQR_MOCK_PAYLOAD, {
+    type: "png",
+    width: 600,
+    margin: 2,
+    errorCorrectionLevel: "M",
+  });
+  return writeBoth("vietqr.png", qrBuf);
 }
 
 function watermarkSvg(w, h) {
@@ -66,8 +93,8 @@ async function watermarkCopy(relPath) {
 }
 
 const sizes = [];
-sizes.push(["photo-a.jpg", await tinyJpeg("photo-a.jpg")]);
-sizes.push(["photo-b.jpg", await tinyJpeg("photo-b.jpg", 40, 40, { r: 180, g: 60, b: 60 })]);
+sizes.push(["photo-a.jpg", await mockPhotoJpeg("photo-a.jpg")]);
+sizes.push(["photo-b.jpg", await mockPhotoJpeg("photo-b.jpg", { r: 180, g: 60, b: 60 })]);
 sizes.push(["thumb-a.jpg", await tinyJpeg("thumb-a.jpg", 24, 16, { r: 40, g: 120, b: 200 })]);
 sizes.push(["thumb-b.jpg", await tinyJpeg("thumb-b.jpg", 20, 20, { r: 180, g: 60, b: 60 })]);
 sizes.push(["thumb-c.jpg", await tinyJpeg("thumb-c.jpg", 32, 24, { r: 100, g: 100, b: 140 })]);
@@ -139,12 +166,7 @@ await execFileAsync("ffmpeg", [
 const lockedClipBuf = await readFile(lockedClipPath);
 sizes.push(["locked/clip.mp4", await writeBoth("locked/clip.mp4", lockedClipBuf)]);
 
-const qrPng = await sharp({
-  create: { width: 32, height: 32, channels: 3, background: { r: 255, g: 255, b: 255 } },
-})
-  .png({ compressionLevel: 9 })
-  .toBuffer();
-sizes.push(["vietqr.png", await writeBoth("vietqr.png", qrPng)]);
+sizes.push(["vietqr.png", await vietQrPng()]);
 
 const zipStub = Buffer.from("PK\x05\x06" + "\x00".repeat(18));
 sizes.push(["session.zip", await writeBoth("session.zip", zipStub)]);
