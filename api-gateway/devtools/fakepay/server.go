@@ -33,6 +33,9 @@ func (s *Server) Close() {
 
 func (s *Server) runDeviceOfflineTicker() {
 	defer s.wg.Done()
+	if s.store.usingFakeTime() {
+		return
+	}
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
@@ -374,7 +377,7 @@ func (s *Server) posEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.addPosSub(deviceID, sse)
 	defer s.store.removePosSub(deviceID, sse)
-	ticker := time.NewTicker(15 * time.Second)
+	ticker := time.NewTicker(s.ssePingInterval())
 	defer ticker.Stop()
 	for {
 		select {
@@ -398,7 +401,7 @@ func (s *Server) staffEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.addStaffSub(sse)
 	defer s.store.removeStaffSub(sse)
-	ticker := time.NewTicker(15 * time.Second)
+	ticker := time.NewTicker(s.ssePingInterval())
 	defer ticker.Stop()
 	for {
 		select {
@@ -409,6 +412,13 @@ func (s *Server) staffEvents(w http.ResponseWriter, r *http.Request) {
 			sse.ping()
 		}
 	}
+}
+
+func (s *Server) ssePingInterval() time.Duration {
+	if s.store.usingFakeTime() {
+		return 50 * time.Millisecond
+	}
+	return 15 * time.Second
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -29,7 +29,15 @@ type Store struct {
 	posSubs    map[string][]*sseWriter
 	staffSubs  []*sseWriter
 
-	nowFn func() time.Time
+	nowFnMu sync.RWMutex
+	nowFn   func() time.Time
+
+	pendingAutoPay []pendingAutoPay
+}
+
+type pendingAutoPay struct {
+	id     string
+	wakeAt time.Time
 }
 
 type orderRecord struct {
@@ -116,14 +124,27 @@ func (s *Store) Catalog() (map[string]any, error) {
 }
 
 func (s *Store) now() time.Time {
-	if s.nowFn != nil {
-		return s.nowFn()
+	s.nowFnMu.RLock()
+	fn := s.nowFn
+	s.nowFnMu.RUnlock()
+	if fn != nil {
+		return fn()
 	}
 	return time.Now().UTC()
 }
 
 // SetNowFunc pins time for tests (fake clock).
-func (s *Store) SetNowFunc(fn func() time.Time) { s.nowFn = fn }
+func (s *Store) SetNowFunc(fn func() time.Time) {
+	s.nowFnMu.Lock()
+	s.nowFn = fn
+	s.nowFnMu.Unlock()
+}
+
+func (s *Store) usingFakeTime() bool {
+	s.nowFnMu.RLock()
+	defer s.nowFnMu.RUnlock()
+	return s.nowFn != nil
+}
 
 func randomPin() (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(900000))

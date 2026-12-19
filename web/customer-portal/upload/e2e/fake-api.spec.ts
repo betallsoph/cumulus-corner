@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import sharp from "sharp";
+import { readJpegMeta } from "./helpers/jpeg-meta";
 import { photos } from "./helpers/paths";
 import {
   consentAndTapSend,
@@ -168,15 +168,13 @@ test.describe("fake PUBLIC_UPLOAD_API with routed backend", () => {
     expect(captured.length).toBeGreaterThan(0);
     const body = Buffer.from(captured[0]!);
     expect(body.subarray(0, 2).toString("hex")).toBe("ffd8");
-    const meta = await sharp(body).metadata();
+    const meta = await readJpegMeta(body);
     expect(meta.format).toBe("jpeg");
-    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(3840);
+    expect(Math.max(meta.width, meta.height)).toBe(3840);
     expect(meta.width).toBe(2304);
     expect(meta.height).toBe(3840);
-    expect(meta.orientation ?? 1).toBe(1);
-    if (meta.exif) {
-      expect(meta.exif.toString("latin1")).not.toMatch(/GPS/i);
-    }
+    expect(meta.orientation).toBe(1);
+    expect(meta.exifHasGps).toBe(false);
 
     harness.putMode = "fail";
     harness.putFailures = 0;
