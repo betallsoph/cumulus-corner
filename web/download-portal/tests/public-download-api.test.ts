@@ -69,11 +69,11 @@ describe("PUBLIC_DOWNLOAD_API in production client bundles", () => {
   );
 
   it(
-    "routes to the mock stub when PUBLIC_DOWNLOAD_API is empty in the built client",
+    "routes to the in-browser mock when PUBLIC_DOWNLOAD_API is empty in the built client",
     async () => {
       const bundlePath = await buildProbe("");
       const { getDownloadSession } = await import(pathToFileURL(bundlePath).href);
-      await expect(getDownloadSession("share-code")).rejects.toThrow(/mock not implemented/);
+      await expect(getDownloadSession("share-code")).rejects.toThrow(/notFound/);
     },
     120_000,
   );
