@@ -1,4 +1,4 @@
-// Gzip budget for /s/<code> session pages (initial JS only).
+// Gzip budget for /s/<code> session pages (initial JS and CSS).
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,8 @@ const ROUTE_ID = "/s/[code]";
 
 /** Maximum gzipped size for script assets on /s/<code>. */
 const MAX_JS_KB = 35;
+/** Maximum gzipped size for stylesheet assets on /s/<code>. */
+const MAX_CSS_KB = 15;
 
 function kb(bytes) {
   return bytes / 1024;
@@ -28,6 +30,25 @@ function assetRefsFromHtml(html) {
     while ((m = re.exec(html))) refs.add(m[1]);
   }
   return [...refs];
+}
+
+function cssRefsFromHtml(html) {
+  const refs = new Set();
+  const linkRe = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi;
+  const linkRe2 = /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']stylesheet["']/gi;
+  let m;
+  for (const re of [linkRe, linkRe2]) {
+    while ((m = re.exec(html))) refs.add(m[1]);
+  }
+  return [...refs];
+}
+
+function inlineCssFromHtml(html) {
+  const blocks = [];
+  const styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+  let m;
+  while ((m = styleRe.exec(html))) blocks.push(m[1]);
+  return blocks.length ? blocks.join("\n") : null;
 }
 
 function resolveAsset(outRoot, ref) {
@@ -146,6 +167,7 @@ async function collectSessionJsRefs(htmlText) {
 const htmlRaw = await readFile(SESSION_SHELL);
 const htmlText = htmlRaw.toString("utf8");
 const jsRefs = await collectSessionJsRefs(htmlText);
+const cssRefs = cssRefsFromHtml(htmlText);
 
 if (!jsRefs.length) {
   console.error("size: expected script references for /s/<code> shell");
@@ -168,13 +190,46 @@ for (const ref of jsRefs) {
 }
 const jsKb = kb(jsGzip);
 
+let cssGzip = 0;
+const cssMeasured = [];
+const inlineCss = inlineCssFromHtml(htmlText);
+if (inlineCss) {
+  cssGzip = gzipSync(Buffer.from(inlineCss, "utf8")).length;
+  cssMeasured.push("inline <style> in shell");
+} else if (cssRefs.length) {
+  for (const ref of cssRefs) {
+    const filePath = resolveAsset(dist, ref);
+    let bytes;
+    try {
+      bytes = await readFile(filePath);
+    } catch {
+      console.error(`size: missing CSS asset ${ref} (${filePath})`);
+      process.exit(1);
+    }
+    cssGzip += gzipSync(bytes).length;
+    cssMeasured.push(ref);
+  }
+} else {
+  console.error("size: expected inline or linked stylesheets for /s/<code> shell");
+  process.exit(1);
+}
+const cssKb = kb(cssGzip);
+
 console.log(`Download portal /s/<code> initial JS gzip (limit ${MAX_JS_KB} KB):`);
 console.log(`  shell ${SESSION_SHELL}`);
 console.log(`  route ${ROUTE_ID}`);
 console.log(`  JS ${jsKb.toFixed(2)} KB`);
 console.log(`  JS files: ${measured.join(", ")}`);
+console.log(`Download portal /s/<code> initial CSS gzip (limit ${MAX_CSS_KB} KB):`);
+console.log(`  CSS ${cssKb.toFixed(2)} KB`);
+console.log(`  CSS files: ${cssMeasured.join(", ")}`);
 
 if (jsKb > MAX_JS_KB) {
   console.error(`JS gzip exceeds limit by ${(jsKb - MAX_JS_KB).toFixed(2)} KB`);
+  process.exit(1);
+}
+
+if (cssKb > MAX_CSS_KB) {
+  console.error(`CSS gzip exceeds limit by ${(cssKb - MAX_CSS_KB).toFixed(2)} KB`);
   process.exit(1);
 }

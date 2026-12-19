@@ -1,5 +1,6 @@
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
+import tailwindcss from "@tailwindcss/vite";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 
@@ -24,6 +25,7 @@ function previewDownloadShellFallback(): Plugin {
 export default defineConfig(async () => ({
   plugins: [
     previewDownloadShellFallback(),
+    tailwindcss(),
     await sveltekit({
       adapter: adapter({
         pages: "dist",

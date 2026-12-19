@@ -13,6 +13,7 @@ import { sortDownloadFiles } from "#lib/file-order";
 import { formatDownloadDate, formatVnd } from "#lib/format";
 import { t, type Key, type Lang } from "#lib/i18n";
 import { resolveDownloadLang, toggleDownloadLang } from "#lib/lang";
+import { installDocumentTapFeedback } from "#lib/document-tap-feedback";
 import type { DownloadFile, DownloadSession, UnlockPayment } from "#lib/types";
 
 type Screen =
@@ -125,7 +126,7 @@ function renderGrid() {
     li.className = "grid-item";
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "thumb-btn";
+    btn.className = "thumb-btn roomio-card";
     btn.addEventListener("click", () => openFullView(file));
     const thumb = document.createElement("div");
     thumb.className = "thumb";
@@ -387,10 +388,12 @@ function onLangToggle() {
 }
 
 export function startDownloadPage() {
+  installDocumentTapFeedback();
+
   const saveBtn = el<HTMLButtonElement>("overlay-save");
   const saveMessageEl = document.createElement("p");
   saveMessageEl.id = "overlay-save-msg";
-  saveMessageEl.className = "overlay-save-msg";
+  saveMessageEl.className = "overlay-save-msg roomio-card";
   saveMessageEl.hidden = true;
   saveBtn.insertAdjacentElement("afterend", saveMessageEl);
   saveUi = createSaveController(fetchFileBlob, { saveBtn, messageEl: saveMessageEl });

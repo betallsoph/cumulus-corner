@@ -1,21 +1,6 @@
-/* Match customer upload portal: colors, typography, tap targets. */
+@import './styles/roomio-layout.css';
+
 :root {
-  --mist: #edf1ef;
-  --paper: #ffffff;
-  --ink: #1f2c28;
-  --muted: #5a6964;
-  --line: #cfd9d5;
-  --pine: #2e5c4f;
-  --pine-press: #234a3f;
-  --pine-soft: #dbe7e2;
-  --off: #9fb5ae;
-  --danger: #a3301d;
-  --banner-bg: #e8f0ec;
-
-  --radius-s: 10px;
-  --radius-m: 14px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
@@ -33,9 +18,9 @@ body {
 
 body {
   min-height: 100dvh;
-  background: var(--mist);
-  color: var(--ink);
-  font: 400 17px/1.5 var(--font);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -65,7 +50,7 @@ body {
 }
 
 .muted {
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .top {
@@ -77,14 +62,14 @@ body {
 
 .shop {
   font-size: 15px;
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 500;
+  @apply text-zinc-500;
 }
 
 .lang {
   font: inherit;
   font-size: 15px;
-  color: var(--pine);
+  @apply text-blue-600;
   background: none;
   border: 0;
   padding: 10px 0 10px 12px;
@@ -97,37 +82,45 @@ body {
   margin-top: 20px;
 }
 
-.view > h2 {
+.view > h2,
+.message-card > h2 {
   margin: 0 0 8px;
   font-size: 26px;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
 
-.view > p {
+.view > p,
+.message-card > p {
   margin: 0 0 16px;
+}
+
+.message-card .progress {
+  margin-bottom: 0;
 }
 
 .meta {
   margin: 0 0 4px;
   font-size: 17px;
-  color: var(--ink);
 }
 
 .meta.muted-line {
   margin-bottom: 16px;
   font-size: 15px;
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
-.banner {
+.banner,
+.message-card {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border-radius: var(--radius-m);
-  background: var(--banner-bg);
-  border: 1px solid var(--line);
   font-size: 15px;
   line-height: 1.45;
+}
+
+.message-card--inline {
+  margin-bottom: 0;
 }
 
 .grid {
@@ -150,20 +143,20 @@ body {
   border: 0;
   background: none;
   cursor: pointer;
-  border-radius: var(--radius-s);
+  font: inherit;
+  text-align: left;
 }
 
 .thumb-btn:focus-visible {
-  outline: 3px solid var(--pine);
+  outline: 3px solid rgb(37 99 235);
   outline-offset: 3px;
 }
 
 .thumb {
   position: relative;
   aspect-ratio: 1;
-  border-radius: var(--radius-s);
-  background: var(--pine-soft);
   overflow: hidden;
+  border-radius: 6px;
 }
 
 .thumb-label {
@@ -172,10 +165,10 @@ body {
   bottom: 6px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgb(31 44 40 / 0.72);
-  color: var(--paper);
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: 0.02em;
   pointer-events: none;
@@ -197,43 +190,28 @@ body {
 
 .btn-primary,
 .btn-secondary {
-  display: block;
+  display: flex;
   width: 100%;
   min-height: 56px;
   padding: 0 16px;
-  border-radius: var(--radius-m);
   font: inherit;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
   cursor: pointer;
   text-align: center;
   text-decoration: none;
-  line-height: 56px;
-}
-
-.btn-primary {
-  border: 0;
-  background: var(--pine);
-  color: #fff;
-}
-
-.btn-primary:active {
-  background: var(--pine-press);
+  align-items: center;
+  justify-content: center;
+  line-height: 1.25;
 }
 
 .btn-primary:disabled {
-  background: var(--off);
+  @apply opacity-50;
   cursor: default;
-}
-
-.btn-secondary {
-  border: 1.5px solid var(--pine);
-  background: var(--paper);
-  color: var(--pine);
 }
 
 .btn-compact {
   min-height: 44px;
-  line-height: 44px;
   font-size: 15px;
   flex: 1;
   min-width: calc(50% - 5px);
@@ -246,7 +224,7 @@ body {
 .bar {
   height: 6px;
   border-radius: 3px;
-  background: var(--pine-soft);
+  @apply border border-black bg-blue-100;
   overflow: hidden;
 }
 
@@ -254,7 +232,7 @@ body {
   display: block;
   height: 100%;
   width: 40%;
-  background: var(--pine);
+  @apply bg-blue-400;
   animation: indeterminate 1.2s ease-in-out infinite;
 }
 
@@ -271,7 +249,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgb(31 44 40 / 0.92);
+  @apply bg-black/90;
   display: flex;
   flex-direction: column;
   padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
@@ -295,9 +273,10 @@ body {
 
 .overlay-save-msg {
   margin: 8px 0 0;
+  padding: 12px 14px;
   font-size: 15px;
   line-height: 1.4;
-  color: rgb(255 235 235 / 0.95);
+  color: #000;
   text-align: center;
 }
 
@@ -306,20 +285,14 @@ body {
   margin-bottom: 8px;
   min-height: 44px;
   padding: 10px 16px;
-  border: 0;
-  border-radius: var(--radius-s);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: 15px;
 }
 
 .sheet-backdrop {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgb(31 44 40 / 0.45);
+  @apply bg-black/40;
 }
 
 .sheet {
@@ -330,10 +303,9 @@ body {
   z-index: 35;
   max-height: min(92dvh, 640px);
   overflow: auto;
-  background: var(--paper);
-  border-radius: var(--radius-m) var(--radius-m) 0 0;
   padding: 20px 20px max(20px, env(safe-area-inset-bottom));
-  box-shadow: 0 -4px 24px rgb(31 44 40 / 0.12);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
 }
 
 .sheet h2 {
@@ -345,10 +317,8 @@ body {
 .qr-wrap {
   margin: 0 auto 12px;
   max-width: 220px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
   overflow: hidden;
-  background: var(--paper);
+  padding: 8px;
 }
 
 .qr-wrap img {
@@ -360,7 +330,7 @@ body {
 .qr-hint {
   margin: 0 0 16px;
   font-size: 15px;
-  color: var(--muted);
+  @apply text-zinc-500;
   text-align: center;
 }
 
@@ -368,9 +338,9 @@ body {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .copy-row {
@@ -379,18 +349,13 @@ body {
   gap: 8px;
   align-items: center;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
   font-size: 15px;
-}
-
-.copy-row:last-child {
-  border-bottom: 0;
 }
 
 .copy-label {
   display: block;
   font-size: 13px;
-  color: var(--muted);
+  @apply text-zinc-500;
   margin-bottom: 2px;
 }
 
@@ -401,8 +366,8 @@ body {
 .copy-btn {
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
-  color: var(--pine);
+  font-weight: 500;
+  @apply text-blue-600;
   background: none;
   border: 0;
   padding: 10px 0 10px 12px;
@@ -414,8 +379,9 @@ body {
 
 .sheet-status {
   margin: 0 0 12px;
+  padding: 12px 14px;
   font-size: 15px;
-  color: var(--muted);
+  @apply text-zinc-500;
 }
 
 .sheet-actions {
@@ -433,7 +399,7 @@ footer {
   margin: 0 0 6px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--muted);
+  @apply text-zinc-500;
   max-width: 46ch;
 }
 
@@ -441,7 +407,7 @@ button:focus-visible,
 .lang:focus-visible,
 .thumb-btn:focus-visible,
 .copy-btn:focus-visible {
-  outline: 3px solid var(--pine);
+  outline: 3px solid rgb(37 99 235);
   outline-offset: 3px;
 }
 
