@@ -10,6 +10,9 @@ const shellHtml = join(root, "dist", "s", "__.html");
 const distIndex = join(root, "dist", "index.html");
 const previewShell = join(root, ".svelte-kit", "output", "prerendered", "pages", "s", "__.html");
 
+/** Root-absolute so /s/<code> pages load JS from /download.js, not /s/download.js. */
+const DOWNLOAD_SCRIPT = '<script type="module" src="/download.js"></script>';
+
 const KIT_BOOT_RE =
   /\s*<script>\s*\{[\s\S]*?__sveltekit[\s\S]*?kit\.start\([\s\S]*?<\/script>\s*/;
 
@@ -38,8 +41,12 @@ async function finalizeHtml(indexPath, { cssRoot, injectDownloadOnly }) {
       html = html.replace(ref[0], "");
     }
   }
-  if (!html.includes('src="./download.js"')) {
-    html = html.replace("</body>", '    <script type="module" src="./download.js"></script>\n  </body>');
+  html = html.replace(
+    /<script type="module" src=["']\.\/download\.js["']><\/script>\s*/g,
+    "",
+  );
+  if (!html.includes('src="/download.js"')) {
+    html = html.replace("</body>", `    ${DOWNLOAD_SCRIPT}\n  </body>`);
   }
   await writeFile(indexPath, html);
 }
@@ -53,8 +60,12 @@ shell = shell.replace(KIT_BOOT_RE, "\n");
 for (const ref of [...shell.matchAll(/<link[^>]+rel=["']modulepreload["'][^>]*>/gi)]) {
   shell = shell.replace(ref[0], "");
 }
-if (!shell.includes('src="./download.js"')) {
-  shell = shell.replace("</body>", '    <script type="module" src="./download.js"></script>\n  </body>');
+shell = shell.replace(
+  /<script type="module" src=["']\.\/download\.js["']><\/script>\s*/g,
+  "",
+);
+if (!shell.includes('src="/download.js"')) {
+  shell = shell.replace("</body>", `    ${DOWNLOAD_SCRIPT}\n  </body>`);
 }
 await writeFile(distIndex, shell);
 console.log("finalized dist/index.html from /s/__ shell");

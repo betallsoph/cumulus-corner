@@ -1,10 +1,18 @@
 // Production download bundle (after SvelteKit adapter writes dist/). Dev/preview use SvelteKit CSR.
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const publicEnvModule = path.join(root, ".svelte-kit/generated/build/env/public/client.js");
+const publicEnvShim = path.join(root, ".svelte-kit", "download-public-env.js");
+const publicDownloadApi = String(process.env.PUBLIC_DOWNLOAD_API ?? "");
+
+await writeFile(
+  publicEnvShim,
+  `export const PUBLIC_DOWNLOAD_API = ${JSON.stringify(publicDownloadApi)};\n`,
+  "utf8",
+);
 
 await build({
   configFile: false,
@@ -13,7 +21,7 @@ await build({
   resolve: {
     alias: {
       "#lib": path.join(root, "src/lib"),
-      "$app/env/public": publicEnvModule,
+      "$app/env/public": publicEnvShim,
     },
   },
   build: {

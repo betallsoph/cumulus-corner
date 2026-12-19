@@ -83,9 +83,16 @@ async function collectSessionJsRefs(htmlText) {
   const refs = new Set(assetRefsFromHtml(htmlText));
   const hasKit = htmlText.includes("_app/immutable/entry/start");
 
-  if (refs.has("./download.js") || htmlText.includes("./download.js")) {
-    refs.add("./download.js");
-    const downloadPath = resolveAsset(dist, "./download.js");
+  const downloadRef = refs.has("/download.js")
+    ? "/download.js"
+    : refs.has("./download.js") || htmlText.includes("./download.js")
+      ? "./download.js"
+      : htmlText.includes("/download.js")
+        ? "/download.js"
+        : null;
+  if (downloadRef) {
+    refs.add(downloadRef);
+    const downloadPath = resolveAsset(dist, downloadRef);
     try {
       const source = await readFile(downloadPath, "utf8");
       const queue = importsFromJs(source);
