@@ -126,7 +126,7 @@ function renderGrid() {
     li.className = "grid-item";
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "thumb-btn roomio-card";
+    btn.className = "thumb-btn roomio-card pos-pkg-card bg-yellow-100";
     btn.addEventListener("click", () => openFullView(file));
     const thumb = document.createElement("div");
     thumb.className = "thumb";

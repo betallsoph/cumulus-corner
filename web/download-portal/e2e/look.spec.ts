@@ -5,7 +5,7 @@ import {
   DOWNLOAD_CARD_SELECTOR,
   DOWNLOAD_PRIMARY_SELECTOR,
   openTicketIdle,
-  openTicketCardSpecimen,
+  openTicketPackageForCard,
   readLookSnapshot,
   TICKET_CARD_SELECTOR,
   TICKET_PRIMARY_SELECTOR,
@@ -16,17 +16,15 @@ test.describe("look parity with ticket page (getComputedStyle)", () => {
     await openTicketIdle(page);
     const ticketPrimary = await readLookSnapshot(page, TICKET_PRIMARY_SELECTOR);
 
-    await openTicketCardSpecimen(page);
+    await openTicketPackageForCard(page);
     const ticketCard = await readLookSnapshot(page, TICKET_CARD_SELECTOR);
-
-    await openSession(page, "processing");
-    const downloadCard = await readLookSnapshot(page, DOWNLOAD_CARD_SELECTOR);
 
     await openSession(page, "ready");
     await waitForReady(page);
     const downloadPrimary = await readLookSnapshot(page, DOWNLOAD_PRIMARY_SELECTOR);
+    const downloadCard = await readLookSnapshot(page, DOWNLOAD_CARD_SELECTOR);
 
-    await assertLookParity(page, downloadPrimary, ticketPrimary, "primary button");
-    await assertLookParity(page, downloadCard, ticketCard, "card");
+    assertLookParity(downloadPrimary, ticketPrimary, "primary button");
+    assertLookParity(downloadCard, ticketCard, "card");
   });
 });
