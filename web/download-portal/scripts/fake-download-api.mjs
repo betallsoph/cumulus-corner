@@ -16,7 +16,9 @@ const UNLOCK_AMOUNT = 10_000;
 const PROCESSING_MS = 8_000;
 const AUTO_PAY_MS = 5_000;
 
-const KNOWN = new Set(["ready", "processing", "locked", "expired", "toomany"]);
+const KNOWN = new Set(["ready", "processing", "locked", "expired", "toomany", "offline"]);
+
+let offlineSessionFailed = false;
 
 function parseArgs(argv) {
   let host = "127.0.0.1";
@@ -151,6 +153,13 @@ function assertRouteCode(code, res) {
 
 function getSession(code, host, port, res) {
   if (!assertRouteCode(code, res)) return;
+  if (code === "offline") {
+    if (!offlineSessionFailed) {
+      offlineSessionFailed = true;
+      return empty(res, 503);
+    }
+    return json(res, 200, readySession(host, port));
+  }
   if (code === "expired") {
     return json(res, 200, {
       status: "expired",
@@ -215,6 +224,13 @@ function startUnlock(code, host, port, res) {
   });
 }
 
+function resetTestState() {
+  processingFirstSeen.clear();
+  unlockedCodes.clear();
+  payments.clear();
+  offlineSessionFailed = false;
+}
+
 function unlockStatus(code, paymentId, res) {
   if (!assertRouteCode(code, res)) return;
   const rec = payments.get(paymentId);
@@ -260,11 +276,20 @@ const server = createServer(async (req, res) => {
 
   const url = new URL(req.url ?? "/", `http://${host}:${port}`);
   const path = url.pathname;
+  const method = req.method ?? "GET";
 
   if (path === "/health") {
     cors(res);
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("ok");
+    return;
+  }
+
+  if (path === "/test/reset" && method === "POST") {
+    resetTestState();
+    cors(res);
+    res.writeHead(204);
+    res.end();
     return;
   }
 
@@ -279,7 +304,6 @@ const server = createServer(async (req, res) => {
   }
 
   const parts = path.slice(API_PREFIX.length).split("/").filter(Boolean);
-  const method = req.method ?? "GET";
 
   if (method === "GET" && parts[0] === "download-sessions" && parts.length === 2) {
     getSession(decodeURIComponent(parts[1]), host, port, res);

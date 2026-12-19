@@ -63,7 +63,9 @@ const MOCK_DELAY_MS = 300;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const KNOWN_CODES = new Set(["ready", "processing", "locked", "expired", "toomany"]);
+const KNOWN_CODES = new Set(["ready", "processing", "locked", "expired", "toomany", "offline"]);
+
+let offlineSessionFailed = false;
 
 function mediaOrigin(): string {
   if (typeof window !== "undefined" && window.location?.origin) return window.location.origin;
@@ -191,6 +193,13 @@ function pay(paymentId?: string) {
 export async function getDownloadSession(code: string): Promise<DownloadSession> {
   await wait(MOCK_DELAY_MS);
   assertKnownCode(code);
+  if (code === "offline") {
+    if (!offlineSessionFailed) {
+      offlineSessionFailed = true;
+      throw new TypeError("network offline");
+    }
+    return readySession();
+  }
   if (code === "expired") {
     return {
       status: "expired",

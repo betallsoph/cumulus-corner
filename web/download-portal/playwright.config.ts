@@ -1,9 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const previewPort = 4322;
+const uploadPort = 4321;
 
 export default defineConfig({
   testDir: "./e2e",
+  testMatch: /mock\.spec\.ts/,
   timeout: 180_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,
@@ -13,12 +15,20 @@ export default defineConfig({
     trace: "retain-on-failure",
     baseURL: `http://127.0.0.1:${previewPort}`,
   },
-  webServer: {
-    command: `npm run build && node scripts/serve-dist.mjs --port ${previewPort} --host 127.0.0.1`,
-    url: `http://127.0.0.1:${previewPort}`,
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `sh -c 'cd ../customer-portal/upload && if [ ! -d node_modules ]; then npm ci; fi && npm run build && node scripts/serve-dist.mjs --port ${uploadPort} --host 127.0.0.1'`,
+      url: `http://127.0.0.1:${uploadPort}`,
+      reuseExistingServer: false,
+      timeout: 300_000,
+    },
+    {
+      command: `npm run build && node scripts/serve-dist.mjs --port ${previewPort} --host 127.0.0.1`,
+      url: `http://127.0.0.1:${previewPort}`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
   projects: [
     {
       name: "iphone-webkit",
