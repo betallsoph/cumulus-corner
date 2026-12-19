@@ -41,7 +41,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 - Lỗi mạng thì tự thử lại 3 lần; vẫn lỗi thì hiện nút Gửi lại.
 - Tiếng Việt và tiếng Anh, tự chọn theo ngôn ngữ của máy, có nút đổi.
 - Không có biểu tượng hay emoji. Màu và kiểu Roomio (viền đen, đổ bóng cứng) nằm ở `src/app.css` và `src/styles/roomio-layout-upload.css` (sao chép từ trang vé POS, không Tailwind). Giao diện dùng SvelteKit: `npm run dev` chạy logic gửi ảnh qua client Kit (`onMount` → `#lib/upload`, CSR khi `import.meta.env.DEV`). `npm run preview` (sau build) và `dist/` dùng shell tĩnh kèm `./upload.js` (preview phục vụ từ `.svelte-kit/output/client/`).
-- HTML khoảng 3,21KB và JS khoảng 5,92KB sau khi nén (HTML tối đa 6KB, JS tối đa 6,21KB).
+- HTML khoảng 3,23KB và JS khoảng 5,92KB sau khi nén (HTML tối đa 6KB, JS tối đa 6,21KB).
 
 ## Hợp đồng API
 
