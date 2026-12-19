@@ -10,12 +10,11 @@ const previewPort = 4173;
 
 export const POS_TICKET_BASE_URL = `http://127.0.0.1:${previewPort}`;
 
-/** First unselected package card on the package screen (sorted by tier). */
-export const TICKET_PACKAGE_CARD_SELECTOR =
-  'button.pos-pkg-card.roomio-card[aria-pressed="false"]';
-
 /** Primary button on the idle ticket screen. */
 export const TICKET_PRIMARY_BUTTON_SELECTOR = ".pos-idle__starts .roomio-button";
+
+/** Secondary (white) button on the idle ticket screen — English start. */
+export const TICKET_SECONDARY_BUTTON_SELECTOR = ".pos-idle__starts .roomio-button-white";
 
 let startPromise: Promise<void> | null = null;
 let previewProc: ChildProcess | null = null;
@@ -97,7 +96,7 @@ export async function openPosTicketPackageScreen(page: Page): Promise<void> {
   await page.goto(`${POS_TICKET_BASE_URL}/?demo=1&fresh=1`);
   await page.locator(".pos-shell").waitFor({ state: "visible", timeout: 30_000 });
   await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
-  await page.locator(TICKET_PACKAGE_CARD_SELECTOR).first().waitFor({ state: "visible", timeout: 15_000 });
+  await page.locator("button.roomio-card").first().waitFor({ state: "visible", timeout: 15_000 });
 }
 
 export async function openPosTicketIdle(page: Page): Promise<void> {
