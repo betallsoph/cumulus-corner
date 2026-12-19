@@ -5,7 +5,7 @@ This file is the plan for the API gateway (`api-gateway/`), part 1. The step-by-
 Vietnamese version: [`04-cong-api.md`](04-cong-api.md) and [`04-cong-api-implement.md`](04-cong-api-implement.md). The two versions match section by section; whenever one changes, change the other in the same commit. If they ever disagree, the Vietnamese version wins (proposed).
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx` (Vietnamese), sections 2.1, 2.2, 2.3, 3.6, 3.7, 4.1, 4.2, 4.8, 4.9, 13.5, 13.6; the ticket page contract [`shared-contracts/api/pos.en.md`](../../shared-contracts/api/pos.en.md) and the staff board contract [`shared-contracts/api/staff.en.md`](../../shared-contracts/api/staff.en.md).
-- Status: **proposal**. Claude wrote it on 18/12 so an agent can build it ahead while spare usage is left. The PO chose Go the same night. Anything not marked "Decided" is proposed.
+- Status: **proposal**. Claude wrote it on 18/12 so an agent can build it ahead while spare usage is left. The PO chose Go the same night. Anything not marked "Decided" is proposed. Part 1 is built and was merged into main on the afternoon of 19/12, together with the SvelteKit pages.
 
 **How to read this file**
 

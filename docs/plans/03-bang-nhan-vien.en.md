@@ -5,7 +5,7 @@ This file is the plan for the staff board (staff portal), part 1 only. The step-
 Vietnamese version: [`03-bang-nhan-vien.md`](03-bang-nhan-vien.md) and [`03-bang-nhan-vien-implement.md`](03-bang-nhan-vien-implement.md). The two versions match section by section; whenever one changes, change the other in the same commit. If they ever disagree, the Vietnamese version wins (proposed).
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx` (Vietnamese), sections 2.1, 2.3, 2.4, 3.7, 4.1, 4.8, 7.1, 7.4, 7.6, 8.3, 8.4, 8.5, 13.1, 13.5, 13.7; and section 12 of [`02-trang-mua-ve.en.md`](02-trang-mua-ve.en.md) (what the staff board must match on the ticket page).
-- Status: **proposal**. Claude wrote it on 17/12 so an agent can build it ahead on mock data while spare usage is left. On the evening of 17/12 the PO told the agent to build it; the PO has not read it closely or decided each point yet. Anything not marked "Decided" is proposed.
+- Status: **proposal**. Claude wrote it on 17/12 so an agent can build it ahead on mock data while spare usage is left. On the evening of 17/12 the PO told the agent to build it; the PO has not read it closely or decided each point yet. Anything not marked "Decided" is proposed. Part 1 was built in React, moved to SvelteKit on the night of 19/12 as the PO decided, and merged into main on 19/12.
 
 **How to read this file**
 

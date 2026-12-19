@@ -5,7 +5,7 @@ Tệp này là kế hoạch của riêng bảng nhân viên (staff portal), ph�
 Bản tiếng Anh: [`03-bang-nhan-vien.en.md`](03-bang-nhan-vien.en.md) và [`03-bang-nhan-vien-implement.en.md`](03-bang-nhan-vien-implement.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit. Hai bản lệch nhau thì theo bản tiếng Việt (đề xuất).
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 2.1, 2.3, 2.4, 3.7, 4.1, 4.8, 7.1, 7.4, 7.6, 8.3, 8.4, 8.5, 13.1, 13.5, 13.7; và mục 12 của [`02-trang-mua-ve.md`](02-trang-mua-ve.md) (những gì bảng nhân viên phải khớp với trang mua vé).
-- Tình trạng: **bản đề xuất**, Claude viết ngày 17/12 để agent dựng sẵn bằng dữ liệu giả trong lúc còn dư lượt dùng. Tối 17/12 PO cho agent dựng luôn; PO chưa đọc kỹ, chưa chốt từng chỗ. Mọi chỗ không ghi "Đã chốt" là đề xuất.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 17/12 để agent dựng sẵn bằng dữ liệu giả trong lúc còn dư lượt dùng. Tối 17/12 PO cho agent dựng luôn; PO chưa đọc kỹ, chưa chốt từng chỗ. Mọi chỗ không ghi "Đã chốt" là đề xuất. Phần 1 agent đã dựng xong bằng React, đêm 19/12 đổi sang SvelteKit theo PO, gộp vào main 19/12.
 
 **Cách đọc tệp này**
 

@@ -5,7 +5,7 @@ Tệp này là kế hoạch của riêng cổng API (`api-gateway/`), phần 1. 
 Bản tiếng Anh: [`04-cong-api.en.md`](04-cong-api.en.md) và [`04-cong-api-implement.en.md`](04-cong-api-implement.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit. Hai bản lệch nhau thì theo bản tiếng Việt (đề xuất).
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 2.1, 2.2, 2.3, 3.6, 3.7, 4.1, 4.2, 4.8, 4.9, 13.5, 13.6; hợp đồng trang mua vé [`shared-contracts/api/pos.md`](../../shared-contracts/api/pos.md) và hợp đồng bảng nhân viên [`shared-contracts/api/staff.md`](../../shared-contracts/api/staff.md).
-- Tình trạng: **bản đề xuất**, Claude viết ngày 18/12 để agent dựng sẵn trong lúc còn dư lượt dùng. Ngay đêm đó PO chọn viết bằng Go. Mọi chỗ không ghi "Đã chốt" là đề xuất.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 18/12 để agent dựng sẵn trong lúc còn dư lượt dùng. Ngay đêm đó PO chọn viết bằng Go. Mọi chỗ không ghi "Đã chốt" là đề xuất. Phần 1 agent đã dựng xong, gộp vào main chiều 19/12 cùng các trang SvelteKit.
 
 **Cách đọc tệp này**
 
