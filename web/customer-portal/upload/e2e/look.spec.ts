@@ -1,11 +1,11 @@
 import { test } from "@playwright/test";
 import {
   assertCardBackgroundWhite,
+  assertUploadCardChromeMatchesTicket,
   assertUploadMatchesTicket,
-  openPosTicketPlainWhiteRoomioCard,
   readLookParity,
-  TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR,
-  UPLOAD_CARD_SELECTOR,
+  TICKET_CARD_REFERENCE_SELECTOR,
+  UPLOAD_CARD_LOADING_SELECTOR,
   UPLOAD_CHOOSE_PHOTOS_SELECTOR,
   UPLOAD_PRIMARY_SELECTOR,
 } from "./helpers/look-parity";
@@ -25,6 +25,14 @@ test.describe("look parity vs POS ticket page", () => {
 
     await openPosTicketIdle(ticket);
     await openToken(page, "demo");
+    await assertUploadCardChromeMatchesTicket(
+      ticket.locator(TICKET_CARD_REFERENCE_SELECTOR).first(),
+      page.locator(UPLOAD_CARD_LOADING_SELECTOR),
+      "card",
+    );
+    const uploadCard = await readLookParity(page.locator(UPLOAD_CARD_LOADING_SELECTOR));
+    assertCardBackgroundWhite(uploadCard, "card");
+
     await expectForm(page);
 
     await assertUploadMatchesTicket(
@@ -38,15 +46,6 @@ test.describe("look parity vs POS ticket page", () => {
       page.locator(UPLOAD_CHOOSE_PHOTOS_SELECTOR),
       "choose photos button",
     );
-
-    await openPosTicketPlainWhiteRoomioCard(ticket);
-    await assertUploadMatchesTicket(
-      ticket.locator(TICKET_PLAIN_WHITE_ROOMIO_CARD_SELECTOR).first(),
-      page.locator(UPLOAD_CARD_SELECTOR),
-      "card",
-    );
-    const uploadCard = await readLookParity(page.locator(UPLOAD_CARD_SELECTOR));
-    assertCardBackgroundWhite(uploadCard, "card");
 
     await ticket.close();
   });

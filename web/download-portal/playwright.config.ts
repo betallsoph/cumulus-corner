@@ -18,7 +18,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `sh -c 'node e2e/helpers/build-pos-dist-for-look.mjs && node scripts/serve-dist.mjs --root ../customer-portal/pos/build --port ${ticketPort} --host 127.0.0.1'`,
+      command: `sh -c 'cd ../customer-portal/pos && if [ ! -d node_modules ]; then npm ci; fi && npm run build && node ../../download-portal/scripts/serve-dist.mjs --root build --port ${ticketPort} --host 127.0.0.1'`,
       url: `http://127.0.0.1:${ticketPort}`,
       reuseExistingServer: false,
       timeout: 300_000,
