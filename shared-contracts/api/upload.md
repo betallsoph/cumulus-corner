@@ -2,7 +2,7 @@ Bản tiếng Anh: [`upload.en.md`](upload.en.md). Hai bản khớp từng mục
 
 # Hợp đồng API giữa trang gửi ảnh nền và máy chủ đám mây
 
-Máy chủ **chưa làm**; hành vi hiện tại nằm trong `web/customer-portal/upload/src/scripts/api.ts` (`httpApi`, `mockApi`, `mapError`).
+Máy chủ **chưa làm**; hành vi hiện tại nằm trong `web/customer-portal/upload/src/lib/api.ts` (`httpApi`, `mockApi`, `mapError`).
 
 Swagger cùng các đường app-server: `shared-contracts/api/upload.openapi.yaml`. Kiểu dữ liệu chỉ có một gốc là `shared-contracts/schemas/upload.schema.json`; file OpenAPI dẫn tới schema đó, và bài kiểm hợp đồng giữ cho các đường trong `upload.md` và trong OpenAPI khớp nhau.
 

@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "download.schema.json",
+  "$defs": {
+    "DownloadStatus": {
+      "description": "Download session lifecycle as returned by the app API.",
+      "type": "string",
+      "enum": ["processing", "ready", "locked", "expired"]
+    },
+    "DownloadLang": {
+      "description": "Language chosen on the ticket page for this session, if known.",
+      "type": ["string", "null"],
+      "enum": ["vi", "en", null]
+    },
+    "DownloadFileKind": {
+      "type": "string",
+      "enum": ["print", "photo", "gif", "video"]
+    },
+    "DownloadFile": {
+      "description": "One deliverable with fresh signed URLs (valid up to about 7 days; page refetches session).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/DownloadFileKind" },
+        "url": { "type": "string", "minLength": 1 },
+        "thumbUrl": { "type": "string", "minLength": 1 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "contentType": { "type": "string", "minLength": 1 },
+        "fileName": { "type": "string", "minLength": 1 }
+      },
+      "required": [
+        "id",
+        "kind",
+        "url",
+        "thumbUrl",
+        "width",
+        "height",
+        "bytes",
+        "contentType",
+        "fileName"
+      ],
+      "additionalProperties": false
+    },
+    "DownloadZip": {
+      "description": "Download-all archive when status is ready.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["url", "bytes"],
+      "additionalProperties": false
+    },
+    "DownloadUnlockOffer": {
+      "description": "Price to unlock full-resolution files when status is locked.",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "integer", "minimum": 0 },
+        "currency": { "type": "string", "const": "VND" }
+      },
+      "required": ["amount", "currency"],
+      "additionalProperties": false
+    },
+    "DownloadSession": {
+      "description": "Booth output session for one share link code.",
+      "type": "object",
+      "properties": {
+        "status": { "$ref": "#/$defs/DownloadStatus" },
+        "shotAt": { "type": "string", "format": "date-time" },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Link closes then; server decides (about 30 days)."
+        },
+        "boothNumber": { "type": "integer", "minimum": 1 },
+        "lang": { "$ref": "#/$defs/DownloadLang" },
+        "files": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DownloadFile" },
+          "description": "Empty while processing or expired; watermarked previews when locked."
+        },
+        "zip": {
+          "description": "Download-all archive; null unless ready.",
+          "oneOf": [{ "$ref": "#/$defs/DownloadZip" }, { "type": "null" }]
+        },
+        "unlock": {
+          "description": "Unlock price; only when locked (e.g. 10000 VND in mock).",
+          "oneOf": [{ "$ref": "#/$defs/DownloadUnlockOffer" }, { "type": "null" }]
+        }
+      },
+      "required": [
+        "status",
+        "shotAt",
+        "expiresAt",
+        "boothNumber",
+        "lang",
+        "files",
+        "zip",
+        "unlock"
+      ],
+      "additionalProperties": false
+    },
+    "UnlockPaymentBank": {
+      "description": "Manual transfer details shown beside VietQR.",
+      "type": "object",
+      "properties": {
+        "bankName": { "type": "string", "minLength": 1 },
+        "accountNumber": { "type": "string", "minLength": 1 },
+        "accountName": { "type": "string", "minLength": 1 },
+        "transferNote": { "type": "string", "minLength": 1 }
+      },
+      "required": ["bankName", "accountNumber", "accountName", "transferNote"],
+      "additionalProperties": false
+    },
+    "UnlockPayment": {
+      "description": "Created when the customer starts unlock checkout.",
+      "type": "object",
+      "properties": {
+        "paymentId": { "type": "string", "minLength": 1 },
+        "amount": { "type": "integer", "minimum": 0 },
+        "qrImageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "description": "VietQR image URL; shown as-is."
+        },
+        "bank": { "$ref": "#/$defs/UnlockPaymentBank" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paymentId", "amount", "qrImageUrl", "bank", "expiresAt"],
+      "additionalProperties": false
+    },
+    "UnlockStatusValue": {
+      "type": "string",
+      "enum": ["pending", "paid", "expired"]
+    },
+    "UnlockStatus": {
+      "description": "Polling result for one unlock payment.",
+      "type": "object",
+      "properties": {
+        "status": { "$ref": "#/$defs/UnlockStatusValue" }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    }
+  }
+}

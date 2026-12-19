@@ -1,0 +1,45 @@
+{
+  "name": "@cumulus-corner/download-portal",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Customer page to download booth photos",
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "engines": {
+    "node": ">=22.17.0"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && node scripts/build-download-client.mjs && node scripts/finalize-shell.mjs",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "size": "node scripts/check-size.mjs",
+    "e2e": "playwright test && playwright test -c playwright.fake.config.ts",
+    "fixtures": "node scripts/generate-fixtures.mjs",
+    "check": "npm run typecheck && npm run test && npm run build && npm run size"
+  },
+  "dependencies": {
+    "svelte": "^5.61.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@playwright/test": "^1.66.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6",
+    "svelte-check": "^4.4.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12"
+  }
+}

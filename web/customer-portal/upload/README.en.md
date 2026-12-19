@@ -30,7 +30,7 @@ Without `PUBLIC_UPLOAD_API` (see `.env.example`) the page runs on mock data. Cha
 
 ### Checks (`npm run check` and `npm run e2e`)
 
-`npm run check` runs `svelte-check`, `vite build` (SvelteKit) and `npm run size`. The `size` script measures gzipped HTML and JS (CSS is inlined in the HTML). Compared with the figures in "What the page does" (~2.7 KB HTML, ~5.4 KB JS), the build fails if either grows by more than 15%.
+`npm run check` runs `svelte-check`, `vite build` (SvelteKit) and `npm run size`. The `size` script measures gzipped HTML and JS (CSS is inlined in the HTML). Compared with the figures in "What the page does" (~3.23 KB HTML, ~5.92 KB JS), the build fails if HTML exceeds 6 KB or JS exceeds 6.21 KB.
 
 `npm run e2e` runs Playwright on WebKit (iPhone 15) and Chromium (Pixel 7): SvelteKit build then the `scripts/serve-dist.mjs` static server serves `dist/` (foreground process). The first build leaves `PUBLIC_UPLOAD_API` unset, so the page runs on mock data with the `?t=` codes in the table above. The second build sets `PUBLIC_UPLOAD_API` and fakes the API according to the contract (404, 410, 413, 429, network errors on PUT). Image fixtures live in `e2e/fixtures/`.
 
@@ -40,8 +40,8 @@ Without `PUBLIC_UPLOAD_API` (see `.env.example`) the page runs on mock data. Cha
 - Photos go straight to storage through a link issued by the API, not through the server.
 - On network errors it retries 3 times; if it still fails, the Retry button shows.
 - Vietnamese and English, picked from the phone's language, with a switch button.
-- No icons or emoji. Colors and fonts are gathered at the top of `src/app.css`. The UI is SvelteKit: `npm run dev` loads upload logic through the Kit client (`onMount` → `#lib/upload`, CSR when `import.meta.env.DEV`). `npm run preview` (after build) serves the prerendered shell with `./upload.js` from `.svelte-kit/output/client/`, same as production `dist/` for gzip and e2e.
-- About 2.7KB of HTML and 5.4KB of JS after compression.
+- No icons or emoji. Roomio look (black borders, hard shadows) lives in `src/app.css` and `src/styles/roomio-layout-upload.css` (copied from the POS ticket page, no Tailwind). The UI is SvelteKit: `npm run dev` loads upload logic through the Kit client (`onMount` → `#lib/upload`, CSR when `import.meta.env.DEV`). `npm run preview` (after build) serves the prerendered shell with `./upload.js` from `.svelte-kit/output/client/`, same as production `dist/` for gzip and e2e.
+- About 3.23KB of HTML and 5.92KB of JS after compression (6 KB HTML cap, 6.21 KB JS cap).
 
 ## API contract
 

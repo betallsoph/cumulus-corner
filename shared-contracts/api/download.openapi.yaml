@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner — Photo download page API
+  description: |
+    Contract for the customer download page (`https://<host>/s/<code>`).
+    Cloud backend and download page are not built yet. Human-readable spec:
+    `shared-contracts/api/download.en.md`. Data types are JSON Schema under
+    `shared-contracts/schemas/download.schema.json`. File bytes are served via
+    signed URLs in `DownloadSession` and `DownloadZip` (object storage), not this API.
+  version: 0.1.0
+
+servers:
+  - url: /api/download
+    description: Example base (`PUBLIC_DOWNLOAD_API` at page build time)
+
+paths:
+  /download-sessions/{code}:
+    get:
+      operationId: getDownloadSession
+      summary: Load session by share-link code
+      description: |
+        Called on every page open and refresh so `DownloadFile.url`, `thumbUrl`,
+        and `zip.url` are always fresh signed links.
+      parameters:
+        - $ref: "#/components/parameters/DownloadCode"
+      responses:
+        "200":
+          description: DownloadSession
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/download.schema.json#/$defs/DownloadSession"
+        "404":
+          description: Unknown code
+        "429":
+          description: Too many attempts (rate limit against guessing codes)
+
+  /download-sessions/{code}/unlock:
+    post:
+      operationId: startDownloadUnlock
+      summary: Start unlock payment for a locked session
+      parameters:
+        - $ref: "#/components/parameters/DownloadCode"
+      responses:
+        "200":
+          description: UnlockPayment
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/download.schema.json#/$defs/UnlockPayment"
+        "404":
+          description: Unknown code
+        "409":
+          description: Session is not locked
+        "429":
+          description: Too many attempts
+
+  /download-sessions/{code}/unlock/{paymentId}:
+    get:
+      operationId: getDownloadUnlockStatus
+      summary: Poll unlock payment status
+      parameters:
+        - $ref: "#/components/parameters/DownloadCode"
+        - $ref: "#/components/parameters/PaymentId"
+      responses:
+        "200":
+          description: UnlockStatus
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/download.schema.json#/$defs/UnlockStatus"
+        "404":
+          description: Unknown code or payment id
+        "429":
+          description: Too many attempts
+
+components:
+  parameters:
+    DownloadCode:
+      name: code
+      in: path
+      required: true
+      description: Random hard-to-guess share code (22+ characters, base64url).
+      schema:
+        type: string
+        minLength: 22
+        pattern: "^[A-Za-z0-9_-]+$"
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1

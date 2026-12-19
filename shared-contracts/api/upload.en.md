@@ -2,7 +2,7 @@ Vietnamese version: [`upload.md`](upload.md). The two versions match section by 
 
 # API contract between the upload page and the cloud backend
 
-The backend is **not implemented yet**; behavior today is defined in `web/customer-portal/upload/src/scripts/api.ts` (`httpApi`, `mockApi`, `mapError`).
+The backend is **not implemented yet**; behavior today is defined in `web/customer-portal/upload/src/lib/api.ts` (`httpApi`, `mockApi`, `mapError`).
 
 Swagger for the same app-server routes: `shared-contracts/api/upload.openapi.yaml`. Data types have a single source in `shared-contracts/schemas/upload.schema.json`; the OpenAPI file references those schemas, and contract tests keep routes in `upload.md` and the OpenAPI file in sync.
 
