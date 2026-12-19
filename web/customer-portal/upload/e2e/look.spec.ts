@@ -2,8 +2,10 @@ import { test } from "@playwright/test";
 import { assertUploadMatchesTicket } from "./helpers/look-parity";
 import {
   ensurePosTicketServer,
-  ensureTicketCardSpecimen,
   openPosTicketIdle,
+  openPosTicketPackageScreen,
+  TICKET_PACKAGE_CARD_SELECTOR,
+  TICKET_PRIMARY_BUTTON_SELECTOR,
 } from "./helpers/pos-ticket-server";
 import { expectForm, openToken } from "./helpers/upload";
 
@@ -17,19 +19,20 @@ test.describe("look parity vs POS ticket page", () => {
     context,
   }) => {
     const ticket = await context.newPage();
-    await openPosTicketIdle(ticket);
-    await ensureTicketCardSpecimen(ticket);
 
+    await openPosTicketIdle(ticket);
     await openToken(page, "demo");
     await expectForm(page);
 
     await assertUploadMatchesTicket(
-      ticket.locator(".pos-idle__starts .roomio-button").first(),
+      ticket.locator(TICKET_PRIMARY_BUTTON_SELECTOR).first(),
       page.locator("#send"),
       "primary button",
     );
+
+    await openPosTicketPackageScreen(ticket);
     await assertUploadMatchesTicket(
-      ticket.locator("#upload-look-card-specimen"),
+      ticket.locator(TICKET_PACKAGE_CARD_SELECTOR).first(),
       page.locator("#picker"),
       "card",
     );

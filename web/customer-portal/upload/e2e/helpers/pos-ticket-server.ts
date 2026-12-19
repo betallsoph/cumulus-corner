@@ -2,12 +2,20 @@ import { execSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
 
 const uploadRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const posRoot = path.resolve(uploadRoot, "..", "pos");
 const previewPort = 4173;
 
 export const POS_TICKET_BASE_URL = `http://127.0.0.1:${previewPort}`;
+
+/** First unselected package card on the package screen (sorted by tier). */
+export const TICKET_PACKAGE_CARD_SELECTOR =
+  'button.pos-pkg-card.roomio-card[aria-pressed="false"]';
+
+/** Primary button on the idle ticket screen. */
+export const TICKET_PRIMARY_BUTTON_SELECTOR = ".pos-idle__starts .roomio-button";
 
 let startPromise: Promise<void> | null = null;
 let previewProc: ChildProcess | null = null;
@@ -84,23 +92,17 @@ export async function stopPosTicketServer(): Promise<void> {
 
 const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
 
-export async function openPosTicketIdle(page: import("@playwright/test").Page): Promise<void> {
+export async function openPosTicketPackageScreen(page: Page): Promise<void> {
   await page.clock.install({ time: FIXED_CLOCK });
   await page.goto(`${POS_TICKET_BASE_URL}/?demo=1&fresh=1`);
   await page.locator(".pos-shell").waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByRole("button", { name: "Tiếng Việt · Chạm để bắt đầu" }).click();
+  await page.locator(TICKET_PACKAGE_CARD_SELECTOR).first().waitFor({ state: "visible", timeout: 15_000 });
 }
 
-/** Plain `.roomio-card` on the ticket page (white), off-screen for a stable specimen. */
-export async function ensureTicketCardSpecimen(page: import("@playwright/test").Page): Promise<void> {
-  await page.evaluate(() => {
-    const id = "upload-look-card-specimen";
-    if (document.getElementById(id)) return;
-    const el = document.createElement("div");
-    el.id = id;
-    el.className = "roomio-card";
-    el.textContent = "specimen";
-    el.style.cssText =
-      "position:fixed;left:-10000px;top:0;width:120px;height:80px;pointer-events:none;opacity:0";
-    document.body.appendChild(el);
-  });
+export async function openPosTicketIdle(page: Page): Promise<void> {
+  await page.clock.install({ time: FIXED_CLOCK });
+  await page.goto(`${POS_TICKET_BASE_URL}/?demo=1&fresh=1`);
+  await page.locator(".pos-shell").waitFor({ state: "visible", timeout: 30_000 });
+  await page.locator(TICKET_PRIMARY_BUTTON_SELECTOR).first().waitFor({ state: "visible", timeout: 15_000 });
 }

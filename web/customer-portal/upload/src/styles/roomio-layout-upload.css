@@ -15,9 +15,13 @@
 }
 
 :root {
-  --font-sans: "Google Sans", system-ui, sans-serif;
-  --shadow-primary: 2px 2px 0px -1px #000;
-  --shadow-secondary: 2px 2px 0px -1px #000;
+  --font-sans: "Google Sans", sans-serif;
+  /* Match Tailwind shadow-primary / shadow-secondary computed box-shadow on the ticket page. */
+  --shadow-primary:
+    rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px,
+    rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px,
+    rgb(0, 0, 0) 2px 2px 0px -1px;
+  --shadow-secondary: var(--shadow-primary);
   --color-primary-blue: rgb(191, 219, 254);
   --color-primary-light: rgb(219, 234, 254);
 }

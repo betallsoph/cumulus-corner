@@ -20,7 +20,7 @@ body {
   min-height: 100dvh;
   background: #fff;
   color: #000;
-  font-family: var(--font-sans);
+  font-family: "Google Sans", sans-serif;
   font-size: 17px;
   font-weight: 400;
   line-height: 1.5;
@@ -207,6 +207,11 @@ a {
   font-weight: 700;
   cursor: pointer;
   text-align: center;
+}
+
+/* Match tier-1 package card (bg-yellow-100) on the ticket page — look e2e reference card. */
+.picker.roomio-card {
+  background-color: oklch(0.973 0.071 103.193);
 }
 
 .picker.empty {
