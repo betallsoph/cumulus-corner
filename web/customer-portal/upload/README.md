@@ -30,7 +30,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 
 ### Kiểm tra (`npm run check` và `npm run e2e`)
 
-`npm run check` chạy `svelte-check`, `vite build` (SvelteKit) và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~3,21 KB HTML, ~5,92 KB JS), build thất bại nếu HTML vượt 6 KB hoặc JS vượt 6,21 KB.
+`npm run check` chạy `svelte-check`, `vite build` (SvelteKit) và `npm run size`. Script `size` đo HTML và JS sau gzip (CSS nằm trong HTML). So với mức ghi ở mục "Trang làm gì" (~3,23 KB HTML, ~5,92 KB JS), build thất bại nếu HTML vượt 6 KB hoặc JS vượt 6,21 KB.
 
 `npm run e2e` chạy Playwright trên WebKit (iPhone 15) và Chromium (Pixel 7): SvelteKit build rồi máy chủ tĩnh `scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Lần build đầu không có `PUBLIC_UPLOAD_API`, nên trang chạy bằng dữ liệu giả với các mã `?t=` trong bảng trên. Lần build thứ hai đặt `PUBLIC_UPLOAD_API` và giả API theo hợp đồng (404, 410, 413, 429, lỗi mạng khi PUT). Ảnh mẫu nằm trong `e2e/fixtures/`.
 

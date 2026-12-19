@@ -209,11 +209,6 @@ a {
   text-align: center;
 }
 
-/* Match tier-1 package card (bg-yellow-100) on the ticket page — look e2e reference card. */
-.picker.roomio-card {
-  background-color: oklch(0.973 0.071 103.193);
-}
-
 .picker.empty {
   min-height: 120px;
 }

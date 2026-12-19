@@ -50,7 +50,7 @@
   --tap-shadow: var(--shadow-secondary);
   border-radius: 0.5rem;
   border: 2px solid #000;
-  background: #fff;
+  background-color: oklch(0.973 0.071 103.193);
   box-shadow: var(--shadow-secondary);
 }
 
