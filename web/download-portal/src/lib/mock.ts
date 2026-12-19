@@ -59,6 +59,7 @@ export class MockApiError extends Error {
 const UNLOCK_AMOUNT = 10_000;
 const PROCESSING_MS = 8_000;
 const AUTO_PAY_MS = 5_000;
+let suppressAutoPay = false;
 const MOCK_DELAY_MS = 300;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -190,6 +191,10 @@ function pay(paymentId?: string) {
   for (const id of payments.keys()) markPaid(id);
 }
 
+function disableAutoPay() {
+  suppressAutoPay = true;
+}
+
 export async function getDownloadSession(code: string): Promise<DownloadSession> {
   await wait(MOCK_DELAY_MS);
   assertKnownCode(code);
@@ -245,7 +250,7 @@ export async function startDownloadUnlock(code: string): Promise<UnlockPayment> 
   if (code !== "locked" || unlockedCodes.has(code)) throw new MockApiError("conflict");
   const paymentId = `pay-${Math.random().toString(36).slice(2, 11)}`;
   const createdAt = Date.now();
-  const autoPayTimer = setTimeout(() => markPaid(paymentId), AUTO_PAY_MS);
+  const autoPayTimer = suppressAutoPay ? null : setTimeout(() => markPaid(paymentId), AUTO_PAY_MS);
   payments.set(paymentId, { code, createdAt, paidAt: null, autoPayTimer });
   return {
     paymentId,
@@ -272,5 +277,5 @@ export async function getDownloadUnlockStatus(code: string, paymentId: string): 
 }
 
 if (typeof window !== "undefined") {
-  window.__downloadMock = { pay };
+  window.__downloadMock = { pay, disableAutoPay };
 }

@@ -4,6 +4,7 @@ declare global {
   interface Window {
     __downloadMock?: {
       pay: (paymentId?: string) => void;
+      disableAutoPay: () => void;
     };
   }
 }

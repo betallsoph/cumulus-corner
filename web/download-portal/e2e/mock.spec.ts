@@ -4,6 +4,7 @@ import {
   expectView,
   openFirstThumb,
   openSession,
+  disableUnlockAutoPayMock,
   payUnlockMock,
   stubNoCanShare,
   waitForReady,
@@ -50,18 +51,24 @@ test.describe("mock API (PUBLIC_DOWNLOAD_API unset)", () => {
   });
 
   test("unlock flow through payment to ready", async ({ page }) => {
-    await page.clock.install();
+    const quick = { timeout: 500 };
+    const paymentBase = new Date("2024-06-01T00:00:00.000Z");
     await openSession(page, "locked");
     await expectView(page, "#view-locked");
+    await disableUnlockAutoPayMock(page);
+    await page.clock.install({ time: paymentBase });
+    await page.clock.pauseAt(paymentBase);
     await page.locator("#unlock-btn").click();
+    await page.clock.runFor(400);
     await expect(page.locator("#payment-sheet")).toBeVisible();
     await expect(page.locator("#pay-qr")).toBeVisible();
-    await page.clock.runFor(1000);
-    await expect(page.locator("#view-ready")).toBeHidden();
+    await page.clock.pauseAt(new Date(paymentBase.getTime() + 400));
+    await page.clock.runFor(2100);
+    await expect(page.locator("#view-ready")).toBeHidden(quick);
     await payUnlockMock(page);
-    await page.clock.runFor(3500);
-    await expect(page.locator("#view-ready")).toBeVisible();
-    await expect(page.locator("#download-all")).toBeVisible();
+    await page.clock.runFor(3100);
+    await expect(page.locator("#view-ready")).toBeVisible(quick);
+    await expect(page.locator("#download-all")).toBeVisible(quick);
   });
 
   test("expired session", async ({ page }) => {

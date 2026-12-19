@@ -375,15 +375,15 @@ body {
 
 .copy-btn {
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--pine);
   background: none;
   border: 0;
-  padding: 10px 8px;
+  padding: 10px 0 10px 12px;
   cursor: pointer;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
   white-space: nowrap;
 }
 

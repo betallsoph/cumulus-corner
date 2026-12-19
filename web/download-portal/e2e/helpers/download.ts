@@ -31,6 +31,14 @@ export function stubNoCanShare(page: Page) {
   });
 }
 
+export async function disableUnlockAutoPayMock(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __downloadMock?: { disableAutoPay: () => void } };
+    if (!w.__downloadMock?.disableAutoPay) throw new Error("download mock disableAutoPay missing");
+    w.__downloadMock.disableAutoPay();
+  });
+}
+
 export async function payUnlockMock(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __downloadMock?: { pay: (id?: string) => void } };
