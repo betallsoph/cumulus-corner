@@ -6,6 +6,7 @@ import {
   openShiftForTest,
   panelAddAddonCash,
   panelAddCashOrder,
+  typeMoney,
 } from "./helpers/staff.ts";
 
 test.describe("Staff board part 2", () => {
@@ -41,6 +42,38 @@ test.describe("Staff board part 2", () => {
     await expect(page.getByTestId("close-shift-result")).toBeVisible();
     await page.getByTestId("close-shift-dialog").getByRole("button", { name: copy.dialogConfirm }).click();
     await expect(page.getByTestId("alert-banner")).toHaveCount(0);
+  });
+
+  test("opening and counted amounts start empty, 0 is a valid amount", async ({ page }) => {
+    await openBoard(page, "quiet");
+    await page.getByTestId("shift-open-btn").click();
+    const openDlg = page.getByTestId("open-shift-dialog");
+    const openConfirm = openDlg.getByTestId("open-shift-confirm");
+    await expect(openConfirm).toBeDisabled();
+    await typeMoney(openDlg, "0");
+    await expect(openConfirm).toBeEnabled();
+    await openDlg.getByRole("button", { name: copy.keypadClear }).click();
+    await expect(openConfirm).toBeDisabled();
+
+    // A typed amount does not carry over when the dialog is opened again.
+    await typeMoney(openDlg, "200000");
+    await openDlg.getByRole("button", { name: copy.dialogCancel }).click();
+    await expect(openDlg).toHaveCount(0);
+    await page.getByTestId("shift-open-btn").click();
+    await expect(openConfirm).toBeDisabled();
+    await typeMoney(openDlg, "0");
+    await expect(openConfirm).toBeEnabled();
+    await openConfirm.click();
+    await expect(page.getByTestId("shift-bar")).toContainText("đầu ca 0đ");
+
+    await page.getByTestId("shift-close-btn").click();
+    const closeDlg = page.getByTestId("close-shift-dialog");
+    const closeConfirm = closeDlg.getByTestId("close-shift-confirm");
+    await expect(closeConfirm).toBeDisabled();
+    await typeMoney(closeDlg, "0");
+    await expect(closeConfirm).toBeEnabled();
+    await closeConfirm.click();
+    await expect(page.getByTestId("close-shift-result")).toHaveText(copy.shiftCloseMatch);
   });
 
   test("no shift shows cash message without server call", async ({ page }) => {

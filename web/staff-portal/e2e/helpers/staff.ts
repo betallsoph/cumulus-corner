@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { copy } from "../../src/copy.ts";
 import {
   mockHubDownDurationMs,
@@ -60,6 +60,13 @@ export async function panelAddAddonCash(page: Page) {
     .click();
 }
 
+/** Types whole-VND digits on the money keypad inside `scope`. */
+export async function typeMoney(scope: Locator, digits: string) {
+  for (const ch of digits) {
+    await scope.getByTestId("money-keypad").getByRole("button", { name: ch, exact: true }).click();
+  }
+}
+
 export async function openShiftForTest(
   page: Page,
   opts: { name?: string; openingVnd?: number } = {},
@@ -67,15 +74,13 @@ export async function openShiftForTest(
   const name = opts.name ?? "Lan";
   const opening = opts.openingVnd ?? 500_000;
   await page.getByTestId("shift-open-btn").click();
-  await expect(page.getByTestId("open-shift-dialog")).toBeVisible();
-  await page.getByTestId("open-shift-dialog").locator("input").fill(name);
-  await page.getByTestId("money-keypad").getByRole("button", { name: copy.keypadClear }).click();
-  for (const ch of String(opening)) {
-    if (ch === "0" || (ch >= "1" && ch <= "9")) {
-      await page.getByTestId("money-keypad").getByRole("button", { name: ch, exact: true }).click();
-    }
-  }
-  await page.getByTestId("open-shift-confirm").click();
+  const dialog = page.getByTestId("open-shift-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("input").fill(name);
+  // The amount starts empty: staff count the drawer and type it in.
+  await expect(dialog.getByTestId("open-shift-confirm")).toBeDisabled();
+  await typeMoney(dialog, String(opening));
+  await dialog.getByTestId("open-shift-confirm").click();
   await expect(page.getByTestId("shift-close-btn")).toBeVisible();
 }
 

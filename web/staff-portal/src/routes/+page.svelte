@@ -334,18 +334,20 @@
       />
     {/key}
 
-    <OpenShiftDialog
-      open={openShiftDlg}
-      onOpen={async (staffName, openingAmountVnd) => {
-        const api = apiRef;
-        if (!api) return;
-        await api.openShift({ staffName, openingAmountVnd });
-        await board.refreshAll();
-      }}
-      onClose={() => {
-        openShiftDlg = false;
-      }}
-    />
+    {#key openShiftDlg ? "open-shift" : "open-off"}
+      <OpenShiftDialog
+        open={openShiftDlg}
+        onOpen={async (staffName, openingAmountVnd) => {
+          const api = apiRef;
+          if (!api) return;
+          await api.openShift({ staffName, openingAmountVnd });
+          await board.refreshAll();
+        }}
+        onClose={() => {
+          openShiftDlg = false;
+        }}
+      />
+    {/key}
 
     {#key closeShiftDlg ? "close-shift" : "close-off"}
       <CloseShiftDialog
