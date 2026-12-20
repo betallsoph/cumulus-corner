@@ -7,7 +7,7 @@
     todaySort,
     type StatusFilter,
   } from "../orders.ts";
-  import { addonStatusLabel, addonTodayRows } from "../addons.ts";
+  import { addonItemsDescription, addonStatusLabel, addonTodayRows } from "../addons.ts";
   import type { AddonOrder, Catalog, StaffOrder } from "../api/types.ts";
   import StatusLabel from "./StatusLabel.svelte";
 
@@ -144,6 +144,7 @@
           <tr>
             <th>{copy.tableTime}</th>
             <th>{copy.tableBooth}</th>
+            <th>{copy.tableItems}</th>
             <th>{copy.tableStatus}</th>
             <th>{copy.tableAmount}</th>
             <th>{copy.tablePayment}</th>
@@ -154,6 +155,7 @@
             <tr data-testid={`addon-row-${a.id}`}>
               <td class="tabular">{clockTime(a.createdAt)}</td>
               <td>{a.boothNumber}</td>
+              <td data-testid="addon-row-items">{addonItemsDescription(a)}</td>
               <td>{addonStatusLabel(a.status)}</td>
               <td>{money(a.totalVnd)}</td>
               <td>

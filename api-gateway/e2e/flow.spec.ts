@@ -45,7 +45,11 @@ async function tapMoneyAmount(
 
 async function openShiftOnBoard(staff: import("@playwright/test").Page) {
   await staff.getByTestId("shift-open-btn").click();
-  await expect(staff.getByTestId("open-shift-dialog")).toBeVisible();
+  const dialog = staff.getByTestId("open-shift-dialog");
+  await expect(dialog).toBeVisible();
+  // Name and opening amount start empty: staff type who is on duty and the counted drawer.
+  await dialog.locator("input").fill("Lan");
+  await tapMoneyAmount(dialog, OPENING_VND);
   await staff.getByTestId("open-shift-confirm").click();
   await expect(staff.getByTestId("shift-close-btn")).toBeVisible();
 }

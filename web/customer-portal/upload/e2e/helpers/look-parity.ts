@@ -29,8 +29,12 @@ export const TICKET_CARD_REFERENCE_SELECTOR = "button.roomio-card.pos-pkg-card";
 export const UPLOAD_PRIMARY_SELECTOR = "#send";
 export const UPLOAD_CHOOSE_PHOTOS_SELECTOR = "#picker";
 
-/** Upload shell cards that appear on the live page (not #mock-note). */
-export const UPLOAD_CARD_LOADING_SELECTOR = "#view-loading";
+/**
+ * Upload shell cards that stay on screen once shown (not #mock-note).
+ * Do not sample #view-loading: it is only visible for a moment while the
+ * session loads, so a wait for it can start after it is already hidden.
+ */
+export const UPLOAD_CARD_MESSAGE_SELECTOR = "#view-message";
 export const UPLOAD_CARD_DONE_SELECTOR = "#view-done";
 
 export async function readLookParity(locator: Locator): Promise<LookParitySnapshot> {

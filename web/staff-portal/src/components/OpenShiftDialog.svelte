@@ -12,12 +12,16 @@
 
   let { open, onOpen, onClose }: Props = $props();
 
-  let staffName = $state("Lan");
-  let moneyDigits = $state("500000");
+  // Starts empty: each shift records who is on duty.
+  let staffName = $state("");
+  // Starts empty on purpose: staff must count the drawer and type the amount.
+  let moneyDigits = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
 
-  const valid = $derived(staffName.trim().length > 0 && digitsToVnd(moneyDigits) >= 0);
+  const valid = $derived(
+    staffName.trim().length > 0 && moneyDigits.length > 0 && digitsToVnd(moneyDigits) >= 0,
+  );
 
   async function submit() {
     if (!valid) return;
