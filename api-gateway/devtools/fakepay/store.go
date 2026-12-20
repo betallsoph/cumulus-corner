@@ -22,6 +22,9 @@ type Store struct {
 	mu         sync.Mutex
 	codeSeq    int
 	queueSeq   int
+	shiftSeq   int
+	addonSeq   int
+	alertSeq   int
 	bankOnline bool
 	orders     map[string]*orderRecord
 	pins       map[string]string
@@ -33,9 +36,15 @@ type Store struct {
 	nowFn   func() time.Time
 
 	pendingAutoPay []pendingAutoPay
+
+	settings Settings
+	shifts   []*shiftRecord
+	alerts   []*alertRecord
+	addons   map[string]*addonRecord
 }
 
 type pendingAutoPay struct {
+	kind   string
 	id     string
 	wakeAt time.Time
 }
@@ -74,6 +83,10 @@ func NewStore(shopCode string, autoPaySec int) (*Store, error) {
 	if autoPaySec <= 0 {
 		autoPaySec = 8
 	}
+	st := loadSettings()
+	if st.AddonAutoPaySeconds <= 0 {
+		st.AddonAutoPaySeconds = autoPaySec
+	}
 	s := &Store{
 		ShopCode:       shopCode,
 		ShopName:       "Cumulus Corner Đà Lạt",
@@ -85,6 +98,8 @@ func NewStore(shopCode string, autoPaySec int) (*Store, error) {
 		pins:           make(map[string]string),
 		devices:        make(map[string]*deviceRecord),
 		posSubs:        make(map[string][]*sseWriter),
+		settings:       st,
+		addons:         make(map[string]*addonRecord),
 	}
 	return s, nil
 }
@@ -104,6 +119,23 @@ func repoRoot() (string, error) {
 		}
 		dir = parent
 	}
+}
+
+// AddonCatalog reads addons.json from the repo.
+func (s *Store) AddonCatalog() (map[string]any, error) {
+	root, err := repoRoot()
+	if err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile(filepath.Join(root, "shared-contracts", "data", "addons.json"))
+	if err != nil {
+		return nil, err
+	}
+	var cat map[string]any
+	if err := json.Unmarshal(b, &cat); err != nil {
+		return nil, err
+	}
+	return cat, nil
 }
 
 // Catalog reads packages.json from the repo.

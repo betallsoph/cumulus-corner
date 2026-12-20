@@ -33,7 +33,7 @@ func loadValidator(t *testing.T, schemaFile, ref string) *jsonschema.Schema {
 	}
 	dir := filepath.Join(root, "shared-contracts", "schemas")
 	c := jsonschema.NewCompiler()
-	for _, name := range []string{"common.schema.json", "package.schema.json", "pos.schema.json", "staff.schema.json"} {
+	for _, name := range []string{"common.schema.json", "package.schema.json", "pos.schema.json", "addon.schema.json", "staff.schema.json"} {
 		path := filepath.Join(dir, name)
 		b, err := os.ReadFile(path)
 		if err != nil {
@@ -294,6 +294,8 @@ func TestRouteSchemas(t *testing.T) {
 		t.Fatalf("heartbeat status %d", statusHB)
 	}
 
+	openShiftForTest(env, "Schema", 0)
+
 	_, conf := env.postJSON("/staff/orders/"+cashID+"/confirm-cash", "dev-staff", "")
 	validateDoc(t, orderHandover, conf)
 
@@ -417,6 +419,8 @@ func TestCashFlowBankFlowReset(t *testing.T) {
 	}()
 
 	cashID := env.createPOSOrder("ipad-1", "cash")["id"].(string)
+
+	openShiftForTest(env, "Flow", 0)
 
 	_, conf := env.postJSON("/staff/orders/"+cashID+"/confirm-cash", "dev-staff", "")
 	pin := conf["handover"].(map[string]any)["pin"].(string)

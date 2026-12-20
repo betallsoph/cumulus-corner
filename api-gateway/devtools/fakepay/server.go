@@ -2,6 +2,7 @@ package fakepay
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -56,6 +57,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("/pos/", s.handlePos)
 	mux.HandleFunc("/staff/", s.handleStaff)
+	mux.HandleFunc("/booth/", s.handleBooth)
 	return mux
 }
 
@@ -133,6 +135,30 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 		s.staffGetOrder(w, r, id)
 	case r.Method == http.MethodPost && r.URL.Path == "/staff/tickets":
 		s.staffManualTicket(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/shift":
+		s.staffGetShift(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/staff/shift/open":
+		s.staffOpenShift(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/staff/shift/close":
+		s.staffCloseShift(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/shifts":
+		s.staffListShifts(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/alerts":
+		s.staffListAlerts(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/addons":
+		s.staffListAddons(w, r)
+	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/addons/"):
+		rest := strings.TrimPrefix(r.URL.Path, "/staff/addons/")
+		switch {
+		case strings.HasSuffix(rest, "/confirm-cash"):
+			id := strings.TrimSuffix(rest, "/confirm-cash")
+			s.staffConfirmAddonCash(w, r, id)
+		case strings.HasSuffix(rest, "/cancel"):
+			id := strings.TrimSuffix(rest, "/cancel")
+			s.staffCancelAddon(w, r, id)
+		default:
+			writeError(w, http.StatusNotFound, "route_not_found", "not found")
+		}
 	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/orders/"):
 		rest := strings.TrimPrefix(r.URL.Path, "/staff/orders/")
 		switch {
@@ -274,6 +300,10 @@ func (s *Server) staffGetOrder(w http.ResponseWriter, r *http.Request, id string
 func (s *Server) staffConfirmCash(w http.ResponseWriter, r *http.Request, id string) {
 	handover, order, err := s.store.confirmCash(id)
 	if err != nil {
+		if errors.Is(err, ErrNoOpenShift) {
+			writeError(w, 409, "no_open_shift", err.Error())
+			return
+		}
 		writeError(w, 409, "invalid_state", err.Error())
 		return
 	}
@@ -341,10 +371,169 @@ func (s *Server) staffManualTicket(w http.ResponseWriter, r *http.Request) {
 	}
 	handover, order, err := s.store.createManualTicket(body)
 	if err != nil {
+		if errors.Is(err, ErrNoOpenShift) {
+			writeError(w, 409, "no_open_shift", err.Error())
+			return
+		}
 		writeError(w, 400, "invalid_request", err.Error())
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"order": order, "handover": handover})
+}
+
+func (s *Server) staffGetShift(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.store.getShiftState())
+}
+
+func (s *Server) staffOpenShift(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return
+	}
+	name, _ := body["staffName"].(string)
+	amtF, _ := body["openingAmountVnd"].(float64)
+	shift, err := s.store.openShift(name, int(amtF))
+	if err != nil {
+		if errors.Is(err, ErrShiftAlreadyOpen) {
+			writeError(w, 409, "shift_already_open", err.Error())
+			return
+		}
+		writeError(w, 400, "invalid_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, shift)
+}
+
+func (s *Server) staffCloseShift(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return
+	}
+	amtF, _ := body["countedAmountVnd"].(float64)
+	var note *string
+	if v, ok := body["note"].(string); ok {
+		note = &v
+	} else {
+		note = nil
+	}
+	result, err := s.store.closeShift(int(amtF), note)
+	if err != nil {
+		if errors.Is(err, ErrNoOpenShift) {
+			writeError(w, 409, "no_open_shift", err.Error())
+			return
+		}
+		writeError(w, 400, "invalid_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (s *Server) staffListShifts(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"shifts": s.store.listShifts(r.URL.Query().Get("day"))})
+}
+
+func (s *Server) staffListAlerts(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"alerts": s.store.listAlerts(r.URL.Query().Get("day"))})
+}
+
+func (s *Server) staffListAddons(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"orders": s.store.listAddons(r.URL.Query().Get("day"))})
+}
+
+func (s *Server) staffConfirmAddonCash(w http.ResponseWriter, r *http.Request, id string) {
+	order, err := s.store.confirmAddonCash(id)
+	if err != nil {
+		if errors.Is(err, ErrNoOpenShift) {
+			writeError(w, 409, "no_open_shift", err.Error())
+			return
+		}
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+func decodeAddonCancel(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return "", false
+	}
+	reason, _ := body["reason"].(string)
+	if strings.TrimSpace(reason) == "" {
+		writeError(w, 400, "invalid_request", "reason required")
+		return "", false
+	}
+	return reason, true
+}
+
+func (s *Server) staffCancelAddon(w http.ResponseWriter, r *http.Request, id string) {
+	reason, ok := decodeAddonCancel(w, r)
+	if !ok {
+		return
+	}
+	order, err := s.store.cancelAddon(id, reason)
+	if err != nil {
+		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+func (s *Server) handleBooth(w http.ResponseWriter, r *http.Request) {
+	deviceID, _, ok := s.requireGatewayHeaders(w, r)
+	if !ok {
+		return
+	}
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/booth/catalog":
+		s.boothCatalog(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/booth/addons":
+		s.boothCreateAddon(w, r, deviceID)
+	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/booth/addons/"):
+		id := strings.TrimPrefix(r.URL.Path, "/booth/addons/")
+		s.boothGetAddon(w, r, deviceID, id)
+	default:
+		writeError(w, http.StatusNotFound, "route_not_found", "not found")
+	}
+}
+
+func (s *Server) boothCatalog(w http.ResponseWriter, r *http.Request) {
+	cat, err := s.store.AddonCatalog()
+	if err != nil {
+		writeError(w, 500, "internal", "catalog")
+		return
+	}
+	writeJSON(w, http.StatusOK, cat)
+}
+
+func (s *Server) boothCreateAddon(w http.ResponseWriter, r *http.Request, deviceID string) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, 400, "invalid_request", "bad json")
+		return
+	}
+	order, err := s.store.createAddonOrder(deviceID, body)
+	if err != nil {
+		if errors.Is(err, ErrUnknownBooth) {
+			writeError(w, 403, "unknown_booth", err.Error())
+			return
+		}
+		writeError(w, 400, "invalid_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, order)
+}
+
+func (s *Server) boothGetAddon(w http.ResponseWriter, r *http.Request, deviceID, id string) {
+	order, ok := s.store.getAddonForDevice(id, deviceID)
+	if !ok {
+		writeError(w, 404, "order_not_found", "not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
 }
 
 func (s *Server) staffRevealPin(w http.ResponseWriter, r *http.Request, id string) {

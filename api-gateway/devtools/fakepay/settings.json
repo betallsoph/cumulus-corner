@@ -1,0 +1,11 @@
+{
+  "discrepancyThresholdVnd": 10000,
+  "reportRecipients": [
+    "Area Manager (sample)",
+    "Shop Owner (sample)"
+  ],
+  "addonAutoPaySeconds": 8,
+  "boothDevices": {
+    "dev-booth-1": 1
+  }
+}

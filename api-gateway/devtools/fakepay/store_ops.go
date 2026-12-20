@@ -75,7 +75,7 @@ func (s *Store) scheduleAutoPay(id string) {
 	if s.usingFakeTime() {
 		wake := s.now().Add(d)
 		s.mu.Lock()
-		s.pendingAutoPay = append(s.pendingAutoPay, pendingAutoPay{id: id, wakeAt: wake})
+		s.pendingAutoPay = append(s.pendingAutoPay, pendingAutoPay{kind: "order", id: id, wakeAt: wake})
 		s.mu.Unlock()
 		return
 	}
@@ -96,24 +96,34 @@ func (s *Store) runDueAutoPays() {
 	now := s.now()
 	s.mu.Lock()
 	var remain []pendingAutoPay
-	var fire []string
+	var fire []pendingAutoPay
 	for _, p := range s.pendingAutoPay {
 		if !now.Before(p.wakeAt) {
-			fire = append(fire, p.id)
+			fire = append(fire, p)
 		} else {
 			remain = append(remain, p)
 		}
 	}
 	s.pendingAutoPay = remain
 	s.mu.Unlock()
-	for _, id := range fire {
+	for _, p := range fire {
 		s.mu.Lock()
-		rec, ok := s.orders[id]
-		if !ok || rec.posJSON["status"] != "awaiting_payment" {
-			s.mu.Unlock()
-			continue
+		switch p.kind {
+		case "addon":
+			rec, ok := s.addons[p.id]
+			if !ok || rec.status != "awaiting_payment" {
+				s.mu.Unlock()
+				continue
+			}
+			_ = s.markAddonPaidLocked(rec)
+		default:
+			rec, ok := s.orders[p.id]
+			if !ok || rec.posJSON["status"] != "awaiting_payment" {
+				s.mu.Unlock()
+				continue
+			}
+			_ = s.issueTicketLocked(rec)
 		}
-		_ = s.issueTicketLocked(rec)
 		s.mu.Unlock()
 	}
 }
@@ -211,6 +221,11 @@ func (s *Store) renewOrder(id string) (*orderRecord, error) {
 
 func (s *Store) confirmCash(id string) (map[string]any, map[string]any, error) {
 	s.mu.Lock()
+	sh, err := s.requireOpenShiftLocked()
+	if err != nil {
+		s.mu.Unlock()
+		return nil, nil, err
+	}
 	rec, ok := s.orders[id]
 	if !ok || rec.staffJSON["status"] != "awaiting_cash" {
 		s.mu.Unlock()
@@ -233,6 +248,11 @@ func (s *Store) confirmCash(id string) (map[string]any, map[string]any, error) {
 	rec.staffJSON["needsActionReason"] = nil
 	rec.posJSON["status"] = "paid"
 	rec.posJSON["ticket"] = ticketPos
+	amt, _ := rec.staffJSON["amountVnd"].(int)
+	if amtF, ok := rec.staffJSON["amountVnd"].(float64); ok {
+		amt = int(amtF)
+	}
+	s.addCashEntryLocked(sh, amt, "ticket_order", id)
 	handover := map[string]any{
 		"orderId": id, "code": rec.posJSON["code"], "queueNumber": queue, "pin": pin, "expiresAt": exp.Format(time.RFC3339),
 	}
@@ -499,6 +519,8 @@ func (s *Store) flushPosLiveHello(deviceID string, sse *sseWriter) {
 func (s *Store) flushStaffLiveHello(sse *sseWriter) {
 	st, _ := json.Marshal(s.staffStatusPayload())
 	sse.send("status", string(st))
+	shift, _ := json.Marshal(s.getShiftState())
+	sse.send("shift", string(shift))
 	for _, snap := range s.listDevices() {
 		b, _ := json.Marshal(snap)
 		sse.send("device", string(b))
@@ -621,6 +643,13 @@ func (s *Store) cancelOrder(id, note string) (map[string]any, error) {
 }
 
 func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[string]any, error) {
+	s.mu.Lock()
+	sh, err := s.requireOpenShiftLocked()
+	if err != nil {
+		s.mu.Unlock()
+		return nil, nil, err
+	}
+	s.mu.Unlock()
 	pkgID, _ := body["packageId"].(string)
 	note, _ := body["note"].(string)
 	people, _ := body["people"].(float64)
@@ -661,6 +690,7 @@ func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[str
 	}
 	rec := &orderRecord{posJSON: pos, staffJSON: staff, deviceID: ""}
 	s.orders[id] = rec
+	s.addCashEntryLocked(sh, int(price), "manual_ticket", id)
 	if err := s.issueTicketLocked(rec); err != nil {
 		s.mu.Unlock()
 		return nil, nil, err
