@@ -20,7 +20,7 @@ Real payment and other services sit behind the gateway; pages only know their AP
 |---|---|
 | `pos-ipad` | `/api/payment/pos/` |
 | `staff-pc` | `/api/payment/staff/` |
-| `booth` | (none in part 1) |
+| `booth` | `/api/payment/booth/` |
 
 Unknown device, missing key, or revoked key → gateway error `unauthorized_device`. Known device on a disallowed prefix → `forbidden_route`.
 

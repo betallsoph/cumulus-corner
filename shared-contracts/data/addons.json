@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "extra_print",
+      "name": {
+        "vi": "In thêm",
+        "en": "Extra print"
+      },
+      "priceVnd": 15000,
+      "maxPerOrder": 10
+    },
+    {
+      "id": "digital_upgrade",
+      "name": {
+        "vi": "Nâng cấp ảnh số và video",
+        "en": "Digital files and video upgrade"
+      },
+      "priceVnd": 10000,
+      "maxPerOrder": 1
+    }
+  ]
+}

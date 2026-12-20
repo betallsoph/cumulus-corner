@@ -20,6 +20,8 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 401 | `unauthorized_device` | Che cả bảng bằng dòng "Máy này chưa được cấp quyền. Báo quản lý." |
 | 404 | `order_not_found` | Báo "Không tìm thấy đơn", tải lại danh sách |
 | 409 | `invalid_state` | Đơn vừa đổi ở chỗ khác: báo "Đơn vừa thay đổi, xem lại rồi bấm lại", tải lại đơn đó |
+| 409 | `shift_already_open` | Báo lỗi trong hộp mở ca, không đóng hộp |
+| 409 | `no_open_shift` | Báo "Mở ca trước khi thu tiền mặt"; không gọi máy chủ cho thu tiền cho đến khi có ca mở |
 | khác, hoặc lỗi mạng | | Báo "Chưa làm được, thử lại", không đổi gì trên bảng |
 
 ## 8.2 Kiểu dữ liệu
@@ -95,7 +97,82 @@ interface DeviceStatus {
 
 interface NoteRequest { note: string }
 interface ManualTicketRequest { packageId: string; people: number; note: string | null }
+
+type ShiftStatus = "open" | "closed";
+interface Shift {
+  id: string;
+  shopCode: string;
+  staffName: string;
+  openedAt: string;
+  openingAmountVnd: number;
+  closedAt: string | null;
+  countedAmountVnd: number | null;
+  note: string | null;
+  status: ShiftStatus;
+}
+interface ShiftState {
+  shift: Shift | null;
+  lastClosed: Shift | null;
+}
+interface OpenShiftRequest { staffName: string; openingAmountVnd: number }
+interface CloseShiftRequest { countedAmountVnd: number; note: string | null }
+
+type CashEntrySource = "ticket_order" | "manual_ticket" | "addon";
+interface CashEntry {
+  at: string;
+  amountVnd: number;
+  source: CashEntrySource;
+  referenceId: string;
+}
+type DifferenceLevel = "match" | "small" | "alert";
+interface ShiftCloseResult {
+  shift: Shift;
+  expectedAmountVnd: number;
+  countedAmountVnd: number;
+  differenceVnd: number;
+  level: DifferenceLevel;
+  entries: CashEntry[];
+  alert: DiscrepancyAlert | null;
+}
+
+type DiscrepancyType = "close" | "handover";
+interface DiscrepancyAlert {
+  id: string;
+  shiftId: string;
+  shopCode: string;
+  type: DiscrepancyType;
+  expectedAmountVnd: number;
+  countedAmountVnd: number;
+  differenceVnd: number;
+  note: string | null;
+  recipients: string[];
+  createdAt: string;
+}
+
+type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
+type AddonPrintState = "none" | "waiting_to_print";
+interface AddonLineItem {
+  id: "extra_print" | "digital_upgrade";
+  quantity: number;
+  amountVnd: number;
+}
+interface AddonOrder {
+  id: string;
+  boothNumber: number;
+  items: AddonLineItem[];
+  totalVnd: number;
+  paymentMethod: "cash" | "qr";
+  status: AddonOrderStatus;
+  cancelReason: string | null;
+  printState: AddonPrintState;
+  digitalUnlocked: boolean;
+  createdAt: string;
+  paidAt: string | null;
+}
+interface CancelAddonRequest { reason: string }
 ```
+
+Bảng giá add-on và số in thêm tối đa mỗi đơn: `shared-contracts/data/addons.json`.
 
 Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa sẵn.
 
@@ -107,12 +184,20 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `GET {API}/catalog` | | 200 `Catalog` |
 | `GET {API}/orders?day=YYYY-MM-DD` | | 200 `{ orders: StaffOrder[] }` |
 | `GET {API}/orders/{id}` | | 200 `StaffOrder`; 404 |
-| `POST {API}/orders/{id}/confirm-cash` | | 200 `{ order, handover }`; 409 nếu không còn `awaiting_cash` |
+| `POST {API}/orders/{id}/confirm-cash` | | 200 `{ order, handover }`; 409 `invalid_state` nếu không còn `awaiting_cash`; 409 `no_open_shift` |
 | `POST {API}/orders/{id}/issue-ticket` | `NoteRequest` | 200 `{ order, handover }`; 409 nếu đơn không thuộc loại cấp vé được |
 | `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 nếu không có gì để xử lý |
 | `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 nếu đơn đã có vé |
 | `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 nếu chưa có vé |
-| `POST {API}/tickets` | `ManualTicketRequest` | 201 `{ order, handover }` |
+| `POST {API}/tickets` | `ManualTicketRequest` | 201 `{ order, handover }`; 409 `no_open_shift` |
+| `GET {API}/shift` | | 200 `ShiftState` |
+| `POST {API}/shift/open` | `OpenShiftRequest` | 201 `Shift`; 409 `shift_already_open` |
+| `POST {API}/shift/close` | `CloseShiftRequest` | 200 `ShiftCloseResult`; 409 `no_open_shift` |
+| `GET {API}/shifts?day=YYYY-MM-DD` | | 200 `{ shifts: Shift[] }` |
+| `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: DiscrepancyAlert[] }` |
+| `GET {API}/addons?day=YYYY-MM-DD` | | 200 `{ orders: AddonOrder[] }` |
+| `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash`; 409 `no_open_shift` |
+| `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash` |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |
 | `POST {API}/devices/{id}/reset` | | 204; máy chủ gửi `reset` xuống iPad đó |
 | `GET {API}/events` | | Kênh liền tay, mục 8.4 |
@@ -133,6 +218,15 @@ data: {StaffStatus}
 
 event: catalog
 data: {}
+
+event: shift
+data: {ShiftState}
+
+event: addon
+data: {AddonOrder}
+
+event: alert
+data: {DiscrepancyAlert}
 
 : ping
 ```

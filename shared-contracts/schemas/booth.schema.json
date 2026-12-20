@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "booth.schema.json",
+  "$defs": {
+    "BoothAddonOrderResponse": {
+      "description": "Add-on order as seen by the booth that created it.",
+      "type": "object",
+      "properties": {
+        "order": { "$ref": "staff.schema.json#/$defs/AddonOrder" }
+      },
+      "required": ["order"],
+      "additionalProperties": false
+    }
+  }
+}
