@@ -117,6 +117,26 @@ func TestNoOpenShiftBlocksCash(t *testing.T) {
 	}
 }
 
+func TestShiftHandoverSmallRecorded(t *testing.T) {
+	clk := newFakeClock(time.Date(2025, 6, 2, 12, 0, 0, 0, time.UTC))
+	env := newAPIEnv(t, 8, clk.Now)
+	openShiftForTest(env, "A", 100000)
+	closeShiftForTest(env, 100000)
+	st, opened := env.postJSON("/staff/shift/open", "dev-staff", `{"staffName":"B","openingAmountVnd":105000}`)
+	if st != http.StatusCreated || opened == nil {
+		t.Fatalf("open shift B status %d", st)
+	}
+	shiftID := opened["id"].(string)
+	diff, ok := env.store.RecordedHandoverDiff(shiftID)
+	if !ok || diff != 5000 {
+		t.Fatalf("recorded handover diff %d ok=%v want 5000", diff, ok)
+	}
+	alerts := env.getJSON("/staff/alerts?day=2025-06-02", "dev-staff")
+	if len(alerts["alerts"].([]any)) != 0 {
+		t.Fatalf("small handover must not create alerts: %v", alerts["alerts"])
+	}
+}
+
 func TestShiftHandoverAlert(t *testing.T) {
 	alertSch := loadValidator(t, "staff.schema.json", "#/$defs/DiscrepancyAlert")
 	clk := newFakeClock(time.Date(2025, 6, 2, 8, 0, 0, 0, time.UTC))
@@ -164,7 +184,27 @@ func TestAddonCashQrBooth(t *testing.T) {
 
 	st403, _ := env.postJSON("/booth/addons", "unknown-booth", `{"items":[{"id":"extra_print","quantity":1}],"paymentMethod":"cash"}`)
 	if st403 != http.StatusForbidden {
-		t.Fatalf("unknown booth %d", st403)
+		t.Fatalf("unknown booth post %d", st403)
+	}
+	reqCat, _ := http.NewRequest(http.MethodGet, env.url("/booth/catalog"), nil)
+	reqCat.Header = gatewayHeaders("unknown-booth", "DL01")
+	respCat, err := env.client.Do(reqCat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	respCat.Body.Close()
+	if respCat.StatusCode != http.StatusForbidden {
+		t.Fatalf("unknown booth catalog %d", respCat.StatusCode)
+	}
+	reqUnk, _ := http.NewRequest(http.MethodGet, env.url("/booth/addons/addon-1"), nil)
+	reqUnk.Header = gatewayHeaders("unknown-booth", "DL01")
+	respUnk, err := env.client.Do(reqUnk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	respUnk.Body.Close()
+	if respUnk.StatusCode != http.StatusForbidden {
+		t.Fatalf("unknown booth get addon %d", respUnk.StatusCode)
 	}
 
 	req, _ := http.NewRequest(http.MethodGet, env.url("/booth/addons/"+cashOrder["id"].(string)), nil)
@@ -265,27 +305,78 @@ func TestAddonCancelAndLiveEvents(t *testing.T) {
 }
 
 func TestExpectedCashWithEntries(t *testing.T) {
+	const opening = 100000
+	const pkgPrice = 39000
+	const addonPrice = 15000
+	wantExpected := opening + pkgPrice + pkgPrice + addonPrice
+
 	clk := newFakeClock(time.Date(2025, 6, 5, 9, 0, 0, 0, time.UTC))
 	env := newAPIEnv(t, 8, clk.Now)
-	openShiftForTest(env, "Lan", 100000)
+	openShiftForTest(env, "Lan", opening)
 	cash := env.createPOSOrder("dev-pos", "cash")
+	if int(cash["amountVnd"].(float64)) != pkgPrice {
+		t.Fatalf("cash order amount %v", cash["amountVnd"])
+	}
 	_, _ = env.postJSON("/staff/orders/"+cash["id"].(string)+"/confirm-cash", "dev-staff", "")
 	_, manual := env.postJSON("/staff/tickets", "dev-staff", `{"packageId":"hoc-sinh","people":1,"note":"walk-in"}`)
-	_ = manual
+	if int(manual["order"].(map[string]any)["amountVnd"].(float64)) != pkgPrice {
+		t.Fatalf("manual amount %v", manual["order"])
+	}
 	_, addon := env.postJSON("/booth/addons", "dev-booth-1",
 		`{"items":[{"id":"extra_print","quantity":1}],"paymentMethod":"cash"}`)
 	_, _ = env.postJSON("/staff/addons/"+addon["id"].(string)+"/confirm-cash", "dev-staff", "")
 
-	state := env.getJSON("/staff/shift", "dev-staff")
-	shift := state["shift"].(map[string]any)
-	opening := int(shift["openingAmountVnd"].(float64))
-	closeRes := closeShiftForTest(env, opening+500000)
+	closeRes := closeShiftForTest(env, wantExpected)
 	expected := int(closeRes["expectedAmountVnd"].(float64))
-	if expected <= 100000 {
-		t.Fatalf("expected opening + cash, got %d", expected)
+	if expected != wantExpected {
+		t.Fatalf("expected %d got %d", wantExpected, expected)
 	}
 	entries := closeRes["entries"].([]any)
-	if len(entries) < 3 {
+	if len(entries) != 3 {
 		t.Fatalf("entries %d", len(entries))
+	}
+}
+
+func TestClosedShiftCannotBeEdited(t *testing.T) {
+	clk := newFakeClock(time.Date(2025, 6, 6, 9, 0, 0, 0, time.UTC))
+	env := newAPIEnv(t, 8, clk.Now)
+	openShiftForTest(env, "Lan", 50000)
+	cash := env.createPOSOrder("dev-pos", "cash")
+	_, _ = env.postJSON("/staff/orders/"+cash["id"].(string)+"/confirm-cash", "dev-staff", "")
+
+	env.store.mu.Lock()
+	sh := env.store.openShiftLocked()
+	if sh == nil {
+		env.store.mu.Unlock()
+		t.Fatal("expected open shift")
+	}
+	closedID := sh.id
+	entriesBefore := len(sh.entries)
+	env.store.mu.Unlock()
+
+	closeShiftForTest(env, 50000+int(cash["amountVnd"].(float64)))
+
+	env.store.mu.Lock()
+	var closed *shiftRecord
+	for _, sh := range env.store.shifts {
+		if sh.id == closedID {
+			closed = sh
+			break
+		}
+	}
+	if closed == nil || closed.status != "closed" {
+		env.store.mu.Unlock()
+		t.Fatal("shift not closed")
+	}
+	env.store.addCashEntryLocked(closed, 39000, "manual_ticket", "bogus")
+	if len(closed.entries) != entriesBefore {
+		env.store.mu.Unlock()
+		t.Fatal("closed shift cash entries must not change")
+	}
+	env.store.mu.Unlock()
+
+	st, _ := env.postJSON("/staff/shift/close", "dev-staff", `{"countedAmountVnd":0,"note":null}`)
+	if st != http.StatusConflict {
+		t.Fatalf("re-close status %d", st)
 	}
 }

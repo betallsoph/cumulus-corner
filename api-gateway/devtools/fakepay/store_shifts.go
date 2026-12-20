@@ -17,16 +17,17 @@ type cashEntry struct {
 }
 
 type shiftRecord struct {
-	id               string
-	shopCode         string
-	staffName        string
-	openedAt         time.Time
-	openingAmountVnd int
-	closedAt         *time.Time
-	countedAmountVnd *int
-	note             *string
-	status           string
-	entries          []cashEntry
+	id                      string
+	shopCode                string
+	staffName               string
+	openedAt                time.Time
+	openingAmountVnd        int
+	closedAt                *time.Time
+	countedAmountVnd        *int
+	note                    *string
+	status                  string
+	entries                 []cashEntry
+	recordedHandoverDiffVnd *int
 }
 
 type alertRecord struct {
@@ -87,9 +88,15 @@ func (s *Store) openShift(staffName string, openingAmountVnd int) (map[string]an
 	if last := s.lastClosedLocked(); last != nil && last.countedAmountVnd != nil {
 		prev := *last.countedAmountVnd
 		diff := openingAmountVnd - prev
-		if diff != 0 && differenceLevel(s.settings.DiscrepancyThresholdVnd, diff) == "alert" {
-			alert := s.createAlertLocked(rec.id, "handover", prev, openingAmountVnd, diff, nil)
-			go s.broadcastStaffAlert(alertToJSON(alert))
+		if diff != 0 {
+			switch differenceLevel(s.settings.DiscrepancyThresholdVnd, diff) {
+			case "alert":
+				alert := s.createAlertLocked(rec.id, "handover", prev, openingAmountVnd, diff, nil)
+				go s.broadcastStaffAlert(alertToJSON(alert))
+			case "small":
+				d := diff
+				rec.recordedHandoverDiffVnd = &d
+			}
 		}
 	}
 	shift := shiftToJSON(rec)
@@ -143,7 +150,7 @@ func (s *Store) getShiftState() map[string]any {
 }
 
 func (s *Store) addCashEntryLocked(shift *shiftRecord, amountVnd int, source, refID string) {
-	if shift == nil || amountVnd <= 0 {
+	if shift == nil || shift.status != "open" || amountVnd <= 0 {
 		return
 	}
 	shift.entries = append(shift.entries, cashEntry{
@@ -241,6 +248,18 @@ func (s *Store) listShifts(day string) []map[string]any {
 		out = append(out, shiftToJSON(sh))
 	}
 	return out
+}
+
+// RecordedHandoverDiff returns a small handover difference recorded at shift open (not reported).
+func (s *Store) RecordedHandoverDiff(shiftID string) (int, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, sh := range s.shifts {
+		if sh.id == shiftID && sh.recordedHandoverDiffVnd != nil {
+			return *sh.recordedHandoverDiffVnd, true
+		}
+	}
+	return 0, false
 }
 
 func (s *Store) listAlerts(day string) []map[string]any {

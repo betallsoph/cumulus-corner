@@ -489,7 +489,7 @@ func (s *Server) handleBooth(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/booth/catalog":
-		s.boothCatalog(w, r)
+		s.boothCatalog(w, r, deviceID)
 	case r.Method == http.MethodPost && r.URL.Path == "/booth/addons":
 		s.boothCreateAddon(w, r, deviceID)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/booth/addons/"):
@@ -500,7 +500,11 @@ func (s *Server) handleBooth(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) boothCatalog(w http.ResponseWriter, r *http.Request) {
+func (s *Server) boothCatalog(w http.ResponseWriter, r *http.Request, deviceID string) {
+	if _, ok := s.store.boothNumber(deviceID); !ok {
+		writeError(w, http.StatusForbidden, "unknown_booth", ErrUnknownBooth.Error())
+		return
+	}
 	cat, err := s.store.AddonCatalog()
 	if err != nil {
 		writeError(w, 500, "internal", "catalog")
@@ -528,6 +532,10 @@ func (s *Server) boothCreateAddon(w http.ResponseWriter, r *http.Request, device
 }
 
 func (s *Server) boothGetAddon(w http.ResponseWriter, r *http.Request, deviceID, id string) {
+	if _, ok := s.store.boothNumber(deviceID); !ok {
+		writeError(w, http.StatusForbidden, "unknown_booth", ErrUnknownBooth.Error())
+		return
+	}
 	order, ok := s.store.getAddonForDevice(id, deviceID)
 	if !ok {
 		writeError(w, 404, "order_not_found", "not found")

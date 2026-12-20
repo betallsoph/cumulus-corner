@@ -643,13 +643,6 @@ func (s *Store) cancelOrder(id, note string) (map[string]any, error) {
 }
 
 func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[string]any, error) {
-	s.mu.Lock()
-	sh, err := s.requireOpenShiftLocked()
-	if err != nil {
-		s.mu.Unlock()
-		return nil, nil, err
-	}
-	s.mu.Unlock()
 	pkgID, _ := body["packageId"].(string)
 	note, _ := body["note"].(string)
 	people, _ := body["people"].(float64)
@@ -670,7 +663,16 @@ func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[str
 	}
 	now := s.now()
 	s.mu.Lock()
-	id := fmt.Sprintf("manual-%d", now.UnixNano())
+	defer s.mu.Unlock()
+	sh, err := s.requireOpenShiftLocked()
+	if err != nil {
+		return nil, nil, err
+	}
+	if sh.status != "open" {
+		return nil, nil, ErrNoOpenShift
+	}
+	shiftID := sh.id
+	id := fmt.Sprintf("manual-%d", len(s.orders)+1)
 	code := s.nextCodeLocked()
 	staff := map[string]any{
 		"id": id, "code": code, "shopCode": s.ShopCode, "source": "manual", "deviceId": nil,
@@ -690,9 +692,11 @@ func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[str
 	}
 	rec := &orderRecord{posJSON: pos, staffJSON: staff, deviceID: ""}
 	s.orders[id] = rec
+	if cur := s.openShiftLocked(); cur == nil || cur.id != shiftID || cur.status != "open" {
+		return nil, nil, ErrNoOpenShift
+	}
 	s.addCashEntryLocked(sh, int(price), "manual_ticket", id)
 	if err := s.issueTicketLocked(rec); err != nil {
-		s.mu.Unlock()
 		return nil, nil, err
 	}
 	handover := map[string]any{
@@ -700,7 +704,6 @@ func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[str
 		"pin": pos["ticket"].(map[string]any)["pin"], "expiresAt": pos["ticket"].(map[string]any)["expiresAt"],
 	}
 	order := cloneMap(rec.staffJSON)
-	s.mu.Unlock()
 	go s.broadcastStaffOrder(order)
 	return handover, order, nil
 }
