@@ -16,10 +16,11 @@
   interface Props {
     order: StaffOrder | null;
     catalog: Catalog | null;
+    hasOpenShift: boolean;
     onAction: (order: StaffOrder, action: StaffAction) => void;
   }
 
-  let { order, catalog, onAction }: Props = $props();
+  let { order, catalog, hasOpenShift, onAction }: Props = $props();
 
   function packageName(packageId: string): string {
     return catalog?.packages.find((p) => p.id === packageId)?.name.vi ?? packageId;
@@ -89,13 +90,17 @@
     {#if actions.length > 0}
       <div class="mt-3 flex flex-wrap gap-2">
         {#each actions as a (a)}
-          <button
-            type="button"
-            class="roomio-button-white"
-            onclick={() => onAction(order, a)}
-          >
-            {actionLabel[a]}
-          </button>
+          {#if a === "confirmCash" && !hasOpenShift}
+            <p class="staff-no-shift-msg">{copy.noOpenShiftCash}</p>
+          {:else}
+            <button
+              type="button"
+              class="roomio-button-white"
+              onclick={() => onAction(order, a)}
+            >
+              {actionLabel[a]}
+            </button>
+          {/if}
         {/each}
       </div>
     {/if}

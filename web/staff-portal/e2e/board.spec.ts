@@ -5,6 +5,7 @@ import {
   confirmDialog,
   copy,
   openBoard,
+  openShiftForTest,
   panelAddCashOrder,
   panelAddPaidOrder,
   mockHubDownDurationMs,
@@ -61,6 +62,7 @@ test.describe("Staff board", () => {
 
   test("3 confirm cash shows handover and clears needs-action", async ({ page }) => {
     await openBoard(page, "rush");
+    await openShiftForTest(page);
     const card = page.locator("[data-testid^=needs-card-]").first();
     const testId = await card.getAttribute("data-testid");
     const code = testId!.replace("needs-card-", "");
@@ -76,6 +78,7 @@ test.describe("Staff board", () => {
 
   test("4 conflict shows conflict message on confirm cash", async ({ page }) => {
     await openBoard(page, "conflict");
+    await openShiftForTest(page);
     await page
       .getByTestId("needs-card-D900")
       .getByRole("button", { name: copy.action.confirmCash })
@@ -183,6 +186,7 @@ test.describe("Staff board", () => {
 
   test("9 manual ticket uses package price and creates manual order", async ({ page }) => {
     await openBoard(page, "quiet");
+    await openShiftForTest(page);
     await page.getByTestId("manual-ticket-btn").click();
     await expect(page.getByTestId("manual-ticket-dialog")).toBeVisible();
     await page.getByRole("button", { name: "Học Sinh Đà Lạt" }).click();
@@ -264,6 +268,7 @@ test.describe("Staff board", () => {
 
   test("15 hub-down blocks then recovers actions", async ({ page }) => {
     await openBoard(page, "hub-down", { panel: true });
+    await openShiftForTest(page);
     const card = page.getByTestId("needs-card-D701");
     await expect(card).toBeVisible();
     await expect(page.getByTestId("topbar-connection")).toContainText(copy.connectionLive);
@@ -299,6 +304,7 @@ test.describe("Staff board", () => {
 
   test("18 keyboard shortcuts", async ({ page }) => {
     await openBoard(page, "rush");
+    await openShiftForTest(page);
     await page.keyboard.press("N");
     await expect(page.getByTestId("manual-ticket-dialog")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -343,6 +349,11 @@ test.describe("Staff board", () => {
       const vpW = window.innerWidth;
       const vpH = window.innerHeight;
       const rects = [...document.querySelectorAll("button")]
+        .filter(
+          (el) =>
+            !el.closest("[data-testid='today-shifts']") &&
+            !el.closest(".staff-shift-bar"),
+        )
         .map((el) => {
           const r = el.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) return null;
@@ -372,7 +383,13 @@ test.describe("Staff board", () => {
     await expect(page.getByText(copy.columnNeedsAction)).toBeVisible();
     await expect(page.getByText(copy.columnToday)).toBeVisible();
     await expect(page.getByText(copy.columnIpads)).toBeVisible();
-    await expect(page.getByText(copy.tablePayment)).toBeVisible();
+    await expect(
+      page
+        .getByTestId("orders-column")
+        .locator("table.staff-table")
+        .first()
+        .getByRole("columnheader", { name: copy.tablePayment }),
+    ).toBeVisible();
     await expect(page.getByText(copy.bankNormal)).toBeVisible();
     expect(await page.locator("button svg, button img").count()).toBe(0);
     expect(await page.locator(".roomio-card img").count()).toBe(0);
@@ -381,6 +398,7 @@ test.describe("Staff board", () => {
 
   test("21 no PIN in storage after handover closed", async ({ page }) => {
     await openBoard(page, "rush");
+    await openShiftForTest(page);
     const firstCard = page.locator("[data-testid^=needs-card-]").first();
     await firstCard.getByRole("button").click();
     await confirmDialog(page);

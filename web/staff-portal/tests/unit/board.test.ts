@@ -44,6 +44,22 @@ const mockApi: StaffApi = {
   },
   listDevices: async () => [],
   resetDevice: async () => {},
+  getShift: async () => ({ shift: null, lastClosed: null }),
+  openShift: async () => {
+    throw new Error("unused");
+  },
+  closeShift: async () => {
+    throw new Error("unused");
+  },
+  listShifts: async () => [],
+  listAlerts: async () => [],
+  listAddons: async () => [],
+  confirmAddonCash: async () => {
+    throw new Error("unused");
+  },
+  cancelAddon: async () => {
+    throw new Error("unused");
+  },
   subscribe: (handlers) => {
     stream = handlers;
     return () => {

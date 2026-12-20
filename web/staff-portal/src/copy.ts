@@ -158,4 +158,65 @@ export const copy = {
   issueTicketTitle: "Cấp vé cho đơn này?",
   resolveTitle: "Đánh dấu đã xử lý?",
   revealPinTitle: "Hiện mã PIN?",
+
+  noOpenShiftCash: "Mở ca trước khi thu tiền mặt",
+
+  shiftOpen: "Mở ca",
+  shiftClose: "Đóng ca",
+  shiftBar: (
+    name: string,
+    opened: string,
+    opening: string,
+    collected: string,
+  ) =>
+    `Ca ${name}, mở lúc ${opened}, tiền đầu ca ${opening}, đã thu ${collected}`,
+  shiftOpening: "Tiền đầu ca",
+  shiftCollected: "Đã thu trong ca",
+  shiftExpected: "Dự kiến trong két",
+  shiftCounted: "Đếm thực tế",
+  shiftDifference: "Chênh lệch",
+  shiftStaffName: "Tên nhân viên",
+  shiftCloseTitle: "Đóng ca",
+  shiftOpenTitle: "Mở ca",
+  shiftCloseMatch: "Khớp, không chênh lệch",
+  shiftCloseSmall: (diff: string) => `Chênh lệch nhỏ ${diff}, đã ghi nhận`,
+  shiftCloseAlert: (diff: string) => `Chênh lệch ${diff}, đã báo quản lý`,
+  shiftEntriesTitle: "Tiền mặt trong ca",
+  shiftEntryTicket: "Đơn vé",
+  shiftEntryManual: "Vé tay",
+  shiftEntryAddon: "Add-on",
+  todayShiftsTitle: "Ca hôm nay",
+  columnAddons: "Add-on hôm nay",
+
+  alertBannerShort: (name: string, amount: string) =>
+    `Ca ${name} thiếu ${amount}, đã báo quản lý khu vực và chủ cửa hàng`,
+  alertBannerOver: (name: string, amount: string) =>
+    `Ca ${name} thừa ${amount}, đã báo quản lý khu vực và chủ cửa hàng`,
+
+  addonCard: (booth: number, detail: string, totalVnd: number) => {
+    const total = totalVnd
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `[Booth ${booth}] ${detail}, thu ${total}đ`;
+  },
+  addonStatus: {
+    awaiting_cash: "Chờ thu tiền mặt",
+    awaiting_payment: "Chờ thanh toán",
+    paid: "Đã thu",
+    cancelled: "Đã hủy",
+  } as const,
+
+  differenceLevel: {
+    match: "Khớp",
+    small: "Chênh nhỏ",
+    alert: "Đã báo",
+  } as const,
+
+  actionAddonConfirm: "Đã thu",
+  actionAddonCancel: "Hủy",
+  cancelAddonTitle: "Hủy add-on?",
+  confirmAddonCashTitle: "Xác nhận đã thu tiền add-on?",
+
+  keypadClear: "Xóa hết",
+  keypadDelete: "Xóa",
 } as const;

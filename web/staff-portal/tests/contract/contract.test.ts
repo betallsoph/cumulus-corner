@@ -97,6 +97,7 @@ describe("staff mock contract", () => {
     });
 
     if (name === "conflict") {
+      await api.openShift({ staffName: "Test", openingAmountVnd: 500_000 });
       const cash = orders.find((o) => o.status === "awaiting_cash");
       if (cash) await expect(api.confirmCash(cash.id)).rejects.toMatchObject({ kind: "conflict" });
     }

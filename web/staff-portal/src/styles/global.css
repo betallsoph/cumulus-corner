@@ -82,6 +82,11 @@ body {
   min-width: 0;
 }
 
+.staff-shell:has([data-testid="mock-panel"]) {
+  padding-right: 17rem;
+  box-sizing: border-box;
+}
+
 .staff-topbar {
   display: flex;
   flex-wrap: wrap;
@@ -158,4 +163,69 @@ body {
   font-size: 1.25rem;
   padding: 2rem;
   z-index: 100;
+}
+
+.staff-alert-banner {
+  padding: 0.75rem 1rem;
+  background: #dc2626;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.staff-shift-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 16px;
+}
+
+.staff-shift-bar__open {
+  font-size: 1.125rem;
+  padding: 0.75rem 1.5rem;
+  flex-shrink: 0;
+}
+
+.staff-shift-bar__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-today-shifts {
+  padding: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.staff-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.staff-keypad__key {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.staff-money-display {
+  margin-top: 0.25rem;
+}
+
+.staff-shift-entries {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.staff-no-shift-msg {
+  font-size: 16px;
+  color: #dc2626;
+  margin-top: 0.5rem;
+}
+
+.staff-addon-section {
+  margin-top: 1.5rem;
 }

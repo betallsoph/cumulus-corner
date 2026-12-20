@@ -151,11 +151,113 @@ export interface OrderHandoverResponse {
   handover: Handover;
 }
 
+export type ShiftStatus = "open" | "closed";
+
+export interface Shift {
+  id: string;
+  shopCode: string;
+  staffName: string;
+  openedAt: string;
+  openingAmountVnd: number;
+  closedAt: string | null;
+  countedAmountVnd: number | null;
+  note: string | null;
+  status: ShiftStatus;
+}
+
+export interface ShiftState {
+  shift: Shift | null;
+  lastClosed: Shift | null;
+}
+
+export interface OpenShiftRequest {
+  staffName: string;
+  openingAmountVnd: number;
+}
+
+export interface CloseShiftRequest {
+  countedAmountVnd: number;
+  note: string | null;
+}
+
+export type CashEntrySource = "ticket_order" | "manual_ticket" | "addon";
+
+export interface CashEntry {
+  at: string;
+  amountVnd: number;
+  source: CashEntrySource;
+  referenceId: string;
+}
+
+export type DifferenceLevel = "match" | "small" | "alert";
+
+export interface ShiftCloseResult {
+  shift: Shift;
+  expectedAmountVnd: number;
+  countedAmountVnd: number;
+  differenceVnd: number;
+  level: DifferenceLevel;
+  entries: CashEntry[];
+  alert: DiscrepancyAlert | null;
+}
+
+export type DiscrepancyType = "close" | "handover";
+
+export interface DiscrepancyAlert {
+  id: string;
+  shiftId: string;
+  shopCode: string;
+  type: DiscrepancyType;
+  expectedAmountVnd: number;
+  countedAmountVnd: number;
+  differenceVnd: number;
+  note: string | null;
+  recipients: string[];
+  createdAt: string;
+}
+
+export type AddonOrderStatus =
+  | "awaiting_cash"
+  | "awaiting_payment"
+  | "paid"
+  | "cancelled";
+
+export type AddonPrintState = "none" | "waiting_to_print";
+
+export type AddonItemId = "extra_print" | "digital_upgrade";
+
+export interface AddonLineItem {
+  id: AddonItemId;
+  quantity: number;
+  amountVnd: number;
+}
+
+export interface AddonOrder {
+  id: string;
+  boothNumber: number;
+  items: AddonLineItem[];
+  totalVnd: number;
+  paymentMethod: "cash" | "qr";
+  status: AddonOrderStatus;
+  cancelReason: string | null;
+  printState: AddonPrintState;
+  digitalUnlocked: boolean;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface CancelAddonRequest {
+  reason: string;
+}
+
 export interface StreamHandlers {
   onOrder?: (order: StaffOrder) => void;
   onDevice?: (device: DeviceStatus) => void;
   onStatus?: (status: StaffStatus) => void;
   onCatalog?: () => void;
+  onShift?: (state: ShiftState) => void;
+  onAddon?: (order: AddonOrder) => void;
+  onAlert?: (alert: DiscrepancyAlert) => void;
   onDisconnect?: () => void;
   onConnect?: () => void;
 }
@@ -174,5 +276,15 @@ export interface StaffApi {
   createManualTicket(body: ManualTicketRequest): Promise<OrderHandoverResponse>;
   listDevices(): Promise<DeviceStatus[]>;
   resetDevice(id: string): Promise<void>;
+  getShift(): Promise<ShiftState>;
+  openShift(body: OpenShiftRequest): Promise<Shift>;
+  closeShift(body: CloseShiftRequest): Promise<ShiftCloseResult>;
+  listShifts(day?: string): Promise<Shift[]>;
+  listAlerts(day?: string): Promise<DiscrepancyAlert[]>;
+  listAddons(day?: string): Promise<AddonOrder[]>;
+  confirmAddonCash(id: string): Promise<AddonOrder>;
+  cancelAddon(id: string, body: CancelAddonRequest): Promise<AddonOrder>;
+  /** Mock-only: cash entries for the open shift (empty when no shift). */
+  getOpenShiftEntries?(): Promise<CashEntry[]>;
   subscribe(handlers: StreamHandlers): () => void;
 }

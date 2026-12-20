@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { loadStaffApi } from "../api/index.ts";
-  import type { DeviceStatus, Handover, StaffOrder } from "../api/types.ts";
+  import type { AddonOrder, DeviceStatus, Handover, StaffOrder } from "../api/types.ts";
   import { ApiError } from "../api/errors.ts";
   import { copy } from "../copy.ts";
   import {
@@ -13,13 +13,18 @@
   } from "../orders.ts";
   import { attachShortcuts } from "../shortcuts.ts";
   import { createBoard } from "../state/board.svelte.ts";
+  import AlertBanner from "../components/AlertBanner.svelte";
+  import CloseShiftDialog from "../components/CloseShiftDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import DeviceColumn from "../components/DeviceColumn.svelte";
   import HandoverDialog from "../components/HandoverDialog.svelte";
   import ManualTicketDialog from "../components/ManualTicketDialog.svelte";
   import NeedsActionColumn from "../components/NeedsActionColumn.svelte";
+  import OpenShiftDialog from "../components/OpenShiftDialog.svelte";
   import OrderDetail from "../components/OrderDetail.svelte";
   import OrdersTable from "../components/OrdersTable.svelte";
+  import ShiftBar from "../components/ShiftBar.svelte";
+  import TodaysShifts from "../components/TodaysShifts.svelte";
   import TopBar from "../components/TopBar.svelte";
   import MockPanel from "../api/mock/Panel.svelte";
   import MockBanner from "../api/mock/MockBanner.svelte";
@@ -28,6 +33,11 @@
   type PendingAction = {
     order: StaffOrder;
     action: StaffAction;
+  };
+
+  type PendingAddon = {
+    addon: AddonOrder;
+    action: "confirm" | "cancel";
   };
 
   function confirmTitle(action: StaffAction): string {
@@ -53,9 +63,12 @@
   let statusFilter = $state<StatusFilter>("all");
   let search = $state("");
   let pending = $state<PendingAction | null>(null);
+  let pendingAddon = $state<PendingAddon | null>(null);
   let resetDevice = $state<DeviceStatus | null>(null);
   let manualOpen = $state(false);
   let handover = $state<Handover | null>(null);
+  let openShiftDlg = $state(false);
+  let closeShiftDlg = $state(false);
   let searchRef = $state<HTMLInputElement | null>(null);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
@@ -65,6 +78,7 @@
   );
 
   const needsIds = $derived(needsActionSort(board.orders).map((o) => o.id));
+  const hasOpenShift = $derived(board.shiftState.shift?.status === "open");
 
   const panelOpen =
     typeof location !== "undefined" &&
@@ -78,9 +92,10 @@
     const api = apiRef;
     if (!api) throw new ApiError("network");
     if (action === "confirmCash") {
+      if (!hasOpenShift) return;
       const res = await api.confirmCash(order.id);
       handover = res.handover;
-      await board.refreshOrder(order.id);
+      await board.refreshAll();
       return;
     }
     if (action === "issueTicket") {
@@ -115,7 +130,7 @@
     const stopShortcuts = attachShortcuts({
       focusSearch: () => searchRef?.focus(),
       openManual: () => {
-        manualOpen = true;
+        if (hasOpenShift) manualOpen = true;
       },
       moveSelection: (delta) => {
         if (needsIds.length === 0) return;
@@ -128,13 +143,17 @@
         const o = board.orders.find((x) => x.id === selectedId);
         if (!o) return;
         const m = mainAction(o);
+        if (m === "confirmCash" && !hasOpenShift) return;
         if (m) pending = { order: o, action: m };
       },
       closeDialog: () => {
         pending = null;
+        pendingAddon = null;
         manualOpen = false;
         handover = null;
         resetDevice = null;
+        openShiftDlg = false;
+        closeShiftDlg = false;
       },
     });
 
@@ -158,29 +177,50 @@
     {#if board.mock}
       <MockBanner />
     {/if}
+    <AlertBanner alerts={board.alertsToday} shiftsToday={board.shiftsToday} />
     <TopBar
       status={board.status}
       connected={board.connected}
       lastUpdateIso={board.lastUpdateAt?.toISOString() ?? null}
+      {hasOpenShift}
       onManual={() => {
         manualOpen = true;
+      }}
+    />
+    <ShiftBar
+      shift={board.shiftState.shift}
+      cashEntries={board.cashEntries}
+      onOpen={() => {
+        openShiftDlg = true;
+      }}
+      onClose={() => {
+        closeShiftDlg = true;
+        void board.syncOpenShiftEntries();
       }}
     />
     <div class="staff-columns">
       <NeedsActionColumn
         orders={board.orders}
+        addons={board.addons}
         catalog={board.catalog}
         {selectedId}
+        {hasOpenShift}
         onSelect={(id) => {
           selectedId = id;
         }}
         onMainAction={(order, action) => {
+          if (action === "confirmCash" && !hasOpenShift) return;
           pending = { order, action };
+        }}
+        onAddonAction={(addon, action) => {
+          if (!hasOpenShift) return;
+          pendingAddon = { addon, action };
         }}
       />
       <div class="staff-column">
         <OrdersTable
           orders={board.orders}
+          addons={board.addons}
           catalog={board.catalog}
           {statusFilter}
           {search}
@@ -199,7 +239,9 @@
         <OrderDetail
           order={selectedOrder}
           catalog={board.catalog}
+          {hasOpenShift}
           onAction={(order, action) => {
+            if (action === "confirmCash" && !hasOpenShift) return;
             pending = { order, action };
           }}
         />
@@ -211,6 +253,8 @@
         }}
       />
     </div>
+
+    <TodaysShifts shifts={board.shiftsToday} closeSummaries={board.closeSummaries} />
 
     {#key pending ? `${pending.order.id}:${pending.action}` : "action-none"}
       <ConfirmDialog
@@ -239,6 +283,33 @@
       />
     {/key}
 
+    {#key pendingAddon ? `${pendingAddon.addon.id}:${pendingAddon.action}` : "addon-none"}
+      <ConfirmDialog
+        open={pendingAddon != null}
+        title={pendingAddon
+          ? pendingAddon.action === "confirm"
+            ? copy.confirmAddonCashTitle
+            : copy.cancelAddonTitle
+          : ""}
+        needsNote={pendingAddon?.action === "cancel"}
+        onConfirm={async (note) => {
+          const cur = pendingAddon;
+          const api = apiRef;
+          if (!cur || !api) return;
+          if (cur.action === "confirm") {
+            await api.confirmAddonCash(cur.addon.id);
+          } else {
+            await api.cancelAddon(cur.addon.id, { reason: note! });
+          }
+          await board.refreshAll();
+          pendingAddon = null;
+        }}
+        onClose={() => {
+          pendingAddon = null;
+        }}
+      />
+    {/key}
+
     {#key resetDevice ? `reset:${resetDevice.id}` : "reset-none"}
       <ConfirmDialog
         open={resetDevice != null}
@@ -258,6 +329,39 @@
         }}
         onClose={() => {
           resetDevice = null;
+        }}
+      />
+    {/key}
+
+    <OpenShiftDialog
+      open={openShiftDlg}
+      onOpen={async (staffName, openingAmountVnd) => {
+        const api = apiRef;
+        if (!api) return;
+        await api.openShift({ staffName, openingAmountVnd });
+        await board.refreshAll();
+      }}
+      onClose={() => {
+        openShiftDlg = false;
+      }}
+    />
+
+    {#key closeShiftDlg ? "close-shift" : "close-off"}
+      <CloseShiftDialog
+        open={closeShiftDlg}
+        shift={board.shiftState.shift}
+        cashEntries={board.cashEntries}
+        onCloseShift={async (counted, note) => {
+          const api = apiRef;
+          if (!api) throw new ApiError("network");
+          return api.closeShift({ countedAmountVnd: counted, note });
+        }}
+        onDone={(result) => {
+          board.applyCloseResult(result);
+        }}
+        onDismiss={() => {
+          closeShiftDlg = false;
+          void board.refreshAll();
         }}
       />
     {/key}
