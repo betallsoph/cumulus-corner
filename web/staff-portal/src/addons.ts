@@ -31,9 +31,12 @@ export function addonTodayRows(orders: AddonOrder[]): AddonOrder[] {
 }
 
 function describeLine(item: AddonLineItem): string {
+  if (item.id === "extra_print") {
+    return `In thêm ${item.quantity} tấm`;
+  }
   const name = itemName(item.id);
-  if (item.quantity === 1) return `1 ${name.toLowerCase()}`;
-  return `${item.quantity} ${name.toLowerCase()}`;
+  if (item.quantity === 1) return name;
+  return `${item.quantity} ${name}`;
 }
 
 /** Card headline from server line items and total. */

@@ -36,7 +36,9 @@ describe("shift math", () => {
       recipients: ["Area Manager (sample)", "Shop Owner (sample)"],
       createdAt: "2025-06-01T18:00:00+07:00",
     };
-    expect(alertBannerText(alert, "Lan")).toContain("Lan");
-    expect(alertBannerText(alert, "Lan")).toContain("20.000đ");
+    const text = alertBannerText(alert, "Lan");
+    expect(text).toContain("Ca của Lan lệch");
+    expect(text).toContain("20.000đ");
+    expect(text).toContain("chủ tiệm");
   });
 });

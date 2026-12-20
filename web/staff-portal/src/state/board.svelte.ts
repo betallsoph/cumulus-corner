@@ -6,7 +6,6 @@ import type {
   DeviceStatus,
   DiscrepancyAlert,
   Shift,
-  ShiftCloseResult,
   ShiftState,
   StaffOrder,
   StaffStatus,
@@ -28,19 +27,20 @@ export interface BoardSnapshot {
   alertsToday: DiscrepancyAlert[];
   addons: AddonOrder[];
   cashEntries: CashEntry[];
-  closeSummaries: ShiftCloseResult[];
 }
 
 export type Board = BoardSnapshot & {
   refreshOrder: (id: string) => Promise<void>;
   refreshAll: () => Promise<boolean>;
-  recordCashEntry: (entry: CashEntry) => void;
-  applyCloseResult: (result: ShiftCloseResult) => void;
-  syncOpenShiftEntries: () => Promise<void>;
   start: () => () => void;
 };
 
-const emptyShiftState = (): ShiftState => ({ shift: null, lastClosed: null });
+const emptyShiftState = (): ShiftState => ({
+  shift: null,
+  lastClosed: null,
+  entries: [],
+  cashCollectedVnd: 0,
+});
 
 export function createBoard(): Board {
   let loading = $state(true);
@@ -57,8 +57,6 @@ export function createBoard(): Board {
   let alertsToday = $state<DiscrepancyAlert[]>([]);
   let addons = $state<AddonOrder[]>([]);
   let cashEntries = $state<CashEntry[]>([]);
-  let closeSummaries = $state<ShiftCloseResult[]>([]);
-  let openShiftId = $state<string | null>(null);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
@@ -68,21 +66,9 @@ export function createBoard(): Board {
     lastUpdateAt = now();
   };
 
-  const resetCashForShift = (sh: Shift | null) => {
-    if (!sh || sh.status !== "open") {
-      cashEntries = [];
-      openShiftId = null;
-      return;
-    }
-    if (openShiftId !== sh.id) {
-      openShiftId = sh.id;
-      cashEntries = [];
-    }
-  };
-
   const mergeShiftState = (st: ShiftState) => {
     shiftState = st;
-    resetCashForShift(st.shift);
+    cashEntries = st.entries;
   };
 
   const refreshAll = async (): Promise<boolean> => {
@@ -109,7 +95,6 @@ export function createBoard(): Board {
       shiftsToday = dayShifts;
       alertsToday = dayAlerts;
       addons = dayAddons;
-      await syncOpenShiftEntries();
       touch();
       return true;
     } catch (e) {
@@ -145,29 +130,6 @@ export function createBoard(): Board {
       orders = next;
     }
     touch();
-  };
-
-  const recordCashEntry = (entry: CashEntry) => {
-    cashEntries = [...cashEntries, entry];
-    touch();
-  };
-
-  const applyCloseResult = (result: ShiftCloseResult) => {
-    const without = closeSummaries.filter((s) => s.shift.id !== result.shift.id);
-    closeSummaries = [result, ...without];
-    cashEntries = [];
-    openShiftId = null;
-    touch();
-  };
-
-  const syncOpenShiftEntries = async () => {
-    const api = apiRef;
-    if (!api?.getOpenShiftEntries) return;
-    try {
-      cashEntries = await api.getOpenShiftEntries();
-    } catch {
-      /* ignore */
-    }
   };
 
   const start = () => {
@@ -213,7 +175,6 @@ export function createBoard(): Board {
           onCatalog: () => void refreshAll(),
           onShift: (st) => {
             mergeShiftState(st);
-            void syncOpenShiftEntries();
             touch();
           },
           onAddon: (o) => {
@@ -308,14 +269,8 @@ export function createBoard(): Board {
     get cashEntries() {
       return cashEntries;
     },
-    get closeSummaries() {
-      return closeSummaries;
-    },
-    recordCashEntry,
     refreshOrder,
     refreshAll,
-    applyCloseResult,
-    syncOpenShiftEntries,
     start,
   };
 }

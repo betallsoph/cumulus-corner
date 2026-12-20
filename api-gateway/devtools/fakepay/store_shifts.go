@@ -27,6 +27,8 @@ type shiftRecord struct {
 	note                    *string
 	status                  string
 	entries                 []cashEntry
+	expectedAmountVnd       *int
+	differenceVnd           *int
 	recordedHandoverDiffVnd *int
 }
 
@@ -126,7 +128,15 @@ func (s *Store) lastClosedLocked() *shiftRecord {
 	return last
 }
 
-func (s *Store) shiftStateLocked() (map[string]any, map[string]any) {
+func shiftCashCollected(sh *shiftRecord) int {
+	sum := 0
+	for _, e := range sh.entries {
+		sum += e.amountVnd
+	}
+	return sum
+}
+
+func (s *Store) shiftStateLocked() map[string]any {
 	open := s.openShiftLocked()
 	var openJ, lastJ any
 	if open != nil {
@@ -139,14 +149,24 @@ func (s *Store) shiftStateLocked() (map[string]any, map[string]any) {
 	} else {
 		lastJ = nil
 	}
-	return map[string]any{"shift": openJ, "lastClosed": lastJ}, nil
+	entries := []map[string]any{}
+	collected := 0
+	if open != nil {
+		for _, e := range open.entries {
+			collected += e.amountVnd
+			entries = append(entries, cashEntryToJSON(e))
+		}
+	}
+	return map[string]any{
+		"shift": openJ, "lastClosed": lastJ,
+		"entries": entries, "cashCollectedVnd": collected,
+	}
 }
 
 func (s *Store) getShiftState() map[string]any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st, _ := s.shiftStateLocked()
-	return st
+	return s.shiftStateLocked()
 }
 
 func (s *Store) addCashEntryLocked(shift *shiftRecord, amountVnd int, source, refID string) {
@@ -195,6 +215,8 @@ func (s *Store) closeShift(countedAmountVnd int, note *string) (map[string]any, 
 	sh.closedAt = &now
 	sh.countedAmountVnd = &countedAmountVnd
 	sh.note = note
+	sh.expectedAmountVnd = &expected
+	sh.differenceVnd = &diff
 	closed := shiftToJSON(sh)
 	result := map[string]any{
 		"shift":             closed,
@@ -300,10 +322,21 @@ func shiftToJSON(sh *shiftRecord) map[string]any {
 	} else {
 		note = nil
 	}
+	collected := shiftCashCollected(sh)
+	expected := sh.openingAmountVnd + collected
+	var expectedJ, diffJ any
+	if sh.status == "closed" && sh.expectedAmountVnd != nil {
+		expectedJ = *sh.expectedAmountVnd
+		diffJ = *sh.differenceVnd
+	} else {
+		expectedJ = expected
+		diffJ = nil
+	}
 	return map[string]any{
 		"id": sh.id, "shopCode": sh.shopCode, "staffName": sh.staffName,
 		"openedAt": sh.openedAt.Format(time.RFC3339), "openingAmountVnd": sh.openingAmountVnd,
 		"closedAt": closedAt, "countedAmountVnd": counted, "note": note, "status": sh.status,
+		"cashCollectedVnd": collected, "expectedAmountVnd": expectedJ, "differenceVnd": diffJ,
 	}
 }
 

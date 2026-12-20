@@ -119,14 +119,14 @@
       class="roomio-button-white w-full mb-1"
       onclick={() => run("addAddonCash")}
     >
-      Thêm add-on tiền mặt
+      Thêm đơn mua thêm tiền mặt
     </button>
     <button
       type="button"
       class="roomio-button-white w-full mb-1"
       onclick={() => run("addAddonQr")}
     >
-      Thêm add-on QR
+      Thêm đơn mua thêm quét mã
     </button>
   </aside>
 {/if}

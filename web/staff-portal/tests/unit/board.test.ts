@@ -44,7 +44,12 @@ const mockApi: StaffApi = {
   },
   listDevices: async () => [],
   resetDevice: async () => {},
-  getShift: async () => ({ shift: null, lastClosed: null }),
+  getShift: async () => ({
+    shift: null,
+    lastClosed: null,
+    entries: [],
+    cashCollectedVnd: 0,
+  }),
   openShift: async () => {
     throw new Error("unused");
   },

@@ -2,19 +2,15 @@
   import { copy } from "../copy.ts";
   import { clockTime, money } from "../format.ts";
   import type { Shift } from "../api/types.ts";
-  import { cashCollectedFromEntries } from "../shift.ts";
-  import type { CashEntry } from "../api/types.ts";
 
   interface Props {
     shift: Shift | null;
-    cashEntries: CashEntry[];
+    cashCollectedVnd: number;
     onOpen: () => void;
     onClose: () => void;
   }
 
-  let { shift, cashEntries, onOpen, onClose }: Props = $props();
-
-  const collected = $derived(cashCollectedFromEntries(cashEntries));
+  let { shift, cashCollectedVnd, onOpen, onClose }: Props = $props();
 </script>
 
 <section class="staff-shift-bar" data-testid="shift-bar">
@@ -24,7 +20,7 @@
         shift.staffName,
         clockTime(shift.openedAt),
         money(shift.openingAmountVnd),
-        money(collected),
+        money(cashCollectedVnd),
       )}
     </div>
     <button type="button" class="roomio-button" data-testid="shift-close-btn" onclick={onClose}>

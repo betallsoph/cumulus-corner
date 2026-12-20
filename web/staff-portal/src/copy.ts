@@ -133,6 +133,7 @@ export const copy = {
   paymentMethod: {
     bank: "Chuyển khoản",
     cash: "Tiền mặt",
+    qr: "Quét mã",
   } as const,
 
   source: {
@@ -169,7 +170,7 @@ export const copy = {
     opening: string,
     collected: string,
   ) =>
-    `Ca ${name}, mở lúc ${opened}, tiền đầu ca ${opening}, đã thu ${collected}`,
+    `Ca của ${name}, mở ${opened}, đầu ca ${opening}, đã thu tiền mặt ${collected}`,
   shiftOpening: "Tiền đầu ca",
   shiftCollected: "Đã thu trong ca",
   shiftExpected: "Dự kiến trong két",
@@ -184,20 +185,19 @@ export const copy = {
   shiftEntriesTitle: "Tiền mặt trong ca",
   shiftEntryTicket: "Đơn vé",
   shiftEntryManual: "Vé tay",
-  shiftEntryAddon: "Add-on",
+  shiftEntryAddon: "Mua thêm",
   todayShiftsTitle: "Ca hôm nay",
-  columnAddons: "Add-on hôm nay",
+  columnAddons: "Đơn mua thêm hôm nay",
+  tableBooth: "Buồng",
 
-  alertBannerShort: (name: string, amount: string) =>
-    `Ca ${name} thiếu ${amount}, đã báo quản lý khu vực và chủ cửa hàng`,
-  alertBannerOver: (name: string, amount: string) =>
-    `Ca ${name} thừa ${amount}, đã báo quản lý khu vực và chủ cửa hàng`,
+  alertBanner: (name: string, difference: string) =>
+    `Ca của ${name} lệch ${difference}, đã báo quản lý khu vực và chủ tiệm`,
 
   addonCard: (booth: number, detail: string, totalVnd: number) => {
     const total = totalVnd
       .toString()
       .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    return `[Booth ${booth}] ${detail}, thu ${total}đ`;
+    return `[Buồng ${booth}] ${detail}, đợi thu ${total}đ`;
   },
   addonStatus: {
     awaiting_cash: "Chờ thu tiền mặt",
@@ -214,8 +214,8 @@ export const copy = {
 
   actionAddonConfirm: "Đã thu",
   actionAddonCancel: "Hủy",
-  cancelAddonTitle: "Hủy add-on?",
-  confirmAddonCashTitle: "Xác nhận đã thu tiền add-on?",
+  cancelAddonTitle: "Hủy đơn mua thêm?",
+  confirmAddonCashTitle: "Xác nhận đã thu tiền mua thêm?",
 
   keypadClear: "Xóa hết",
   keypadDelete: "Xóa",

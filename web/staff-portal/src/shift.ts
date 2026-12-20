@@ -26,14 +26,7 @@ export function closeResultSummary(result: ShiftCloseResult): string {
 }
 
 export function alertBannerText(alert: DiscrepancyAlert, staffName: string): string {
-  const amount = money(alert.differenceVnd);
-  if (alert.differenceVnd < 0) {
-    return copy.alertBannerShort(staffName, amount);
-  }
-  if (alert.differenceVnd > 0) {
-    return copy.alertBannerOver(staffName, amount);
-  }
-  return copy.alertBannerShort(staffName, amount);
+  return copy.alertBanner(staffName, money(alert.differenceVnd));
 }
 
 export function shiftRowDifference(

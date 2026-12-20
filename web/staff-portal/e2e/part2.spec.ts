@@ -87,6 +87,8 @@ test.describe("Staff board part 2", () => {
     await page.getByTestId("close-shift-dialog").getByRole("button", { name: copy.dialogConfirm }).click();
     await expect(page.getByTestId("alert-banner")).toBeVisible();
     await expect(page.getByTestId("alert-banner")).toContainText("Lan");
+    await expect(page.getByTestId("alert-banner")).toContainText("lệch");
     await expect(page.getByTestId("alert-banner")).toContainText("20.000đ");
+    await expect(page.getByTestId("alert-banner")).toContainText("chủ tiệm");
   });
 });

@@ -661,11 +661,6 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       if (!body.reason?.trim()) throw new ApiError("invalid");
       return shiftAddon.cancelAddon(id, body.reason);
     },
-    async getOpenShiftEntries() {
-      guardAuth();
-      guardHub();
-      return shiftAddon.getOpenEntries();
-    },
     async listDevices() {
       guardAuth();
       guardHub();
@@ -947,7 +942,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
         shiftAddon.createAddonQr();
       },
       getCashEntries() {
-        return shiftAddon.getOpenEntries();
+        return shiftAddon.getShiftState().entries;
       },
       scenario: scenarioName,
     };

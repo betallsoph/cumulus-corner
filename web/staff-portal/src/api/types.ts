@@ -163,11 +163,16 @@ export interface Shift {
   countedAmountVnd: number | null;
   note: string | null;
   status: ShiftStatus;
+  cashCollectedVnd: number;
+  expectedAmountVnd: number | null;
+  differenceVnd: number | null;
 }
 
 export interface ShiftState {
   shift: Shift | null;
   lastClosed: Shift | null;
+  entries: CashEntry[];
+  cashCollectedVnd: number;
 }
 
 export interface OpenShiftRequest {
@@ -285,6 +290,5 @@ export interface StaffApi {
   confirmAddonCash(id: string): Promise<AddonOrder>;
   cancelAddon(id: string, body: CancelAddonRequest): Promise<AddonOrder>;
   /** Mock-only: cash entries for the open shift (empty when no shift). */
-  getOpenShiftEntries?(): Promise<CashEntry[]>;
   subscribe(handlers: StreamHandlers): () => void;
 }

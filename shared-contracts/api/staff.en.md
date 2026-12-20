@@ -109,10 +109,15 @@ interface Shift {
   countedAmountVnd: number | null;
   note: string | null;
   status: ShiftStatus;
+  cashCollectedVnd: number;
+  expectedAmountVnd: number | null;
+  differenceVnd: number | null;
 }
 interface ShiftState {
   shift: Shift | null;
   lastClosed: Shift | null;
+  entries: CashEntry[];
+  cashCollectedVnd: number;
 }
 interface OpenShiftRequest { staffName: string; openingAmountVnd: number }
 interface CloseShiftRequest { countedAmountVnd: number; note: string | null }

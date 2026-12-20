@@ -143,7 +143,7 @@
         <thead>
           <tr>
             <th>{copy.tableTime}</th>
-            <th>Booth</th>
+            <th>{copy.tableBooth}</th>
             <th>{copy.tableStatus}</th>
             <th>{copy.tableAmount}</th>
             <th>{copy.tablePayment}</th>
@@ -156,7 +156,11 @@
               <td>{a.boothNumber}</td>
               <td>{addonStatusLabel(a.status)}</td>
               <td>{money(a.totalVnd)}</td>
-              <td>{a.paymentMethod === "cash" ? copy.paymentMethod.cash : copy.paymentMethod.bank}</td>
+              <td>
+                {a.paymentMethod === "cash"
+                  ? copy.paymentMethod.cash
+                  : copy.paymentMethod.qr}
+              </td>
             </tr>
           {/each}
         </tbody>

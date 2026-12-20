@@ -332,7 +332,7 @@ test.describe("Staff board", () => {
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
     expect(overflow).toBe(true);
-    const buttons = await page.getByRole("button").all();
+    const buttons = await page.locator("button").all();
     const viewport = page.viewportSize()!;
     for (const btn of buttons) {
       await expect(btn).toBeVisible();
@@ -345,15 +345,18 @@ test.describe("Staff board", () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
       expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
     }
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      for (const el of document.querySelectorAll(
+        ".staff-scroll, .staff-column--pane, .staff-column__scroll",
+      )) {
+        (el as HTMLElement).scrollTop = 0;
+      }
+    });
     const overlap = await page.evaluate(() => {
       const vpW = window.innerWidth;
       const vpH = window.innerHeight;
       const rects = [...document.querySelectorAll("button")]
-        .filter(
-          (el) =>
-            !el.closest("[data-testid='today-shifts']") &&
-            !el.closest(".staff-shift-bar"),
-        )
         .map((el) => {
           const r = el.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) return null;
@@ -383,11 +386,14 @@ test.describe("Staff board", () => {
     await expect(page.getByText(copy.columnNeedsAction)).toBeVisible();
     await expect(page.getByText(copy.columnToday)).toBeVisible();
     await expect(page.getByText(copy.columnIpads)).toBeVisible();
+    await expect(page.getByTestId("shift-open-btn")).toBeVisible();
+    await expect(page.getByText(copy.todayShiftsTitle)).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: copy.tablePayment }).first(),
+    ).toBeVisible();
     await expect(
       page
-        .getByTestId("orders-column")
-        .locator("table.staff-table")
-        .first()
+        .getByTestId("addon-orders-section")
         .getByRole("columnheader", { name: copy.tablePayment }),
     ).toBeVisible();
     await expect(page.getByText(copy.bankNormal)).toBeVisible();

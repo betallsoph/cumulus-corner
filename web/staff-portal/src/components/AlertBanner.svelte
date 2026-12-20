@@ -9,16 +9,16 @@
 
   let { alerts, shiftsToday }: Props = $props();
 
-  const closeAlerts = $derived(
-  [...alerts]
-      .filter((a) => a.type === "close")
+  const reportAlerts = $derived(
+    [...alerts]
+      .filter((a) => a.type === "close" || a.type === "handover")
       .sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       ),
   );
 
   const banner = $derived.by(() => {
-    const first = closeAlerts[0];
+    const first = reportAlerts[0];
     if (!first) return null;
     const shift =
       shiftsToday.find((s) => s.id === first.shiftId) ??

@@ -29,6 +29,28 @@ function differenceLevel(diffVnd: number): "match" | "small" | "alert" {
 
 type ShiftRec = Shift & { entries: CashEntry[] };
 
+function cashCollected(sh: ShiftRec): number {
+  return sh.entries.reduce((s, e) => s + e.amountVnd, 0);
+}
+
+function shiftPublic(sh: ShiftRec): Shift {
+  const collected = cashCollected(sh);
+  if (sh.status === "closed" && sh.expectedAmountVnd != null) {
+    const { entries: _e, ...rest } = sh;
+    void _e;
+    return { ...rest, cashCollectedVnd: collected };
+  }
+  const expected = sh.openingAmountVnd + collected;
+  const { entries: _e, ...rest } = sh;
+  void _e;
+  return {
+    ...rest,
+    cashCollectedVnd: collected,
+    expectedAmountVnd: expected,
+    differenceVnd: null,
+  };
+}
+
 export interface ShiftAddonDeps {
   shopCode: string;
   now: () => number;
@@ -73,9 +95,12 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
   }
 
   function shiftState(): ShiftState {
+    const open = openShiftLocked();
     return {
-      shift: openShiftLocked(),
-      lastClosed: lastClosedLocked(),
+      shift: open ? shiftPublic(open) : null,
+      lastClosed: lastClosedLocked() ? shiftPublic(lastClosedLocked()!) : null,
+      entries: open ? [...open.entries] : [],
+      cashCollectedVnd: open ? cashCollected(open) : 0,
     };
   }
 
@@ -132,11 +157,7 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
       const d = day?.trim() || shopDay(deps.now());
       return shifts
         .filter((sh) => sh.shopCode === deps.shopCode && shopDay(sh.openedAt) === d)
-        .map((sh) => {
-          const { entries, ...rest } = sh;
-          void entries;
-          return rest;
-        });
+        .map((sh) => shiftPublic(sh));
     },
     listAlerts(day?: string) {
       const d = day?.trim() || shopDay(deps.now());
@@ -163,6 +184,9 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
         countedAmountVnd: null,
         note: null,
         status: "open",
+        cashCollectedVnd: 0,
+        expectedAmountVnd: openingAmountVnd,
+        differenceVnd: null,
         entries: [],
       };
       shifts.push(sh);
@@ -175,9 +199,7 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
         }
       }
       emitShift();
-      const { entries, ...out } = sh;
-      void entries;
-      return out;
+      return shiftPublic(sh);
     },
     closeShift(countedAmountVnd: number, note: string | null): ShiftCloseResult {
       if (countedAmountVnd < 0) throw new ApiError("invalid");
@@ -193,12 +215,13 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
       sh.closedAt = new Date(deps.now()).toISOString();
       sh.countedAmountVnd = countedAmountVnd;
       sh.note = note;
+      sh.expectedAmountVnd = expected;
+      sh.differenceVnd = diff;
+      sh.cashCollectedVnd = cashCollected(sh);
       const entries = [...sh.entries];
       emitShift();
-      const { entries: _closedEntries, ...shiftOut } = sh;
-      void _closedEntries;
       return {
-        shift: shiftOut,
+        shift: shiftPublic(sh),
         expectedAmountVnd: expected,
         countedAmountVnd,
         differenceVnd: diff,
@@ -287,10 +310,6 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
       addons.set(id, o);
       deps.onAddonEvent(o);
       return o;
-    },
-    getOpenEntries(): CashEntry[] {
-      const sh = openShiftLocked();
-      return sh ? [...sh.entries] : [];
     },
   };
 

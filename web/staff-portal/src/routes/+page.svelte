@@ -187,18 +187,18 @@
         manualOpen = true;
       }}
     />
-    <ShiftBar
-      shift={board.shiftState.shift}
-      cashEntries={board.cashEntries}
-      onOpen={() => {
-        openShiftDlg = true;
-      }}
-      onClose={() => {
-        closeShiftDlg = true;
-        void board.syncOpenShiftEntries();
-      }}
-    />
-    <div class="staff-columns">
+    <div class="staff-scroll">
+      <ShiftBar
+        shift={board.shiftState.shift}
+        cashCollectedVnd={board.shiftState.cashCollectedVnd}
+        onOpen={() => {
+          openShiftDlg = true;
+        }}
+        onClose={() => {
+          closeShiftDlg = true;
+        }}
+      />
+      <div class="staff-columns">
       <NeedsActionColumn
         orders={board.orders}
         addons={board.addons}
@@ -217,7 +217,7 @@
           pendingAddon = { addon, action };
         }}
       />
-      <div class="staff-column">
+      <div class="staff-middle-stack">
         <OrdersTable
           orders={board.orders}
           addons={board.addons}
@@ -252,9 +252,10 @@
           resetDevice = d;
         }}
       />
-    </div>
+      </div>
 
-    <TodaysShifts shifts={board.shiftsToday} closeSummaries={board.closeSummaries} />
+      <TodaysShifts shifts={board.shiftsToday} />
+    </div>
 
     {#key pending ? `${pending.order.id}:${pending.action}` : "action-none"}
       <ConfirmDialog
@@ -356,9 +357,7 @@
           if (!api) throw new ApiError("network");
           return api.closeShift({ countedAmountVnd: counted, note });
         }}
-        onDone={(result) => {
-          board.applyCloseResult(result);
-        }}
+        onDone={() => {}}
         onDismiss={() => {
           closeShiftDlg = false;
           void board.refreshAll();

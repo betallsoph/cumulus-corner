@@ -74,7 +74,7 @@
   }
 </script>
 
-<section class="staff-column" data-testid="needs-action-column">
+<section class="staff-column staff-column--pane" data-testid="needs-action-column">
   <h2 class="staff-column__title">{copy.columnNeedsAction}</h2>
   <div class="staff-column__scroll">
     {#if list.length === 0}

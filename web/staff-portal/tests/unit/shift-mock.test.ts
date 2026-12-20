@@ -19,13 +19,14 @@ describe("mock shift close", () => {
     } else {
       await api.confirmCash(cash.id);
     }
-    const entries = await api.getOpenShiftEntries!();
-    expect(entries.length).toBeGreaterThan(0);
+    const shiftState = await api.getShift();
+    expect(shiftState.entries.length).toBeGreaterThan(0);
+    expect(shiftState.cashCollectedVnd).toBeGreaterThan(0);
     const expected =
-      500_000 + entries.reduce((sum, e) => sum + e.amountVnd, 0);
+      500_000 + shiftState.entries.reduce((sum, e) => sum + e.amountVnd, 0);
     const result = await api.closeShift({ countedAmountVnd: expected, note: null });
     expect(result.level).toBe("match");
     expect(result.expectedAmountVnd).toBe(expected);
-    expect(result.entries.length).toBe(entries.length);
+    expect(result.entries.length).toBe(shiftState.entries.length);
   });
 });

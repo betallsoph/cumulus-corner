@@ -309,7 +309,14 @@
         "note": {
           "oneOf": [{ "type": "string" }, { "type": "null" }]
         },
-        "status": { "$ref": "#/$defs/ShiftStatus" }
+        "status": { "$ref": "#/$defs/ShiftStatus" },
+        "cashCollectedVnd": { "type": "integer", "minimum": 0 },
+        "expectedAmountVnd": {
+          "oneOf": [{ "type": "integer" }, { "type": "null" }]
+        },
+        "differenceVnd": {
+          "oneOf": [{ "type": "integer" }, { "type": "null" }]
+        }
       },
       "required": [
         "id",
@@ -320,12 +327,15 @@
         "closedAt",
         "countedAmountVnd",
         "note",
-        "status"
+        "status",
+        "cashCollectedVnd",
+        "expectedAmountVnd",
+        "differenceVnd"
       ],
       "additionalProperties": false
     },
     "ShiftState": {
-      "description": "Open shift and summary of the last closed shift.",
+      "description": "Open shift, last closed shift, and cash entries for the open shift.",
       "type": "object",
       "properties": {
         "shift": {
@@ -333,9 +343,14 @@
         },
         "lastClosed": {
           "oneOf": [{ "$ref": "#/$defs/Shift" }, { "type": "null" }]
-        }
+        },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CashEntry" }
+        },
+        "cashCollectedVnd": { "type": "integer", "minimum": 0 }
       },
-      "required": ["shift", "lastClosed"],
+      "required": ["shift", "lastClosed", "entries", "cashCollectedVnd"],
       "additionalProperties": false
     },
     "OpenShiftRequest": {

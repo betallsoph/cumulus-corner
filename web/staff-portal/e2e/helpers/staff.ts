@@ -56,7 +56,7 @@ export async function panelAddCashOrder(page: Page) {
 export async function panelAddAddonCash(page: Page) {
   await page
     .getByTestId("mock-panel")
-    .getByRole("button", { name: "Thêm add-on tiền mặt" })
+    .getByRole("button", { name: "Thêm đơn mua thêm tiền mặt" })
     .click();
 }
 
