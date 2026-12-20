@@ -78,12 +78,17 @@ func deviceOnlineAt(d *deviceRecord, at time.Time) bool {
 	return at.Sub(d.lastBeat) < deviceOfflineSec*time.Second
 }
 
-// NewStore loads catalog metadata and defaults.
-func NewStore(shopCode string, autoPaySec int) (*Store, error) {
+// NewStore loads catalog metadata and defaults. settingsFile is optional.
+func NewStore(shopCode string, autoPaySec int, settingsFile string) (*Store, error) {
 	if autoPaySec <= 0 {
 		autoPaySec = 8
 	}
-	st := loadSettings()
+	var st Settings
+	if settingsFile != "" {
+		st = LoadSettingsFile(settingsFile)
+	} else {
+		st = loadSettings()
+	}
 	if st.AddonAutoPaySeconds <= 0 {
 		st.AddonAutoPaySeconds = autoPaySec
 	}

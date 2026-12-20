@@ -26,6 +26,19 @@ func defaultSettings() Settings {
 	}
 }
 
+func normalizeSettings(st Settings) Settings {
+	if st.DiscrepancyThresholdVnd <= 0 {
+		st.DiscrepancyThresholdVnd = defaultSettings().DiscrepancyThresholdVnd
+	}
+	if len(st.ReportRecipients) == 0 {
+		st.ReportRecipients = defaultSettings().ReportRecipients
+	}
+	if st.BoothDevices == nil {
+		st.BoothDevices = map[string]int{}
+	}
+	return st
+}
+
 func loadSettings() Settings {
 	st := defaultSettings()
 	root, err := repoRoot()
@@ -39,16 +52,20 @@ func loadSettings() Settings {
 	if err := json.Unmarshal(b, &st); err != nil {
 		return defaultSettings()
 	}
-	if st.DiscrepancyThresholdVnd <= 0 {
-		st.DiscrepancyThresholdVnd = defaultSettings().DiscrepancyThresholdVnd
+	return normalizeSettings(st)
+}
+
+// LoadSettingsFile reads settings from path; missing file falls back to defaults.
+func LoadSettingsFile(path string) Settings {
+	st := defaultSettings()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return st
 	}
-	if len(st.ReportRecipients) == 0 {
-		st.ReportRecipients = defaultSettings().ReportRecipients
+	if err := json.Unmarshal(b, &st); err != nil {
+		return defaultSettings()
 	}
-	if st.BoothDevices == nil {
-		st.BoothDevices = map[string]int{}
-	}
-	return st
+	return normalizeSettings(st)
 }
 
 // SetSettings replaces settings (tests).

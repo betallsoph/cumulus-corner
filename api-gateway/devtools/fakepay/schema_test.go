@@ -76,7 +76,7 @@ type apiEnv struct {
 
 func newAPIEnv(t *testing.T, autoPaySec int, nowFn ...func() time.Time) *apiEnv {
 	t.Helper()
-	store, err := NewStore("DL01", autoPaySec)
+	store, err := NewStore("DL01", autoPaySec, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -547,7 +547,7 @@ func TestStaffOrdersDayFilter(t *testing.T) {
 }
 
 func TestOrderCodesUniqueUnderConcurrency(t *testing.T) {
-	store, err := NewStore("DL01", 8)
+	store, err := NewStore("DL01", 8, "")
 	if err != nil {
 		t.Fatal(err)
 	}

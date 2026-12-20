@@ -154,6 +154,67 @@ func Test401Cases(t *testing.T) {
 	}
 }
 
+func Test403CrossKindBoothStaffIpad(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer up.Close()
+	dir := t.TempDir()
+	devPath := filepath.Join(dir, "devices.json")
+	_, posKey, _ := devices.AddDevice(devPath, "DL01", "pos-ipad", "ipad")
+	_, staffKey, _ := devices.AddDevice(devPath, "DL01", "staff-pc", "staff")
+	_, boothKey, _ := devices.AddDevice(devPath, "DL01", "booth", "booth")
+	store, _ := devices.Open(devPath, 60)
+	defer store.Close()
+	cfg := &config.Config{
+		ShopID: "DL01", DeviceFile: devPath,
+		Services: map[string]string{"payment": up.URL},
+		Routes:   []config.Route{{Prefix: "/api/payment/", Upstream: "payment", StripPrefix: true}},
+		DeviceKinds: map[string]config.KindRule{
+			"pos-ipad": {AllowedPrefixes: []string{"/api/payment/pos/"}},
+			"staff-pc": {AllowedPrefixes: []string{"/api/payment/staff/"}},
+			"booth":    {AllowedPrefixes: []string{"/api/payment/booth/"}},
+		},
+		Static:   config.StaticDirs{PosDir: dir, StaffDir: dir},
+		Limits:   config.Limits{MaxBodyBytes: 1 << 20, PerDevicePerSec: 100, PerDeviceBurst: 100, PerIPPerSec: 100, PerIPBurst: 100, RevealPinPerMin: 10, IdleLimiterDropMin: 10},
+		Timeouts: config.Timeouts{ConnectSec: 1, ResponseSec: 5, HealthCheckSec: 1},
+	}
+	_ = cfg.ApplyDefaults()
+	h, _ := New(cfg, store, "test")
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+
+	do := func(key, path string) int {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+path, nil)
+		req.Header.Set("Authorization", "Device "+key)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.Body != nil {
+			resp.Body.Close()
+		}
+		return resp.StatusCode
+	}
+
+	if st := do(boothKey, "/api/payment/staff/shift"); st != http.StatusForbidden {
+		t.Fatalf("booth on staff route %d", st)
+	}
+	if st := do(boothKey, "/api/payment/pos/catalog"); st != http.StatusForbidden {
+		t.Fatalf("booth on pos route %d", st)
+	}
+	if st := do(staffKey, "/api/payment/booth/catalog"); st != http.StatusForbidden {
+		t.Fatalf("staff on booth route %d", st)
+	}
+	if st := do(posKey, "/api/payment/booth/catalog"); st != http.StatusForbidden {
+		t.Fatalf("ipad on booth route %d", st)
+	}
+	if st := do(boothKey, "/api/payment/booth/catalog"); st != http.StatusOK {
+		t.Fatalf("booth on booth route %d", st)
+	}
+}
+
 func Test403WrongKind(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(200)
