@@ -37,9 +37,9 @@ The difference report threshold (default 10,000 VND) and recipient list live in 
 ## Add-on orders from booths
 
 - The booth creates orders (extra print 15,000 VND each, digital files and video upgrade 10,000 VND — from `shared-contracts/data/addons.json` on the server).
-- Cash at the counter: a needs-action card, e.g. `[Booth 1] 1 extra print, collect 15,000 VND`, with **Collected** / **Cancel** (cancel requires a reason).
+- Cash at the counter: a needs-action card, e.g. `[Booth 1] 1 extra print, awaiting collection 15,000 VND` (same shape as the Vietnamese board line `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`), with **Collected** / **Cancel** (cancel requires a reason).
 - QR at the booth: no counter action; does not count toward the drawer.
-- After collection or payment: print state “waiting to print”, digital-unlocked flag (fake implementation).
+- After collection or payment: if the order includes extra prints → print state “waiting to print” (fake implementation); if it includes the digital upgrade → digital-unlocked flag (fake implementation).
 
 ## Mock scenarios (`?demo=`)
 
@@ -70,7 +70,7 @@ You must **open a shift** on the board (or via API) before collecting cash or cr
 
 ## API contract
 
-Staff: [`shared-contracts/api/staff.en.md`](../../../shared-contracts/api/staff.en.md), OpenAPI [`staff.openapi.yaml`](../../../shared-contracts/api/staff.openapi.yaml) — adds `shift`, `addons`, `alerts`, and live events `shift`, `addon`, `alert`.
+Staff: [`shared-contracts/api/staff.en.md`](../../../shared-contracts/api/staff.en.md), OpenAPI [`staff.openapi.yaml`](../../../shared-contracts/api/staff.openapi.yaml), schemas in [`shared-contracts/schemas/staff.schema.json`](../../../shared-contracts/schemas/staff.schema.json) — adds `shift`, `addons`, `alerts`, and live events `shift`, `addon`, `alert`.
 
 Booth (create add-ons through the gateway): [`shared-contracts/api/booth.en.md`](../../../shared-contracts/api/booth.en.md), [`booth.openapi.yaml`](../../../shared-contracts/api/booth.openapi.yaml).
 
@@ -104,6 +104,6 @@ Run `npm run size` with `VITE_STAFF_API=/api/payment/staff`. Caps: 120 KB JS, 20
 
 ## Plan reference
 
-Part 1: [`docs/plans/03-bang-nhan-vien.en.md`](../../../docs/plans/03-bang-nhan-vien.en.md) sections 12–13; ticket page alignment in [`02-trang-mua-ve.en.md`](../../../docs/plans/02-trang-mua-ve.en.md) section 12.
+Part 1: [`docs/plans/03-bang-nhan-vien.en.md`](../../../docs/plans/03-bang-nhan-vien.en.md) sections 12–13; ticket page alignment in [`docs/plans/02-trang-mua-ve.en.md`](../../../docs/plans/02-trang-mua-ve.en.md) section 12.
 
 Part 2: [`docs/plans/06-bang-nhan-vien-phan-2.en.md`](../../../docs/plans/06-bang-nhan-vien-phan-2.en.md).
