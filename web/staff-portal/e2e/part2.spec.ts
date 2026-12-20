@@ -49,8 +49,12 @@ test.describe("Staff board part 2", () => {
     await page.getByTestId("shift-open-btn").click();
     const openDlg = page.getByTestId("open-shift-dialog");
     const openConfirm = openDlg.getByTestId("open-shift-confirm");
+    await expect(openDlg.locator("input")).toHaveValue("");
     await expect(openConfirm).toBeDisabled();
     await typeMoney(openDlg, "0");
+    // An amount alone is not enough: the name of the person on duty is required.
+    await expect(openConfirm).toBeDisabled();
+    await openDlg.locator("input").fill("Mai");
     await expect(openConfirm).toBeEnabled();
     await openDlg.getByRole("button", { name: copy.keypadClear }).click();
     await expect(openConfirm).toBeDisabled();
@@ -60,7 +64,9 @@ test.describe("Staff board part 2", () => {
     await openDlg.getByRole("button", { name: copy.dialogCancel }).click();
     await expect(openDlg).toHaveCount(0);
     await page.getByTestId("shift-open-btn").click();
+    await expect(openDlg.locator("input")).toHaveValue("");
     await expect(openConfirm).toBeDisabled();
+    await openDlg.locator("input").fill("Mai");
     await typeMoney(openDlg, "0");
     await expect(openConfirm).toBeEnabled();
     await openConfirm.click();

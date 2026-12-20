@@ -12,7 +12,8 @@
 
   let { open, onOpen, onClose }: Props = $props();
 
-  let staffName = $state("Lan");
+  // Starts empty: each shift records who is on duty.
+  let staffName = $state("");
   // Starts empty on purpose: staff must count the drawer and type the amount.
   let moneyDigits = $state("");
   let busy = $state(false);
