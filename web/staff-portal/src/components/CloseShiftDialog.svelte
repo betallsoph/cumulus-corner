@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ApiError } from "../api/errors.ts";
   import { copy } from "../copy.ts";
-  import { money } from "../format.ts";
+  import { clockTime, money } from "../format.ts";
   import { digitsToVnd } from "../moneyInput.ts";
   import { closeResultSummary, expectedCashVnd } from "../shift.ts";
   import type { CashEntry, Shift, ShiftCloseResult } from "../api/types.ts";
@@ -83,7 +83,7 @@
           {#each cashEntries as e (e.at + e.referenceId)}
             <li>
               {entryLabel(e.source)} · {money(e.amountVnd)} ·
-              <span class="tabular">{e.at.slice(11, 16)}</span>
+              <span class="tabular">{clockTime(e.at)}</span>
             </li>
           {/each}
           {#if cashEntries.length === 0}
