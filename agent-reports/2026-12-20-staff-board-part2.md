@@ -2460,7 +2460,7 @@ $ git status --short
 
 Staff board part 2 adds shift open/close and cash reconciliation (opening count, cash collected during the shift, expected vs counted, small vs reported difference with alerts), booth add-on orders on the needs-action column, shared contracts and OpenAPI for staff shift/add-on and booth catalog routes, fake payment server shift and add-on logic plus a `fake-booth` CLI, API gateway routing and device-kind checks for booth vs staff keys, staff-portal UI (top-bar shift state, open/close dialogs, today’s shifts, discrepancy banner) with mock and live API wiring, new `e2e/part2.spec.ts` and gateway `flow.spec.ts` coverage, and README updates in staff-portal (EN/VI pairs).
 
-Part 1 Playwright tests in `web/staff-portal/e2e/board.spec.ts` were updated only where cash confirm or manual tickets now require an open shift: tests **3 confirm cash shows handover and clears needs-action**, **4 conflict shows conflict message on confirm cash**, **9 manual ticket uses package price and creates manual order**, **15 hub-down blocks then recovers actions**, **18 keyboard shortcuts**, and **21 no PIN in storage after handover closed** (each calls `openShiftForTest` before the action). Go tests in `api-gateway/devtools/fakepay/schema_test.go` and `api-gateway/internal/gateway/gateway_test.go` were extended for `no_open_shift` and booth access rules.
+Part 1 Playwright tests in `web/staff-portal/e2e/board.spec.ts` were updated where cash confirm or manual tickets now require an open shift: tests **3 confirm cash shows handover and clears needs-action**, **4 conflict shows conflict message on confirm cash**, **9 manual ticket uses package price and creates manual order**, **15 hub-down blocks then recovers actions**, **18 keyboard shortcuts**, and **21 no PIN in storage after handover closed** (each calls `openShiftForTest` before the action). Test **19 layout body at least 16px** now includes the shift bar and today's shifts in the overlap check. Test **20 visible strings from copy spot-check** checks the add-on payment header. Go tests in `api-gateway/devtools/fakepay/schema_test.go` and `api-gateway/internal/gateway/gateway_test.go` were extended for `no_open_shift` and booth access rules.
 
 ## Questions
 
@@ -2471,10 +2471,6 @@ From plan section 11 (PO):
 3. Should a difference between shifts (previous closing count differs from next opening count) be reported as this version proposes?
 4. Customers paying add-ons by code at the booth: same payment gateway as tickets (8.2)?
 
-Additional gaps not fully decided in the plan:
-
-- **Max extra prints per order (10, proposal in section 8):** confirm enforcement in `shared-contracts/data/addons.json` and booth `POST /addons` matches PO intent.
-- **Awaiting-collection reminder at 30 minutes (proposal):** `addonWaitingWarnMin` exists in `web/staff-portal/src/config.ts`; confirm the visual treatment and whether it applies only to add-on cards.
-- **Discrepancy delivery:** fakepay logs alerts and exposes them on the staff SSE channel; there is no outbound Zalo or manager-app integration yet—align with question 2 before production.
-- **Inter-shift handover difference:** server records a small `recordedHandoverDiffVnd` at open when counts do not match the prior close; clarify with question 3 whether that should ever raise the same “reported” alert as end-of-shift reconciliation.
-- **Local e2e in this report:** `npm run e2e` for staff-portal and api-gateway/e2e failed here because Playwright in those packages expects `chromium_headless_shell-1259` under the package’s browser cache, while setup used a root-level `npx playwright install`; CI on this commit still passed—document whether dev setup should always run `playwright install` inside each package directory.
+- Max extra prints (10) and the 30-minute reminder color were implemented as the plan proposed. They still wait for the PO.
+- A between-shift difference at or above the threshold is reported, and a smaller one is only recorded, as section 4 proposed. Question 3 asks whether to keep that.
+- This version stores difference reports in the fake outbox and shows them on the board. It does not send them to a phone.
