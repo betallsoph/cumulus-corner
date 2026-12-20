@@ -6,7 +6,7 @@ import {
   readLookParity,
   openPosTicketPackageRoomioCard,
   TICKET_CARD_REFERENCE_SELECTOR,
-  UPLOAD_CARD_LOADING_SELECTOR,
+  UPLOAD_CARD_MESSAGE_SELECTOR,
   UPLOAD_CHOOSE_PHOTOS_SELECTOR,
   UPLOAD_PRIMARY_SELECTOR,
 } from "./helpers/look-parity";
@@ -15,7 +15,14 @@ import {
   TICKET_PRIMARY_BUTTON_SELECTOR,
   TICKET_SECONDARY_BUTTON_SELECTOR,
 } from "./helpers/pos-ticket-server";
-import { expectForm, openToken, pickFiles, waitDone, waitReadyCount } from "./helpers/upload";
+import {
+  expectForm,
+  expectMessage,
+  openToken,
+  pickFiles,
+  waitDone,
+  waitReadyCount,
+} from "./helpers/upload";
 
 test.describe("look parity vs POS ticket page", () => {
   test("primary, secondary choose-photos, and white roomio-card match ticket page", async ({
@@ -39,19 +46,18 @@ test.describe("look parity vs POS ticket page", () => {
       "choose photos button",
     );
 
+    // The "invalid" code ends on the message card, which stays on screen.
+    await openToken(page, "invalid");
+    await expectMessage(page);
     const ticketCard = await context.newPage();
     await openPosTicketIdle(ticketCard);
-    await openToken(page, "demo");
-    await Promise.all([
-      page.locator(UPLOAD_CARD_LOADING_SELECTOR).waitFor({ state: "visible" }),
-      openPosTicketPackageRoomioCard(ticketCard),
-    ]);
+    await openPosTicketPackageRoomioCard(ticketCard);
     await assertUploadCardChromeMatchesTicket(
       ticketCard.locator(TICKET_CARD_REFERENCE_SELECTOR).first(),
-      page.locator(UPLOAD_CARD_LOADING_SELECTOR),
+      page.locator(UPLOAD_CARD_MESSAGE_SELECTOR),
       "card",
     );
-    const uploadCard = await readLookParity(page.locator(UPLOAD_CARD_LOADING_SELECTOR));
+    const uploadCard = await readLookParity(page.locator(UPLOAD_CARD_MESSAGE_SELECTOR));
     assertCardBackgroundWhite(uploadCard, "card");
 
     await ticketIdle.close();
