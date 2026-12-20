@@ -39,8 +39,12 @@ function describeLine(item: AddonLineItem): string {
   return `${item.quantity} ${name}`;
 }
 
+/** What was bought, from server line items, e.g. "In thêm 2 tấm, Nâng cấp ảnh số và video". */
+export function addonItemsDescription(order: AddonOrder): string {
+  return order.items.map(describeLine).join(", ");
+}
+
 /** Card headline from server line items and total. */
 export function addonCardHeadline(order: AddonOrder): string {
-  const detail = order.items.map(describeLine).join(", ");
-  return copy.addonCard(order.boothNumber, detail, order.totalVnd);
+  return copy.addonCard(order.boothNumber, addonItemsDescription(order), order.totalVnd);
 }

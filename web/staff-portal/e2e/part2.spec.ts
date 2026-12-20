@@ -76,6 +76,26 @@ test.describe("Staff board part 2", () => {
     await expect(page.getByTestId("close-shift-result")).toHaveText(copy.shiftCloseMatch);
   });
 
+  test("add-on orders table names what was bought", async ({ page }) => {
+    await openBoard(page, "quiet", { panel: true });
+    const section = page.getByTestId("addon-orders-section");
+    await expect(section.getByRole("columnheader", { name: copy.tableItems })).toBeVisible();
+
+    await panelAddAddonCash(page);
+    await page
+      .getByTestId("mock-panel")
+      .getByRole("button", { name: "Thêm đơn mua thêm quét mã" })
+      .click();
+    const cashRow = section.getByTestId("addon-row-addon-1");
+    const qrRow = section.getByTestId("addon-row-addon-2");
+    await expect(cashRow.getByTestId("addon-row-items")).toHaveText("In thêm 1 tấm");
+    await expect(qrRow.getByTestId("addon-row-items")).toHaveText("Nâng cấp ảnh số và video");
+    // Same wording as the add-on card in the needs-action column.
+    await expect(page.getByTestId("needs-addon-addon-1")).toContainText(
+      "[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ",
+    );
+  });
+
   test("no shift shows cash message without server call", async ({ page }) => {
     await openBoard(page, "rush");
     await expect(page.getByTestId("no-shift-msg").first()).toBeVisible();

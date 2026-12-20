@@ -189,6 +189,7 @@ export const copy = {
   todayShiftsTitle: "Ca hôm nay",
   columnAddons: "Đơn mua thêm hôm nay",
   tableBooth: "Buồng",
+  tableItems: "Món mua",
 
   alertBanner: (name: string, difference: string) =>
     `Ca của ${name} lệch ${difference}, đã báo quản lý khu vực và chủ tiệm`,
