@@ -19,7 +19,7 @@ export const dict = {
     unlock: "Mua bản số {amount}",
     paymentTitle: "Thanh toán chuyển khoản",
     qrHint:
-      "Nhấn giữ mã quét để lưu, rồi mở ảnh trong ứng dụng ngân hàng để quét.",
+      "Nhấn giữ mã QR để lưu, rồi mở ảnh trong ứng dụng ngân hàng để quét.",
     bankName: "Ngân hàng",
     accountNumber: "Số tài khoản",
     accountName: "Chủ tài khoản",
