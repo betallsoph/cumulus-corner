@@ -49,12 +49,12 @@ test.describe("Gateway end-to-end", () => {
     const staff = await staffContext.newPage();
 
     await pos.goto(env.posLink);
-    expect(pos.url()).not.toContain("key=");
     await expect(pos.locator(".pos-idle")).toBeVisible();
+    await expect(pos).not.toHaveURL(/[?&]key=/);
 
     await staff.goto(env.staffLink);
-    expect(staff.url()).not.toContain("key=");
     await expect(staff.getByTestId("staff-board-root")).toBeVisible();
+    await expect(staff).not.toHaveURL(/[?&]key=/);
 
     await buyHocSinhCash(pos);
     await expect(pos.getByText("Mời bạn ra quầy trả tiền mặt")).toBeVisible();
