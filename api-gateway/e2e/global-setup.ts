@@ -14,7 +14,7 @@ function run(cmd: string, cwd: string) {
 
 function parseKeysAdd(out: string): { id: string; key: string; link: string } {
   const lines = out.trim().split("\n");
-  const id = lines[0]?.replace(/^device (.+) created$/, "$1") ?? "";
+  const id = lines[0]?.replace(/^device (.+) created.*$/, "$1") ?? "";
   const key = lines.find((l) => l.startsWith("key (shown once):"))?.slice("key (shown once):".length).trim() ?? "";
   const link = lines.find((l) => l.startsWith("link:"))?.slice("link:".length).trim() ?? "";
   return { id, key, link };
@@ -29,7 +29,28 @@ export default async function globalSetup() {
 
   writeFileSync(path.join(dist, "devices.json"), '{"devices":[]}\n');
 
-  const fpProc = spawn(fp, ["-listen", "127.0.0.1:7001"], {
+  const boothOut = execSync(`"${gw}" keys add --config "${cfg}" --kind booth --name "E2E Booth 1"`, {
+    cwd: dist,
+    encoding: "utf8",
+  });
+  const booth = parseKeysAdd(boothOut);
+
+  const fpSettings = path.join(dist, "fakepay-settings.json");
+  writeFileSync(
+    fpSettings,
+    JSON.stringify(
+      {
+        discrepancyThresholdVnd: 10000,
+        reportRecipients: ["Area Manager (sample)", "Shop Owner (sample)"],
+        addonAutoPaySeconds: 8,
+        boothDevices: { [booth.id]: 1 },
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+
+  const fpProc = spawn(fp, ["-listen", "127.0.0.1:7001", "-settings", fpSettings], {
     cwd: dist,
     stdio: "ignore",
     detached: true,
@@ -95,6 +116,8 @@ export default async function globalSetup() {
     staffLink: staff.link,
     posDeviceId: pos.id,
     revokedPosLink: revoked.link,
+    staffKey: staff.key,
+    boothKey: booth.key,
   };
   mkdirSync(here, { recursive: true });
   writeFileSync(envPath, JSON.stringify(stack, null, 2));
@@ -106,6 +129,8 @@ export function readStackEnv(): {
   staffLink: string;
   posDeviceId: string;
   revokedPosLink: string;
+  staffKey: string;
+  boothKey: string;
 } {
   return JSON.parse(readFileSync(envPath, "utf8"));
 }
