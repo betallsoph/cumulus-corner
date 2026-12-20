@@ -60,7 +60,6 @@ export function createBoard(): Board {
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
-  let hadLiveConnectRef = false;
 
   const touch = () => {
     lastUpdateAt = now();
@@ -198,11 +197,11 @@ export function createBoard(): Board {
             touch();
           },
           onConnect: () => {
-            const reconnect = hadLiveConnectRef;
             connectedRef = true;
-            hadLiveConnectRef = true;
             connected = true;
-            if (reconnect) void refreshAll();
+            // Sync after the live stream is up (including the first connect) so we
+            // do not miss events that fired while the subscription was still opening.
+            void refreshAll();
           },
           onDisconnect: () => {
             connectedRef = false;
