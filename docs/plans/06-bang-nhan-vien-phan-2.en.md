@@ -5,7 +5,7 @@ This file is the plan for part 2 of the staff board (`web/staff-portal/`), with 
 Vietnamese version: [`06-bang-nhan-vien-phan-2.md`](06-bang-nhan-vien-phan-2.md) and [`06-bang-nhan-vien-phan-2-implement.md`](06-bang-nhan-vien-phan-2-implement.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 4.8, 6.2, 7.4, 8.4, 8.5, 13.5; the existing contracts [`shared-contracts/api/staff.en.md`](../../shared-contracts/api/staff.en.md) and [`shared-contracts/api/gateway.en.md`](../../shared-contracts/api/gateway.en.md).
-- Status: **proposal**, written by Claude on 20/12 right after the PO decided three questions about reconciliation. Part 2 runs on the fake payment server like part 1. Anything not marked "Decided" is a proposal waiting for the PO.
+- Status: **proposal**, written by Claude on 20/12 right after the PO decided three questions about reconciliation. Part 2 runs on the fake payment server like part 1. Anything not marked "Decided" is a proposal waiting for the PO. The agent built the first version on the afternoon of 20/12; Claude reviewed it and merged it into main the same day; the PO has not tried it on a machine yet.
 
 **How to read this file**
 

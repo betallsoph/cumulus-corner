@@ -5,7 +5,7 @@ Tệp này là kế hoạch phần 2 của bảng nhân viên (`web/staff-portal
 Bản tiếng Anh: [`06-bang-nhan-vien-phan-2.en.md`](06-bang-nhan-vien-phan-2.en.md) và [`06-bang-nhan-vien-phan-2-implement.en.md`](06-bang-nhan-vien-phan-2-implement.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, các mục 4.8, 6.2, 7.4, 8.4, 8.5, 13.5; hợp đồng hiện có [`shared-contracts/api/staff.md`](../../shared-contracts/api/staff.md) và [`shared-contracts/api/gateway.md`](../../shared-contracts/api/gateway.md).
-- Tình trạng: **bản đề xuất**, Claude viết ngày 20/12 ngay sau khi PO chốt ba câu về đối soát. Phần 2 chạy bằng máy chủ thanh toán giả như phần 1. Mọi chỗ không ghi "Đã chốt" là đề xuất, chờ PO duyệt.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 20/12 ngay sau khi PO chốt ba câu về đối soát. Phần 2 chạy bằng máy chủ thanh toán giả như phần 1. Mọi chỗ không ghi "Đã chốt" là đề xuất, chờ PO duyệt. Agent dựng xong bản đầu chiều 20/12, Claude rà rồi gộp vào main cùng ngày; PO chưa chạy thử trên máy.
 
 **Cách đọc tệp này**
 
