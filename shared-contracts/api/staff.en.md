@@ -21,7 +21,7 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contract
 | 404 | `order_not_found` | Show "Không tìm thấy đơn", reload the list |
 | 409 | `invalid_state` | The order changed elsewhere: show "Đơn vừa thay đổi, xem lại rồi bấm lại", reload that order |
 | 409 | `shift_already_open` | Show the error inside the open shift dialog, keep the dialog open |
-| 409 | `no_open_shift` | Show "Open a shift before collecting cash"; do not change cash buttons until a shift is open |
+| 409 | `no_open_shift` | Show "Open a shift before collecting cash"; do not call the server for cash collection until a shift is open |
 | other, or network error | | Show "Chưa làm được, thử lại", change nothing on the board |
 
 ## 8.2 Data types
@@ -199,7 +199,7 @@ The board never receives a full Zalo number; the server masks it first.
 | `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` if no longer `awaiting_cash`; 409 `no_open_shift` |
 | `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` if no longer `awaiting_cash` |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |
-| `POST {API}/devices/{id}/reset` | | 204 |
+| `POST {API}/devices/{id}/reset` | | 204; the server sends `reset` to that iPad |
 | `GET {API}/events` | | Live channel, section 8.4 |
 
 ## 8.4 Live channel

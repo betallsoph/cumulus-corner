@@ -120,7 +120,11 @@ describe("staff.openapi.yaml", () => {
     const doc = parseYaml(yamlText) as { paths?: Record<string, Record<string, unknown>> };
 
     const norm = (op: string) =>
-      op.replace(/^get \/orders$/, "get /orders?day=YYYY-MM-DD");
+      op
+        .replace(/^get \/orders$/, "get /orders?day=YYYY-MM-DD")
+        .replace(/^get \/shifts$/, "get /shifts?day=YYYY-MM-DD")
+        .replace(/^get \/alerts$/, "get /alerts?day=YYYY-MM-DD")
+        .replace(/^get \/addons$/, "get /addons?day=YYYY-MM-DD");
     const fromMd = [...md.matchAll(/\|\s*`([A-Z]+)\s+\{API\}([^`]+)`/g)].map((m) =>
       norm(`${m[1]!.toLowerCase()} ${m[2]!.trim()}`),
     );
