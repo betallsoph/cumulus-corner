@@ -2,9 +2,13 @@
 
 Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
-Phần 1 gồm đơn mua vé từ iPad cửa: bảng đơn trực tiếp, cột cần xử lý, xác nhận tiền mặt và đưa vé, vé tay, trạng thái iPad, tìm mã đơn. Chạy bằng dữ liệu giả cho đến khi cấu hình `VITE_STAFF_API` trỏ tới api-gateway.
+**Phần 1** — đơn mua vé từ iPad cửa: bảng đơn trực tiếp, cột cần xử lý, xác nhận tiền mặt và đưa vé, vé tay, trạng thái iPad, tìm mã đơn.
 
-Chữ trên bảng nằm ở `src/copy.ts` (tiếng Việt). Số tạm ở `src/config.ts`.
+**Phần 2** — ca làm việc và đối soát tiền mặt; đơn mua thêm từ booth (in thêm, nâng cấp ảnh số và video): mở và đóng ca, thu tiền mặt gắn với ca mở, thẻ đơn mua thêm trong cột cần xử lý, banner đỏ khi chênh lệch đủ ngưỡng báo cáo.
+
+Chạy bằng dữ liệu giả cho đến khi cấu hình `VITE_STAFF_API` trỏ tới api-gateway.
+
+Chữ trên bảng nằm ở `src/copy.ts` (tiếng Việt). Số tạm ở `src/config.ts` (gồm `addonWaitingWarnMin`: phút nhắc màu thẻ đơn mua thêm chờ thu).
 
 ## Chạy thử
 
@@ -18,6 +22,24 @@ npm run e2e
 ```
 
 Không đặt `VITE_STAFF_API` (xem `.env.example`) thì dùng mock trong trang. Đổi `?demo=` để chọn kịch bản; thêm `&panel=1` để mở bảng mô phỏng.
+
+Qua gateway: chạy `api-gateway/scripts/dev-up.sh`, mở link bảng nhân viên, **Mở ca**, thu đơn tiền mặt; tạo đơn mua thêm bằng lệnh booth giả (xem README api-gateway).
+
+## Ca làm việc và đối soát tiền mặt
+
+- Một shop một ca mở tại một thời điểm. **Mở ca**: tên người trực và số tiền đếm trong ngăn kéo; nếu ca trước có số đóng ca, hệ thống so với số mở ca (chênh lệch giữa hai ca).
+- Trong ca: mọi tiền mặt thu qua **Đã thu** (đơn vé, vé tay, đơn mua thêm tiền mặt) cộng vào ca tại thời điểm bấm. Không có ca mở → máy chủ trả 409 `no_open_shift`; bảng báo mở ca trước khi thu tiền mặt.
+- **Đóng ca**: hiển thị tiền kỳ vọng = số mở ca + tiền mặt đã thu, kèm từng dòng; nhân viên nhập số đếm và ghi chú tùy chọn.
+  - Khớp; hoặc chênh nhỏ dưới ngưỡng (chỉ lưu); hoặc |chênh| ≥ ngưỡng → báo cáo tới quản lý vùng và chủ shop (tên mẫu trong cấu hình máy chủ giả), banner đỏ trên bảng.
+
+Ngưỡng chênh lệch (mặc định 10.000 VND) và danh sách người nhận báo cáo nằm ở cấu hình fake payment (`discrepancyThresholdVnd`, `reportRecipients`); không cố định trong mã bảng.
+
+## Đơn mua thêm từ booth
+
+- Booth tạo đơn (in thêm 15.000 VND/bản, nâng cấp ảnh số và video 10.000 VND — từ `shared-contracts/data/addons.json` trên máy chủ).
+- Tiền mặt tại quầy: thẻ trong cột cần xử lý, ví dụ `[Booth 1] In thêm 1 bản, thu 15.000 VND`, nút **Đã thu** / **Hủy** (hủy cần lý do).
+- Quét mã tại booth: không cần thao tác quầy; không cộng vào ngăn kéo.
+- Sau khi thu hoặc thanh toán xong: trạng thái in “chờ in”, cờ mở tải ảnh số (phiên bản giả).
 
 ## Kịch bản giả (`?demo=`)
 
@@ -35,9 +57,24 @@ Không đặt `VITE_STAFF_API` (xem `.env.example`) thì dùng mock trong trang.
 | `zalo-fail` | Gửi Zalo lỗi trên vài đơn |
 | `unauthorized` | Máy chưa được cấp quyền |
 
+## Bảng mô phỏng (`&panel=1`)
+
+Cùng các nút phần 1 (thêm đơn, iPad, ngân hàng, kênh…). Thêm:
+
+| Nút | Việc |
+|---|---|
+| Thêm đơn mua thêm tiền mặt | Một đơn booth chờ thu tiền mặt |
+| Thêm đơn mua thêm quét mã | Đơn chờ thanh toán mã (mock tự “đã trả” sau vài giây) |
+
+Cần **mở ca** trên bảng (hoặc qua API) trước khi thu tiền mặt hoặc tạo vé tay.
+
 ## Hợp đồng API
 
-[`shared-contracts/api/staff.md`](../../../shared-contracts/api/staff.md), OpenAPI [`staff.openapi.yaml`](../../../shared-contracts/api/staff.openapi.yaml).
+Nhân viên: [`shared-contracts/api/staff.md`](../../../shared-contracts/api/staff.md), OpenAPI [`staff.openapi.yaml`](../../../shared-contracts/api/staff.openapi.yaml) — thêm `shift`, `addons`, `alerts` và sự kiện live `shift`, `addon`, `alert`.
+
+Booth (tạo đơn mua thêm qua gateway): [`shared-contracts/api/booth.md`](../../../shared-contracts/api/booth.md), [`booth.openapi.yaml`](../../../shared-contracts/api/booth.openapi.yaml).
+
+Giá mua thêm: [`shared-contracts/data/addons.json`](../../../shared-contracts/data/addons.json).
 
 ## Phím tắt
 
@@ -51,7 +88,7 @@ Không đặt `VITE_STAFF_API` (xem `.env.example`) thì dùng mock trong trang.
 
 ## Ngân sách kích thước
 
-`npm run size` với `VITE_STAFF_API=/api/payment/staff` (đo trên nhánh này: **47,3 KB** JS gzip, **6,9 KB** CSS gzip). Trần: 120 KB JS, 20 KB CSS.
+`npm run size` với `VITE_STAFF_API=/api/payment/staff`. Trần: 120 KB JS, 20 KB CSS gzip. Chạy lại `npm run size` trên nhánh hiện tại để có số đo mới sau phần 2.
 
 ## Phiên bản thư viện (`package.json`)
 
@@ -67,4 +104,6 @@ Không đặt `VITE_STAFF_API` (xem `.env.example`) thì dùng mock trong trang.
 
 ## Kế hoạch
 
-[`docs/plans/03-bang-nhan-vien.md`](../../../docs/plans/03-bang-nhan-vien.md) mục 12–13.
+Phần 1: [`docs/plans/03-bang-nhan-vien.md`](../../../docs/plans/03-bang-nhan-vien.md) mục 12–13.
+
+Phần 2: [`docs/plans/06-bang-nhan-vien-phan-2.en.md`](../../../docs/plans/06-bang-nhan-vien-phan-2.en.md).
