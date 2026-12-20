@@ -12,8 +12,8 @@ import (
 )
 
 func main() {
-	gateway := flag.String("gateway", envOrEmpty("CUMULUS_GATEWAY_URL"), "shop gateway base URL, e.g. http://127.0.0.1:8080")
-	keyFlag := flag.String("key", envOrEmpty("CUMULUS_BOOTH_DEVICE_KEY"), "booth device key (prefer CUMULUS_BOOTH_DEVICE_KEY env)")
+	gateway := flag.String("gateway", "", "shop gateway base URL (or set CUMULUS_GATEWAY_URL)")
+	keyFlag := flag.String("key", "", "booth device key (or set CUMULUS_BOOTH_DEVICE_KEY)")
 	prints := flag.Int("prints", 0, "number of extra prints to order")
 	digital := flag.Bool("digital", false, "include digital files and video upgrade")
 	pay := flag.String("pay", "cash", "payment method: cash or qr")
@@ -21,10 +21,16 @@ func main() {
 
 	key := strings.TrimSpace(*keyFlag)
 	if key == "" {
+		key = envOrEmpty("CUMULUS_BOOTH_DEVICE_KEY")
+	}
+	if key == "" {
 		fmt.Fprintln(os.Stderr, "fake-booth: booth device key required (CUMULUS_BOOTH_DEVICE_KEY or -key)")
 		os.Exit(2)
 	}
 	base := strings.TrimRight(strings.TrimSpace(*gateway), "/")
+	if base == "" {
+		base = strings.TrimRight(envOrEmpty("CUMULUS_GATEWAY_URL"), "/")
+	}
 	if base == "" {
 		fmt.Fprintln(os.Stderr, "fake-booth: gateway URL required (CUMULUS_GATEWAY_URL or -gateway)")
 		os.Exit(2)
