@@ -5,7 +5,7 @@ const VN_TZ = "Asia/Ho_Chi_Minh";
 export function money(vnd: number): string {
   const abs = Math.round(Math.abs(vnd));
   const body = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const sign = vnd < 0 ? "-" : "";
+  const sign = vnd < 0 ? "−" : "";
   return `${sign}${body}đ`;
 }
 

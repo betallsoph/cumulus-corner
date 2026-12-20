@@ -17,9 +17,10 @@ func main() {
 	addr := flag.String("listen", "127.0.0.1:7001", "listen address")
 	shop := flag.String("shop", "DL01", "shop code")
 	autoPay := flag.Int("auto-pay-seconds", 8, "bank auto pay delay")
+	settings := flag.String("settings", "", "optional settings JSON (booth device map, thresholds)")
 	flag.Parse()
 
-	store, err := fakepay.NewStore(*shop, *autoPay)
+	store, err := fakepay.NewStore(*shop, *autoPay, *settings)
 	if err != nil {
 		log.Fatal(err)
 	}

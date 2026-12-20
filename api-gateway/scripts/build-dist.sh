@@ -31,6 +31,7 @@ echo "Building Go binaries..."
   cd "$AG"
   go build -ldflags "-X main.version=dev" -o "$DIST/cumulus-gateway" ./cmd/cumulus-gateway
   go build -o "$DIST/fake-payment" ./cmd/fake-payment
+  go build -o "$DIST/fake-booth" ./cmd/fake-booth
 )
 
 cat >"$DIST/dev-config.json" <<'EOF'
@@ -57,7 +58,7 @@ cat >"$DIST/dev-config.json" <<'EOF'
       "allowedPrefixes": ["/api/payment/staff/"]
     },
     "booth": {
-      "allowedPrefixes": []
+      "allowedPrefixes": ["/api/payment/booth/"]
     }
   },
   "static": {

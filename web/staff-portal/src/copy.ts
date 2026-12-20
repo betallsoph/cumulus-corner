@@ -133,6 +133,7 @@ export const copy = {
   paymentMethod: {
     bank: "Chuyển khoản",
     cash: "Tiền mặt",
+    qr: "Quét mã",
   } as const,
 
   source: {
@@ -158,4 +159,64 @@ export const copy = {
   issueTicketTitle: "Cấp vé cho đơn này?",
   resolveTitle: "Đánh dấu đã xử lý?",
   revealPinTitle: "Hiện mã PIN?",
+
+  noOpenShiftCash: "Mở ca trước khi thu tiền mặt",
+
+  shiftOpen: "Mở ca",
+  shiftClose: "Đóng ca",
+  shiftBar: (
+    name: string,
+    opened: string,
+    opening: string,
+    collected: string,
+  ) =>
+    `Ca của ${name}, mở ${opened}, đầu ca ${opening}, đã thu tiền mặt ${collected}`,
+  shiftOpening: "Tiền đầu ca",
+  shiftCollected: "Đã thu trong ca",
+  shiftExpected: "Dự kiến trong két",
+  shiftCounted: "Đếm thực tế",
+  shiftDifference: "Chênh lệch",
+  shiftStaffName: "Tên nhân viên",
+  shiftCloseTitle: "Đóng ca",
+  shiftOpenTitle: "Mở ca",
+  shiftCloseMatch: "Khớp, không chênh lệch",
+  shiftCloseSmall: (diff: string) => `Chênh lệch nhỏ ${diff}, đã ghi nhận`,
+  shiftCloseAlert: (diff: string) => `Chênh lệch ${diff}, đã báo quản lý`,
+  shiftEntriesTitle: "Tiền mặt trong ca",
+  shiftEntryTicket: "Đơn vé",
+  shiftEntryManual: "Vé tay",
+  shiftEntryAddon: "Mua thêm",
+  todayShiftsTitle: "Ca hôm nay",
+  columnAddons: "Đơn mua thêm hôm nay",
+  tableBooth: "Buồng",
+
+  alertBanner: (name: string, difference: string) =>
+    `Ca của ${name} lệch ${difference}, đã báo quản lý khu vực và chủ tiệm`,
+
+  addonCard: (booth: number, detail: string, totalVnd: number) => {
+    const total = totalVnd
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `[Buồng ${booth}] ${detail}, đợi thu ${total}đ`;
+  },
+  addonStatus: {
+    awaiting_cash: "Chờ thu tiền mặt",
+    awaiting_payment: "Chờ thanh toán",
+    paid: "Đã thu",
+    cancelled: "Đã hủy",
+  } as const,
+
+  differenceLevel: {
+    match: "Khớp",
+    small: "Chênh nhỏ",
+    alert: "Đã báo",
+  } as const,
+
+  actionAddonConfirm: "Đã thu",
+  actionAddonCancel: "Hủy",
+  cancelAddonTitle: "Hủy đơn mua thêm?",
+  confirmAddonCashTitle: "Xác nhận đã thu tiền mua thêm?",
+
+  keypadClear: "Xóa hết",
+  keypadDelete: "Xóa",
 } as const;

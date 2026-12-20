@@ -21,7 +21,7 @@
       "allowedPrefixes": ["/api/payment/staff/"]
     },
     "booth": {
-      "allowedPrefixes": []
+      "allowedPrefixes": ["/api/payment/booth/"]
     }
   },
   "static": {

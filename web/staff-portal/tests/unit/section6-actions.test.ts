@@ -14,6 +14,7 @@ describe("plan section 6 — each action moves the order", () => {
 
   it("Đã thu (confirmCash): awaiting_cash → paid, ticket, handover, leaves needs-action", async () => {
     const api = rushApi();
+    await api.openShift({ staffName: "Test", openingAmountVnd: 500_000 });
     const cash = (await api.listOrders()).find((o) => o.status === "awaiting_cash");
     expect(cash?.needsAction).toBe(true);
 
@@ -110,6 +111,7 @@ describe("plan section 6 — each action moves the order", () => {
 
   it("Tạo vé tay (createManualTicket): manual source, cash, paid, ticket", async () => {
     const api = createMockStaffApi({ scenario: "quiet", attachWindowMock: false });
+    await api.openShift({ staffName: "Test", openingAmountVnd: 500_000 });
     const catalog = await api.getCatalog();
     const pkg = catalog.packages[0]!;
 

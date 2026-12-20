@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addonWaitingWarnMin,
   mockDeviceOfflineSec,
   noteMaxLength,
   pollWhileDisconnectedSec,
@@ -15,6 +16,7 @@ describe("config", () => {
     expect(reconnectBackoffSec).toEqual([1, 2, 5, 10]);
     expect(mockDeviceOfflineSec).toBe(15);
     expect(waitingWarnMin).toBe(5);
+    expect(addonWaitingWarnMin).toBe(30);
     expect(noteMaxLength).toBe(200);
   });
 });

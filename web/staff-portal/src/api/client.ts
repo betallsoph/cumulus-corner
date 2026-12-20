@@ -1,8 +1,16 @@
 import type {
+  AddonOrder,
+  CancelAddonRequest,
   Catalog,
+  CloseShiftRequest,
   DeviceStatus,
+  DiscrepancyAlert,
   Handover,
+  OpenShiftRequest,
   OrderHandoverResponse,
+  Shift,
+  ShiftCloseResult,
+  ShiftState,
   StaffApi,
   StaffOrder,
   StaffStatus,
@@ -103,6 +111,44 @@ export function httpStaffApi(base: string): StaffApi {
         method: "POST",
         body: "{}",
       }),
+    getShift: () => jsonRequest<ShiftState>(`${root}/shift`),
+    openShift: (body: OpenShiftRequest) =>
+      jsonRequest<Shift>(`${root}/shift/open`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    closeShift: (body: CloseShiftRequest) =>
+      jsonRequest<ShiftCloseResult>(`${root}/shift/close`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    listShifts: async (day?: string) => {
+      const q = day ? `?day=${encodeURIComponent(day)}` : "";
+      const body = await jsonRequest<{ shifts: Shift[] }>(`${root}/shifts${q}`);
+      return body.shifts;
+    },
+    listAlerts: async (day?: string) => {
+      const q = day ? `?day=${encodeURIComponent(day)}` : "";
+      const body = await jsonRequest<{ alerts: DiscrepancyAlert[] }>(
+        `${root}/alerts${q}`,
+      );
+      return body.alerts;
+    },
+    listAddons: async (day?: string) => {
+      const q = day ? `?day=${encodeURIComponent(day)}` : "";
+      const body = await jsonRequest<{ orders: AddonOrder[] }>(`${root}/addons${q}`);
+      return body.orders;
+    },
+    confirmAddonCash: (id) =>
+      jsonRequest<AddonOrder>(
+        `${root}/addons/${encodeURIComponent(id)}/confirm-cash`,
+        { method: "POST", body: "{}" },
+      ),
+    cancelAddon: (id, body: CancelAddonRequest) =>
+      jsonRequest<AddonOrder>(
+        `${root}/addons/${encodeURIComponent(id)}/cancel`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
     subscribe(handlers: StreamHandlers) {
       let stopped = false;
       let attempt = 0;
@@ -150,6 +196,24 @@ export function httpStaffApi(base: string): StaffApi {
           }
         } else if (ev.event === "catalog") {
           handlers.onCatalog?.();
+        } else if (ev.event === "shift") {
+          try {
+            handlers.onShift?.(JSON.parse(ev.data) as ShiftState);
+          } catch {
+            /* ignore */
+          }
+        } else if (ev.event === "addon") {
+          try {
+            handlers.onAddon?.(JSON.parse(ev.data) as AddonOrder);
+          } catch {
+            /* ignore */
+          }
+        } else if (ev.event === "alert") {
+          try {
+            handlers.onAlert?.(JSON.parse(ev.data) as DiscrepancyAlert);
+          } catch {
+            /* ignore */
+          }
         }
       });
 

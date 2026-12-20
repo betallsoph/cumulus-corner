@@ -1,0 +1,71 @@
+Bản tiếng Anh: [`booth.en.md`](booth.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
+Phiên bản đề xuất, chốt khi làm api-gateway và payment
+
+# Hợp đồng API giữa booth và máy chủ
+
+Hợp đồng này là **đề xuất**; đặt trong `shared-contracts` như hợp đồng bảng nhân viên. Lời gọi thật đi qua api-gateway tới payment; booth chỉ biết một địa chỉ gốc.
+
+OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/booth.schema.json`, `addon.schema.json`, và `staff.schema.json` (`AddonOrder`). Dùng lại `ErrorBody` từ `pos.schema.json`.
+
+## 8.1 Chung
+
+- Địa chỉ gốc là gateway shop cộng `/api/payment/booth`, cấu hình lúc triển khai. Lệnh fake booth đọc địa chỉ gateway từ cờ hoặc biến môi trường.
+- Mọi lời gọi gửi kèm `Authorization: Device <khóa>` nếu booth đã có khóa. Cách đưa khóa vào máy booth làm khi làm gateway.
+- Số booth lấy từ id thiết bị booth qua cấu hình máy chủ. **Không bao giờ** gửi trong body request.
+- JSON đi và về; giờ theo ISO 8601 có múi giờ; lỗi dạng `{ "error": { "code": "...", "message": "..." } }`.
+
+| HTTP | `code` | Booth làm gì |
+|---|---|---|
+| 400 | `invalid_request` | Mục add-on lạ, số lượng in không hợp lệ, hoặc dữ liệu sai khác |
+| 401 | `unauthorized_device` | Dừng và báo booth chưa được cấp quyền |
+| 403 | `unknown_booth` | Thiết bị gateway biết nhưng chưa gán số booth trong cấu hình payment |
+| 404 | `order_not_found` | Id đơn không thuộc booth này |
+| khác, hoặc lỗi mạng | | Thử lại hoặc báo lỗi trên màn booth |
+
+Bảng giá add-on và số in thêm tối đa mỗi đơn lấy từ `shared-contracts/data/addons.json`; máy chủ đọc tệp đó và không tin giá do booth gửi.
+
+## 8.2 Kiểu dữ liệu
+
+```ts
+interface AddonCatalogItem {
+  id: "extra_print" | "digital_upgrade";
+  name: { vi: string; en: string };
+  priceVnd: number;
+  maxPerOrder: number;
+}
+interface AddonCatalog { items: AddonCatalogItem[] }
+
+interface CreateAddonOrderRequest {
+  items: { id: "extra_print" | "digital_upgrade"; quantity: number }[];
+  paymentMethod: "cash" | "qr";
+}
+
+type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
+interface AddonLineItem {
+  id: "extra_print" | "digital_upgrade";
+  quantity: number;
+  amountVnd: number;
+}
+interface AddonOrder {
+  id: string;
+  boothNumber: number;
+  items: AddonLineItem[];
+  totalVnd: number;
+  paymentMethod: "cash" | "qr";
+  status: AddonOrderStatus;
+  cancelReason: string | null;
+  printState: "none" | "waiting_to_print";
+  digitalUnlocked: boolean;
+  createdAt: string;
+  paidAt: string | null;
+}
+```
+
+## 8.3 Đường gọi
+
+| Gọi | Gửi | Trả về |
+|---|---|---|
+| `GET {API}/catalog` | | 200 `AddonCatalog` |
+| `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 nếu mục lạ hoặc số lượng in không hợp lệ |
+| `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 nếu không phải đơn của booth này |

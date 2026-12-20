@@ -1,8 +1,17 @@
 import { ApiError, loadStaffApi, staffApiBase } from "../api/index.ts";
-import type { Catalog, DeviceStatus, StaffOrder, StaffStatus } from "../api/types.ts";
+import type {
+  AddonOrder,
+  CashEntry,
+  Catalog,
+  DeviceStatus,
+  DiscrepancyAlert,
+  Shift,
+  ShiftState,
+  StaffOrder,
+  StaffStatus,
+} from "../api/types.ts";
 import { now, syncServerTime } from "../clock.ts";
 import { pollWhileDisconnectedSec } from "../config.ts";
-
 export interface BoardSnapshot {
   loading: boolean;
   unauthorized: boolean;
@@ -13,6 +22,11 @@ export interface BoardSnapshot {
   connected: boolean;
   lastUpdateAt: Date | null;
   mock: boolean;
+  shiftState: ShiftState;
+  shiftsToday: Shift[];
+  alertsToday: DiscrepancyAlert[];
+  addons: AddonOrder[];
+  cashEntries: CashEntry[];
 }
 
 export type Board = BoardSnapshot & {
@@ -20,6 +34,13 @@ export type Board = BoardSnapshot & {
   refreshAll: () => Promise<boolean>;
   start: () => () => void;
 };
+
+const emptyShiftState = (): ShiftState => ({
+  shift: null,
+  lastClosed: null,
+  entries: [],
+  cashCollectedVnd: 0,
+});
 
 export function createBoard(): Board {
   let loading = $state(true);
@@ -31,30 +52,48 @@ export function createBoard(): Board {
   let connected = $state(false);
   let lastUpdateAt = $state<Date | null>(null);
   let mock = $state(!staffApiBase());
+  let shiftState = $state<ShiftState>(emptyShiftState());
+  let shiftsToday = $state<Shift[]>([]);
+  let alertsToday = $state<DiscrepancyAlert[]>([]);
+  let addons = $state<AddonOrder[]>([]);
+  let cashEntries = $state<CashEntry[]>([]);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
-  let hadLiveConnectRef = false;
 
   const touch = () => {
     lastUpdateAt = now();
+  };
+
+  const mergeShiftState = (st: ShiftState) => {
+    shiftState = st;
+    cashEntries = st.entries;
   };
 
   const refreshAll = async (): Promise<boolean> => {
     const api = apiRef;
     if (!api) return true;
     try {
-      const [st, cat, ords, devs] = await Promise.all([
-        api.getStatus(),
-        api.getCatalog(),
-        api.listOrders(),
-        api.listDevices(),
-      ]);
+      const [st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons] =
+        await Promise.all([
+          api.getStatus(),
+          api.getCatalog(),
+          api.listOrders(),
+          api.listDevices(),
+          api.getShift(),
+          api.listShifts(),
+          api.listAlerts(),
+          api.listAddons(),
+        ]);
       syncServerTime(st.serverTime);
       status = st;
       catalog = cat;
       orders = ords;
       devices = devs;
+      mergeShiftState(shift);
+      shiftsToday = dayShifts;
+      alertsToday = dayAlerts;
+      addons = dayAddons;
       touch();
       return true;
     } catch (e) {
@@ -133,12 +172,36 @@ export function createBoard(): Board {
             touch();
           },
           onCatalog: () => void refreshAll(),
+          onShift: (st) => {
+            mergeShiftState(st);
+            touch();
+          },
+          onAddon: (o) => {
+            const idx = addons.findIndex((x) => x.id === o.id);
+            if (idx < 0) addons = [o, ...addons];
+            else {
+              const next = [...addons];
+              next[idx] = o;
+              addons = next;
+            }
+            touch();
+          },
+          onAlert: (a) => {
+            const idx = alertsToday.findIndex((x) => x.id === a.id);
+            if (idx < 0) alertsToday = [a, ...alertsToday];
+            else {
+              const next = [...alertsToday];
+              next[idx] = a;
+              alertsToday = next;
+            }
+            touch();
+          },
           onConnect: () => {
-            const reconnect = hadLiveConnectRef;
             connectedRef = true;
-            hadLiveConnectRef = true;
             connected = true;
-            if (reconnect) void refreshAll();
+            // Sync after the live stream is up (including the first connect) so we
+            // do not miss events that fired while the subscription was still opening.
+            void refreshAll();
           },
           onDisconnect: () => {
             connectedRef = false;
@@ -189,6 +252,21 @@ export function createBoard(): Board {
     },
     get mock() {
       return mock;
+    },
+    get shiftState() {
+      return shiftState;
+    },
+    get shiftsToday() {
+      return shiftsToday;
+    },
+    get alertsToday() {
+      return alertsToday;
+    },
+    get addons() {
+      return addons;
+    },
+    get cashEntries() {
+      return cashEntries;
     },
     refreshOrder,
     refreshAll,

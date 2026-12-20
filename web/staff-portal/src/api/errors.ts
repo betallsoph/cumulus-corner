@@ -28,7 +28,12 @@ export async function apiErrorFromResponse(res: Response): Promise<ApiError> {
   if (res.status === 400) return new ApiError("invalid", msg);
   if (res.status === 401) return new ApiError("unauthorized", msg);
   if (res.status === 404) return new ApiError("notFound", msg);
-  if (res.status === 409) return new ApiError("conflict", msg);
-  if (body?.error?.code === "invalid_state") return new ApiError("conflict", msg);
+  const code = body?.error?.code;
+  if (res.status === 409) {
+    if (code === "shift_already_open" || code === "no_open_shift" || code === "invalid_state") {
+      return new ApiError("conflict", msg);
+    }
+    return new ApiError("conflict", msg);
+  }
   return new ApiError("network", msg ?? `HTTP ${res.status}`);
 }

@@ -105,7 +105,7 @@ paths:
               schema:
                 $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
         "409":
-          description: invalid_state (not awaiting_cash)
+          description: invalid_state (not awaiting_cash) or no_open_shift
           content:
             application/json:
               schema:
@@ -236,6 +236,194 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
+        "409":
+          description: no_open_shift
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /shift:
+    get:
+      operationId: getShiftState
+      summary: Open shift and last closed shift summary
+      responses:
+        "200":
+          description: ShiftState
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/ShiftState"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /shift/open:
+    post:
+      operationId: openShift
+      summary: Open a cash drawer shift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/OpenShiftRequest"
+      responses:
+        "201":
+          description: New shift
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Shift"
+        "409":
+          description: shift_already_open
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /shift/close:
+    post:
+      operationId: closeShift
+      summary: Close the open shift with a counted drawer amount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/CloseShiftRequest"
+      responses:
+        "200":
+          description: Shift close result
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/ShiftCloseResult"
+        "409":
+          description: no_open_shift
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /shifts:
+    get:
+      operationId: listShifts
+      summary: Shifts for a day
+      parameters:
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: YYYY-MM-DD in shop time; default today
+      responses:
+        "200":
+          description: Shift list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/ShiftList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /alerts:
+    get:
+      operationId: listDiscrepancyAlerts
+      summary: Cash difference reports for a day
+      parameters:
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: YYYY-MM-DD in shop time; default today
+      responses:
+        "200":
+          description: Alert list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/DiscrepancyAlertList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /addons:
+    get:
+      operationId: listAddonOrders
+      summary: Add-on orders for a day
+      parameters:
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: YYYY-MM-DD in shop time; default today
+      responses:
+        "200":
+          description: Add-on order list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/AddonOrderList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /addons/{id}/confirm-cash:
+    post:
+      operationId: confirmAddonCash
+      summary: Cash received for an add-on order
+      parameters:
+        - $ref: "#/components/parameters/AddonOrderId"
+      responses:
+        "200":
+          description: AddonOrder
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
+        "409":
+          description: invalid_state (not awaiting_cash) or no_open_shift
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /addons/{id}/cancel:
+    post:
+      operationId: cancelAddonOrder
+      summary: Cancel an add-on order awaiting cash
+      parameters:
+        - $ref: "#/components/parameters/AddonOrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/CancelAddonRequest"
+      responses:
+        "200":
+          description: AddonOrder
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
+        "409":
+          description: invalid_state (not awaiting_cash)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
         default:
           $ref: "#/components/responses/Error"
 
@@ -272,7 +460,8 @@ paths:
       description: |
         Read via `fetch` with optional `Authorization: Device <key>`.
         Events: `order` (StaffOrder), `device` (DeviceStatus), `status` (StaffStatus),
-        `catalog` ({}). `: ping` every 15 seconds.
+        `catalog` ({}), `shift` (ShiftState), `addon` (AddonOrder), `alert` (DiscrepancyAlert).
+        `: ping` every 15 seconds.
       responses:
         "200":
           description: text/event-stream
@@ -306,6 +495,13 @@ components:
         type: string
         minLength: 1
     DeviceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    AddonOrderId:
       name: id
       in: path
       required: true

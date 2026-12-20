@@ -1,0 +1,121 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner — Booth API
+  description: |
+    Proposed draft; to be finalized when implementing api-gateway and payment.
+    Source document: `shared-contracts/api/booth.md`.
+    `Authorization: Device <key>` on every call when the booth has a device key.
+    Booth number comes from the device id via server settings, never from the body.
+    Add-on prices: `shared-contracts/data/addons.json`.
+    Data types refer to JSON Schema under `shared-contracts/schemas/`.
+  version: 0.1.0-proposed
+
+servers:
+  - url: /api/payment/booth
+    description: Booth API base path behind the shop gateway
+
+paths:
+  /catalog:
+    get:
+      operationId: getBoothAddonCatalog
+      summary: Add-on price list
+      responses:
+        "200":
+          description: AddonCatalog
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/addon.schema.json#/$defs/AddonCatalog"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /addons:
+    post:
+      operationId: createBoothAddonOrder
+      summary: Create an add-on order from this booth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/addon.schema.json#/$defs/CreateAddonOrderRequest"
+      responses:
+        "201":
+          description: New add-on order
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /addons/{id}:
+    get:
+      operationId: getBoothAddonOrder
+      summary: Get one add-on order for this booth
+      parameters:
+        - $ref: "#/components/parameters/AddonOrderId"
+      responses:
+        "200":
+          description: AddonOrder
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
+        "404":
+          description: order_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    DeviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Value `Device <key>` for the booth device.
+
+  parameters:
+    AddonOrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+
+  responses:
+    Error:
+      description: Generic error
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"

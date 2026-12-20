@@ -283,6 +283,272 @@
     "EmptyCatalogEvent": {
       "type": "object",
       "additionalProperties": false
+    },
+    "ShiftStatus": {
+      "type": "string",
+      "enum": ["open", "closed"]
+    },
+    "Shift": {
+      "description": "Cash drawer shift for one shop.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "shopCode": { "type": "string", "minLength": 1 },
+        "staffName": { "type": "string", "minLength": 1 },
+        "openedAt": { "type": "string", "format": "date-time" },
+        "openingAmountVnd": { "type": "integer", "minimum": 0 },
+        "closedAt": {
+          "oneOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ]
+        },
+        "countedAmountVnd": {
+          "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }]
+        },
+        "note": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "status": { "$ref": "#/$defs/ShiftStatus" },
+        "cashCollectedVnd": { "type": "integer", "minimum": 0 },
+        "expectedAmountVnd": {
+          "oneOf": [{ "type": "integer" }, { "type": "null" }]
+        },
+        "differenceVnd": {
+          "oneOf": [{ "type": "integer" }, { "type": "null" }]
+        }
+      },
+      "required": [
+        "id",
+        "shopCode",
+        "staffName",
+        "openedAt",
+        "openingAmountVnd",
+        "closedAt",
+        "countedAmountVnd",
+        "note",
+        "status",
+        "cashCollectedVnd",
+        "expectedAmountVnd",
+        "differenceVnd"
+      ],
+      "additionalProperties": false
+    },
+    "ShiftState": {
+      "description": "Open shift, last closed shift, and cash entries for the open shift.",
+      "type": "object",
+      "properties": {
+        "shift": {
+          "oneOf": [{ "$ref": "#/$defs/Shift" }, { "type": "null" }]
+        },
+        "lastClosed": {
+          "oneOf": [{ "$ref": "#/$defs/Shift" }, { "type": "null" }]
+        },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CashEntry" }
+        },
+        "cashCollectedVnd": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["shift", "lastClosed", "entries", "cashCollectedVnd"],
+      "additionalProperties": false
+    },
+    "OpenShiftRequest": {
+      "type": "object",
+      "properties": {
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "openingAmountVnd": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["staffName", "openingAmountVnd"],
+      "additionalProperties": false
+    },
+    "CloseShiftRequest": {
+      "type": "object",
+      "properties": {
+        "countedAmountVnd": { "type": "integer", "minimum": 0 },
+        "note": {
+          "oneOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }]
+        }
+      },
+      "required": ["countedAmountVnd", "note"],
+      "additionalProperties": false
+    },
+    "CashEntrySource": {
+      "type": "string",
+      "enum": ["ticket_order", "manual_ticket", "addon"]
+    },
+    "CashEntry": {
+      "description": "One cash amount recorded when staff confirms collection.",
+      "type": "object",
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "amountVnd": { "type": "integer", "minimum": 1 },
+        "source": { "$ref": "#/$defs/CashEntrySource" },
+        "referenceId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["at", "amountVnd", "source", "referenceId"],
+      "additionalProperties": false
+    },
+    "DifferenceLevel": {
+      "type": "string",
+      "enum": ["match", "small", "alert"]
+    },
+    "DiscrepancyType": {
+      "type": "string",
+      "enum": ["close", "handover"]
+    },
+    "DiscrepancyAlert": {
+      "description": "Cash difference reported to area manager and shop owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "shiftId": { "type": "string", "minLength": 1 },
+        "shopCode": { "type": "string", "minLength": 1 },
+        "type": { "$ref": "#/$defs/DiscrepancyType" },
+        "expectedAmountVnd": { "type": "integer" },
+        "countedAmountVnd": { "type": "integer", "minimum": 0 },
+        "differenceVnd": { "type": "integer" },
+        "note": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "recipients": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "shiftId",
+        "shopCode",
+        "type",
+        "expectedAmountVnd",
+        "countedAmountVnd",
+        "differenceVnd",
+        "note",
+        "recipients",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "ShiftCloseResult": {
+      "type": "object",
+      "properties": {
+        "shift": { "$ref": "#/$defs/Shift" },
+        "expectedAmountVnd": { "type": "integer", "minimum": 0 },
+        "countedAmountVnd": { "type": "integer", "minimum": 0 },
+        "differenceVnd": { "type": "integer" },
+        "level": { "$ref": "#/$defs/DifferenceLevel" },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CashEntry" }
+        },
+        "alert": {
+          "oneOf": [{ "$ref": "#/$defs/DiscrepancyAlert" }, { "type": "null" }]
+        }
+      },
+      "required": [
+        "shift",
+        "expectedAmountVnd",
+        "countedAmountVnd",
+        "differenceVnd",
+        "level",
+        "entries",
+        "alert"
+      ],
+      "additionalProperties": false
+    },
+    "ShiftList": {
+      "type": "object",
+      "properties": {
+        "shifts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Shift" }
+        }
+      },
+      "required": ["shifts"],
+      "additionalProperties": false
+    },
+    "DiscrepancyAlertList": {
+      "type": "object",
+      "properties": {
+        "alerts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DiscrepancyAlert" }
+        }
+      },
+      "required": ["alerts"],
+      "additionalProperties": false
+    },
+    "AddonOrderStatus": {
+      "type": "string",
+      "enum": ["awaiting_cash", "awaiting_payment", "paid", "cancelled"]
+    },
+    "AddonPrintState": {
+      "type": "string",
+      "enum": ["none", "waiting_to_print"]
+    },
+    "AddonOrder": {
+      "description": "Add-on order from a booth, shown on the staff board.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "boothNumber": { "type": "integer", "minimum": 1 },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "addon.schema.json#/$defs/AddonLineItem" },
+          "minItems": 1
+        },
+        "totalVnd": { "type": "integer", "minimum": 1 },
+        "paymentMethod": { "$ref": "addon.schema.json#/$defs/AddonPaymentMethod" },
+        "status": { "$ref": "#/$defs/AddonOrderStatus" },
+        "cancelReason": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "printState": { "$ref": "#/$defs/AddonPrintState" },
+        "digitalUnlocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "paidAt": {
+          "oneOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "boothNumber",
+        "items",
+        "totalVnd",
+        "paymentMethod",
+        "status",
+        "cancelReason",
+        "printState",
+        "digitalUnlocked",
+        "createdAt",
+        "paidAt"
+      ],
+      "additionalProperties": false
+    },
+    "AddonOrderList": {
+      "type": "object",
+      "properties": {
+        "orders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AddonOrder" }
+        }
+      },
+      "required": ["orders"],
+      "additionalProperties": false
+    },
+    "CancelAddonRequest": {
+      "type": "object",
+      "properties": {
+        "reason": { "type": "string", "minLength": 1, "maxLength": 200 }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
     }
   }
 }

@@ -37,8 +37,26 @@ body {
 
 .staff-column {
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
+}
+
+.staff-column--pane {
+  overflow-y: auto;
+  scroll-padding-top: 5.5rem;
+}
+
+.staff-middle-stack {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: visible;
+}
+
+.staff-shell .staff-columns button,
+.staff-shell .staff-filters button {
+  scroll-margin-top: 11rem;
+  scroll-margin-bottom: 0.5rem;
 }
 
 .staff-code-xl {
@@ -80,6 +98,19 @@ body {
   flex-direction: column;
   height: 100%;
   min-width: 0;
+}
+
+.staff-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.staff-shell:has([data-testid="mock-panel"]) {
+  padding-right: 17rem;
+  box-sizing: border-box;
 }
 
 .staff-topbar {
@@ -158,4 +189,78 @@ body {
   font-size: 1.25rem;
   padding: 2rem;
   z-index: 100;
+}
+
+.staff-alert-banner {
+  padding: 0.75rem 1rem;
+  background: #dc2626;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.staff-shift-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 16px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  background: #fff;
+  clear: both;
+}
+
+.staff-shift-bar__open {
+  font-size: 1.125rem;
+  padding: 0.75rem 1.5rem;
+  flex-shrink: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.staff-shift-bar__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-today-shifts {
+  padding: 12px;
+  border-top: 1px solid #e5e7eb;
+  flex-shrink: 0;
+  background: #fff;
+}
+
+.staff-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.staff-keypad__key {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.staff-money-display {
+  margin-top: 0.25rem;
+}
+
+.staff-shift-entries {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.staff-no-shift-msg {
+  font-size: 16px;
+  color: #dc2626;
+  margin-top: 0.5rem;
+}
+
+.staff-addon-section {
+  margin-top: 1.5rem;
 }

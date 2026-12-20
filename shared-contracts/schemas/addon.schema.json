@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "addon.schema.json",
+  "$defs": {
+    "AddonItemId": {
+      "type": "string",
+      "enum": ["extra_print", "digital_upgrade"]
+    },
+    "AddonCatalogItem": {
+      "description": "One add-on row from addons.json.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/AddonItemId" },
+        "name": { "$ref": "common.schema.json#/$defs/Text" },
+        "priceVnd": { "type": "integer", "minimum": 1 },
+        "maxPerOrder": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["id", "name", "priceVnd", "maxPerOrder"],
+      "additionalProperties": false
+    },
+    "AddonCatalog": {
+      "description": "Root shape of shared-contracts/data/addons.json.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AddonCatalogItem" },
+          "minItems": 1
+        }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "AddonLineItem": {
+      "description": "One line on an add-on order.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/AddonItemId" },
+        "quantity": { "type": "integer", "minimum": 1 },
+        "amountVnd": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["id", "quantity", "amountVnd"],
+      "additionalProperties": false
+    },
+    "AddonPaymentMethod": {
+      "type": "string",
+      "enum": ["cash", "qr"]
+    },
+    "CreateAddonOrderRequest": {
+      "description": "Booth creates an add-on order; booth number comes from the device key.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "$ref": "#/$defs/AddonItemId" },
+              "quantity": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["id", "quantity"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "paymentMethod": { "$ref": "#/$defs/AddonPaymentMethod" }
+      },
+      "required": ["items", "paymentMethod"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -44,6 +44,27 @@ const mockApi: StaffApi = {
   },
   listDevices: async () => [],
   resetDevice: async () => {},
+  getShift: async () => ({
+    shift: null,
+    lastClosed: null,
+    entries: [],
+    cashCollectedVnd: 0,
+  }),
+  openShift: async () => {
+    throw new Error("unused");
+  },
+  closeShift: async () => {
+    throw new Error("unused");
+  },
+  listShifts: async () => [],
+  listAlerts: async () => [],
+  listAddons: async () => [],
+  confirmAddonCash: async () => {
+    throw new Error("unused");
+  },
+  cancelAddon: async () => {
+    throw new Error("unused");
+  },
   subscribe: (handlers) => {
     stream = handlers;
     return () => {
@@ -73,18 +94,39 @@ describe("board live reconnect", () => {
     stop = undefined;
   });
 
-  it("calls refreshAll once when the live channel reconnects after a drop", async () => {
+  it("calls refreshAll when the live channel connects, including the first connect", async () => {
     const board = createBoard();
     stop = board.start();
     await vi.waitFor(() => expect(stream).toBeDefined());
     await vi.waitFor(() => expect(statusCalls).toBe(1));
 
     stream!.onConnect?.();
-    expect(statusCalls).toBe(1);
+    await vi.waitFor(() => expect(statusCalls).toBe(2));
 
     stream!.onDisconnect?.();
     stream!.onConnect?.();
-    await vi.waitFor(() => expect(statusCalls).toBe(2));
+    await vi.waitFor(() => expect(statusCalls).toBe(3));
     expect(board.connected).toBe(true);
+  });
+
+  it("merges add-on events from the live channel into board state", async () => {
+    const board = createBoard();
+    stop = board.start();
+    await vi.waitFor(() => expect(stream).toBeDefined());
+    const addon = {
+      id: "addon-1",
+      boothNumber: 1,
+      items: [{ id: "extra_print" as const, quantity: 1, amountVnd: 15_000 }],
+      totalVnd: 15_000,
+      paymentMethod: "cash" as const,
+      status: "awaiting_cash" as const,
+      cancelReason: null,
+      printState: "none" as const,
+      digitalUnlocked: false,
+      createdAt: "2025-06-01T10:00:00+07:00",
+      paidAt: null,
+    };
+    stream!.onAddon?.(addon);
+    expect(board.addons).toEqual([addon]);
   });
 });

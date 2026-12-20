@@ -20,7 +20,7 @@ Payment thật và dịch vụ khác nằm sau gateway; trang chỉ biết base 
 |---|---|
 | `pos-ipad` | `/api/payment/pos/` |
 | `staff-pc` | `/api/payment/staff/` |
-| `booth` | (chưa có ở phần 1) |
+| `booth` | `/api/payment/booth/` |
 
 Thiết bị lạ, thiếu khóa, hoặc khóa bị thu hồi → lỗi gateway `unauthorized_device`. Thiết bị hợp lệ nhưng sai tiền tố → `forbidden_route`.
 

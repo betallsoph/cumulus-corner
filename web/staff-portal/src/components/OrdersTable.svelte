@@ -7,7 +7,8 @@
     todaySort,
     type StatusFilter,
   } from "../orders.ts";
-  import type { Catalog, StaffOrder } from "../api/types.ts";
+  import { addonStatusLabel, addonTodayRows } from "../addons.ts";
+  import type { AddonOrder, Catalog, StaffOrder } from "../api/types.ts";
   import StatusLabel from "./StatusLabel.svelte";
 
   const FILTERS: StatusFilter[] = [
@@ -24,6 +25,7 @@
 
   interface Props {
     orders: StaffOrder[];
+    addons: AddonOrder[];
     catalog: Catalog | null;
     statusFilter: StatusFilter;
     search: string;
@@ -36,6 +38,7 @@
 
   let {
     orders,
+    addons,
     catalog,
     statusFilter,
     search,
@@ -64,6 +67,7 @@
   });
 
   const rows = $derived(todaySort(filterOrders(orders, statusFilter, search)));
+  const addonRows = $derived(addonTodayRows(addons));
 </script>
 
 <section class="staff-column" data-testid="orders-column">
@@ -133,5 +137,34 @@
         {/each}
       </tbody>
     </table>
+    <div class="staff-addon-section" data-testid="addon-orders-section">
+      <h3 class="staff-column__title">{copy.columnAddons}</h3>
+      <table class="staff-table">
+        <thead>
+          <tr>
+            <th>{copy.tableTime}</th>
+            <th>{copy.tableBooth}</th>
+            <th>{copy.tableStatus}</th>
+            <th>{copy.tableAmount}</th>
+            <th>{copy.tablePayment}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each addonRows as a (a.id)}
+            <tr data-testid={`addon-row-${a.id}`}>
+              <td class="tabular">{clockTime(a.createdAt)}</td>
+              <td>{a.boothNumber}</td>
+              <td>{addonStatusLabel(a.status)}</td>
+              <td>{money(a.totalVnd)}</td>
+              <td>
+                {a.paymentMethod === "cash"
+                  ? copy.paymentMethod.cash
+                  : copy.paymentMethod.qr}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>

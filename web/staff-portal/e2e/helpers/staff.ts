@@ -53,6 +53,32 @@ export async function panelAddCashOrder(page: Page) {
   await page.getByTestId("mock-panel").getByRole("button", { name: "Thêm đơn tiền mặt" }).click();
 }
 
+export async function panelAddAddonCash(page: Page) {
+  await page
+    .getByTestId("mock-panel")
+    .getByRole("button", { name: "Thêm đơn mua thêm tiền mặt" })
+    .click();
+}
+
+export async function openShiftForTest(
+  page: Page,
+  opts: { name?: string; openingVnd?: number } = {},
+) {
+  const name = opts.name ?? "Lan";
+  const opening = opts.openingVnd ?? 500_000;
+  await page.getByTestId("shift-open-btn").click();
+  await expect(page.getByTestId("open-shift-dialog")).toBeVisible();
+  await page.getByTestId("open-shift-dialog").locator("input").fill(name);
+  await page.getByTestId("money-keypad").getByRole("button", { name: copy.keypadClear }).click();
+  for (const ch of String(opening)) {
+    if (ch === "0" || (ch >= "1" && ch <= "9")) {
+      await page.getByTestId("money-keypad").getByRole("button", { name: ch, exact: true }).click();
+    }
+  }
+  await page.getByTestId("open-shift-confirm").click();
+  await expect(page.getByTestId("shift-close-btn")).toBeVisible();
+}
+
 export async function confirmDialog(page: Page, note?: string) {
   if (note != null) {
     await page.getByRole("dialog").locator("textarea").fill(note);

@@ -13,7 +13,9 @@
     | "setDeviceOffline"
     | "setDeviceOnline"
     | "setDeviceScreen"
-    | "setHeartbeats";
+    | "setHeartbeats"
+    | "addAddonCash"
+    | "addAddonQr";
 
   const panelEnabled =
     typeof location !== "undefined" &&
@@ -111,6 +113,20 @@
       onclick={() => run("setHeartbeats")}
     >
       Dừng nhịp iPad
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("addAddonCash")}
+    >
+      Thêm đơn mua thêm tiền mặt
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("addAddonQr")}
+    >
+      Thêm đơn mua thêm quét mã
     </button>
   </aside>
 {/if}

@@ -12,7 +12,7 @@
   let { devices, onReset }: Props = $props();
 </script>
 
-<section class="staff-column" data-testid="device-column">
+<section class="staff-column staff-column--pane" data-testid="device-column">
   <h2 class="staff-column__title">{copy.columnIpads}</h2>
   <div class="staff-column__scroll">
     {#each devices as d (d.id)}

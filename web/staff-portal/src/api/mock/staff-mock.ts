@@ -15,8 +15,10 @@ import { buildScenarioSeed } from "./seed.ts";
 import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
 
 import catalogJson from "../../../../../shared-contracts/data/packages.json";
+import { createShiftAddonStore } from "./shift-addon-store.ts";
 
 const SHOP = { code: "DL01", name: "Cumulus Corner Đà Lạt" };
+const REPORT_RECIPIENTS = ["Area Manager (sample)", "Shop Owner (sample)"];
 const PIN_TTL_MS = 45 * 60 * 1000;
 const ORDER_TTL_MS = 30 * 60 * 1000;
 const MOCK_SSE_PING_MS = 5000;
@@ -205,6 +207,28 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     if (!liveStreamActive()) return;
     sseChunks.push(`event: ${event}\ndata: ${data}\n\n`);
   };
+
+  const shiftAddon = createShiftAddonStore({
+    shopCode: SHOP.code,
+    now: nowFn,
+    reportRecipients: REPORT_RECIPIENTS,
+    onShiftEvent: (state) => {
+      if (!liveStreamActive()) return;
+      for (const h of listeners) h.onShift?.(state);
+      pushSse("shift", JSON.stringify(state));
+    },
+    onAddonEvent: (order) => {
+      if (!liveStreamActive()) return;
+      for (const h of listeners) h.onAddon?.(order);
+      pushSse("addon", JSON.stringify(order));
+    },
+    onAlertEvent: (alert) => {
+      if (!liveStreamActive()) return;
+      for (const h of listeners) h.onAlert?.(alert);
+      pushSse("alert", JSON.stringify(alert));
+    },
+    schedule,
+  });
 
   const putOrder = (o: StaffOrder) => {
     const next = recomputeNeeds(o);
@@ -461,6 +485,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     async confirmCash(id) {
       guardAuth();
       guardHub();
+      shiftAddon.ensureOpenShiftForCash();
       const o = orders.get(id);
       if (!o) throw new ApiError("notFound");
       if (o.status !== "awaiting_cash") throw new ApiError("conflict");
@@ -470,6 +495,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       }
       const issued = buildTicket(o, nowFn());
       putOrder(issued.order);
+      shiftAddon.recordTicketCash(o.id, o.amountVnd);
       return issued;
     },
     async issueTicket(id, body: NoteRequest) {
@@ -560,6 +586,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     async createManualTicket(body: ManualTicketRequest) {
       guardAuth();
       guardHub();
+      shiftAddon.ensureOpenShiftForCash();
       const pkg = cat.packages.find((p) => p.id === body.packageId);
       if (!pkg) throw new ApiError("invalid");
       const created = nowFn();
@@ -590,7 +617,49 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       });
       const issued = buildTicket(o, created);
       putOrder(issued.order);
+      shiftAddon.recordManualCash(o.id, pkg.priceVnd);
       return issued;
+    },
+    async getShift() {
+      guardAuth();
+      guardHub();
+      return shiftAddon.getShiftState();
+    },
+    async openShift(body) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.openShift(body.staffName, body.openingAmountVnd);
+    },
+    async closeShift(body) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.closeShift(body.countedAmountVnd, body.note);
+    },
+    async listShifts(day) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.listShifts(day);
+    },
+    async listAlerts(day) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.listAlerts(day);
+    },
+    async listAddons(day) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.listAddons(day);
+    },
+    async confirmAddonCash(id) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.confirmAddonCash(id);
+    },
+    async     cancelAddon(id, body) {
+      guardAuth();
+      guardHub();
+      if (!body.reason?.trim()) throw new ApiError("invalid");
+      return shiftAddon.cancelAddon(id, body.reason);
     },
     async listDevices() {
       guardAuth();
@@ -654,6 +723,15 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
             if (event === "device" && data) handlers.onDevice?.(JSON.parse(data) as DeviceStatus);
             if (event === "status" && data) handlers.onStatus?.(JSON.parse(data) as StaffStatus);
             if (event === "catalog") handlers.onCatalog?.();
+            if (event === "shift" && data) {
+              handlers.onShift?.(JSON.parse(data) as import("../types.ts").ShiftState);
+            }
+            if (event === "addon" && data) {
+              handlers.onAddon?.(JSON.parse(data) as import("../types.ts").AddonOrder);
+            }
+            if (event === "alert" && data) {
+              handlers.onAlert?.(JSON.parse(data) as import("../types.ts").DiscrepancyAlert);
+            }
           }
         }
         schedule(MOCK_SSE_DRAIN_MS, drain);
@@ -663,6 +741,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       if (hubUp()) {
         emitStatus();
         for (const id of devices.keys()) emitDevice(id);
+        handlers.onShift?.(shiftAddon.getShiftState());
       }
 
       return () => {
@@ -855,6 +934,15 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       setHeartbeats(enabled: boolean) {
         for (const d of devices.values()) d.heartbeatsEnabled = enabled;
         tickDevices();
+      },
+      addAddonCash() {
+        shiftAddon.createAddonCash(1);
+      },
+      addAddonQr() {
+        shiftAddon.createAddonQr();
+      },
+      getCashEntries() {
+        return shiftAddon.getShiftState().entries;
       },
       scenario: scenarioName,
     };
