@@ -72,12 +72,21 @@
       "additionalProperties": false
     },
     "StaffTicket": {
-      "description": "Issued ticket without PIN (PIN only in Handover).",
+      "description": "Issued ticket without PIN (PIN only in Handover). usedAt and usedByBooth: when and where a booth redeemed it.",
       "type": "object",
       "properties": {
         "queueNumber": { "type": "string", "minLength": 1 },
         "issuedAt": { "type": "string", "format": "date-time" },
-        "expiresAt": { "type": "string", "format": "date-time" }
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "usedAt": {
+          "oneOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ]
+        },
+        "usedByBooth": {
+          "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }]
+        }
       },
       "required": ["queueNumber", "issuedAt", "expiresAt"],
       "additionalProperties": false
@@ -514,6 +523,13 @@
             { "type": "string", "format": "date-time" },
             { "type": "null" }
           ]
+        },
+        "code": { "type": "string", "minLength": 1 },
+        "bank": {
+          "oneOf": [
+            { "$ref": "pos.schema.json#/$defs/Bank" },
+            { "type": "null" }
+          ]
         }
       },
       "required": [
@@ -548,6 +564,84 @@
         "reason": { "type": "string", "minLength": 1, "maxLength": 200 }
       },
       "required": ["reason"],
+      "additionalProperties": false
+    },
+    "UnmatchedReason": {
+      "type": "string",
+      "enum": ["no_order", "addon_wrong_amount", "addon_not_waiting"]
+    },
+    "UnmatchedPayment": {
+      "description": "Incoming transfer that no order could take.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "ref": { "type": "string", "minLength": 1 },
+        "amountVnd": { "type": "integer", "minimum": 1 },
+        "note": { "type": "string" },
+        "at": { "type": "string", "format": "date-time" },
+        "reason": { "$ref": "#/$defs/UnmatchedReason" },
+        "suggestedCode": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "resolvedAt": {
+          "oneOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ]
+        },
+        "resolveNote": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "resolvedCode": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
+      },
+      "required": [
+        "id",
+        "provider",
+        "ref",
+        "amountVnd",
+        "note",
+        "at",
+        "reason",
+        "suggestedCode",
+        "resolvedAt",
+        "resolveNote",
+        "resolvedCode"
+      ],
+      "additionalProperties": false
+    },
+    "UnmatchedPaymentList": {
+      "type": "object",
+      "properties": {
+        "payments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UnmatchedPayment" }
+        }
+      },
+      "required": ["payments"],
+      "additionalProperties": false
+    },
+    "ResolvePaymentRequest": {
+      "description": "orderCode attaches the money to that order; null only records the note.",
+      "type": "object",
+      "properties": {
+        "note": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "orderCode": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 50 },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": ["note", "orderCode"],
+      "additionalProperties": false
+    },
+    "BoothLock": {
+      "description": "A booth that may not redeem tickets until lockedUntil.",
+      "type": "object",
+      "properties": {
+        "boothNumber": { "type": "integer", "minimum": 1 },
+        "lockedUntil": { "type": "string", "format": "date-time" }
+      },
+      "required": ["boothNumber", "lockedUntil"],
       "additionalProperties": false
     }
   }
