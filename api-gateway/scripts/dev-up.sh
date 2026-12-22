@@ -24,7 +24,7 @@ parse_add() {
   local kind=$1 name=$2
   local out id key link
   out=$("$GW" keys add --config "$CFG" --kind "$kind" --name "$name")
-  id=$(printf '%s\n' "$out" | sed -n '1s/^device \([^ ]*\) created\( (kind [^)]*)\)\?$/\1/p')
+  id=$(printf '%s\n' "$out" | sed -n '1s/^device \([^ ]*\) created.*$/\1/p')
   key=$(printf '%s\n' "$out" | sed -n 's/^key (shown once): //p')
   link=$(printf '%s\n' "$out" | sed -n 's/^link: //p')
   echo "$id|$key|$link"
