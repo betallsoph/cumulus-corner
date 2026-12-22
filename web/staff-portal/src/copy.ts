@@ -7,6 +7,7 @@ export const copy = {
     `Đang chờ: ${groups} nhóm, khoảng ${minutes} phút`,
   queueUnknown: "Đang chờ: —",
   connectionLive: "Đang cập nhật liền tay",
+  loadFailed: "Chưa tải được bảng, đang thử lại",
   connectionDown: (time: string) =>
     `Mất kết nối với máy chủ, đang thử lại · cập nhật lần cuối lúc ${time}`,
   manualTicket: "Tạo vé tay",

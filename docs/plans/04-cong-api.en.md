@@ -97,7 +97,7 @@ Routes live in the config file as a list of `{ prefix, upstream, stripPrefix }`,
 
 | What | Limit |
 |---|---|
-| Calls per device | 20 per second, bursts up to 40 |
+| Calls per device | 20 per second, bursts up to 100 (opening the staff board once is 19 calls, so with the first value of 40 a few quick reloads were blocked) |
 | Calls without a valid key, per address | 5 per second, bursts up to 10 (slows down key guessing) |
 | `POST .../reveal-pin` per device | 10 per minute (slows down PIN fishing) |
 | Request body | 1 MB |

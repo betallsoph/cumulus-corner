@@ -97,7 +97,7 @@ Các đường nằm trong tệp cấu hình thành danh sách `{ prefix, upstre
 
 | Cái gì | Giới hạn |
 |---|---|
-| Số lần gọi mỗi máy | 20 lần mỗi giây, dồn tối đa 40 |
+| Số lần gọi mỗi máy | 20 lần mỗi giây, dồn tối đa 100 (mở bảng nhân viên một lần là 19 lần gọi, nên 40 như lúc đầu thì tải lại vài lần sát nhau là bị chặn) |
 | Lần gọi không có khóa đúng, theo từng địa chỉ | 5 lần mỗi giây, dồn tối đa 10 (làm chậm việc dò khóa) |
 | `POST .../reveal-pin` mỗi máy | 10 lần mỗi phút (làm chậm việc dò mã PIN) |
 | Thân lời gọi | 1 MB |

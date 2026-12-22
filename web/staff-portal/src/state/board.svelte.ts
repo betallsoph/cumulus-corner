@@ -13,9 +13,13 @@ import type {
   UnmatchedPayment,
 } from "../api/types.ts";
 import { now, syncServerTime } from "../clock.ts";
-import { pollWhileDisconnectedSec } from "../config.ts";
+import { pollWhileDisconnectedSec, reconnectBackoffSec } from "../config.ts";
+
 export interface BoardSnapshot {
+  /** True until the first complete answer: an empty board would look like "no orders, no shift". */
   loading: boolean;
+  /** The first load failed at least once and is being tried again. */
+  loadFailed: boolean;
   unauthorized: boolean;
   status: StaffStatus | null;
   catalog: Catalog | null;
@@ -34,9 +38,11 @@ export interface BoardSnapshot {
   boothLocks: BoothLock[];
 }
 
+type RefreshResult = "ok" | "unauthorized" | "failed";
+
 export type Board = BoardSnapshot & {
   refreshOrder: (id: string) => Promise<void>;
-  refreshAll: () => Promise<boolean>;
+  refreshAll: () => Promise<RefreshResult>;
   start: () => () => void;
 };
 
@@ -55,6 +61,7 @@ function upsert<T extends { id: string }>(list: T[], item: T, where: "start" | "
 
 export function createBoard(): Board {
   let loading = $state(true);
+  let loadFailed = $state(false);
   let unauthorized = $state(false);
   let status = $state<StaffStatus | null>(null);
   let catalog = $state<Catalog | null>(null);
@@ -73,6 +80,8 @@ export function createBoard(): Board {
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
+  /** The last reload failed, so the lists may be old even while the live channel is up. */
+  let stale = false;
 
   const touch = () => {
     lastUpdateAt = now();
@@ -106,9 +115,9 @@ export function createBoard(): Board {
     cashEntries = st.entries;
   };
 
-  const refreshAll = async (): Promise<boolean> => {
+  const refreshAll = async (): Promise<RefreshResult> => {
     const api = apiRef;
-    if (!api) return true;
+    if (!api) return "failed";
     try {
       await reload(
         () =>
@@ -136,18 +145,19 @@ export function createBoard(): Board {
           unmatchedPayments = dayUnmatched;
         },
       );
-      return true;
+      stale = false;
+      connected = connectedRef;
+      return "ok";
     } catch (e) {
       if (e instanceof ApiError && e.kind === "unauthorized") {
         unauthorized = true;
         loading = false;
-        return false;
+        return "unauthorized";
       }
-      if (e instanceof ApiError && e.kind === "network") {
-        connected = false;
-        return true;
-      }
-      return true;
+      // The poll below tries again; until then the board says it is not up to date.
+      stale = true;
+      connected = false;
+      return "failed";
     }
   };
 
@@ -171,6 +181,20 @@ export function createBoard(): Board {
   const start = () => {
     let unsub: (() => void) | undefined;
     let dead = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const firstLoad = async (): Promise<RefreshResult> => {
+      for (let attempt = 0; ; attempt++) {
+        const result = await refreshAll();
+        if (result !== "failed" || dead) return result;
+        loadFailed = true;
+        const wait = reconnectBackoffSec[Math.min(attempt, reconnectBackoffSec.length - 1)]!;
+        await new Promise<void>((resolve) => {
+          retryTimer = setTimeout(resolve, wait * 1000);
+        });
+        if (dead) return result;
+      }
+    };
 
     void (async () => {
       try {
@@ -178,10 +202,10 @@ export function createBoard(): Board {
         if (dead) return;
         apiRef = api;
         mock = api.mock;
-        const ok = await refreshAll();
+        const result = await firstLoad();
         if (dead) return;
         loading = false;
-        if (!ok) return;
+        if (result !== "ok") return;
         unsub = api.subscribe({
           onStatus: (s) => {
             syncServerTime(s.serverTime);
@@ -237,19 +261,23 @@ export function createBoard(): Board {
     })();
 
     const pollTimer = setInterval(() => {
-      if (!connectedRef) void refreshAll().catch(() => {});
+      if (!loading && !unauthorized && (!connectedRef || stale)) void refreshAll();
     }, pollWhileDisconnectedSec * 1000);
 
     return () => {
       dead = true;
       unsub?.();
       clearInterval(pollTimer);
+      clearTimeout(retryTimer);
     };
   };
 
   return {
     get loading() {
       return loading;
+    },
+    get loadFailed() {
+      return loadFailed;
     },
     get unauthorized() {
       return unauthorized;

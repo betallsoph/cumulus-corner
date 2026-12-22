@@ -113,6 +113,47 @@ describe("board live reconnect", () => {
     expect(board.connected).toBe(true);
   });
 
+  it("stays on the loading screen until the first load works, and tries again by itself", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(mockApi, "getShift")
+        .mockRejectedValueOnce(new Error("429"))
+        .mockRejectedValueOnce(new Error("429"));
+      const board = createBoard();
+      stop = board.start();
+      await vi.advanceTimersByTimeAsync(0);
+      // An empty board here would offer "open shift" while a shift is already open.
+      expect([board.loading, board.loadFailed]).toEqual([true, true]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(board.loading).toBe(true);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(board.loading).toBe(false);
+      expect(stream).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reloads again after a failed reload even though the live channel is up", async () => {
+    vi.useFakeTimers();
+    try {
+      const board = createBoard();
+      stop = board.start();
+      await vi.advanceTimersByTimeAsync(0);
+      vi.spyOn(mockApi, "listOrders").mockRejectedValueOnce(new Error("429"));
+      stream!.onConnect?.();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(board.connected).toBe(false);
+      const before = statusCalls;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect([board.connected, statusCalls]).toEqual([true, before + 1]);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(statusCalls).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("merges add-on events from the live channel into board state", async () => {
     const board = createBoard();
     stop = board.start();

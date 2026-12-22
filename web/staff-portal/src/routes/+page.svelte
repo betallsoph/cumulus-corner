@@ -180,6 +180,9 @@
 {:else if board.loading}
   <div class="staff-shell" data-testid="staff-board-root">
     {copy.pageTitle}
+    {#if board.loadFailed}
+      <p data-testid="load-failed">{copy.loadFailed}</p>
+    {/if}
   </div>
 {:else}
   <div class="staff-shell" data-testid="staff-board-root">
