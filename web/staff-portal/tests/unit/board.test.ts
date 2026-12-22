@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StaffApi, StreamHandlers } from "../../src/api/types.ts";
+import type { AddonOrder, StaffApi, StreamHandlers } from "../../src/api/types.ts";
 import { createBoard } from "../../src/state/board.svelte.ts";
 
 const statusPayload = {
@@ -131,6 +131,27 @@ describe("board live reconnect", () => {
       paidAt: null,
     };
     stream!.onAddon?.(addon);
+    expect(board.addons).toEqual([addon]);
+  });
+
+  it("keeps an event that arrives while a reload is still on its way", async () => {
+    const board = createBoard();
+    stop = board.start();
+    await vi.waitFor(() => expect(stream).toBeDefined());
+    await vi.waitFor(() => expect(board.loading).toBe(false));
+
+    // The list was read before the booth ordered, and reaches the board after the event.
+    let answer!: (orders: AddonOrder[]) => void;
+    vi.spyOn(mockApi, "listAddons").mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const reload = board.refreshAll();
+    const addon = { id: "addon-9", status: "awaiting_cash" } as AddonOrder;
+    stream!.onAddon?.(addon);
+    answer([]);
+    await reload;
     expect(board.addons).toEqual([addon]);
   });
 
