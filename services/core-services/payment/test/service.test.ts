@@ -7,7 +7,7 @@ import { createPool, migrate } from "../src/db.ts";
 import * as bodySchemas from "../src/http/schemas.ts";
 import { maskPhone } from "../src/orders.ts";
 import { makeSettings } from "../src/settings.ts";
-import { dayRange, seconds, shopDay } from "../src/time.ts";
+import { dayRange, minutes, seconds, shopDay } from "../src/time.ts";
 import { crc16, vietQr } from "../src/vietqr.ts";
 import { assertShape, buy, freshDatabase, openShift, orderRequest, POS, staffOrder, startWorld } from "./helpers.ts";
 
@@ -125,6 +125,23 @@ test("the board hears about an iPad only when something changes, and when it goe
   assert.equal(await pending(), true);
   await beat("idle");
   assert.equal(await pending(), false);
+});
+
+test("an iPad nobody named leaves the list some time after its last sign of life", async (t) => {
+  const w = await startWorld(t, { deviceNames: { "ipad-named": "iPad cửa 1" } });
+  const beat = (id: string) =>
+    w.app.api.inject({
+      method: "POST",
+      url: "/pos/device/heartbeat",
+      headers: { "x-device-id": id, "x-device-kind": "pos-ipad", "x-shop-id": "DL01" },
+      payload: { screen: "idle", lang: "vi", orderId: null, build: "b1", at: w.now().toISOString() },
+    });
+  const listed = async () => (await w.staff("GET", "/devices")).body.devices.map((d: any) => d.id);
+  await beat("ipad-named");
+  await beat("ipad-old");
+  assert.deepEqual(await listed(), ["ipad-named", "ipad-old"]);
+  await w.advance(minutes(10));
+  assert.deepEqual(await listed(), ["ipad-named"]);
 });
 
 test("a copy of the database is saved after each shift, old ones are removed", async (t) => {

@@ -21,6 +21,8 @@ export interface Settings {
     /** A booth that lost the network may send the same code again within this time. */
     redeemResendSeconds: number;
     deviceOfflineSeconds: number;
+    /** An iPad without a name in deviceNames leaves the staff board after this long without a sign of life. */
+    deviceForgetMinutes: number;
     pingSeconds: number;
   };
   codeGuard: { maxWrong: number; lockMinutes: number };
@@ -30,7 +32,7 @@ export interface Settings {
   reportRecipients: string[];
   /** Device id from the gateway to booth number. */
   boothDevices: Record<string, number>;
-  /** Device id to the name shown on the staff board. */
+  /** Device id to the name shown on the staff board. iPads named here are always listed, also when they are off. */
   deviceNames: Record<string, string>;
   /** `dir` null turns backups off. */
   backup: { dir: string | null; keepDays: number; pgDump: string };
@@ -48,6 +50,7 @@ export const defaultSettings: Settings = {
     addonKeepMinutes: 30,
     redeemResendSeconds: 120,
     deviceOfflineSeconds: 15,
+    deviceForgetMinutes: 10,
     pingSeconds: 15,
   },
   codeGuard: { maxWrong: 5, lockMinutes: 5 },

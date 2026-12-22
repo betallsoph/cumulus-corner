@@ -1,6 +1,6 @@
 import type { Ctx } from "./context.ts";
 import type { Lang } from "./orders.ts";
-import { seconds } from "./time.ts";
+import { minutes, seconds } from "./time.ts";
 
 export type Screen = "idle" | "package" | "info" | "payment" | "done" | "cash" | "counter" | "paused";
 export interface Heartbeat {
@@ -53,9 +53,14 @@ async function readDevice(ctx: Ctx, id: string): Promise<DeviceStatus | null> {
 }
 
 export async function listDevices(ctx: Ctx): Promise<DeviceStatus[]> {
-  const { rows } = await ctx.pool.query<DeviceRow>(`${DEVICE_VIEW} WHERE d.shop_code = $1 ORDER BY d.id`, [
-    ctx.settings.shop.code,
-  ]);
+  const { deviceNames, times, shop } = ctx.settings;
+  // A replaced iPad gets a new id; the old one must not stay on the board as "lost" forever.
+  const { rows } = await ctx.pool.query<DeviceRow>(
+    `${DEVICE_VIEW}
+      WHERE d.shop_code = $1 AND (d.id = ANY($2) OR d.last_seen_at > $3)
+      ORDER BY d.id`,
+    [shop.code, Object.keys(deviceNames), new Date(ctx.clock().getTime() - minutes(times.deviceForgetMinutes))],
+  );
   return rows.map((d) => deviceJson(ctx, d));
 }
 

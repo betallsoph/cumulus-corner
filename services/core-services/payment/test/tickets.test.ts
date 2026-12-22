@@ -26,12 +26,13 @@ test("a booth trades the code for one photo session", async (t) => {
 
 test("two booths send the same code at once: only one gets the session", async (t) => {
   const w = await startWorld(t);
-  for (let i = 0; i < 5; i++) {
+  // Four rounds: a booth that lost five in a row would be locked, which is a different answer.
+  for (let i = 0; i < 4; i++) {
     const ticket = await buyTicket(w);
     const statuses = await Promise.all([redeem(w, ticket.pin, BOOTH_1), redeem(w, ticket.pin, BOOTH_2)]);
     assert.deepEqual(statuses.map((r) => r.status).sort(), [200, 404]);
   }
-  assert.equal((await w.sql("SELECT 1 FROM photo_sessions")).length, 5);
+  assert.equal((await w.sql("SELECT 1 FROM photo_sessions")).length, 4);
 });
 
 test("a booth that lost the network sends the code again and gets the same session", async (t) => {

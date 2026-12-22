@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:real": "PAYMENT=real playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0"

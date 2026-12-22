@@ -1,0 +1,16 @@
+{
+  "shop": { "code": "DL01", "name": "Cumulus Corner Đà Lạt", "orderCodePrefix": "DL1" },
+  "bank": { "enabled": true, "account": { "bin": "970422", "accountNumber": "0000000000" } },
+  "times": {
+    "qrMinutes": 10,
+    "orderKeepMinutes": 30,
+    "ticketMinutes": 45,
+    "addonKeepMinutes": 30
+  },
+  "codeGuard": { "maxWrong": 5, "lockMinutes": 5 },
+  "discrepancyThresholdVnd": 10000,
+  "reportRecipients": ["Area Manager (sample)", "Shop Owner (sample)"],
+  "boothDevices": { "<device id from cumulus-gateway keys add>": 1 },
+  "deviceNames": { "<device id from cumulus-gateway keys add>": "iPad cửa 1" },
+  "backup": { "dir": null, "keepDays": 14 }
+}

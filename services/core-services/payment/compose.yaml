@@ -1,0 +1,20 @@
+# PostgreSQL for development only: docker compose up -d --wait
+name: cumulus-payment-dev
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cumulus
+      POSTGRES_PASSWORD: cumulus-dev
+    ports:
+      # Not 5432, so a PostgreSQL already installed on the machine is left alone.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cumulus"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  db:
