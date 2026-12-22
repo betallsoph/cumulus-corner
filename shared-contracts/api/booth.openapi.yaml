@@ -95,6 +95,43 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /tickets/redeem:
+    post:
+      operationId: redeemTicket
+      summary: Trade a 6-digit ticket code for a photo session, once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/booth.schema.json#/$defs/RedeemTicketRequest"
+      responses:
+        "200":
+          description: RedeemedTicket
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/booth.schema.json#/$defs/RedeemedTicket"
+        "404":
+          description: ticket_not_usable (wrong, used or expired)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: too_many_attempts
+          headers:
+            Retry-After:
+              description: Seconds until this booth may try again
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     DeviceAuth:

@@ -1,6 +1,7 @@
 import { ApiError, loadStaffApi, staffApiBase } from "../api/index.ts";
 import type {
   AddonOrder,
+  BoothLock,
   CashEntry,
   Catalog,
   DeviceStatus,
@@ -9,6 +10,7 @@ import type {
   ShiftState,
   StaffOrder,
   StaffStatus,
+  UnmatchedPayment,
 } from "../api/types.ts";
 import { now, syncServerTime } from "../clock.ts";
 import { pollWhileDisconnectedSec } from "../config.ts";
@@ -27,6 +29,9 @@ export interface BoardSnapshot {
   alertsToday: DiscrepancyAlert[];
   addons: AddonOrder[];
   cashEntries: CashEntry[];
+  unmatchedPayments: UnmatchedPayment[];
+  /** Last lock heard per booth; the ones already over are filtered out when shown. */
+  boothLocks: BoothLock[];
 }
 
 export type Board = BoardSnapshot & {
@@ -57,6 +62,8 @@ export function createBoard(): Board {
   let alertsToday = $state<DiscrepancyAlert[]>([]);
   let addons = $state<AddonOrder[]>([]);
   let cashEntries = $state<CashEntry[]>([]);
+  let unmatchedPayments = $state<UnmatchedPayment[]>([]);
+  let boothLocks = $state<BoothLock[]>([]);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
@@ -74,7 +81,7 @@ export function createBoard(): Board {
     const api = apiRef;
     if (!api) return true;
     try {
-      const [st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons] =
+      const [st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons, dayUnmatched] =
         await Promise.all([
           api.getStatus(),
           api.getCatalog(),
@@ -84,6 +91,7 @@ export function createBoard(): Board {
           api.listShifts(),
           api.listAlerts(),
           api.listAddons(),
+          api.listUnmatchedPayments(),
         ]);
       syncServerTime(st.serverTime);
       status = st;
@@ -94,6 +102,7 @@ export function createBoard(): Board {
       shiftsToday = dayShifts;
       alertsToday = dayAlerts;
       addons = dayAddons;
+      unmatchedPayments = dayUnmatched;
       touch();
       return true;
     } catch (e) {
@@ -196,6 +205,23 @@ export function createBoard(): Board {
             }
             touch();
           },
+          onUnmatchedPayment: (p) => {
+            const idx = unmatchedPayments.findIndex((x) => x.id === p.id);
+            if (idx < 0) unmatchedPayments = [p, ...unmatchedPayments];
+            else {
+              const next = [...unmatchedPayments];
+              next[idx] = p;
+              unmatchedPayments = next;
+            }
+            touch();
+          },
+          onBoothLock: (lock) => {
+            boothLocks = [
+              ...boothLocks.filter((x) => x.boothNumber !== lock.boothNumber),
+              lock,
+            ];
+            touch();
+          },
           onConnect: () => {
             connectedRef = true;
             connected = true;
@@ -267,6 +293,12 @@ export function createBoard(): Board {
     },
     get cashEntries() {
       return cashEntries;
+    },
+    get unmatchedPayments() {
+      return unmatchedPayments;
+    },
+    get boothLocks() {
+      return boothLocks;
     },
     refreshOrder,
     refreshAll,

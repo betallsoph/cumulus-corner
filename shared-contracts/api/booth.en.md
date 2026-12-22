@@ -6,7 +6,7 @@ Proposed version, to be decided when building api-gateway and payment
 
 This contract is **proposed**; it lives in `shared-contracts` like the staff board contract. Real calls go through api-gateway to payment; the booth only knows one base address.
 
-OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Data types: `shared-contracts/schemas/booth.schema.json`, `addon.schema.json`, and `staff.schema.json` (`AddonOrder`). Reuses `ErrorBody` from `pos.schema.json`.
+OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Data types: `shared-contracts/schemas/booth.schema.json`, `addon.schema.json`, and `staff.schema.json` (`AddonOrder`). Reuses `Bank`, `ErrorBody` from `pos.schema.json`.
 
 ## 8.1 General
 
@@ -21,6 +21,8 @@ OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Data types: `shared-contract
 | 401 | `unauthorized_device` | Stop and report that the booth is not authorized |
 | 403 | `unknown_booth` | Device is known to the gateway but not mapped to a booth number in payment settings |
 | 404 | `order_not_found` | Order id is not this booth's order |
+| 404 | `ticket_not_usable` | The ticket code is wrong, used or expired. The server does not say which |
+| 429 | `too_many_attempts` | Too many wrong codes in a row. The booth takes no codes for the number of seconds in `Retry-After` and asks the customer to call staff |
 | other, or network error | | Retry or show an error on the booth screen |
 
 Add-on prices and maximum extra prints per order come from `shared-contracts/data/addons.json`; the server reads that file and does not trust prices from the booth.
@@ -59,8 +61,23 @@ interface AddonOrder {
   digitalUnlocked: boolean;
   createdAt: string;
   paidAt: string | null;
+  code?: string;
+  bank?: Bank | null;
+}
+
+interface RedeemTicketRequest { code: string }
+interface RedeemedTicket {
+  sessionId: string;
+  packageId: string;
+  people: number;
+  lang: "vi" | "en";
+  queueNumber: string;
+  startedAt: string;
 }
 ```
+
+`code` and `bank` exist only when the add-on is paid by QR; `Bank` is the same as in the ticket page contract.
+
 
 ## 8.3 Routes
 
@@ -69,3 +86,8 @@ interface AddonOrder {
 | `GET {API}/catalog` | | 200 `AddonCatalog` |
 | `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 for unknown items or invalid print counts |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 if it is not this booth's order |
+| `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
+
+- Each ticket code works once. When two booths send the same code at the same time, only one gets it.
+- If the same booth sends the same code again within 2 minutes (for example after a dropped connection), it gets the same `sessionId` back and the ticket is not lost.
+- After 5 wrong codes in a row the booth is locked for 5 minutes and the staff board shows a card. One right code starts the count again. Both numbers are payment settings.

@@ -65,6 +65,10 @@ const mockApi: StaffApi = {
   cancelAddon: async () => {
     throw new Error("unused");
   },
+  listUnmatchedPayments: async () => [],
+  resolvePayment: async () => {
+    throw new Error("unused");
+  },
   subscribe: (handlers) => {
     stream = handlers;
     return () => {
@@ -128,5 +132,33 @@ describe("board live reconnect", () => {
     };
     stream!.onAddon?.(addon);
     expect(board.addons).toEqual([addon]);
+  });
+
+  it("keeps one entry per unmatched payment and per locked booth", async () => {
+    const board = createBoard();
+    stop = board.start();
+    await vi.waitFor(() => expect(stream).toBeDefined());
+    const payment = {
+      id: "trf-1",
+      provider: "fake",
+      ref: "FT1",
+      amountVnd: 39_000,
+      note: "",
+      at: "2025-06-01T10:00:00+07:00",
+      reason: "no_order" as const,
+      suggestedCode: null,
+      resolvedAt: null,
+      resolveNote: null,
+      resolvedCode: null,
+    };
+    const done = { ...payment, resolvedAt: "2025-06-01T10:05:00+07:00", resolveNote: "ok" };
+    stream!.onUnmatchedPayment?.(payment);
+    stream!.onUnmatchedPayment?.(done);
+    expect(board.unmatchedPayments).toEqual([done]);
+
+    stream!.onBoothLock?.({ boothNumber: 1, lockedUntil: "2025-06-01T10:05:00+07:00" });
+    const later = { boothNumber: 1, lockedUntil: "2025-06-01T10:20:00+07:00" };
+    stream!.onBoothLock?.(later);
+    expect(board.boothLocks).toEqual([later]);
   });
 });

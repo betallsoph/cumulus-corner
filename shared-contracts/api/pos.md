@@ -56,7 +56,7 @@ type OrderStatus =
 
 interface Order {
   id: string;                 // mã nội bộ, khó đoán
-  code: string;               // mã đơn ngắn để khách đọc cho nhân viên, ví dụ "D417"
+  code: string;               // mã đơn ngắn để khách đọc cho nhân viên, ví dụ "DL1-417"
   status: OrderStatus;
   method: "bank" | "cash";
   packageId: string;

@@ -6,7 +6,7 @@ Phiên bản đề xuất, chốt khi làm api-gateway và payment
 
 Hợp đồng này là **đề xuất**; đặt trong `shared-contracts` như hợp đồng bảng nhân viên. Lời gọi thật đi qua api-gateway tới payment; booth chỉ biết một địa chỉ gốc.
 
-OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/booth.schema.json`, `addon.schema.json`, và `staff.schema.json` (`AddonOrder`). Dùng lại `ErrorBody` từ `pos.schema.json`.
+OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/booth.schema.json`, `addon.schema.json`, và `staff.schema.json` (`AddonOrder`). Dùng lại `Bank`, `ErrorBody` từ `pos.schema.json`.
 
 ## 8.1 Chung
 
@@ -21,6 +21,8 @@ OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 401 | `unauthorized_device` | Dừng và báo booth chưa được cấp quyền |
 | 403 | `unknown_booth` | Thiết bị gateway biết nhưng chưa gán số booth trong cấu hình payment |
 | 404 | `order_not_found` | Id đơn không thuộc booth này |
+| 404 | `ticket_not_usable` | Mã vé sai, đã dùng hoặc hết hạn. Máy chủ không nói rõ là trường hợp nào |
+| 429 | `too_many_attempts` | Nhập sai quá nhiều lần liền. Buồng dừng nhận mã đúng số giây trong `Retry-After` và mời khách gọi nhân viên |
 | khác, hoặc lỗi mạng | | Thử lại hoặc báo lỗi trên màn booth |
 
 Bảng giá add-on và số in thêm tối đa mỗi đơn lấy từ `shared-contracts/data/addons.json`; máy chủ đọc tệp đó và không tin giá do booth gửi.
@@ -59,8 +61,23 @@ interface AddonOrder {
   digitalUnlocked: boolean;
   createdAt: string;
   paidAt: string | null;
+  code?: string;
+  bank?: Bank | null;
+}
+
+interface RedeemTicketRequest { code: string }
+interface RedeemedTicket {
+  sessionId: string;
+  packageId: string;
+  people: number;
+  lang: "vi" | "en";
+  queueNumber: string;
+  startedAt: string;
 }
 ```
+
+`code` và `bank` chỉ có khi khách mua thêm trả bằng quét mã; `Bank` giống hợp đồng trang mua vé.
+
 
 ## 8.3 Đường gọi
 
@@ -69,3 +86,8 @@ interface AddonOrder {
 | `GET {API}/catalog` | | 200 `AddonCatalog` |
 | `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 nếu mục lạ hoặc số lượng in không hợp lệ |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 nếu không phải đơn của booth này |
+| `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
+
+- Mỗi mã vé dùng được một lần. Hai buồng nhập cùng một mã cùng lúc thì chỉ một buồng được nhận.
+- Buồng gửi lại đúng mã đó trong 2 phút (ví dụ rớt mạng giữa chừng) thì nhận lại đúng `sessionId` cũ, không mất vé.
+- Sai 5 lần liền thì buồng bị khóa 5 phút và bảng nhân viên hiện thẻ báo. Nhập đúng một lần thì đếm lại từ đầu. Hai con số này nằm trong cài đặt của payment.

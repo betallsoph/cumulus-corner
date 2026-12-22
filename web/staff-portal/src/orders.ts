@@ -34,6 +34,11 @@ function hasTicket(order: StaffOrder): boolean {
   return order.ticket != null;
 }
 
+/** A used code no longer opens a booth, so there is nothing left to show. */
+function ticketUsed(order: StaffOrder): boolean {
+  return order.ticket?.usedAt != null;
+}
+
 export function mainAction(order: StaffOrder): StaffAction | null {
   if (!order.needsAction) return null;
   if (order.needsActionReason === "awaiting_cash") return "confirmCash";
@@ -78,7 +83,7 @@ export function validActions(order: StaffOrder): StaffAction[] {
     default:
       break;
   }
-  return actions;
+  return ticketUsed(order) ? actions.filter((a) => a !== "revealPin") : actions;
 }
 
 export function actionNeedsNote(action: StaffAction, order: StaffOrder): boolean {

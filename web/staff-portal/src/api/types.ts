@@ -79,6 +79,8 @@ export interface StaffTicket {
   queueNumber: string;
   issuedAt: string;
   expiresAt: string;
+  usedAt?: string | null;
+  usedByBooth?: number | null;
 }
 
 export type NeedsActionReason =
@@ -249,10 +251,40 @@ export interface AddonOrder {
   digitalUnlocked: boolean;
   createdAt: string;
   paidAt: string | null;
+  code?: string;
 }
 
 export interface CancelAddonRequest {
   reason: string;
+}
+
+export type UnmatchedReason = "no_order" | "addon_wrong_amount" | "addon_not_waiting";
+
+/** Incoming transfer that no order could take. */
+export interface UnmatchedPayment {
+  id: string;
+  provider: string;
+  ref: string;
+  amountVnd: number;
+  note: string;
+  at: string;
+  reason: UnmatchedReason;
+  suggestedCode: string | null;
+  resolvedAt: string | null;
+  resolveNote: string | null;
+  resolvedCode: string | null;
+}
+
+export interface ResolvePaymentRequest {
+  note: string;
+  /** Attaches the money to that order; null only records the note. */
+  orderCode: string | null;
+}
+
+/** A booth that may not redeem tickets until lockedUntil. */
+export interface BoothLock {
+  boothNumber: number;
+  lockedUntil: string;
 }
 
 export interface StreamHandlers {
@@ -263,6 +295,8 @@ export interface StreamHandlers {
   onShift?: (state: ShiftState) => void;
   onAddon?: (order: AddonOrder) => void;
   onAlert?: (alert: DiscrepancyAlert) => void;
+  onUnmatchedPayment?: (payment: UnmatchedPayment) => void;
+  onBoothLock?: (lock: BoothLock) => void;
   onDisconnect?: () => void;
   onConnect?: () => void;
 }
@@ -289,6 +323,8 @@ export interface StaffApi {
   listAddons(day?: string): Promise<AddonOrder[]>;
   confirmAddonCash(id: string): Promise<AddonOrder>;
   cancelAddon(id: string, body: CancelAddonRequest): Promise<AddonOrder>;
+  listUnmatchedPayments(day?: string): Promise<UnmatchedPayment[]>;
+  resolvePayment(id: string, body: ResolvePaymentRequest): Promise<UnmatchedPayment>;
   /** Mock-only: cash entries for the open shift (empty when no shift). */
   subscribe(handlers: StreamHandlers): () => void;
 }

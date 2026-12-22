@@ -427,6 +427,67 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /unmatched-payments:
+    get:
+      operationId: listUnmatchedPayments
+      summary: Incoming money no order could take, for a day
+      parameters:
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: YYYY-MM-DD in shop time; default today, which also lists older ones still open
+      responses:
+        "200":
+          description: Unmatched payment list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/UnmatchedPaymentList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /unmatched-payments/{id}/resolve:
+    post:
+      operationId: resolveUnmatchedPayment
+      summary: Attach the money to an order, or record how it was handled
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/ResolvePaymentRequest"
+      responses:
+        "200":
+          description: UnmatchedPayment
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/UnmatchedPayment"
+        "404":
+          description: payment_not_found or order_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (already handled, or the add-on order cannot take it)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
   /devices:
     get:
       operationId: listDevices
@@ -460,7 +521,8 @@ paths:
       description: |
         Read via `fetch` with optional `Authorization: Device <key>`.
         Events: `order` (StaffOrder), `device` (DeviceStatus), `status` (StaffStatus),
-        `catalog` ({}), `shift` (ShiftState), `addon` (AddonOrder), `alert` (DiscrepancyAlert).
+        `catalog` ({}), `shift` (ShiftState), `addon` (AddonOrder), `alert` (DiscrepancyAlert),
+        `unmatched_payment` (UnmatchedPayment), `booth_lock` (BoothLock).
         `: ping` every 15 seconds.
       responses:
         "200":

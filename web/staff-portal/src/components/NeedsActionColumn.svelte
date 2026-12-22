@@ -1,19 +1,31 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { copy } from "../copy.ts";
   import { addonAwaitingCash, addonCardHeadline } from "../addons.ts";
   import { clockTime, money, paymentReceivedVnd, waitedFor } from "../format.ts";
   import { mainAction, needsActionSort, reasonText } from "../orders.ts";
-  import type { AddonOrder, Catalog, StaffOrder } from "../api/types.ts";
+  import type {
+    AddonOrder,
+    BoothLock,
+    Catalog,
+    StaffOrder,
+    UnmatchedPayment,
+  } from "../api/types.ts";
   import { addonWaitingWarnMin, waitingWarnMin } from "../config.ts";
   import { now } from "../clock.ts";
+  import { activeBoothLocks, unmatchedOpen, unmatchedReasonText } from "../unmatched.ts";
 
-  type NeedsItem =
+  type NeedsItem = { id: string; since: string } & (
     | { kind: "order"; order: StaffOrder }
-    | { kind: "addon"; addon: AddonOrder };
+    | { kind: "addon"; addon: AddonOrder }
+    | { kind: "payment"; payment: UnmatchedPayment }
+  );
 
   interface Props {
     orders: StaffOrder[];
     addons: AddonOrder[];
+    unmatchedPayments: UnmatchedPayment[];
+    boothLocks: BoothLock[];
     catalog: Catalog | null;
     selectedId: string | null;
     hasOpenShift: boolean;
@@ -23,39 +35,59 @@
       action: NonNullable<ReturnType<typeof mainAction>>,
     ) => void;
     onAddonAction: (addon: AddonOrder, action: "confirm" | "cancel") => void;
+    onPayment: (payment: UnmatchedPayment) => void;
   }
 
   let {
     orders,
     addons,
+    unmatchedPayments,
+    boothLocks,
     catalog,
     selectedId,
     hasOpenShift,
     onSelect,
     onMainAction,
     onAddonAction,
+    onPayment,
   }: Props = $props();
 
   const orderList = $derived(needsActionSort(orders));
   const addonList = $derived(addonAwaitingCash(addons));
-  const nowMs = $derived(now().getTime());
+  // Waiting times and booth locks change with the clock alone, without any event.
+  let nowMs = $state(now().getTime());
+  onMount(() => {
+    const t = setInterval(() => {
+      nowMs = now().getTime();
+    }, 1000);
+    return () => clearInterval(t);
+  });
+
+  const paymentList = $derived(unmatchedOpen(unmatchedPayments));
+  const locks = $derived(activeBoothLocks(boothLocks, nowMs));
 
   const list = $derived.by((): NeedsItem[] => {
     const items: NeedsItem[] = [
-      ...orderList.map((order) => ({ kind: "order" as const, order })),
-      ...addonList.map((addon) => ({ kind: "addon" as const, addon })),
+      ...orderList.map((order) => ({
+        kind: "order" as const,
+        id: order.id,
+        since: order.createdAt,
+        order,
+      })),
+      ...addonList.map((addon) => ({
+        kind: "addon" as const,
+        id: addon.id,
+        since: addon.createdAt,
+        addon,
+      })),
+      ...paymentList.map((payment) => ({
+        kind: "payment" as const,
+        id: payment.id,
+        since: payment.at,
+        payment,
+      })),
     ];
-    return items.sort((a, b) => {
-      const ta =
-        a.kind === "order"
-          ? new Date(a.order.createdAt).getTime()
-          : new Date(a.addon.createdAt).getTime();
-      const tb =
-        b.kind === "order"
-          ? new Date(b.order.createdAt).getTime()
-          : new Date(b.addon.createdAt).getTime();
-      return ta - tb;
-    });
+    return items.sort((a, b) => new Date(a.since).getTime() - new Date(b.since).getTime());
   });
 
   function packageName(packageId: string): string {
@@ -77,10 +109,16 @@
 <section class="staff-column staff-column--pane" data-testid="needs-action-column">
   <h2 class="staff-column__title">{copy.columnNeedsAction}</h2>
   <div class="staff-column__scroll">
-    {#if list.length === 0}
+    {#each locks as lock (lock.boothNumber)}
+      <div class="roomio-card staff-card p-4" data-testid={`booth-lock-${lock.boothNumber}`}>
+        <div class="font-medium text-base">{copy.boothLockTitle(lock.boothNumber)}</div>
+        <div class="text-sm mt-1">{copy.boothLockDetail(clockTime(lock.lockedUntil))}</div>
+      </div>
+    {/each}
+    {#if list.length === 0 && locks.length === 0}
       <p>{copy.needsActionEmpty}</p>
     {:else}
-      {#each list as item (item.kind === "order" ? item.order.id : item.addon.id)}
+      {#each list as item (item.id)}
         {#if item.kind === "order"}
           {@const o = item.order}
           {@const action = mainAction(o)}
@@ -141,6 +179,27 @@
                 {actionCopy(action)}
               </button>
             {/if}
+          </div>
+        {:else if item.kind === "payment"}
+          {@const p = item.payment}
+          {@const waitMin = Math.floor((nowMs - new Date(p.at).getTime()) / 60_000)}
+          {@const waitClass = waitMin >= waitingWarnMin ? "staff-wait--warn" : ""}
+          <div class="roomio-card staff-card p-4" data-testid={`needs-payment-${p.id}`}>
+            <div class="font-medium text-base">{copy.unmatchedTitle}</div>
+            <div class="font-medium mt-1">{money(p.amountVnd)}</div>
+            <div class="text-sm mt-1">{unmatchedReasonText(p)}</div>
+            <div class="text-sm mt-1 break-words">
+              {p.note ? copy.unmatchedNote(p.note) : copy.unmatchedNoteEmpty}
+            </div>
+            <div class="text-sm mt-1 tabular">{clockTime(p.at)}</div>
+            <div class="text-sm mt-1 tabular {waitClass}">{waitedFor(p.at, nowMs)}</div>
+            <button
+              type="button"
+              class="roomio-button mt-3 w-full"
+              onclick={() => onPayment(p)}
+            >
+              {copy.unmatchedAction}
+            </button>
           </div>
         {:else}
           {@const a = item.addon}
