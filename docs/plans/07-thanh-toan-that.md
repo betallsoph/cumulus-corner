@@ -1,0 +1,136 @@
+# Kế hoạch: Thanh toán thật, phần 1 (lưu đơn, vé, ca làm; nhận tin báo tiền về)
+
+Tệp này là kế hoạch cho dịch vụ `payment` (`services/core-services/payment/`), thay cho máy chủ thanh toán giả `api-gateway/devtools/fakepay/` khi chạy thật. Các bước làm cho agent viết sau khi PO chọn ngôn ngữ (câu 1, mục 11).
+
+Bản tiếng Anh: [`07-thanh-toan-that.en.md`](07-thanh-toan-that.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
+- Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 4.1, 4.2, 4.5, 7.1, 7.6, 8.1 tới 8.5, 10.4, 12.7, 13.2; các hợp đồng đang có trong `shared-contracts/api/`: `pos.md`, `staff.md`, `booth.md`, `gateway.md`.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 22/12. Phần lõi trước đây PO cho tạm hoãn (mục 12.7), nên chưa viết code khi PO chưa bảo làm.
+
+**Cách đọc tệp này**
+
+- **Đã chốt**: PO đã chốt và có trong docx. Agent không được đổi.
+- **Đề xuất**: Claude gợi ý, PO chưa chốt. Con số tạm nào cũng nằm trong cài đặt để đổi một chỗ.
+
+---
+
+## 1. Phần này làm gì
+
+Máy chủ giả hiện giữ mọi thứ trong bộ nhớ: tắt máy là mất đơn, mất mã vé, mất ca làm. Đơn chuyển khoản thì cứ vài giây là tự coi như đã trả. Phần này làm dịch vụ thật, trả lời đúng các hợp đồng đang có, nên trang mua vé, bảng nhân viên và cổng API gần như không phải sửa.
+
+Dịch vụ thật làm bốn việc mà bản giả chưa làm:
+
+1. Lưu đơn, tiền, vé, ca làm, đơn mua thêm vào cơ sở dữ liệu. Tắt máy bật lại vẫn còn đủ.
+2. Khớp tin báo tiền về với đơn, kể cả khi tiền về trễ, chuyển trùng hay sai số tiền.
+3. Mã vé 6 số dùng một lần: buồng đổi mã lấy phiên chụp, đổi rồi thì mã hết tác dụng.
+4. Chặn dò mã vé: nhập sai nhiều lần thì khóa tạm buồng đó.
+
+## 2. Những gì đã chốt (lấy từ docx)
+
+- **Đã chốt** (4.1): chia nhiều dịch vụ nhỏ; đang có phiên thì dữ liệu nằm trên máy chủ trong tiệm, phiên xong thì đẩy lên mây.
+- **Đã chốt tạm** (4.1): mọi thứ gắn mã tiệm; mã đơn khách đọc không trùng giữa các tiệm; bảng giá chung nhưng từng tiệm sửa giá riêng được; mỗi tiệm một máy chủ, rớt mạng vẫn bán.
+- **Đã chốt** (8.2): làm dần; giấy phép kinh doanh và cổng thanh toán để sau khi app chạy được.
+- **Đã chốt** (8.5): đối soát theo ca, lệch từ 10.000đ thì báo cả quản lý khu vực lẫn chủ tiệm, đầu ca đếm két.
+- **Đã chốt** (8.4): phần trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
+- Theo docx (7.1, 8.3): mã vé 6 số, dùng một lần, hết hạn sau 30 tới 60 phút; số thứ tự và mã vé là hai mã khác nhau.
+- Theo docx (7.6): không nuốt tiền khách; tiền trễ, trùng hay sai số tiền thì cấp vé hoặc báo nhân viên.
+- Theo docx (4.2): cơ sở dữ liệu là PostgreSQL chạy trong Docker.
+
+## 3. Chưa làm trong phần này, và vì sao
+
+| Việc | Vì sao chưa |
+|---|---|
+| Nối với payOS, SePay hay Casso | Cần giấy phép kinh doanh và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm và một ngân hàng giả để thử |
+| Gửi mã vé qua Zalo | Phần zalo-zns chưa làm (mục 9) |
+| Lệnh in thật | Phần print-worker chưa bàn (12.7). Đơn mua thêm chỉ ghi "chờ in" như bây giờ |
+| Đẩy dữ liệu lên mây | Chưa chọn nhà mây (mục 10) |
+| Nhân viên đăng nhập bằng mã riêng | PO chưa chốt; giữ cách gõ tên như bảng nhân viên phần 2 |
+| Hoàn tiền tự động | Nhân viên hoàn tay rồi ghi chú vào đơn, máy chỉ nhắc và lưu lại |
+
+## 4. Đơn và tiền về (đề xuất chi tiết)
+
+Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đang ghi: giờ mã QR hết hạn, và giờ đơn thôi được giữ. Tiền về được khớp bằng mã đơn trong nội dung chuyển khoản.
+
+| Tiền về thế nào | Máy làm gì |
+|---|---|
+| Đúng số tiền, đơn còn được giữ (kể cả khi mã QR đã hết hạn) | Ghi đã trả, cấp vé ngay |
+| Đúng số tiền, đơn đã hết giờ giữ | Ghi "tiền về trễ", hiện ở cột "Cần xử lý" cho nhân viên cấp vé |
+| Sai số tiền | Ghi "sai số tiền", nhân viên xử lý |
+| Đơn đã trả rồi mà tiền về thêm lần nữa | Ghi "chuyển trùng", vé cũ vẫn dùng được, nhân viên hoàn tiền tay |
+| Khách đã đổi sang tiền mặt nhưng chuyển khoản vẫn về, nhân viên chưa bấm thu | Coi như đã trả bằng chuyển khoản, cấp vé, không tính vào két |
+| Không tìm ra đơn nào khớp | Lưu vào danh sách "tiền chưa rõ đơn" để nhân viên tra, không bỏ qua |
+
+- Cổng thanh toán có thể gửi cùng một tin nhiều lần. Mỗi tin có mã giao dịch riêng; mã đã ghi rồi thì trả lời "đã nhận" và không cộng tiền lần nữa.
+- Ghi tiền, đổi trạng thái đơn và cấp vé nằm chung một lần ghi: hoặc xong hết, hoặc không có gì thay đổi. Mất điện giữa chừng không để lại đơn nửa vời.
+- Hai người cùng bấm "Đã thu" một đơn thì chỉ người đầu được, người sau nhận báo "Đơn vừa thay đổi". Két chỉ cộng một lần.
+
+## 5. Vé và mã 6 số (đề xuất chi tiết)
+
+- Cấp vé thì sinh mã 6 số ngẫu nhiên, không trùng với mã nào đang còn dùng được ở tiệm đó. Mã được phép bắt đầu bằng số 0.
+- Buồng gửi mã lên, máy chủ trả về gói, số người và mã phiên chụp, rồi đánh dấu vé đã dùng. Hai buồng gửi cùng một mã cùng lúc thì chỉ một buồng được.
+- Buồng rớt mạng đúng lúc đổi mã thì gửi lại được: cùng một buồng gửi lại cùng mã trong 2 phút thì nhận lại đúng phiên cũ.
+- Mã sai, mã hết hạn, mã đã dùng đều trả lời giống nhau để người dò mã không biết mình gần trúng. Nhân viên thì xem được lý do thật trên bảng.
+- Một buồng nhập sai 5 lần liền thì khóa 5 phút, và hiện một dòng trên bảng nhân viên.
+- Mã vé không được ghi vào nhật ký. Vé dùng xong hoặc hết hạn thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử.
+- Số thứ tự đếm lại từ A001 mỗi ngày.
+
+## 6. Hợp đồng API
+
+Giữ nguyên mọi đường gọi đang có của `pos.md`, `staff.md`, `booth.md`. Thêm:
+
+| Ai gọi | Đường gọi | Trả về |
+|---|---|---|
+| Buồng | `POST /api/payment/booth/tickets/redeem` | Gửi mã 6 số. 200 gói, số người, mã phiên; 404 `ticket_not_usable`; 429 `too_many_attempts` kèm số giây phải chờ |
+| Bảng nhân viên | `GET /api/payment/staff/unmatched-payments?day=YYYY-MM-DD` | 200 danh sách tiền chưa rõ đơn |
+| Bảng nhân viên | `POST /api/payment/staff/unmatched-payments/{id}/resolve` | Gửi ghi chú, có thể kèm mã đơn để gắn vào. 200 |
+| Cổng thanh toán | `POST /webhooks/{nhà cung cấp}` | 200 khi đã lưu; 401 khi chữ ký sai |
+
+Đường nhận tin của cổng thanh toán chạy ở **cổng mạng riêng**, không đi chung với phần còn lại. Đường hầm Cloudflare chỉ trỏ vào cổng này, nên từ internet không gọi được bảng nhân viên hay buồng. Mỗi tin phải có chữ ký đúng mới được nhận, và phần kiểm chữ ký viết riêng cho từng nhà cung cấp.
+
+## 7. Dữ liệu lưu những gì
+
+| Bảng | Giữ gì |
+|---|---|
+| Đơn vé | Mã, tiệm, iPad, gói, số người, giá lúc mua, cách trả, trạng thái, các mốc giờ, số Zalo và lúc khách đồng ý |
+| Tiền về | Nhà cung cấp, mã giao dịch (không được trùng), số tiền, nội dung, giờ, đơn được gắn |
+| Vé | Đơn, số thứ tự, mã 6 số khi còn dùng được, giờ hết hạn, giờ dùng, buồng nào dùng |
+| Phiên chụp | Mã phiên ngẫu nhiên, vé, buồng, giờ bắt đầu |
+| Ca làm và khoản thu | Như bảng nhân viên phần 2 |
+| Đơn mua thêm | Như bảng nhân viên phần 2 |
+| Báo lệch và lịch sử | Chỉ thêm, không sửa, không xóa |
+
+- Giá được chép vào đơn lúc mua, nên đổi bảng giá không làm sai đơn cũ.
+- Bảng nào cũng có mã tiệm. Mã đơn có thêm phần của tiệm để không trùng khi mở chuỗi, ví dụ tiệm DL01 có đơn `DL1-417`.
+- Thay đổi cấu trúc bảng ghi bằng tệp SQL đánh số thứ tự (đề xuất ở docx 12.7).
+- Chốt ca xong thì chép một bản sao lưu ra ổ khác của máy chủ, giữ 14 ngày.
+
+## 8. Con số tạm (nằm hết trong cài đặt)
+
+| Con số | Giá trị | Lấy từ đâu |
+|---|---|---|
+| Mã QR sống | 10 phút | Theo máy chủ giả đang chạy |
+| Giữ đơn để khớp tiền | 30 phút | Theo máy chủ giả đang chạy |
+| Mã vé sống | 45 phút | Trong khoảng 30 tới 60 phút của docx 8.3 |
+| Nhập sai thì khóa | 5 lần liền, khóa 5 phút | Đề xuất |
+| Buồng gửi lại cùng mã | trong 2 phút | Đề xuất |
+| Giữ bản sao lưu | 14 ngày | Đề xuất |
+
+## 9. Bài kiểm
+
+- Bộ bài kiểm hợp đồng đang có của máy chủ giả phải chạy qua trên cả hai: bản giả và bản thật.
+- Từng dòng của bảng ở mục 4, cộng thêm: cùng một tin gửi 3 lần chỉ ghi một lần; chữ ký sai bị từ chối; hai tin tới cùng lúc.
+- Vé: hai buồng đổi cùng mã cùng lúc chỉ một buồng được; gửi lại trong 2 phút; hết hạn; khóa sau 5 lần sai.
+- Tắt dịch vụ giữa ca rồi bật lại: đơn, vé, ca và số tiền phải có trong két vẫn đúng.
+- Bài kiểm trọn luồng qua cổng chạy với bản thật: mua vé, tiền giả về, đổi mã ở buồng giả, mua thêm, chốt ca.
+- GitHub chạy bài kiểm với PostgreSQL thật, không giả cơ sở dữ liệu.
+
+## 10. PO sẽ thấy gì
+
+Nhìn bên ngoài thì hai trang vẫn như cũ. Khác ở chỗ: mua một vé, tắt hết rồi bật lại, đơn vẫn còn nguyên trên bảng. Có một lệnh "ngân hàng giả" để thử tiền về đúng, trễ, trùng và sai số tiền, bảng nhân viên hiện đúng từng trường hợp. Buồng giả nhập mã vé được, nhập lại lần hai thì bị từ chối. Máy PO cần cài Docker Desktop hoặc OrbStack để chạy cơ sở dữ liệu; cách chạy bằng máy chủ giả vẫn giữ, không cần Docker.
+
+## 11. Câu hỏi còn chờ PO
+
+1. Viết bằng Go hay Node.js? Docx mục 4.2 ghi Node.js. Đề nghị Go: phần chia ca, tính tiền và bộ bài kiểm hợp đồng đã có sẵn bằng Go, và cổng API cũng là Go.
+2. Tiền về trễ sau khi đơn hết giờ giữ: để nhân viên bấm cấp vé như bản này, hay máy tự cấp luôn?
+3. Mã đơn kiểu `DL1-417` có dễ đọc cho nhân viên không, hay muốn kiểu khác?
+4. Khi có chuỗi thì tiền về một tài khoản chung hay mỗi tiệm một tài khoản (docx 8.2)? Chưa cần trả lời để làm phần này, chỉ cần trước khi nối cổng thanh toán thật.
