@@ -12,11 +12,13 @@ Requirements: Go **1.27** (latest patch), Node **22.12+**.
 ./scripts/dev-up.sh
 ```
 
-The script builds both pages with `VITE_POS_API=/api/payment/pos` and `VITE_STAFF_API=/api/payment/staff`, builds the gateway, **fake payment**, and **fake-booth** (dev only), creates `pos-ipad`, `staff-pc`, and `booth` (“Booth 1”) keys, writes `fakepay-settings.json` (difference threshold, report recipients, booth map), starts services on **127.0.0.1:8080**, prints page links and a **ready-to-run fake booth command** (key only in an environment variable, not in other logs).
+The script builds both pages with `VITE_POS_API=/api/payment/pos` and `VITE_STAFF_API=/api/payment/staff`, builds the gateway, **fake payment**, and **fake-booth** (dev only), creates `pos-ipad`, `staff-pc`, and `booth` (“Booth 1”) keys, writes `payment-settings.json` (difference threshold, report recipients, booth map), starts services on **127.0.0.1:8080**, prints page links and a **ready-to-run fake booth command** (key only in an environment variable, not in other logs).
 
 Part 2 walk-through: open the staff board link → **Open shift** → cash purchase on the ticket page and **Collected** → run the fake booth line → **Collected** on the add-on card → **Close shift** (try a count ≥ 10,000 VND off expected to see the red banner).
 
 Press Ctrl+C to stop fake payment and the gateway.
+
+To run with the real payment service (orders survive a restart, a fake bank to test with): `PAYMENT=real ./scripts/dev-up.sh`, see [`services/core-services/payment/README.en.md`](../services/core-services/payment/README.en.md).
 
 ## Commands
 
@@ -46,8 +48,9 @@ Stand-in until the real booth app exists: creates add-on orders through the gate
 | `-prints N` | Extra print count (omit or 0 for none) |
 | `-digital` | Include digital files and video upgrade |
 | `-pay cash` or `qr` | Pay at counter or QR at the booth |
+| `-redeem 123456` | Trade a 6-digit ticket code for a photo session; not combined with the add-on flags |
 
-Prints created order JSON to stdout; errors to stderr.
+Prints the order or photo session JSON to stdout; errors to stderr.
 
 ## Gateway configuration
 
@@ -103,6 +106,7 @@ Gateway: `docs/plans/04-cong-api.en.md`. Staff board part 2 (shifts, add-ons, fa
 
 ```bash
 cd e2e && npm install && npm run e2e
+DATABASE_URL=postgres://... npm run e2e:real   # with the real payment service
 ```
 
 Playwright starts fake payment (with settings), the gateway, and device keys; runs part 1 flows (cash and bank purchase, reset, revoked key) and part 2 (open shift, fake booth cash add-on, collect at counter, close shift with a reported difference, red banner and both recipients; booth key blocked from staff routes).

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -183,6 +184,11 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/devices/") && strings.HasSuffix(r.URL.Path, "/reset"):
 		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/staff/devices/"), "/reset")
 		s.staffResetDevice(w, r, id)
+	case r.Method == http.MethodGet && r.URL.Path == "/staff/unmatched-payments":
+		// Bank orders here pay themselves, so money never arrives without an order.
+		writeJSON(w, http.StatusOK, map[string]any{"payments": []any{}})
+	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/unmatched-payments/"):
+		writeError(w, http.StatusNotFound, "payment_not_found", "payment not found")
 	case r.Method == http.MethodGet && r.URL.Path == "/staff/devices":
 		s.staffListDevices(w, r)
 	default:
@@ -495,6 +501,8 @@ func (s *Server) handleBooth(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/booth/addons/"):
 		id := strings.TrimPrefix(r.URL.Path, "/booth/addons/")
 		s.boothGetAddon(w, r, deviceID, id)
+	case r.Method == http.MethodPost && r.URL.Path == "/booth/tickets/redeem":
+		s.boothRedeem(w, r, deviceID)
 	default:
 		writeError(w, http.StatusNotFound, "route_not_found", "not found")
 	}
@@ -542,6 +550,32 @@ func (s *Server) boothGetAddon(w http.ResponseWriter, r *http.Request, deviceID,
 		return
 	}
 	writeJSON(w, http.StatusOK, order)
+}
+
+func (s *Server) boothRedeem(w http.ResponseWriter, r *http.Request, deviceID string) {
+	booth, ok := s.store.boothNumber(deviceID)
+	if !ok {
+		writeError(w, http.StatusForbidden, "unknown_booth", ErrUnknownBooth.Error())
+		return
+	}
+	var body struct {
+		Code string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !ticketCode.MatchString(body.Code) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "code must be 6 digits")
+		return
+	}
+	session, err := s.store.redeemTicket(deviceID, booth, body.Code)
+	var tooMany *TooManyAttemptsError
+	switch {
+	case errors.As(err, &tooMany):
+		w.Header().Set("Retry-After", strconv.Itoa(tooMany.WaitSec))
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", err.Error())
+	case err != nil:
+		writeError(w, http.StatusNotFound, "ticket_not_usable", "this code cannot be used")
+	default:
+		writeJSON(w, http.StatusOK, session)
+	}
 }
 
 func (s *Server) staffRevealPin(w http.ResponseWriter, r *http.Request, id string) {

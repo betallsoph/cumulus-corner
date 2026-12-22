@@ -56,7 +56,7 @@ type OrderStatus =
 
 interface Order {
   id: string;                 // internal id, hard to guess
-  code: string;               // short order code customers read to staff, e.g. "D417"
+  code: string;               // short order code customers read to staff, e.g. "DL1-417"
   status: OrderStatus;
   method: "bank" | "cash";
   packageId: string;

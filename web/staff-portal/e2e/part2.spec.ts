@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 import {
+  advance,
   confirmDialog,
   copy,
   openBoard,
   openShiftForTest,
   panelAddAddonCash,
   panelAddCashOrder,
+  panelAddPaidOrder,
   typeMoney,
 } from "./helpers/staff.ts";
 
@@ -100,6 +102,67 @@ test.describe("Staff board part 2", () => {
     await expect(page.getByTestId("needs-addon-addon-1")).toContainText(
       "[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ",
     );
+  });
+
+  test("money without an order is attached to one, and staff see its ticket code", async ({
+    page,
+  }) => {
+    await openBoard(page, "quiet", { panel: true });
+    const panel = page.getByTestId("mock-panel");
+    await panelAddPaidOrder(page);
+    await panel.getByRole("button", { name: "Thêm tiền chưa rõ đơn" }).click();
+    const card = page.locator("[data-testid^=needs-payment-]");
+    await expect(card).toContainText(copy.unmatchedTitle);
+    await expect(card).toContainText("39.000đ");
+    await card.getByRole("button", { name: copy.unmatchedAction }).click();
+
+    const dialog = page.getByTestId("resolve-payment-dialog");
+    const confirm = dialog.getByRole("button", { name: copy.dialogConfirm });
+    await expect(confirm).toBeDisabled();
+    await dialog.locator("textarea").fill("Khách đưa xem tin chuyển khoản");
+    await dialog.getByTestId("resolve-payment-code").fill("D999999");
+    await confirm.click();
+    await expect(dialog).toContainText(copy.errorPaymentOrder);
+
+    const code = await page.locator("[data-testid^=order-row-] td.font-medium").first().innerText();
+    await dialog.getByTestId("resolve-payment-code").fill(code);
+    await confirm.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(card).toHaveCount(0);
+    await expect(page.getByTestId("order-detail")).toContainText(code);
+    await expect(page.getByTestId("detail-booth")).toHaveText(copy.detailBoothNotYet);
+  });
+
+  test("money that is not the shop's is closed with a note only", async ({ page }) => {
+    await openBoard(page, "quiet", { panel: true });
+    await page
+      .getByTestId("mock-panel")
+      .getByRole("button", { name: "Thêm tiền chưa rõ đơn" })
+      .click();
+    const card = page.locator("[data-testid^=needs-payment-]");
+    await card.getByRole("button", { name: copy.unmatchedAction }).click();
+    await confirmDialog(page, "Đã trả lại tiền");
+    await expect(card).toHaveCount(0);
+  });
+
+  test("waiting time on a card grows and turns red without any event", async ({ page }) => {
+    await openBoard(page, "quiet", { panel: true });
+    await panelAddCashOrder(page);
+    const card = page.locator("[data-testid^=needs-card-]");
+    await expect(card).toContainText(copy.timeJustNow);
+    await expect(card.locator(".staff-wait--warn")).toHaveCount(0);
+    await advance(page, 6 * 60_000);
+    await expect(card.locator(".staff-wait--warn")).toHaveText(copy.timeMinutes(6));
+  });
+
+  test("locked booth shows until the lock ends", async ({ page }) => {
+    await openBoard(page, "quiet", { panel: true });
+    await page.getByTestId("mock-panel").getByRole("button", { name: "Khóa buồng 1" }).click();
+    const lock = page.getByTestId("booth-lock-1");
+    await expect(lock).toContainText(copy.boothLockTitle(1));
+    await expect(lock).toContainText("10:05");
+    await advance(page, 5 * 60_000 + 1000);
+    await expect(lock).toHaveCount(0);
   });
 
   test("no shift shows cash message without server call", async ({ page }) => {

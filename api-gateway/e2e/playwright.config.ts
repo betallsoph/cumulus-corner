@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
+import { realPayment } from "./payment.ts";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "flow.spec.ts",
+  testMatch: realPayment ? ["flow.spec.ts", "real.spec.ts"] : "flow.spec.ts",
   timeout: 180_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

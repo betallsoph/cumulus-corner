@@ -57,6 +57,14 @@
       <dd>{clockTime(order.expiresAt)}</dd>
       <dt>{copy.detailQueue}</dt>
       <dd>{order.ticket?.queueNumber ?? "—"}</dd>
+      {#if order.ticket}
+        <dt>{copy.detailBooth}</dt>
+        <dd data-testid="detail-booth">
+          {order.ticket.usedAt && order.ticket.usedByBooth
+            ? copy.detailBoothUsed(order.ticket.usedByBooth, clockTime(order.ticket.usedAt))
+            : copy.detailBoothNotYet}
+        </dd>
+      {/if}
       <dt>{copy.detailPayment}</dt>
       <dd>{copy.paymentMethod[order.method]}</dd>
       <dt>{copy.detailSource}</dt>

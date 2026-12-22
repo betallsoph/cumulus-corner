@@ -17,6 +17,7 @@ func main() {
 	prints := flag.Int("prints", 0, "number of extra prints to order")
 	digital := flag.Bool("digital", false, "include digital files and video upgrade")
 	pay := flag.String("pay", "cash", "payment method: cash or qr")
+	redeem := flag.String("redeem", "", "6-digit ticket code to trade for a photo session")
 	flag.Parse()
 
 	key := strings.TrimSpace(*keyFlag)
@@ -35,13 +36,17 @@ func main() {
 		fmt.Fprintln(os.Stderr, "fake-booth: gateway URL required (CUMULUS_GATEWAY_URL or -gateway)")
 		os.Exit(2)
 	}
+	if *redeem != "" {
+		post(base+"/api/payment/booth/tickets/redeem", key, http.StatusOK, map[string]any{"code": *redeem})
+		return
+	}
 	method := strings.ToLower(strings.TrimSpace(*pay))
 	if method != "cash" && method != "qr" {
 		fmt.Fprintln(os.Stderr, "fake-booth: -pay must be cash or qr")
 		os.Exit(2)
 	}
 	if *prints <= 0 && !*digital {
-		fmt.Fprintln(os.Stderr, "fake-booth: specify -prints and/or -digital")
+		fmt.Fprintln(os.Stderr, "fake-booth: specify -prints and/or -digital, or -redeem")
 		os.Exit(2)
 	}
 
@@ -52,16 +57,19 @@ func main() {
 	if *digital {
 		items = append(items, map[string]any{"id": "digital_upgrade", "quantity": 1})
 	}
-	body, err := json.Marshal(map[string]any{
+	post(base+"/api/payment/booth/addons", key, http.StatusCreated, map[string]any{
 		"items":         items,
 		"paymentMethod": method,
 	})
+}
+
+// post sends one call as the booth and prints the answer, or stops with the error.
+func post(url, key string, want int, payload map[string]any) {
+	body, err := json.Marshal(payload)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-
-	url := base + "/api/payment/booth/addons"
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -77,17 +85,20 @@ func main() {
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusCreated {
-		fmt.Fprintf(os.Stderr, "fake-booth: create order failed (%d): %s\n", resp.StatusCode, strings.TrimSpace(string(raw)))
+	if resp.StatusCode != want {
+		fmt.Fprintf(os.Stderr, "fake-booth: refused (%d): %s\n", resp.StatusCode, strings.TrimSpace(string(raw)))
+		if wait := resp.Header.Get("Retry-After"); wait != "" {
+			fmt.Fprintf(os.Stderr, "fake-booth: try again in %s seconds\n", wait)
+		}
 		os.Exit(1)
 	}
 
-	var order map[string]any
-	if err := json.Unmarshal(raw, &order); err != nil {
+	var answer map[string]any
+	if err := json.Unmarshal(raw, &answer); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	out, err := json.MarshalIndent(order, "", "  ")
+	out, err := json.MarshalIndent(answer, "", "  ")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

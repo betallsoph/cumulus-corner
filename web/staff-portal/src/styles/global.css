@@ -59,6 +59,29 @@ body {
   scroll-margin-bottom: 0.5rem;
 }
 
+/* An open order must not push the order list off the screen: both parts scroll on their own. */
+.staff-middle-stack > .staff-column {
+  flex: 1 1 auto;
+  min-height: 24rem;
+}
+
+.staff-detail {
+  flex: 0 1 auto;
+  min-height: 14rem;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+/* Dialogs sit over the board, dimmed like roomio's ConfirmPopup. */
+.roomio-window-overlay {
+  @apply fixed inset-0 z-[90] flex items-center justify-center bg-black/35 p-4;
+}
+
+.roomio-window-overlay > .roomio-window {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
 .staff-code-xl {
   font-size: 2rem;
   font-weight: 700;
@@ -177,6 +200,12 @@ body {
   width: 100%;
   font-size: 16px;
   border-collapse: collapse;
+}
+
+.staff-table th,
+.staff-table td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: left;
 }
 
 .staff-overlay {

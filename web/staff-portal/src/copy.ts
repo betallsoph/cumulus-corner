@@ -99,6 +99,9 @@ export const copy = {
   detailCreated: "Tạo lúc",
   detailExpires: "Hết hạn",
   detailQueue: "Số thứ tự",
+  detailBooth: "Vào chụp",
+  detailBoothUsed: (booth: number, time: string) => `Buồng ${booth}, lúc ${time}`,
+  detailBoothNotYet: "Chưa vào",
   detailZaloPhone: "SĐT Zalo",
   detailZaloDelivery: "Gửi Zalo",
   detailPayments: "Thanh toán",
@@ -216,6 +219,26 @@ export const copy = {
   actionAddonConfirm: "Đã thu",
   actionAddonCancel: "Hủy",
   cancelAddonTitle: "Hủy đơn mua thêm?",
+
+  unmatchedTitle: "Tiền chưa rõ đơn",
+  unmatchedReason: {
+    no_order: () => "Nội dung chuyển khoản không có mã đơn nào của tiệm",
+    addon_wrong_amount: (code: string) => `Đơn mua thêm ${code}: sai số tiền`,
+    addon_not_waiting: (code: string) =>
+      `Đơn mua thêm ${code} không còn chờ chuyển khoản`,
+  } as const,
+  unmatchedNote: (note: string) => `Nội dung: ${note}`,
+  unmatchedNoteEmpty: "Không ghi nội dung",
+  unmatchedAction: "Xử lý",
+  resolvePaymentTitle: (amount: string) => `Xử lý khoản tiền ${amount}`,
+  resolvePaymentCode: "Mã đơn của khách",
+  resolvePaymentHint:
+    "Có mã thì tiền được gắn vào đơn đó. Để trống nếu đã trả lại tiền hoặc tiền không phải của tiệm.",
+  errorPaymentOrder: "Không tìm thấy đơn có mã này",
+
+  boothLockTitle: (booth: number) => `Buồng ${booth} đang bị khóa`,
+  boothLockDetail: (time: string) =>
+    `Nhập sai mã vé nhiều lần liền, mở lại lúc ${time}. Vào xem khách có cần giúp không.`,
   confirmAddonCashTitle: "Xác nhận đã thu tiền mua thêm?",
 
   keypadClear: "Xóa hết",

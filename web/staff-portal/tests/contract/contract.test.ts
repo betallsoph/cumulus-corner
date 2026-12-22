@@ -114,6 +114,37 @@ describe("staff mock contract", () => {
   });
 });
 
+describe("unmatched payments in the mock", () => {
+  type Panel = { addUnmatchedPayment(): void; addPaidOrder(): void };
+
+  it("match the schema and follow the server's rules when handled", async () => {
+    const validate = ajv.getSchema("staff.schema.json#/$defs/UnmatchedPayment")!;
+    const win: { __staffMock?: Panel } = {};
+    vi.stubGlobal("window", win);
+    const api = createMockStaffApi({ scenario: "quiet" });
+    vi.unstubAllGlobals();
+    win.__staffMock!.addPaidOrder();
+    win.__staffMock!.addUnmatchedPayment();
+    const [payment] = await api.listUnmatchedPayments();
+    expect(validate(payment), JSON.stringify(validate.errors)).toBe(true);
+
+    const code = (await api.listOrders()).find((o) => o.id.startsWith("panel-"))!.code;
+    await expect(
+      api.resolvePayment(payment!.id, { note: "x", orderCode: "D999999" }),
+    ).rejects.toMatchObject({ kind: "notFound" });
+    const done = await api.resolvePayment(payment!.id, { note: "x", orderCode: code });
+    expect(validate(done), JSON.stringify(validate.errors)).toBe(true);
+    expect(done.resolvedCode).toBe(code);
+    // The order already had its ticket, so this is a second payment for the same order.
+    const order = (await api.listOrders()).find((o) => o.code === code)!;
+    expect(order).toMatchObject({ status: "duplicate", needsAction: true });
+    expect(validateOrder(order)).toBe(true);
+    await expect(
+      api.resolvePayment(payment!.id, { note: "x", orderCode: null }),
+    ).rejects.toMatchObject({ kind: "conflict" });
+  });
+});
+
 describe("staff.openapi.yaml", () => {
   it("matches staff.md operations and resolves refs", () => {
     const yamlText = fs.readFileSync(path.join(contractsDir, "staff.openapi.yaml"), "utf8");
@@ -125,7 +156,8 @@ describe("staff.openapi.yaml", () => {
         .replace(/^get \/orders$/, "get /orders?day=YYYY-MM-DD")
         .replace(/^get \/shifts$/, "get /shifts?day=YYYY-MM-DD")
         .replace(/^get \/alerts$/, "get /alerts?day=YYYY-MM-DD")
-        .replace(/^get \/addons$/, "get /addons?day=YYYY-MM-DD");
+        .replace(/^get \/addons$/, "get /addons?day=YYYY-MM-DD")
+        .replace(/^get \/unmatched-payments$/, "get /unmatched-payments?day=YYYY-MM-DD");
     const fromMd = [...md.matchAll(/\|\s*`([A-Z]+)\s+\{API\}([^`]+)`/g)].map((m) =>
       norm(`${m[1]!.toLowerCase()} ${m[2]!.trim()}`),
     );

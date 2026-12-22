@@ -10,6 +10,36 @@
       },
       "required": ["order"],
       "additionalProperties": false
+    },
+    "RedeemTicketRequest": {
+      "description": "Body for POST /tickets/redeem.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^[0-9]{6}$" }
+      },
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "RedeemedTicket": {
+      "description": "Photo session a booth gets for a ticket code.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1 },
+        "packageId": { "type": "string", "minLength": 1 },
+        "people": { "type": "integer", "minimum": 1 },
+        "lang": { "$ref": "common.schema.json#/$defs/Lang" },
+        "queueNumber": { "type": "string", "minLength": 1 },
+        "startedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sessionId",
+        "packageId",
+        "people",
+        "lang",
+        "queueNumber",
+        "startedAt"
+      ],
+      "additionalProperties": false
     }
   }
 }

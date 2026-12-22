@@ -8,6 +8,7 @@ import type {
   StaffOrder,
   StaffStatus,
   StreamHandlers,
+  UnmatchedPayment,
 } from "../types.ts";
 import { ApiError } from "../errors.ts";
 import { mockDeviceOfflineSec } from "../../config.ts";
@@ -21,6 +22,7 @@ const SHOP = { code: "DL01", name: "Cumulus Corner Đà Lạt" };
 const REPORT_RECIPIENTS = ["Area Manager (sample)", "Shop Owner (sample)"];
 const PIN_TTL_MS = 45 * 60 * 1000;
 const ORDER_TTL_MS = 30 * 60 * 1000;
+const MOCK_BOOTH_LOCK_MS = 5 * 60 * 1000;
 const MOCK_SSE_PING_MS = 5000;
 const MOCK_SSE_DRAIN_MS = 50;
 
@@ -69,6 +71,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
   const pins = new Map<string, string>(Object.entries(seed.pins));
   let codeSeq = seed.nextCode;
   let queueSeq = seed.nextQueue;
+  const unmatched = new Map<string, UnmatchedPayment>();
 
   const listeners = new Set<StreamHandlers>();
   const sseChunks: string[] = [];
@@ -229,6 +232,13 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     },
     schedule,
   });
+
+  const putPayment = (p: UnmatchedPayment) => {
+    unmatched.set(p.id, p);
+    if (!liveStreamActive()) return;
+    for (const h of listeners) h.onUnmatchedPayment?.(p);
+    pushSse("unmatched_payment", JSON.stringify(p));
+  };
 
   const putOrder = (o: StaffOrder) => {
     const next = recomputeNeeds(o);
@@ -661,6 +671,43 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       if (!body.reason?.trim()) throw new ApiError("invalid");
       return shiftAddon.cancelAddon(id, body.reason);
     },
+    async listUnmatchedPayments() {
+      guardAuth();
+      guardHub();
+      return [...unmatched.values()];
+    },
+    async resolvePayment(id, body) {
+      guardAuth();
+      guardHub();
+      requireNote(body);
+      const p = unmatched.get(id);
+      if (!p) throw new ApiError("notFound");
+      if (p.resolvedAt) throw new ApiError("conflict");
+      const at = new Date(nowFn()).toISOString();
+      const wanted = body.orderCode?.trim().toUpperCase() ?? null;
+      const order = [...orders.values()].find((o) => o.code === wanted);
+      if (wanted && !order) throw new ApiError("notFound");
+      if (order) {
+        const paid = {
+          ...order,
+          payments: [...order.payments, { amountVnd: p.amountVnd, at: p.at, ref: p.ref }],
+          history: [...order.history, { at, action: "payment" as const, note: null, by: null }],
+        };
+        if (order.ticket) putOrder({ ...paid, status: "duplicate", needsAction: true });
+        else if (p.amountVnd !== order.amountVnd) putOrder({ ...paid, status: "wrong_amount" });
+        else if (order.status === "expired" || order.status === "cancelled") {
+          putOrder({ ...paid, status: "paid_late" });
+        } else putOrder(buildTicket({ ...paid, status: "paid" }, nowFn()).order);
+      }
+      const done = {
+        ...p,
+        resolvedAt: at,
+        resolveNote: body.note,
+        resolvedCode: order?.code ?? null,
+      };
+      putPayment(done);
+      return done;
+    },
     async listDevices() {
       guardAuth();
       guardHub();
@@ -731,6 +778,9 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
             }
             if (event === "alert" && data) {
               handlers.onAlert?.(JSON.parse(data) as import("../types.ts").DiscrepancyAlert);
+            }
+            if (event === "unmatched_payment" && data) {
+              handlers.onUnmatchedPayment?.(JSON.parse(data) as UnmatchedPayment);
             }
           }
         }
@@ -940,6 +990,29 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       },
       addAddonQr() {
         shiftAddon.createAddonQr();
+      },
+      addUnmatchedPayment() {
+        const created = nowFn();
+        putPayment({
+          id: `panel-payment-${created}`,
+          provider: "mock",
+          ref: `U${created}`,
+          amountVnd: cat.packages[0].priceVnd,
+          note: "NGUYEN VAN A chuyen tien",
+          at: new Date(created).toISOString(),
+          reason: "no_order",
+          suggestedCode: null,
+          resolvedAt: null,
+          resolveNote: null,
+          resolvedCode: null,
+        });
+      },
+      lockBooth() {
+        const lock = {
+          boothNumber: 1,
+          lockedUntil: new Date(nowFn() + MOCK_BOOTH_LOCK_MS).toISOString(),
+        };
+        for (const h of listeners) h.onBoothLock?.(lock);
       },
       getCashEntries() {
         return shiftAddon.getShiftState().entries;

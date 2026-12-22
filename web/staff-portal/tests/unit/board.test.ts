@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StaffApi, StreamHandlers } from "../../src/api/types.ts";
+import type { AddonOrder, StaffApi, StreamHandlers } from "../../src/api/types.ts";
 import { createBoard } from "../../src/state/board.svelte.ts";
 
 const statusPayload = {
@@ -63,6 +63,10 @@ const mockApi: StaffApi = {
     throw new Error("unused");
   },
   cancelAddon: async () => {
+    throw new Error("unused");
+  },
+  listUnmatchedPayments: async () => [],
+  resolvePayment: async () => {
     throw new Error("unused");
   },
   subscribe: (handlers) => {
@@ -128,5 +132,54 @@ describe("board live reconnect", () => {
     };
     stream!.onAddon?.(addon);
     expect(board.addons).toEqual([addon]);
+  });
+
+  it("keeps an event that arrives while a reload is still on its way", async () => {
+    const board = createBoard();
+    stop = board.start();
+    await vi.waitFor(() => expect(stream).toBeDefined());
+    await vi.waitFor(() => expect(board.loading).toBe(false));
+
+    // The list was read before the booth ordered, and reaches the board after the event.
+    let answer!: (orders: AddonOrder[]) => void;
+    vi.spyOn(mockApi, "listAddons").mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const reload = board.refreshAll();
+    const addon = { id: "addon-9", status: "awaiting_cash" } as AddonOrder;
+    stream!.onAddon?.(addon);
+    answer([]);
+    await reload;
+    expect(board.addons).toEqual([addon]);
+  });
+
+  it("keeps one entry per unmatched payment and per locked booth", async () => {
+    const board = createBoard();
+    stop = board.start();
+    await vi.waitFor(() => expect(stream).toBeDefined());
+    const payment = {
+      id: "trf-1",
+      provider: "fake",
+      ref: "FT1",
+      amountVnd: 39_000,
+      note: "",
+      at: "2025-06-01T10:00:00+07:00",
+      reason: "no_order" as const,
+      suggestedCode: null,
+      resolvedAt: null,
+      resolveNote: null,
+      resolvedCode: null,
+    };
+    const done = { ...payment, resolvedAt: "2025-06-01T10:05:00+07:00", resolveNote: "ok" };
+    stream!.onUnmatchedPayment?.(payment);
+    stream!.onUnmatchedPayment?.(done);
+    expect(board.unmatchedPayments).toEqual([done]);
+
+    stream!.onBoothLock?.({ boothNumber: 1, lockedUntil: "2025-06-01T10:05:00+07:00" });
+    const later = { boothNumber: 1, lockedUntil: "2025-06-01T10:20:00+07:00" };
+    stream!.onBoothLock?.(later);
+    expect(board.boothLocks).toEqual([later]);
   });
 });

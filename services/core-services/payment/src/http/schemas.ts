@@ -1,0 +1,46 @@
+/** Checks on request bodies. Same shapes as shared-contracts/schemas; a test keeps the two in line. */
+const text = (maxLength: number) => ({ type: "string", minLength: 1, maxLength, pattern: "\\S" });
+const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
+const object = (properties: Record<string, object>, required = Object.keys(properties)) => ({
+  type: "object",
+  properties,
+  required,
+  additionalProperties: false,
+});
+const vnd = { type: "integer", minimum: 0, maximum: 1_000_000_000_000 };
+
+export const createOrder = object({
+  packageId: text(100),
+  people: { type: "integer", minimum: 1 },
+  zaloPhone: nullable({ type: "string", pattern: "^84[0-9]{9}$" }),
+  zaloConsent: { type: "boolean" },
+  lang: { enum: ["vi", "en"] },
+  method: { enum: ["bank", "cash"] },
+});
+export const heartbeat = object({
+  screen: { enum: ["idle", "package", "info", "payment", "done", "cash", "counter", "paused"] },
+  lang: { enum: ["vi", "en"] },
+  orderId: nullable(text(200)),
+  build: text(200),
+  at: { type: "string", maxLength: 64 },
+});
+export const note = object({ note: text(200) });
+export const manualTicket = object({
+  packageId: text(100),
+  people: { type: "integer", minimum: 1 },
+  note: nullable({ type: "string", maxLength: 200 }),
+});
+export const openShift = object({ staffName: text(100), openingAmountVnd: vnd });
+export const closeShift = object({ countedAmountVnd: vnd, note: nullable({ type: "string", maxLength: 500 }) });
+export const cancelAddon = object({ reason: text(200) });
+export const createAddon = object({
+  items: {
+    type: "array",
+    minItems: 1,
+    maxItems: 20,
+    items: object({ id: text(100), quantity: { type: "integer", minimum: 1, maximum: 1000 } }),
+  },
+  paymentMethod: { enum: ["cash", "qr"] },
+});
+export const redeemTicket = object({ code: { type: "string", pattern: "^[0-9]{6}$" } });
+export const resolvePayment = object({ note: text(200), orderCode: nullable(text(50)) });

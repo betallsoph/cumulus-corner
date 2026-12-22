@@ -143,6 +143,7 @@
         <thead>
           <tr>
             <th>{copy.tableTime}</th>
+            <th>{copy.tableCode}</th>
             <th>{copy.tableBooth}</th>
             <th>{copy.tableItems}</th>
             <th>{copy.tableStatus}</th>
@@ -154,6 +155,7 @@
           {#each addonRows as a (a.id)}
             <tr data-testid={`addon-row-${a.id}`}>
               <td class="tabular">{clockTime(a.createdAt)}</td>
+              <td class="font-medium">{a.code ?? "—"}</td>
               <td>{a.boothNumber}</td>
               <td data-testid="addon-row-items">{addonItemsDescription(a)}</td>
               <td>{addonStatusLabel(a.status)}</td>

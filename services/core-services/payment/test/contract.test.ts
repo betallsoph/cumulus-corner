@@ -1,0 +1,260 @@
+/**
+ * What the pages and the booth rely on, checked over real HTTP. The same file runs against the real
+ * service (default) and against the fake payment server, so the two cannot drift apart:
+ *
+ *   CONTRACT_BASE_URL=http://127.0.0.1:7001 npm run test:fake
+ *
+ * The fake server must have booth device "booth-a" as booth 1 in its settings.
+ */
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { createApp, type App } from "../src/app.ts";
+import { makeSettings } from "../src/settings.ts";
+import { assertShape, BOOTH_1, freshDatabase, orderRequest, POS, STAFF } from "./helpers.ts";
+
+let base = process.env.CONTRACT_BASE_URL ?? "";
+let app: App | undefined;
+let drop: (() => Promise<void>) | undefined;
+
+before(async () => {
+  if (base) return;
+  const db = await freshDatabase();
+  drop = db.drop;
+  const { pino } = await import("pino");
+  app = await createApp({
+    settings: makeSettings({ boothDevices: { [BOOTH_1]: 1 } }),
+    databaseUrl: db.url,
+    log: pino({ level: "silent" }),
+  });
+  base = await app.api.listen({ host: "127.0.0.1", port: 0 });
+});
+after(async () => {
+  await app?.close();
+  await drop?.();
+});
+
+const headers = (device: string) => ({ "x-device-id": device, "x-shop-id": "DL01" });
+
+async function call(device: string, method: string, url: string, body?: unknown): Promise<{ status: number; body: any }> {
+  const res = await fetch(base + url, {
+    method,
+    headers: { ...headers(device), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null };
+}
+const pos = (method: string, url: string, body?: unknown) => call(POS, method, `/pos${url}`, body);
+const staff = (method: string, url: string, body?: unknown) => call(STAFF, method, `/staff${url}`, body);
+const booth = (method: string, url: string, body?: unknown) => call(BOOTH_1, method, `/booth${url}`, body);
+
+async function expectError(reply: Promise<{ status: number; body: any }>, status: number, code: string) {
+  const res = await reply;
+  assert.deepEqual([res.status, res.body?.error?.code], [status, code]);
+  assertShape("pos.ErrorBody", res.body);
+}
+
+/** Collects live events until `stop`. */
+async function listen(device: string, url: string) {
+  const abort = new AbortController();
+  const res = await fetch(base + url, { headers: headers(device), signal: abort.signal });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /^text\/event-stream/);
+  const events: { event: string; data: any }[] = [];
+  const reading = (async () => {
+    let rest = "";
+    const decoder = new TextDecoder();
+    for await (const chunk of res.body!) {
+      rest += decoder.decode(chunk, { stream: true });
+      const parts = rest.split("\n\n");
+      rest = parts.pop()!;
+      for (const part of parts) {
+        const event = /^event: (.*)$/m.exec(part)?.[1];
+        const data = /^data: (.*)$/m.exec(part)?.[1];
+        if (event && data) events.push({ event, data: JSON.parse(data) });
+      }
+    }
+  })().catch(() => {});
+  return {
+    async wait(event: string, match: (data: any) => boolean = () => true) {
+      const until = Date.now() + 5_000;
+      while (Date.now() < until) {
+        const hit = events.find((e) => e.event === event && match(e.data));
+        if (hit) return hit.data;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error(`no "${event}" event; got ${events.map((e) => e.event).join(", ")}`);
+    },
+    async stop() {
+      abort.abort();
+      await reading;
+    },
+  };
+}
+
+test("health, catalog and status", async () => {
+  assert.equal((await fetch(`${base}/healthz`)).status, 200);
+  assertShape("package.Catalog", (await pos("GET", "/catalog")).body);
+  assertShape("pos.PosStatus", (await pos("GET", "/status")).body);
+  assertShape("package.Catalog", (await staff("GET", "/catalog")).body);
+  assertShape("staff.StaffStatus", (await staff("GET", "/status")).body);
+  assertShape("addon.AddonCatalog", (await booth("GET", "/catalog")).body);
+});
+
+test("calls that did not come through the gateway are refused", async () => {
+  for (const path of ["/pos/status", "/staff/status", "/booth/catalog", "/staff/events"]) {
+    const res = await fetch(base + path);
+    assert.equal(res.status, 401, path);
+    assert.equal(((await res.json()) as any).error.code, "unauthorized_device");
+  }
+  await expectError(pos("GET", "/nothing"), 404, "route_not_found");
+  await expectError(call("stranger", "GET", "/booth/catalog"), 403, "unknown_booth");
+});
+
+test("cash order from the iPad to the closed drawer", async () => {
+  const board = await listen(STAFF, "/staff/events");
+  const ipad = await listen(POS, "/pos/events");
+  assertShape("staff.StaffStatus", await board.wait("status"));
+  assertShape("staff.ShiftState", await board.wait("shift"));
+  assertShape("pos.PosStatus", await ipad.wait("status"));
+
+  const created = await pos("POST", "/orders", orderRequest());
+  assert.equal(created.status, 201);
+  assertShape("pos.Order", created.body);
+  assert.deepEqual([created.body.status, created.body.method, created.body.ticket], ["awaiting_payment", "bank", null]);
+  const { id, code } = created.body;
+  assert.deepEqual((await pos("GET", `/orders/${id}`)).body.id, id);
+  await expectError(pos("GET", "/orders/nope"), 404, "order_not_found");
+  await expectError(pos("POST", "/orders", orderRequest({ packageId: "nope" })), 400, "invalid_request");
+
+  const cash = await pos("POST", `/orders/${id}/cash`);
+  assertShape("pos.Order", cash.body);
+  assert.equal(cash.body.status, "awaiting_cash");
+  const waiting = await board.wait("order", (o) => o.id === id && o.needsAction);
+  assertShape("staff.StaffOrder", waiting);
+  assert.deepEqual([waiting.code, waiting.needsActionReason, waiting.source], [code, "awaiting_cash", "ipad"]);
+
+  await expectError(staff("POST", `/orders/${id}/confirm-cash`), 409, "no_open_shift");
+  await expectError(staff("POST", "/shift/open", { staffName: " ", openingAmountVnd: 0 }), 400, "invalid_request");
+  const shift = await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 500_000 });
+  assert.equal(shift.status, 201);
+  assertShape("staff.Shift", shift.body);
+  await expectError(staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 0 }), 409, "shift_already_open");
+
+  const paid = await staff("POST", `/orders/${id}/confirm-cash`);
+  assert.equal(paid.status, 200);
+  assertShape("staff.OrderHandoverResponse", paid.body);
+  assert.deepEqual([paid.body.handover.code, paid.body.order.status], [code, "paid"]);
+  await expectError(staff("POST", `/orders/${id}/confirm-cash`), 409, "invalid_state");
+  const done = await ipad.wait("order", (o) => o.id === id && o.ticket);
+  assertShape("pos.Order", done);
+  assert.equal(done.ticket.pin, paid.body.handover.pin);
+
+  const revealed = await staff("POST", `/orders/${id}/reveal-pin`);
+  assertShape("staff.Handover", revealed.body);
+  assert.equal(revealed.body.pin, paid.body.handover.pin);
+  await expectError(staff("POST", `/orders/${id}/cancel`, { note: "x" }), 409, "invalid_state");
+  await expectError(staff("POST", `/orders/${id}/issue-ticket`, { note: "x" }), 409, "invalid_state");
+  await expectError(staff("POST", `/orders/${id}/resolve`, { note: "x" }), 409, "invalid_state");
+
+  const manual = await staff("POST", "/tickets", { packageId: "cap-doi", people: 2, note: null });
+  assert.equal(manual.status, 201);
+  assertShape("staff.OrderHandoverResponse", manual.body);
+  await expectError(staff("POST", "/tickets", { packageId: "nope", people: 2, note: null }), 400, "invalid_request");
+
+  const list = (await staff("GET", "/orders")).body;
+  assertShape("staff.StaffOrderList", list);
+  assert.ok(list.orders.some((o: any) => o.id === id));
+  assert.ok(!JSON.stringify(list).includes('"pin"'));
+
+  const state = (await staff("GET", "/shift")).body;
+  assertShape("staff.ShiftState", state);
+  assert.equal(state.shift.expectedAmountVnd, 500_000 + 39_000 + 79_000);
+  const closed = await staff("POST", "/shift/close", { countedAmountVnd: 598_000, note: null });
+  assert.equal(closed.status, 200);
+  assertShape("staff.ShiftCloseResult", closed.body);
+  assert.deepEqual([closed.body.level, closed.body.differenceVnd], ["alert", -20_000]);
+  assertShape("staff.DiscrepancyAlert", await board.wait("alert"));
+  await expectError(staff("POST", "/shift/close", { countedAmountVnd: 0, note: null }), 409, "no_open_shift");
+  assertShape("staff.ShiftList", (await staff("GET", "/shifts")).body);
+  assertShape("staff.DiscrepancyAlertList", (await staff("GET", "/alerts")).body);
+  await board.stop();
+  await ipad.stop();
+});
+
+test("staff cancel an order, the customer leaves another", async () => {
+  const { id } = (await pos("POST", "/orders", orderRequest({ method: "cash" }))).body;
+  await expectError(staff("POST", `/orders/${id}/cancel`, { note: "" }), 400, "invalid_request");
+  const cancelled = await staff("POST", `/orders/${id}/cancel`, { note: "khách đổi ý" });
+  assertShape("staff.StaffOrder", cancelled.body);
+  assert.equal(cancelled.body.status, "cancelled");
+  await expectError(staff("POST", `/orders/${id}/cancel`, { note: "nữa" }), 409, "invalid_state");
+  const other = (await pos("POST", "/orders", orderRequest())).body;
+  assert.equal((await pos("POST", `/orders/${other.id}/leave`)).status, 204);
+  const renewed = await pos("POST", `/orders/${other.id}/renew`);
+  assertShape("pos.Order", renewed.body);
+  assert.equal(renewed.body.status, "awaiting_payment");
+});
+
+test("add-on order from the booth", async () => {
+  const board = await listen(STAFF, "/staff/events");
+  const items = [{ id: "extra_print", quantity: 1 }];
+  const created = await booth("POST", "/addons", { items, paymentMethod: "cash" });
+  assert.equal(created.status, 201);
+  assertShape("staff.AddonOrder", created.body);
+  assert.deepEqual([created.body.boothNumber, created.body.totalVnd, created.body.status], [1, 15_000, "awaiting_cash"]);
+  assertShape("staff.AddonOrder", await board.wait("addon", (a) => a.id === created.body.id));
+  assertShape("staff.AddonOrder", (await booth("GET", `/addons/${created.body.id}`)).body);
+  await expectError(booth("GET", "/addons/nope"), 404, "order_not_found");
+  await expectError(booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 99 }], paymentMethod: "cash" }), 400, "invalid_request");
+
+  await expectError(staff("POST", `/addons/${created.body.id}/confirm-cash`), 409, "no_open_shift");
+  await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 598_000 });
+  const paid = await staff("POST", `/addons/${created.body.id}/confirm-cash`);
+  assertShape("staff.AddonOrder", paid.body);
+  assert.deepEqual([paid.body.status, paid.body.printState], ["paid", "waiting_to_print"]);
+  await expectError(staff("POST", `/addons/${created.body.id}/cancel`, { reason: "x" }), 409, "invalid_state");
+  assertShape("staff.AddonOrderList", (await staff("GET", "/addons")).body);
+  await staff("POST", "/shift/close", { countedAmountVnd: 613_000, note: null });
+  await board.stop();
+});
+
+test("the booth trades a ticket code for a session, once", async () => {
+  const shift = await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 613_000 });
+  assert.equal(shift.status, 201);
+  const { handover } = (await staff("POST", "/tickets", { packageId: "hoc-sinh", people: 3, note: null })).body;
+  await expectError(booth("POST", "/tickets/redeem", { code: "12" }), 400, "invalid_request");
+  const wrong = String((Number(handover.pin) + 1) % 1_000_000).padStart(6, "0");
+  await expectError(booth("POST", "/tickets/redeem", { code: wrong }), 404, "ticket_not_usable");
+  const first = await booth("POST", "/tickets/redeem", { code: handover.pin });
+  assert.equal(first.status, 200);
+  assertShape("booth.RedeemedTicket", first.body);
+  assert.deepEqual([first.body.people, first.body.queueNumber], [3, handover.queueNumber]);
+  // The same booth asking again right away gets the same session, not an error.
+  assert.deepEqual((await booth("POST", "/tickets/redeem", { code: handover.pin })).body, first.body);
+  await staff("POST", "/shift/close", { countedAmountVnd: 652_000, note: null });
+});
+
+test("payments without an order", async () => {
+  const list = await staff("GET", "/unmatched-payments");
+  assert.equal(list.status, 200);
+  assertShape("staff.UnmatchedPaymentList", list.body);
+  await expectError(staff("POST", "/unmatched-payments/nope/resolve", { note: "x", orderCode: null }), 404, "payment_not_found");
+});
+
+test("iPad heartbeat and sending it back to the waiting screen", async () => {
+  const board = await listen(STAFF, "/staff/events");
+  const ipad = await listen(POS, "/pos/events");
+  const beat = (screen: string) =>
+    pos("POST", "/device/heartbeat", { screen, lang: "vi", orderId: null, build: "test", at: new Date().toISOString() });
+  assert.equal((await beat("package")).status, 204);
+  const seen = await board.wait("device", (d) => d.id === POS && d.screen === "package");
+  assertShape("staff.DeviceStatus", seen);
+  assert.equal(seen.online, true);
+  assertShape("staff.DeviceStatusList", (await staff("GET", "/devices")).body);
+  assert.equal((await staff("POST", `/devices/${POS}/reset`)).status, 204);
+  assert.deepEqual(await ipad.wait("reset"), { reason: "staff" });
+  await board.wait("device", (d) => d.id === POS && d.resetPending);
+  await board.stop();
+  await ipad.stop();
+});

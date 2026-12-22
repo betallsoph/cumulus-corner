@@ -1,6 +1,7 @@
 import { ApiError, loadStaffApi, staffApiBase } from "../api/index.ts";
 import type {
   AddonOrder,
+  BoothLock,
   CashEntry,
   Catalog,
   DeviceStatus,
@@ -9,6 +10,7 @@ import type {
   ShiftState,
   StaffOrder,
   StaffStatus,
+  UnmatchedPayment,
 } from "../api/types.ts";
 import { now, syncServerTime } from "../clock.ts";
 import { pollWhileDisconnectedSec } from "../config.ts";
@@ -27,6 +29,9 @@ export interface BoardSnapshot {
   alertsToday: DiscrepancyAlert[];
   addons: AddonOrder[];
   cashEntries: CashEntry[];
+  unmatchedPayments: UnmatchedPayment[];
+  /** Last lock heard per booth; the ones already over are filtered out when shown. */
+  boothLocks: BoothLock[];
 }
 
 export type Board = BoardSnapshot & {
@@ -41,6 +46,12 @@ const emptyShiftState = (): ShiftState => ({
   entries: [],
   cashCollectedVnd: 0,
 });
+
+/** Replaces the item with the same id, or adds it when it is new. */
+function upsert<T extends { id: string }>(list: T[], item: T, where: "start" | "end" = "start"): T[] {
+  if (list.some((x) => x.id === item.id)) return list.map((x) => (x.id === item.id ? item : x));
+  return where === "start" ? [item, ...list] : [...list, item];
+}
 
 export function createBoard(): Board {
   let loading = $state(true);
@@ -57,12 +68,37 @@ export function createBoard(): Board {
   let alertsToday = $state<DiscrepancyAlert[]>([]);
   let addons = $state<AddonOrder[]>([]);
   let cashEntries = $state<CashEntry[]>([]);
+  let unmatchedPayments = $state<UnmatchedPayment[]>([]);
+  let boothLocks = $state<BoothLock[]>([]);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
 
   const touch = () => {
     lastUpdateAt = now();
+  };
+
+  /**
+   * A reload answers with what the server knew when it read the lists, so an event that
+   * arrives meanwhile is newer. Each running reload collects those events and applies them
+   * again on top of its answer; without this a new card could disappear.
+   */
+  let reloads: (() => void)[][] = [];
+  const applyEvent = (change: () => void) => {
+    change();
+    touch();
+    for (const missed of reloads) missed.push(change);
+  };
+  const reload = async <T>(read: () => Promise<T>, apply: (answer: T) => void) => {
+    const missed: (() => void)[] = [];
+    reloads.push(missed);
+    try {
+      apply(await read());
+      for (const change of missed) change();
+      touch();
+    } finally {
+      reloads = reloads.filter((r) => r !== missed);
+    }
   };
 
   const mergeShiftState = (st: ShiftState) => {
@@ -74,27 +110,32 @@ export function createBoard(): Board {
     const api = apiRef;
     if (!api) return true;
     try {
-      const [st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons] =
-        await Promise.all([
-          api.getStatus(),
-          api.getCatalog(),
-          api.listOrders(),
-          api.listDevices(),
-          api.getShift(),
-          api.listShifts(),
-          api.listAlerts(),
-          api.listAddons(),
-        ]);
-      syncServerTime(st.serverTime);
-      status = st;
-      catalog = cat;
-      orders = ords;
-      devices = devs;
-      mergeShiftState(shift);
-      shiftsToday = dayShifts;
-      alertsToday = dayAlerts;
-      addons = dayAddons;
-      touch();
+      await reload(
+        () =>
+          Promise.all([
+            api.getStatus(),
+            api.getCatalog(),
+            api.listOrders(),
+            api.listDevices(),
+            api.getShift(),
+            api.listShifts(),
+            api.listAlerts(),
+            api.listAddons(),
+            api.listUnmatchedPayments(),
+          ]),
+        ([st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons, dayUnmatched]) => {
+          syncServerTime(st.serverTime);
+          status = st;
+          catalog = cat;
+          orders = ords;
+          devices = devs;
+          mergeShiftState(shift);
+          shiftsToday = dayShifts;
+          alertsToday = dayAlerts;
+          addons = dayAddons;
+          unmatchedPayments = dayUnmatched;
+        },
+      );
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.kind === "unauthorized") {
@@ -113,22 +154,18 @@ export function createBoard(): Board {
   const refreshOrder = async (id: string) => {
     const api = apiRef;
     if (!api) return;
-    let o: StaffOrder;
     try {
-      o = await api.getOrder(id);
+      await reload(
+        () => api.getOrder(id),
+        (o) => {
+          orders = upsert(orders, o);
+        },
+      );
     } catch (e) {
       if (e instanceof ApiError && e.kind === "unauthorized") unauthorized = true;
       if (e instanceof ApiError && e.kind === "notFound") await refreshAll();
       throw e;
     }
-    const idx = orders.findIndex((x) => x.id === id);
-    if (idx < 0) orders = [o, ...orders];
-    else {
-      const next = [...orders];
-      next[idx] = o;
-      orders = next;
-    }
-    touch();
   };
 
   const start = () => {
@@ -148,54 +185,39 @@ export function createBoard(): Board {
         unsub = api.subscribe({
           onStatus: (s) => {
             syncServerTime(s.serverTime);
-            status = s;
-            touch();
+            applyEvent(() => {
+              status = s;
+            });
           },
-          onOrder: (o) => {
-            const idx = orders.findIndex((x) => x.id === o.id);
-            if (idx < 0) orders = [o, ...orders];
-            else {
-              const next = [...orders];
-              next[idx] = o;
-              orders = next;
-            }
-            touch();
-          },
-          onDevice: (d) => {
-            const idx = devices.findIndex((x) => x.id === d.id);
-            if (idx < 0) devices = [...devices, d];
-            else {
-              const next = [...devices];
-              next[idx] = d;
-              devices = next;
-            }
-            touch();
-          },
+          onOrder: (o) =>
+            applyEvent(() => {
+              orders = upsert(orders, o);
+            }),
+          onDevice: (d) =>
+            applyEvent(() => {
+              devices = upsert(devices, d, "end");
+            }),
           onCatalog: () => void refreshAll(),
-          onShift: (st) => {
-            mergeShiftState(st);
-            touch();
-          },
-          onAddon: (o) => {
-            const idx = addons.findIndex((x) => x.id === o.id);
-            if (idx < 0) addons = [o, ...addons];
-            else {
-              const next = [...addons];
-              next[idx] = o;
-              addons = next;
-            }
-            touch();
-          },
-          onAlert: (a) => {
-            const idx = alertsToday.findIndex((x) => x.id === a.id);
-            if (idx < 0) alertsToday = [a, ...alertsToday];
-            else {
-              const next = [...alertsToday];
-              next[idx] = a;
-              alertsToday = next;
-            }
-            touch();
-          },
+          onShift: (st) => applyEvent(() => mergeShiftState(st)),
+          onAddon: (o) =>
+            applyEvent(() => {
+              addons = upsert(addons, o);
+            }),
+          onAlert: (a) =>
+            applyEvent(() => {
+              alertsToday = upsert(alertsToday, a);
+            }),
+          onUnmatchedPayment: (p) =>
+            applyEvent(() => {
+              unmatchedPayments = upsert(unmatchedPayments, p);
+            }),
+          onBoothLock: (lock) =>
+            applyEvent(() => {
+              boothLocks = [
+                ...boothLocks.filter((x) => x.boothNumber !== lock.boothNumber),
+                lock,
+              ];
+            }),
           onConnect: () => {
             connectedRef = true;
             connected = true;
@@ -267,6 +289,12 @@ export function createBoard(): Board {
     },
     get cashEntries() {
       return cashEntries;
+    },
+    get unmatchedPayments() {
+      return unmatchedPayments;
+    },
+    get boothLocks() {
+      return boothLocks;
     },
     refreshOrder,
     refreshAll,

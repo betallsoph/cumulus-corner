@@ -77,6 +77,14 @@ describe("orders", () => {
     });
   }
 
+  it("revealPin is not offered once a booth has taken the code", () => {
+    const used = { ...ticket, usedAt: "2024-01-01T10:20:00Z", usedByBooth: 1 };
+    expect(validActions(base({ status: "paid", ticket: used }))).toEqual([]);
+    expect(validActions(base({ status: "paid", ticket: { ...used, usedAt: null } }))).toEqual([
+      "revealPin",
+    ]);
+  });
+
   it("resolve not offered on handled duplicate", () => {
     expect(
       validActions(base({ status: "duplicate", ticket, needsAction: false })),

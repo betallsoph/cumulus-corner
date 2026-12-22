@@ -1,12 +1,12 @@
 import { execSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { freshDatabase, realPayment, startPayment, writeSettings, writeStackEnv } from "./payment.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const agRoot = path.resolve(here, "..");
 const dist = path.join(agRoot, "dist");
-const envPath = path.join(here, ".stack-env.json");
 
 function run(cmd: string, cwd: string) {
   execSync(cmd, { cwd, stdio: "inherit", env: process.env });
@@ -24,7 +24,6 @@ export default async function globalSetup() {
   run(`bash "${path.join(agRoot, "scripts/build-dist.sh")}"`, agRoot);
 
   const gw = path.join(dist, "cumulus-gateway");
-  const fp = path.join(dist, "fake-payment");
   const cfg = path.join(dist, "dev-config.json");
 
   writeFileSync(path.join(dist, "devices.json"), '{"devices":[]}\n');
@@ -35,32 +34,21 @@ export default async function globalSetup() {
   });
   const booth = parseKeysAdd(boothOut);
 
-  const fpSettings = path.join(dist, "fakepay-settings.json");
-  writeFileSync(
-    fpSettings,
-    JSON.stringify(
-      {
-        discrepancyThresholdVnd: 10000,
-        reportRecipients: ["Area Manager (sample)", "Shop Owner (sample)"],
-        addonAutoPaySeconds: 8,
-        boothDevices: { [booth.id]: 1 },
-      },
-      null,
-      2,
-    ) + "\n",
+  const booth2 = parseKeysAdd(
+    execSync(`"${gw}" keys add --config "${cfg}" --kind booth --name "E2E Booth 2"`, {
+      cwd: dist,
+      encoding: "utf8",
+    }),
   );
 
-  const fpProc = spawn(fp, ["-listen", "127.0.0.1:7001", "-settings", fpSettings], {
-    cwd: dist,
-    stdio: "ignore",
-    detached: true,
-  });
+  writeSettings({ [booth.id]: 1, [booth2.id]: 2 });
+  const databaseUrl = realPayment ? await freshDatabase() : null;
+  const paymentPid = startPayment(databaseUrl);
   const gwProc = spawn(gw, ["serve", "-config", cfg], {
     cwd: dist,
     stdio: "ignore",
     detached: true,
   });
-  fpProc.unref();
   gwProc.unref();
 
   await new Promise((r) => setTimeout(r, 800));
@@ -108,9 +96,9 @@ export default async function globalSetup() {
     );
   }
 
-  const stack = {
-    fpPid: fpProc.pid,
-    gwPid: gwProc.pid,
+  writeStackEnv({
+    fpPid: paymentPid,
+    gwPid: gwProc.pid!,
     baseUrl,
     posLink: pos.link,
     staffLink: staff.link,
@@ -118,19 +106,7 @@ export default async function globalSetup() {
     revokedPosLink: revoked.link,
     staffKey: staff.key,
     boothKey: booth.key,
-  };
-  mkdirSync(here, { recursive: true });
-  writeFileSync(envPath, JSON.stringify(stack, null, 2));
-}
-
-export function readStackEnv(): {
-  baseUrl: string;
-  posLink: string;
-  staffLink: string;
-  posDeviceId: string;
-  revokedPosLink: string;
-  staffKey: string;
-  boothKey: string;
-} {
-  return JSON.parse(readFileSync(envPath, "utf8"));
+    boothKey2: booth2.key,
+    databaseUrl,
+  });
 }

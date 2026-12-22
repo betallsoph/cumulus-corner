@@ -1,5 +1,6 @@
 import type {
   AddonOrder,
+  BoothLock,
   CancelAddonRequest,
   Catalog,
   CloseShiftRequest,
@@ -8,6 +9,7 @@ import type {
   Handover,
   OpenShiftRequest,
   OrderHandoverResponse,
+  ResolvePaymentRequest,
   Shift,
   ShiftCloseResult,
   ShiftState,
@@ -15,6 +17,7 @@ import type {
   StaffOrder,
   StaffStatus,
   StreamHandlers,
+  UnmatchedPayment,
 } from "./types.ts";
 import { ApiError, apiErrorFromResponse } from "./errors.ts";
 import { createSseParser } from "./sse.ts";
@@ -149,6 +152,18 @@ export function httpStaffApi(base: string): StaffApi {
         `${root}/addons/${encodeURIComponent(id)}/cancel`,
         { method: "POST", body: JSON.stringify(body) },
       ),
+    listUnmatchedPayments: async (day?: string) => {
+      const q = day ? `?day=${encodeURIComponent(day)}` : "";
+      const body = await jsonRequest<{ payments: UnmatchedPayment[] }>(
+        `${root}/unmatched-payments${q}`,
+      );
+      return body.payments;
+    },
+    resolvePayment: (id, body: ResolvePaymentRequest) =>
+      jsonRequest<UnmatchedPayment>(
+        `${root}/unmatched-payments/${encodeURIComponent(id)}/resolve`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
     subscribe(handlers: StreamHandlers) {
       let stopped = false;
       let attempt = 0;
@@ -211,6 +226,18 @@ export function httpStaffApi(base: string): StaffApi {
         } else if (ev.event === "alert") {
           try {
             handlers.onAlert?.(JSON.parse(ev.data) as DiscrepancyAlert);
+          } catch {
+            /* ignore */
+          }
+        } else if (ev.event === "unmatched_payment") {
+          try {
+            handlers.onUnmatchedPayment?.(JSON.parse(ev.data) as UnmatchedPayment);
+          } catch {
+            /* ignore */
+          }
+        } else if (ev.event === "booth_lock") {
+          try {
+            handlers.onBoothLock?.(JSON.parse(ev.data) as BoothLock);
           } catch {
             /* ignore */
           }

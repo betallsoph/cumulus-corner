@@ -64,8 +64,22 @@ jobs:
             ${{ matrix.project }}/playwright-report/
           if-no-files-found: ignore
 
-  gateway-e2e:
+  payment:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -74,12 +88,62 @@ jobs:
           cache-dependency-path: api-gateway/go.sum
       - uses: actions/setup-node@v4
         with:
-          node-version: "22.17"
+          node-version: "22.18"
+      - name: npm ci
+        working-directory: services/core-services/payment
+        run: npm ci
+      - name: pg_dump for the backup test
+        run: |
+          command -v pg_dump || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          pg_dump --version
+      - name: types and tests on PostgreSQL
+        working-directory: services/core-services/payment
+        run: npm run check
+      - name: the same contract test against the fake payment server
+        run: |
+          (cd api-gateway && go build -o /tmp/fake-payment ./cmd/fake-payment)
+          echo '{"boothDevices": {"booth-a": 1, "booth-b": 2}}' > /tmp/fake-settings.json
+          /tmp/fake-payment -listen 127.0.0.1:7001 -settings /tmp/fake-settings.json &
+          for _ in $(seq 50); do curl -fs http://127.0.0.1:7001/healthz && break; sleep 0.2; done
+          cd services/core-services/payment
+          CONTRACT_BASE_URL=http://127.0.0.1:7001 npm run test:fake
+
+  gateway-e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        payment: [fake, real]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: api-gateway/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
       - name: npm ci (pos)
         working-directory: web/customer-portal/pos
         run: npm ci
       - name: npm ci (staff-portal)
         working-directory: web/staff-portal
+        run: npm ci
+      - name: npm ci (payment)
+        if: matrix.payment == 'real'
+        working-directory: services/core-services/payment
         run: npm ci
       - name: npm ci (api-gateway e2e)
         working-directory: api-gateway/e2e
@@ -87,13 +151,16 @@ jobs:
       - name: Install Playwright (chromium)
         working-directory: api-gateway/e2e
         run: npx playwright install --with-deps chromium
-      - name: gateway e2e
+      - name: gateway e2e (${{ matrix.payment }} payment)
         working-directory: api-gateway/e2e
+        env:
+          PAYMENT: ${{ matrix.payment }}
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
         run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-gateway-e2e
+          name: playwright-gateway-e2e-${{ matrix.payment }}
           path: |
             api-gateway/e2e/test-results/
             api-gateway/e2e/playwright-report/

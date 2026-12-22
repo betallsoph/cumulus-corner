@@ -1,87 +1,18 @@
-import { execSync } from "node:child_process";
 import { expect, test, devices } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-type StackEnv = {
-  posLink: string;
-  staffLink: string;
-  posDeviceId: string;
-  revokedPosLink: string;
-  baseUrl: string;
-  staffKey: string;
-  boothKey: string;
-};
-
-function stackEnv(): StackEnv {
-  const p = path.join(path.dirname(fileURLToPath(import.meta.url)), ".stack-env.json");
-  return JSON.parse(readFileSync(p, "utf8")) as StackEnv;
-}
-
-const agRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const fakeBoothBin = path.join(agRoot, "dist", "fake-booth");
-
-const OPENING_VND = 500_000;
-const EXTRA_PRINT_VND = 15_000;
-/** Fake payment server bills package price only (not per person), same as POS contract. */
-const TICKET_CASH_VND = 39_000;
-const CLOSE_SHORT_VND = 20_000;
-
-function todayHoChiMinh(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-}
-
-async function tapMoneyAmount(
-  scope: import("@playwright/test").Locator,
-  amount: number,
-) {
-  const keypad = scope.getByTestId("money-keypad");
-  await keypad.getByRole("button", { name: "Xóa hết" }).click();
-  for (const ch of String(amount)) {
-    await keypad.getByRole("button", { name: ch, exact: true }).click();
-  }
-}
-
-async function openShiftOnBoard(staff: import("@playwright/test").Page) {
-  await staff.getByTestId("shift-open-btn").click();
-  const dialog = staff.getByTestId("open-shift-dialog");
-  await expect(dialog).toBeVisible();
-  // Name and opening amount start empty: staff type who is on duty and the counted drawer.
-  await dialog.locator("input").fill("Lan");
-  await tapMoneyAmount(dialog, OPENING_VND);
-  await staff.getByTestId("open-shift-confirm").click();
-  await expect(staff.getByTestId("shift-close-btn")).toBeVisible();
-}
-
-async function buyHocSinhCash(pos: import("@playwright/test").Page) {
-  await pos.locator(".pos-idle__starts .roomio-button").first().click();
-  await pos.locator(".pos-pkg-card").filter({ hasText: /Học Sinh/ }).click();
-  await pos.locator(".pos-people__btn", { hasText: "2" }).click();
-  await pos.getByRole("button", { name: "Tiếp tục" }).click();
-  const cashBtn = pos.getByRole("button", { name: "Trả tiền mặt ở quầy" });
-  await cashBtn.waitFor({ timeout: 20_000 });
-  await cashBtn.click();
-}
-
-async function buyHocSinhBank(pos: import("@playwright/test").Page) {
-  await pos.locator(".pos-idle__starts .roomio-button").first().click();
-  await pos.locator(".pos-pkg-card").filter({ hasText: /Học Sinh/ }).click();
-  await pos.locator(".pos-people__btn", { hasText: "2" }).click();
-  await pos.getByRole("button", { name: "Tiếp tục" }).click();
-  await expect(pos.locator("#pay-status-line")).toContainText(
-    /Đang chờ tiền về|Waiting for payment/i,
-    { timeout: 20_000 },
-  );
-}
-
-function createBoothAddonCash(env: StackEnv): { id: string } {
-  const out = execSync(`"${fakeBoothBin}" -gateway "${env.baseUrl}" -prints 1 -pay cash`, {
-    env: { ...process.env, CUMULUS_BOOTH_DEVICE_KEY: env.boothKey },
-    encoding: "utf8",
-  });
-  return JSON.parse(out) as { id: string };
-}
+import {
+  buyHocSinhBank,
+  buyHocSinhCash,
+  CLOSE_SHORT_VND,
+  EXTRA_PRINT_VND,
+  fakeBooth,
+  OPENING_VND,
+  openShiftOnBoard,
+  tapMoneyAmount,
+  TICKET_VND,
+  todayHoChiMinh,
+  transferNote,
+} from "./helpers.ts";
+import { readStackEnv, realPayment, sendTransfer } from "./payment.ts";
 
 async function expectDeviceRouteBlocked(
   baseUrl: string,
@@ -96,14 +27,14 @@ async function expectDeviceRouteBlocked(
 
 test.describe("Gateway end-to-end", () => {
   test("device keys cannot call the wrong API prefix", async () => {
-    const env = stackEnv();
+    const env = readStackEnv();
     await expectDeviceRouteBlocked(env.baseUrl, env.boothKey, "/api/payment/staff/shift");
     await expectDeviceRouteBlocked(env.baseUrl, env.boothKey, "/api/payment/pos/status");
     await expectDeviceRouteBlocked(env.baseUrl, env.staffKey, "/api/payment/booth/catalog");
   });
 
   test("shift, booth add-on, cash ticket, and reconciliation alert", async ({ browser }) => {
-    const env = stackEnv();
+    const env = readStackEnv();
     const staffContext = await browser.newContext({
       viewport: { width: 2560, height: 1440 },
     });
@@ -119,7 +50,7 @@ test.describe("Gateway end-to-end", () => {
 
     await openShiftOnBoard(staff);
 
-    const addon = createBoothAddonCash(env);
+    const addon = fakeBooth(env, env.boothKey, "-prints", "1", "-pay", "cash") as { id: string };
     const addonCard = staff.getByTestId(`needs-addon-${addon.id}`);
     await expect(addonCard).toBeVisible({ timeout: 30_000 });
     await addonCard.getByRole("button", { name: "Đã thu" }).click();
@@ -141,7 +72,7 @@ test.describe("Gateway end-to-end", () => {
     await staff.getByRole("button", { name: "Đã đưa khách" }).click();
 
     const expectedClose =
-      OPENING_VND + EXTRA_PRINT_VND + TICKET_CASH_VND;
+      OPENING_VND + EXTRA_PRINT_VND + TICKET_VND;
     const countedClose = expectedClose - CLOSE_SHORT_VND;
 
     await staff.getByTestId("shift-close-btn").click();
@@ -177,7 +108,7 @@ test.describe("Gateway end-to-end", () => {
   });
 
   test("ticket page, staff board, device keys and flows", async ({ browser }) => {
-    const env = stackEnv();
+    const env = readStackEnv();
     const posContext = await browser.newContext({
       ...devices["iPad Pro 11 landscape"],
     });
@@ -220,7 +151,9 @@ test.describe("Gateway end-to-end", () => {
     await expect(posBank.locator(".pos-idle")).toBeVisible();
     await buyHocSinhBank(posBank);
     await expect(posBank.locator(".pos-pay__qr")).toBeVisible({ timeout: 15_000 });
-    await posBank.waitForTimeout(9_000);
+    // The fake server pays by itself after 8 seconds; the real one waits for the bank to report.
+    if (realPayment) sendTransfer(TICKET_VND, await transferNote(posBank));
+    else await posBank.waitForTimeout(9_000);
     await expect(posBank.getByRole("button", { name: /^Xong$/ })).toBeVisible({ timeout: 30_000 });
     const paidRow = staff.locator("[data-testid^=order-row-]").filter({ hasText: "Đã trả" });
     await expect(paidRow.first()).toBeVisible({ timeout: 30_000 });

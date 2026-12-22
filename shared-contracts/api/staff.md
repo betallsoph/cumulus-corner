@@ -6,7 +6,7 @@ Phiên bản đề xuất, chốt khi làm api-gateway và payment
 
 Hợp đồng này là **đề xuất**; đặt trong `shared-contracts` như hợp đồng trang mua vé. Lời gọi thật đi qua api-gateway tới payment; bảng chỉ biết một địa chỉ gốc.
 
-OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/staff.schema.json`. Dùng lại `PosStatus`, `OrderStatus`, `Screen`, `ErrorBody` từ `pos.schema.json`, `Lang` từ `common.schema.json`, và `Catalog` từ `package.schema.json`.
+OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/staff.schema.json`. Dùng lại `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `ErrorBody` từ `pos.schema.json`, `Lang` từ `common.schema.json`, và `Catalog` từ `package.schema.json`.
 
 ## 8.1 Chung
 
@@ -19,6 +19,7 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 400 | `invalid_request` | Báo lỗi trong hộp đang mở, không đóng hộp |
 | 401 | `unauthorized_device` | Che cả bảng bằng dòng "Máy này chưa được cấp quyền. Báo quản lý." |
 | 404 | `order_not_found` | Báo "Không tìm thấy đơn", tải lại danh sách |
+| 404 | `payment_not_found` | Khoản tiền không còn trong danh sách, tải lại |
 | 409 | `invalid_state` | Đơn vừa đổi ở chỗ khác: báo "Đơn vừa thay đổi, xem lại rồi bấm lại", tải lại đơn đó |
 | 409 | `shift_already_open` | Báo lỗi trong hộp mở ca, không đóng hộp |
 | 409 | `no_open_shift` | Báo "Mở ca trước khi thu tiền mặt"; không gọi máy chủ cho thu tiền cho đến khi có ca mở |
@@ -68,7 +69,13 @@ interface StaffOrder {
   createdAt: string;
   expiresAt: string;
   payments: Payment[];
-  ticket: { queueNumber: string; issuedAt: string; expiresAt: string } | null;
+  ticket: {
+    queueNumber: string;
+    issuedAt: string;
+    expiresAt: string;
+    usedAt?: string | null;
+    usedByBooth?: number | null;
+  } | null;
   needsAction: boolean;
   needsActionReason: "awaiting_cash" | "late_no_ticket" | "wrong_amount" | "duplicate" | null;
   history: HistoryEntry[];
@@ -173,13 +180,38 @@ interface AddonOrder {
   digitalUnlocked: boolean;
   createdAt: string;
   paidAt: string | null;
+  code?: string;
+  bank?: Bank | null;
 }
 interface CancelAddonRequest { reason: string }
+
+type UnmatchedReason = "no_order" | "addon_wrong_amount" | "addon_not_waiting";
+interface UnmatchedPayment {
+  id: string;
+  provider: string;
+  ref: string;
+  amountVnd: number;
+  note: string;
+  at: string;
+  reason: UnmatchedReason;
+  suggestedCode: string | null;
+  resolvedAt: string | null;
+  resolveNote: string | null;
+  resolvedCode: string | null;
+}
+interface ResolvePaymentRequest { note: string; orderCode: string | null }
+
+interface BoothLock { boothNumber: number; lockedUntil: string }
 ```
 
 Bảng giá add-on và số in thêm tối đa mỗi đơn: `shared-contracts/data/addons.json`.
 
 Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa sẵn.
+
+- `ticket.usedAt` và `usedByBooth`: lúc nào, buồng nào đã nhận mã vé. Có rồi thì bảng không còn nút hiện mã.
+- `AddonOrder.code` và `bank`: mã đơn mua thêm và thông tin chuyển khoản, chỉ có khi trả bằng quét mã.
+- `UnmatchedPayment`: tiền đã về mà không vào được đơn nào. `no_order` là nội dung chuyển khoản không có mã đơn (hoặc có từ hai mã khác nhau); `addon_wrong_amount` là đúng mã đơn mua thêm nhưng sai số tiền; `addon_not_waiting` là đơn mua thêm đó đã hết giờ chờ, đã trả hoặc đã hủy.
+- `BoothLock`: buồng tạm không nhận mã vé vì khách nhập sai nhiều lần liền.
 
 ## 8.3 Đường gọi
 
@@ -193,7 +225,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `POST {API}/orders/{id}/issue-ticket` | `NoteRequest` | 200 `{ order, handover }`; 409 nếu đơn không thuộc loại cấp vé được |
 | `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 nếu không có gì để xử lý |
 | `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 nếu đơn đã có vé |
-| `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 nếu chưa có vé |
+| `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 nếu chưa có vé, hoặc mã đã hết hạn hay đã dùng |
 | `POST {API}/tickets` | `ManualTicketRequest` | 201 `{ order, handover }`; 409 `no_open_shift` |
 | `GET {API}/shift` | | 200 `ShiftState` |
 | `POST {API}/shift/open` | `OpenShiftRequest` | 201 `Shift`; 409 `shift_already_open` |
@@ -203,9 +235,14 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `GET {API}/addons?day=YYYY-MM-DD` | | 200 `{ orders: AddonOrder[] }` |
 | `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash`; 409 `no_open_shift` |
 | `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash` |
+| `GET {API}/unmatched-payments?day=YYYY-MM-DD` | | 200 `{ payments: UnmatchedPayment[] }` |
+| `POST {API}/unmatched-payments/{id}/resolve` | `ResolvePaymentRequest` | 200 `UnmatchedPayment`; 404 `payment_not_found`, 404 `order_not_found`; 409 `invalid_state` nếu đã xử lý rồi hoặc đơn mua thêm không nhận được khoản này |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |
 | `POST {API}/devices/{id}/reset` | | 204; máy chủ gửi `reset` xuống iPad đó |
 | `GET {API}/events` | | Kênh liền tay, mục 8.4 |
+
+- Danh sách của hôm nay (`/orders`, `/unmatched-payments`) có kèm cả mục cũ còn chờ nhân viên xử lý, để qua nửa đêm không bị sót.
+- `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền và còn hạn thì cấp vé, trễ, sai số hay trùng thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
 
 ## 8.4 Kênh liền tay
 
@@ -233,8 +270,15 @@ data: {AddonOrder}
 event: alert
 data: {DiscrepancyAlert}
 
+event: unmatched_payment
+data: {UnmatchedPayment}
+
+event: booth_lock
+data: {BoothLock}
+
 : ping
 ```
 
 - Máy chủ gửi `: ping` mỗi 15 giây.
+- `booth_lock` gửi lúc buồng vừa bị khóa, và gửi lại khi bảng mới kết nối nếu buồng còn khóa. Hết `lockedUntil` thì bảng tự ẩn, không có tin mở khóa.
 - Khi kênh rớt: kết nối lại sau 1, 2, 5, 10 giây, rồi mỗi 10 giây; im lặng hơn 35 giây coi như rớt. Lúc rớt: gọi `GET /orders`, `GET /devices`, `GET /status` mỗi 5 giây.

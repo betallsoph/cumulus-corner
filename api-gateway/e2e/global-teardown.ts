@@ -1,22 +1,18 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const envPath = path.join(path.dirname(fileURLToPath(import.meta.url)), ".stack-env.json");
+import { dropDatabase, readStackEnv, type StackEnv } from "./payment.ts";
 
 export default async function globalTeardown() {
+  let env: StackEnv;
   try {
-    const env = JSON.parse(readFileSync(envPath, "utf8")) as { fpPid?: number; gwPid?: number };
-    for (const pid of [env.gwPid, env.fpPid]) {
-      if (pid) {
-        try {
-          process.kill(pid, "SIGTERM");
-        } catch {
-          /* already stopped */
-        }
-      }
-    }
+    env = readStackEnv();
   } catch {
-    /* no env file */
+    return; // setup never got far enough to start anything
   }
+  for (const pid of [env.gwPid, env.fpPid]) {
+    try {
+      process.kill(pid, "SIGTERM");
+    } catch {
+      /* already stopped */
+    }
+  }
+  if (env.databaseUrl) await dropDatabase();
 }

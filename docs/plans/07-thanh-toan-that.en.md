@@ -1,11 +1,11 @@
 # Plan: Real payment, part 1 (store orders, tickets and shifts; receive bank reports)
 
-This file is the plan for the `payment` service (`services/core-services/payment/`), which replaces the fake payment server `api-gateway/devtools/fakepay/` in real use. The steps for the agent are written after the PO picks the language (question 1, section 11).
+This file is the plan for the `payment` service (`services/core-services/payment/`), which replaces the fake payment server `api-gateway/devtools/fakepay/` in real use. The steps are in [`07-thanh-toan-that-implement.en.md`](07-thanh-toan-that-implement.en.md).
 
 Vietnamese version: [`07-thanh-toan-that.md`](07-thanh-toan-that.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 4.1, 4.2, 4.5, 7.1, 7.6, 8.1 to 8.5, 10.4, 12.7, 13.2; the existing contracts in `shared-contracts/api/`: `pos.en.md`, `staff.en.md`, `booth.en.md`, `gateway.en.md`.
-- Status: **proposal**, written by Claude on 22/12. The PO had put the core on hold (section 12.7), so no code is written until the PO says so.
+- Status: Claude wrote the plan on 22/12. The same day the PO decided to **build it now, in Node.js**, and Claude wrote the code from this plan. Anything still marked as a proposal can change.
 
 **How to read this file**
 
@@ -35,6 +35,7 @@ The real service does four things the fake one does not:
 - Per the docx (7.1, 8.3): 6-digit ticket code, single use, expires after 30 to 60 minutes; the queue number and the ticket code are two different codes.
 - Per the docx (7.6): never swallow customer money; late, duplicate or wrong-amount transfers get a ticket or go to staff.
 - Per the docx (4.2): the database is PostgreSQL running in Docker.
+- **Decided** (PO, 22/12): written in Node.js.
 
 ## 3. Not in this part, and why
 
@@ -49,7 +50,7 @@ The real service does four things the fake one does not:
 
 ## 4. Orders and incoming money (detailed proposal)
 
-Each bank order has two times, as the existing contract says: when the QR code expires, and until when the order is kept. Incoming money is matched by the order code in the transfer note.
+Each bank order has two times, as the existing contract says: when the QR code expires, and until when the order is kept. Incoming money is matched by the order code in the transfer note. The QR code fills in the note `DL1-417 Cumulus`.
 
 | How the money arrives | What the server does |
 |---|---|
@@ -58,20 +59,26 @@ Each bank order has two times, as the existing contract says: when the QR code e
 | Wrong amount | Mark "wrong amount", staff handle it |
 | Order already paid and money arrives again | Mark "duplicate", the existing ticket still works, staff refund by hand |
 | Customer switched to cash but the transfer still arrives before staff tap collected | Treat as paid by bank, issue the ticket, do not count it in the drawer |
-| No matching order | Store it in a "payments without an order" list for staff to look up, never drop it |
+| Order was cancelled but the money still arrives | Treat as paid late, staff issue the ticket or refund by hand |
+| No matching order, or two different order codes in the note | Store it in a "payments without an order" list for staff to look up, never drop it |
 
 - A provider may send the same report several times. Each report has its own transaction id; if the id is already stored, answer "received" and do not add the money again.
 - Recording the money, changing the order status and issuing the ticket are one write: either all of it happens or nothing changes. A power cut in the middle leaves no half-done order.
 - If two people tap "Collected" on the same order, only the first succeeds and the second is told the order just changed. The drawer counts it once.
+- Late or not depends on **when the customer paid**, not on when the report arrives. If the bank reports 20 minutes late, the customer still gets the ticket.
+- Banks often drop the dash and add words to the note, so `CT DEN DL1417 CUMULUS` still matches `DL1-417`.
+- Cash orders also stop being kept. Switching from bank to cash starts a new 30 minutes.
+- Add-on orders paid by QR at the booth use the same path, with codes like `DL1-M001`, and are cancelled automatically after 30 minutes without payment.
+- Today's staff board still shows earlier orders and payments that are not dealt with. Each iPad only sees its own orders.
 
 ## 5. Tickets and 6-digit codes (detailed proposal)
 
 - Issuing a ticket creates a random 6-digit code that differs from every code still usable at that shop. A code may start with 0.
 - The booth sends the code; the server returns the package, group size and photo session id, and marks the ticket used. If two booths send the same code at the same moment, only one succeeds.
 - If a booth loses the network right while redeeming, it can send again: the same booth sending the same code within 2 minutes gets the same session back.
-- Wrong, expired and used codes all get the same answer, so someone guessing cannot tell how close they are. Staff see the real reason on the board.
-- Five wrong codes in a row lock that booth for 5 minutes and show one line on the staff board.
-- Ticket codes never go into logs. Once a ticket is used or expired, its code is erased from the database and only the history stays.
+- Wrong, expired and used codes all get the same answer, so someone guessing cannot tell how close they are. Staff who open the order see whether the ticket was used, when, and at which booth.
+- Five wrong codes in a row lock that booth for 5 minutes and show one card on the staff board.
+- Ticket codes never go into logs. Once a ticket is expired, or was used more than 2 minutes ago (no resend possible any more), its code is erased from the database and only the history stays.
 - Queue numbers restart from A001 every day.
 
 ## 6. API contract
@@ -100,7 +107,8 @@ The provider route listens on a **separate network port**, away from everything 
 | Difference reports and history | Append only, never edited or deleted |
 
 - The price is copied into the order at purchase, so changing the price list never changes old orders.
-- Every table has the shop code. Order codes carry a shop part so they stay unique across a chain, for example shop DL01 has order `DL1-417`.
+- Every table has the shop code. Order codes carry a shop part so they stay unique across a chain, for example shop DL01 has order `DL1-417`. The number keeps growing and does not restart each day. The shop part must have the same length in every shop.
+- The Zalo number on the board is partly hidden, and it is not stored when the customer does not agree.
 - Table structure changes are numbered plain SQL files (proposed in docx 12.7).
 - After each shift closes, a backup copy goes to another disk of the server and is kept for 14 days.
 
@@ -114,6 +122,7 @@ The provider route listens on a **separate network port**, away from everything 
 | Wrong codes before a lock | 5 in a row, 5-minute lock | Proposal |
 | Booth resends the same code | within 2 minutes | Proposal |
 | Backups kept | 14 days | Proposal |
+| How long an unnamed iPad stays on the board after it goes off | 10 minutes | Proposal |
 
 ## 9. Tests
 
@@ -130,7 +139,7 @@ From the outside the two pages look the same. The difference: buy a ticket, stop
 
 ## 11. Questions waiting for the PO
 
-1. Go or Node.js? Docx section 4.2 says Node.js. Recommended: Go, because the shift and money logic and the contract tests already exist in Go, and the API gateway is Go too.
+1. ~~Go or Node.js?~~ Decided on 22/12: Node.js.
 2. Money that arrives after the order is no longer kept: staff tap to issue the ticket as in this version, or the system issues it automatically?
 3. Is an order code like `DL1-417` easy for staff to read, or is another style better?
 4. With a chain, does money go to one shared account or one account per shop (docx 8.2)? Not needed for this part, only before connecting a real payment provider.

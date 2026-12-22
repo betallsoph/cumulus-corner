@@ -1,7 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { loadStaffApi } from "../api/index.ts";
-  import type { AddonOrder, DeviceStatus, Handover, StaffOrder } from "../api/types.ts";
+  import type {
+    AddonOrder,
+    DeviceStatus,
+    Handover,
+    StaffOrder,
+    UnmatchedPayment,
+  } from "../api/types.ts";
   import { ApiError } from "../api/errors.ts";
   import { copy } from "../copy.ts";
   import {
@@ -23,6 +29,7 @@
   import OpenShiftDialog from "../components/OpenShiftDialog.svelte";
   import OrderDetail from "../components/OrderDetail.svelte";
   import OrdersTable from "../components/OrdersTable.svelte";
+  import ResolvePaymentDialog from "../components/ResolvePaymentDialog.svelte";
   import ShiftBar from "../components/ShiftBar.svelte";
   import TodaysShifts from "../components/TodaysShifts.svelte";
   import TopBar from "../components/TopBar.svelte";
@@ -64,6 +71,7 @@
   let search = $state("");
   let pending = $state<PendingAction | null>(null);
   let pendingAddon = $state<PendingAddon | null>(null);
+  let pendingPayment = $state<UnmatchedPayment | null>(null);
   let resetDevice = $state<DeviceStatus | null>(null);
   let manualOpen = $state(false);
   let handover = $state<Handover | null>(null);
@@ -149,6 +157,7 @@
       closeDialog: () => {
         pending = null;
         pendingAddon = null;
+        pendingPayment = null;
         manualOpen = false;
         handover = null;
         resetDevice = null;
@@ -202,6 +211,8 @@
       <NeedsActionColumn
         orders={board.orders}
         addons={board.addons}
+        unmatchedPayments={board.unmatchedPayments}
+        boothLocks={board.boothLocks}
         catalog={board.catalog}
         {selectedId}
         {hasOpenShift}
@@ -215,6 +226,9 @@
         onAddonAction={(addon, action) => {
           if (!hasOpenShift) return;
           pendingAddon = { addon, action };
+        }}
+        onPayment={(payment) => {
+          pendingPayment = payment;
         }}
       />
       <div class="staff-middle-stack">
@@ -307,6 +321,30 @@
         }}
         onClose={() => {
           pendingAddon = null;
+        }}
+      />
+    {/key}
+
+    {#key pendingPayment?.id ?? "payment-none"}
+      <ResolvePaymentDialog
+        payment={pendingPayment}
+        onResolve={async (note, orderCode) => {
+          const api = apiRef;
+          const cur = pendingPayment;
+          if (!cur || !api) throw new ApiError("network");
+          try {
+            const done = await api.resolvePayment(cur.id, { note, orderCode });
+            await board.refreshAll();
+            // Show the order the money went to: its ticket code may still have to reach the customer.
+            const order = board.orders.find((o) => o.code === done.resolvedCode);
+            if (order) selectedId = order.id;
+          } catch (e) {
+            if (e instanceof ApiError && e.kind === "conflict") await board.refreshAll();
+            throw e;
+          }
+        }}
+        onClose={() => {
+          pendingPayment = null;
         }}
       />
     {/key}
