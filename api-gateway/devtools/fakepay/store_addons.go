@@ -258,12 +258,14 @@ func addonToJSON(rec *addonRecord) map[string]any {
 	}
 }
 
-func (s *Store) broadcastStaffAddon(order map[string]any) {
-	b, _ := json.Marshal(order)
+func (s *Store) broadcastStaffAddon(order map[string]any) { s.broadcastStaff("addon", order) }
+
+func (s *Store) broadcastStaff(event string, data map[string]any) {
+	b, _ := json.Marshal(data)
 	s.mu.Lock()
 	subs := append([]*sseWriter(nil), s.staffSubs...)
 	s.mu.Unlock()
 	for _, sse := range subs {
-		sse.send("addon", string(b))
+		sse.send(event, string(b))
 	}
 }

@@ -41,6 +41,8 @@ type Store struct {
 	shifts   []*shiftRecord
 	alerts   []*alertRecord
 	addons   map[string]*addonRecord
+	sessions map[string]*sessionRecord
+	guards   map[string]*boothGuard
 }
 
 type pendingAutoPay struct {
@@ -105,6 +107,8 @@ func NewStore(shopCode string, autoPaySec int, settingsFile string) (*Store, err
 		posSubs:        make(map[string][]*sseWriter),
 		settings:       st,
 		addons:         make(map[string]*addonRecord),
+		sessions:       make(map[string]*sessionRecord),
+		guards:         make(map[string]*boothGuard),
 	}
 	return s, nil
 }
