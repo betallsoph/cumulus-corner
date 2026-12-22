@@ -12,11 +12,13 @@ Cần: Go **1.27** (bản vá mới nhất), Node **22.12+**.
 ./scripts/dev-up.sh
 ```
 
-Script build hai trang với `VITE_POS_API=/api/payment/pos` và `VITE_STAFF_API=/api/payment/staff`, build gateway, **fake payment** và **fake-booth** (chỉ dev), tạo khóa `pos-ipad`, `staff-pc` và `booth` (“Booth 1”), ghi `fakepay-settings.json` (ngưỡng chênh lệch, người nhận báo cáo, map booth), chạy dịch vụ trên **127.0.0.1:8080**, in link trang và **một dòng lệnh booth giả** (khóa chỉ trong biến môi trường, không in khóa thật vào log khác).
+Script build hai trang với `VITE_POS_API=/api/payment/pos` và `VITE_STAFF_API=/api/payment/staff`, build gateway, **fake payment** và **fake-booth** (chỉ dev), tạo khóa `pos-ipad`, `staff-pc` và `booth` (“Booth 1”), ghi `payment-settings.json` (ngưỡng chênh lệch, người nhận báo cáo, map booth), chạy dịch vụ trên **127.0.0.1:8080**, in link trang và **một dòng lệnh booth giả** (khóa chỉ trong biến môi trường, không in khóa thật vào log khác).
 
 Luồng thử phần 2: mở link bảng nhân viên → **Mở ca** → mua tiền mặt trên trang vé và **Đã thu** → chạy dòng booth giả → **Đã thu** trên thẻ mua thêm → **Đóng ca** (thử số đếm lệch ≥ 10.000 VND để thấy banner đỏ).
 
 Ctrl+C dừng fake payment và gateway.
+
+Muốn chạy với dịch vụ thanh toán thật (đơn còn nguyên sau khi tắt máy, có ngân hàng giả để thử): `PAYMENT=real ./scripts/dev-up.sh`, xem [`services/core-services/payment/README.md`](../services/core-services/payment/README.md).
 
 ## Lệnh
 
@@ -46,8 +48,9 @@ Thay booth thật khi phát triển: tạo đơn mua thêm qua gateway với kh�
 | `-prints N` | Số bản in thêm (0 nếu không đặt) |
 | `-digital` | Thêm nâng cấp ảnh số và video |
 | `-pay cash` hoặc `qr` | Tiền mặt tại quầy hoặc quét mã tại booth |
+| `-redeem 123456` | Đổi mã vé 6 số lấy phiên chụp, không đi cùng các cờ mua thêm |
 
-In JSON đơn vừa tạo ra stdout; lỗi ra stderr.
+In JSON đơn hoặc phiên chụp ra stdout; lỗi ra stderr.
 
 ## Cấu hình gateway
 
@@ -103,6 +106,7 @@ Gateway: `docs/plans/04-cong-api.en.md`. Bảng nhân viên phần 2 (ca, mua th
 
 ```bash
 cd e2e && npm install && npm run e2e
+DATABASE_URL=postgres://... npm run e2e:real   # với dịch vụ thanh toán thật
 ```
 
 Playwright khởi động fake payment (kèm settings), gateway và khóa thiết bị; chạy luồng phần 1 (mua tiền mặt/chuyển khoản, reset, khóa thu hồi) và phần 2 (mở ca, booth giả tạo đơn mua thêm tiền mặt, thu tại quầy, đóng ca với chênh lệch báo cáo, banner đỏ, hai người nhận; khóa booth không gọi được route staff).

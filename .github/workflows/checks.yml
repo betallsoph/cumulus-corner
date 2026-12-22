@@ -80,7 +80,6 @@ jobs:
           --health-retries 20
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
-      PG_DUMP: /usr/lib/postgresql/16/bin/pg_dump
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -93,6 +92,10 @@ jobs:
       - name: npm ci
         working-directory: services/core-services/payment
         run: npm ci
+      - name: pg_dump for the backup test
+        run: |
+          command -v pg_dump || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          pg_dump --version
       - name: types and tests on PostgreSQL
         working-directory: services/core-services/payment
         run: npm run check

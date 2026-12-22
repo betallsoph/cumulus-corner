@@ -1,11 +1,11 @@
 # Kế hoạch: Thanh toán thật, phần 1 (lưu đơn, vé, ca làm; nhận tin báo tiền về)
 
-Tệp này là kế hoạch cho dịch vụ `payment` (`services/core-services/payment/`), thay cho máy chủ thanh toán giả `api-gateway/devtools/fakepay/` khi chạy thật. Các bước làm cho agent viết sau khi PO chọn ngôn ngữ (câu 1, mục 11).
+Tệp này là kế hoạch cho dịch vụ `payment` (`services/core-services/payment/`), thay cho máy chủ thanh toán giả `api-gateway/devtools/fakepay/` khi chạy thật. Các bước làm nằm ở [`07-thanh-toan-that-implement.md`](07-thanh-toan-that-implement.md).
 
 Bản tiếng Anh: [`07-thanh-toan-that.en.md`](07-thanh-toan-that.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 4.1, 4.2, 4.5, 7.1, 7.6, 8.1 tới 8.5, 10.4, 12.7, 13.2; các hợp đồng đang có trong `shared-contracts/api/`: `pos.md`, `staff.md`, `booth.md`, `gateway.md`.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 22/12. Phần lõi trước đây PO cho tạm hoãn (mục 12.7), nên chưa viết code khi PO chưa bảo làm.
+- Tình trạng: Claude viết kế hoạch ngày 22/12. Cùng ngày PO chốt **làm luôn, viết bằng Node.js**, và Claude viết code theo kế hoạch này. Những chỗ còn là đề xuất thì vẫn đổi được.
 
 **Cách đọc tệp này**
 
@@ -35,6 +35,7 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 - Theo docx (7.1, 8.3): mã vé 6 số, dùng một lần, hết hạn sau 30 tới 60 phút; số thứ tự và mã vé là hai mã khác nhau.
 - Theo docx (7.6): không nuốt tiền khách; tiền trễ, trùng hay sai số tiền thì cấp vé hoặc báo nhân viên.
 - Theo docx (4.2): cơ sở dữ liệu là PostgreSQL chạy trong Docker.
+- **Đã chốt** (PO, 22/12): viết bằng Node.js.
 
 ## 3. Chưa làm trong phần này, và vì sao
 
@@ -49,7 +50,7 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 
 ## 4. Đơn và tiền về (đề xuất chi tiết)
 
-Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đang ghi: giờ mã QR hết hạn, và giờ đơn thôi được giữ. Tiền về được khớp bằng mã đơn trong nội dung chuyển khoản.
+Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đang ghi: giờ mã QR hết hạn, và giờ đơn thôi được giữ. Tiền về được khớp bằng mã đơn trong nội dung chuyển khoản. Mã QR điền sẵn nội dung `DL1-417 Cumulus`.
 
 | Tiền về thế nào | Máy làm gì |
 |---|---|
@@ -58,20 +59,26 @@ Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đan
 | Sai số tiền | Ghi "sai số tiền", nhân viên xử lý |
 | Đơn đã trả rồi mà tiền về thêm lần nữa | Ghi "chuyển trùng", vé cũ vẫn dùng được, nhân viên hoàn tiền tay |
 | Khách đã đổi sang tiền mặt nhưng chuyển khoản vẫn về, nhân viên chưa bấm thu | Coi như đã trả bằng chuyển khoản, cấp vé, không tính vào két |
-| Không tìm ra đơn nào khớp | Lưu vào danh sách "tiền chưa rõ đơn" để nhân viên tra, không bỏ qua |
+| Đơn đã hủy mà tiền vẫn về | Coi như tiền về trễ, nhân viên cấp vé hoặc hoàn tiền tay |
+| Không tìm ra đơn nào khớp, hoặc nội dung có hai mã đơn khác nhau | Lưu vào danh sách "tiền chưa rõ đơn" để nhân viên tra, không bỏ qua |
 
 - Cổng thanh toán có thể gửi cùng một tin nhiều lần. Mỗi tin có mã giao dịch riêng; mã đã ghi rồi thì trả lời "đã nhận" và không cộng tiền lần nữa.
 - Ghi tiền, đổi trạng thái đơn và cấp vé nằm chung một lần ghi: hoặc xong hết, hoặc không có gì thay đổi. Mất điện giữa chừng không để lại đơn nửa vời.
 - Hai người cùng bấm "Đã thu" một đơn thì chỉ người đầu được, người sau nhận báo "Đơn vừa thay đổi". Két chỉ cộng một lần.
+- Tính trễ hay không theo **giờ khách chuyển**, không theo giờ tin báo tới. Ngân hàng báo chậm 20 phút thì khách vẫn được vé.
+- Ngân hàng hay bỏ dấu gạch và thêm chữ vào nội dung, nên `CT DEN DL1417 CUMULUS` vẫn khớp với `DL1-417`.
+- Đơn tiền mặt cũng hết giờ giữ. Khách đổi từ chuyển khoản sang tiền mặt thì đếm lại từ đầu 30 phút.
+- Đơn mua thêm trả bằng quét mã ở buồng đi chung đường này, mã kiểu `DL1-M001`, quá 30 phút chưa trả thì tự hủy.
+- Bảng nhân viên hôm nay vẫn hiện những đơn và khoản tiền của hôm trước chưa xử lý xong. Mỗi iPad chỉ thấy đơn của chính nó.
 
 ## 5. Vé và mã 6 số (đề xuất chi tiết)
 
 - Cấp vé thì sinh mã 6 số ngẫu nhiên, không trùng với mã nào đang còn dùng được ở tiệm đó. Mã được phép bắt đầu bằng số 0.
 - Buồng gửi mã lên, máy chủ trả về gói, số người và mã phiên chụp, rồi đánh dấu vé đã dùng. Hai buồng gửi cùng một mã cùng lúc thì chỉ một buồng được.
 - Buồng rớt mạng đúng lúc đổi mã thì gửi lại được: cùng một buồng gửi lại cùng mã trong 2 phút thì nhận lại đúng phiên cũ.
-- Mã sai, mã hết hạn, mã đã dùng đều trả lời giống nhau để người dò mã không biết mình gần trúng. Nhân viên thì xem được lý do thật trên bảng.
-- Một buồng nhập sai 5 lần liền thì khóa 5 phút, và hiện một dòng trên bảng nhân viên.
-- Mã vé không được ghi vào nhật ký. Vé dùng xong hoặc hết hạn thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử.
+- Mã sai, mã hết hạn, mã đã dùng đều trả lời giống nhau để người dò mã không biết mình gần trúng. Nhân viên mở chi tiết đơn thì thấy vé đã vào chụp chưa, lúc mấy giờ, ở buồng nào.
+- Một buồng nhập sai 5 lần liền thì khóa 5 phút, và hiện một thẻ trên bảng nhân viên.
+- Mã vé không được ghi vào nhật ký. Vé hết hạn, hoặc dùng xong quá 2 phút (hết lúc được gửi lại), thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử.
 - Số thứ tự đếm lại từ A001 mỗi ngày.
 
 ## 6. Hợp đồng API
@@ -100,7 +107,8 @@ Giữ nguyên mọi đường gọi đang có của `pos.md`, `staff.md`, `booth
 | Báo lệch và lịch sử | Chỉ thêm, không sửa, không xóa |
 
 - Giá được chép vào đơn lúc mua, nên đổi bảng giá không làm sai đơn cũ.
-- Bảng nào cũng có mã tiệm. Mã đơn có thêm phần của tiệm để không trùng khi mở chuỗi, ví dụ tiệm DL01 có đơn `DL1-417`.
+- Bảng nào cũng có mã tiệm. Mã đơn có thêm phần của tiệm để không trùng khi mở chuỗi, ví dụ tiệm DL01 có đơn `DL1-417`. Số cứ tăng mãi, không đếm lại mỗi ngày. Phần của tiệm phải dài bằng nhau ở mọi tiệm.
+- Số Zalo hiện trên bảng bị che bớt, và khách không đồng ý thì không lưu.
 - Thay đổi cấu trúc bảng ghi bằng tệp SQL đánh số thứ tự (đề xuất ở docx 12.7).
 - Chốt ca xong thì chép một bản sao lưu ra ổ khác của máy chủ, giữ 14 ngày.
 
@@ -114,6 +122,7 @@ Giữ nguyên mọi đường gọi đang có của `pos.md`, `staff.md`, `booth
 | Nhập sai thì khóa | 5 lần liền, khóa 5 phút | Đề xuất |
 | Buồng gửi lại cùng mã | trong 2 phút | Đề xuất |
 | Giữ bản sao lưu | 14 ngày | Đề xuất |
+| iPad không đặt tên tắt máy bao lâu thì bảng thôi hiện | 10 phút | Đề xuất |
 
 ## 9. Bài kiểm
 
@@ -130,7 +139,7 @@ Nhìn bên ngoài thì hai trang vẫn như cũ. Khác ở chỗ: mua một vé,
 
 ## 11. Câu hỏi còn chờ PO
 
-1. Viết bằng Go hay Node.js? Docx mục 4.2 ghi Node.js. Đề nghị Go: phần chia ca, tính tiền và bộ bài kiểm hợp đồng đã có sẵn bằng Go, và cổng API cũng là Go.
+1. ~~Viết bằng Go hay Node.js?~~ Đã chốt ngày 22/12: Node.js.
 2. Tiền về trễ sau khi đơn hết giờ giữ: để nhân viên bấm cấp vé như bản này, hay máy tự cấp luôn?
 3. Mã đơn kiểu `DL1-417` có dễ đọc cho nhân viên không, hay muốn kiểu khác?
 4. Khi có chuỗi thì tiền về một tài khoản chung hay mỗi tiệm một tài khoản (docx 8.2)? Chưa cần trả lời để làm phần này, chỉ cần trước khi nối cổng thanh toán thật.
