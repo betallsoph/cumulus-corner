@@ -67,7 +67,7 @@ cat >"$DIST/dev-config.json" <<'EOF'
   },
   "limits": {
     "perDevicePerSec": 20,
-    "perDeviceBurst": 40,
+    "perDeviceBurst": 100,
     "perIPPerSec": 5,
     "perIPBurst": 10,
     "revealPinPerMin": 10,

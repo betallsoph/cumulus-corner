@@ -90,7 +90,7 @@ func (c *Config) applyDefaults() error {
 		c.Limits.PerDevicePerSec = 20
 	}
 	if c.Limits.PerDeviceBurst == 0 {
-		c.Limits.PerDeviceBurst = 40
+		c.Limits.PerDeviceBurst = 100
 	}
 	if c.Limits.PerIPPerSec == 0 {
 		c.Limits.PerIPPerSec = 5
