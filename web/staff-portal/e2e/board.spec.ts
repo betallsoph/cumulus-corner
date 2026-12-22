@@ -438,4 +438,20 @@ test.describe("Screenshots", () => {
       await page.screenshot({ path, fullPage: true });
     }
   });
+
+  test("a dialog covers the board and an open order leaves the list in view", async ({ page }) => {
+    await openBoard(page, "rush");
+    const firstRow = page.locator("[data-testid^=order-row-]").first();
+    await firstRow.click();
+    await expect(page.getByTestId("order-detail")).toBeVisible();
+    await expect(firstRow).toBeInViewport({ ratio: 1 });
+
+    await page.getByTestId("shift-open-btn").click();
+    const size = page.viewportSize()!;
+    const box = (await page.getByRole("dialog").boundingBox())!;
+    expect(box).toEqual({ x: 0, y: 0, width: size.width, height: size.height });
+    const win = (await page.getByTestId("open-shift-dialog").boundingBox())!;
+    expect(Math.abs(win.x + win.width / 2 - size.width / 2)).toBeLessThan(2);
+    expect(Math.abs(win.y + win.height / 2 - size.height / 2)).toBeLessThan(2);
+  });
 });
