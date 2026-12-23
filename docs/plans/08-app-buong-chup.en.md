@@ -144,7 +144,7 @@ Contract additions; older versions keep working:
 
 - The camera is a separate piece with two versions: the real camera and a fake one that plays sample pictures. Tests use the fake one. A mirrorless camera can later be plugged in at the same place (3.1).
 - The app takes control of Center Stage and turns it off while shooting, so the framing does not drift between poses.
-- The first job once the camera works is to write down the list of resolutions the machine offers. A large sheet needs 1800 × 1200 pixels. A user of a recent Mac reported 1920 × 1080 and 1552 × 1552; if so, large photos are only close to what is needed. Nobody in the project has measured the 2026 Studio Display, so it must be measured before buying for the whole shop.
+- The first job once the camera works is to write down the list of resolutions the machine offers. A large sheet needs 1800 × 1200 pixels. The MacBook Air M4 (measured on 23/12) offers 640 × 480, 1280 × 720, 1760 × 1328, 1328 × 1760, 1552 × 1552, 1920 × 1080 and 1080 × 1920, all at 15 to 30 frames per second in pixel format 420v; a run at 1552 × 1552 held a steady 30. Large sheets should use 1760 × 1328 and crop, about 2% short. Nobody in the project has measured the 2026 Studio Display, so it must be measured before buying for the whole shop.
 - Earlier Studio Displays have a documented fault: now and then the camera starts but sends no picture and no error, and starting again works. The app must watch for it: after 2 seconds without a picture it restarts the camera, and after three failures it asks for staff.
 
 ## 10. Provisional numbers (all in the settings)

@@ -144,7 +144,7 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 
 - Phần camera là một khúc riêng, có hai bản: camera thật và camera giả phát ảnh mẫu. Bài kiểm chạy bằng bản giả. Sau này thay bằng máy ảnh rời cũng ở chỗ này (3.1).
 - App giành quyền Center Stage và tắt nó trong lúc chụp, để khung không trôi giữa các kiểu.
-- Việc đầu tiên khi có camera là ghi ra danh sách độ nét mà máy cho. Tờ lớn cần 1800 × 1200 điểm ảnh. Có người dùng máy Mac đời mới báo camera cho 1920 × 1080 và 1552 × 1552; nếu đúng vậy thì ảnh lớn chỉ xấp xỉ mức cần. Màn Studio Display 2026 thì chưa ai trong dự án đo, phải đo trên máy thật trước khi mua cho cả tiệm.
+- Việc đầu tiên khi có camera là ghi ra danh sách độ nét mà máy cho. Tờ lớn cần 1800 × 1200 điểm ảnh. MacBook Air M4 (đo 23/12) cho 640 × 480, 1280 × 720, 1760 × 1328, 1328 × 1760, 1552 × 1552, 1920 × 1080, 1080 × 1920, đều từ 15 tới 30 hình mỗi giây, kiểu điểm ảnh 420v; chạy thử ở 1552 × 1552 đạt đều 30. Tờ lớn nên lấy 1760 × 1328 rồi cắt, thiếu chừng 2%. Màn Studio Display 2026 thì chưa ai trong dự án đo, phải đo trên máy thật trước khi mua cho cả tiệm.
 - Studio Display đời trước có lỗi đã được ghi lại: lâu lâu camera mở lên mà không ra hình, không báo gì, mở lại thì được. App phải tự canh: 2 giây không có hình thì mở lại camera, ba lần không được thì báo nhân viên.
 
 ## 10. Con số tạm (nằm hết trong cài đặt)
