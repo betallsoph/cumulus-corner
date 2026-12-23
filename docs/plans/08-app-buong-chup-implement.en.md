@@ -9,7 +9,7 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Rules for agents
 
-1. Do only what the plan says. Where the plan is silent, take the simplest way and write it down as a question.
+1. Do only what the plan says, and only the stages that are open. A stage marked "waiting for the PO" must not be started. Where the plan is silent, stop there and write it down as a question.
 2. Every number lives in `Settings`. Minutes, poses and sheet counts come from package data, never hard-coded.
 3. The core never reads the system clock and never touches the camera, files or network. The current time is passed in.
 4. Tests use a fake clock and a fake camera. Never skip, retry or loosen a test to make it pass.
@@ -40,6 +40,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 1. Contract
 
+**Waiting for the PO** to answer section 14 of the plan.
+
 - [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count, and add `reshootPriceVnd`.
 - [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId` and the item `reshoot`, priced by the session's package, once per session. The staff board shows the item's name.
 - [ ] Update `booth.md`, `booth.en.md`, OpenAPI, the Go fake server, the real Node.js service and the contract tests.
@@ -48,6 +50,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 **Done when**: the existing GitHub jobs are still green, the ticket page has not changed, and the staff board only gains the item name "Shoot again".
 
 ## Stage 2. Core
+
+**Waiting for the PO** to answer section 14 of the plan.
 
 - [ ] `SessionEngine`: takes the state, what just happened and the current time; returns the new state and a list of work to do (shoot, save, call the server).
 - [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and one paid extra round.
@@ -59,6 +63,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 **Done when**: `swift test` in `BoothKit` passes and no test waits for real time.
 
 ## Stage 3. Camera and simple picture
+
+Open now: the real and fake camera, the mirrored picture, Center Stage, the format list and frames per second. The other boxes wait for the PO.
 
 - [ ] `CameraSource` with two versions: the real camera and a fake one playing sample pictures.
 - [ ] Record the resolutions the machine offers, pick the highest that runs at 30 pictures per second, show it in the settings window.
@@ -72,6 +78,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 4. Big screen and panel
 
+**Waiting for the PO** to answer section 14 of the plan.
+
 - [ ] Big screen: the seven steps from the table in section 4 of the plan, full screen.
 - [ ] Panel: the seven steps, in the look of the ticket page (colors, borders, shadows, buttons), buttons at least 64 high, text at least 20.
 - [ ] The panel opens as a second window on the Mac and talks to the core with exactly the iPad messages.
@@ -81,6 +89,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 **Done when**: a whole session can be done with the mouse on the Mac in trial mode.
 
 ## Stage 5. Print sheets, saving, continuing
+
+**Waiting for the PO** to answer section 14 of the plan.
 
 - [ ] Compose the 1200 × 1800 sheet from the originals, frame and background. The preview uses the same composing code as the sheet.
 - [ ] Dropping one more template (coordinate file and image file) into the folder makes it appear on the frame screen.
@@ -94,6 +104,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 6. Connect to the server
 
+**Waiting for the PO** to answer section 14 of the plan.
+
 - [ ] Settings window: API gateway address, `booth` key kept in the Keychain.
 - [ ] Redeem tickets, show every error in the contract, count the seconds while locked.
 - [ ] Extras and shooting again, paid at the counter and by QR; notice when the money arrives; skip the step if the call fails.
@@ -103,6 +115,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 **Done when**: a ticket bought on the ticket page works in the app, and an extra bought there shows as a card on the staff board.
 
 ## Stage 7. iPad app
+
+**Waiting for the PO** to answer section 14 of the plan.
 
 - [ ] The PO adds the iPad part to the project from Apple's iOS App template, named `CumulusPanel`.
 - [ ] The two machines find each other with Bonjour, pair once with a code shown on the big screen, over an encrypted connection.

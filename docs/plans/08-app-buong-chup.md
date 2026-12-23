@@ -5,7 +5,7 @@ Tệp này là kế hoạch phần 1 của app buồng chụp (`cumulus-corner-a
 Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 tới 5.10, 6.1 tới 6.3, 7.3, 7.6, 8.4, 13.7; hợp đồng đang có `shared-contracts/api/booth.md`.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0, và phần camera soi gương với đo độ nét ở giai đoạn 3. Các giai đoạn khác chờ PO chốt mục 14.
 
 **Cách đọc tệp này**
 
@@ -189,8 +189,12 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 
 ## 14. Câu hỏi còn chờ PO
 
-Phần 1 làm theo đề xuất trong lúc chờ, đổi sau không khó.
+Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó lên mục 2 và ghi vào docx. Chưa chốt thì chưa làm.
 
-1. ~~Tấm lớn in một ảnh hay bốn ảnh?~~ Đã chốt ngày 23/12: tùy mẫu khung, PO thiết kế sau.
-2. ~~Có cho chụp lại không?~~ Đã chốt ngày 23/12: có, trả thêm tiền, rẻ hơn giá vé. Còn chờ: giá bao nhiêu, và chụp lại cả lượt như đề xuất có đúng ý PO không (mục 4).
-3. ~~Ảnh in ra để chiều nào?~~ Đã chốt ngày 23/12: làm theo thói quen của tiệm chụp, tức đúng chiều thật.
+1. **Chụp lại**: chụp lại nguyên một lượt hay mua thêm vài kiểu, giá bao nhiêu, mỗi phiên mấy lần. Đề xuất: nguyên một lượt, nửa giá gói, một lần (mục 4).
+2. **Hết giờ**: máy tự điền ảnh vào ô trống không, chưa chụp tấm nào thì sao (mục 4).
+3. **Đồng hồ**: chọn khung có tính vào giờ chụp không, mua thêm và hai câu hỏi đồng ý có tính vào giờ chọn không (mục 4).
+4. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
+5. **Tắt ngang giữa phiên**: có hỏi tiếp tục phiên dở không, trong bao lâu; giữ ảnh trên máy bao nhiêu ngày (mục 7).
+
+Đã chốt ngày 23/12: nhiều mẫu khung do PO thiết kế; có chụp lại, trả thêm tiền, rẻ hơn giá vé; ảnh in đúng chiều thật.

@@ -9,7 +9,7 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Luật cho agent
 
-1. Chỉ làm đúng điều kế hoạch ghi. Chỗ nào kế hoạch không nói thì chọn cách đơn giản nhất và ghi thành câu hỏi.
+1. Chỉ làm đúng điều kế hoạch ghi, và chỉ làm giai đoạn đã được mở. Giai đoạn ghi "chờ PO chốt" thì chưa được bắt đầu. Chỗ nào kế hoạch không nói thì dừng ở đó và ghi thành câu hỏi.
 2. Con số nào cũng nằm trong `Settings`. Số phút, số kiểu, số tờ lấy từ dữ liệu gói, không viết cứng.
 3. Phần lõi không gọi đồng hồ hệ thống, không đụng camera, tệp hay mạng. Giờ hiện tại được đưa vào từ ngoài.
 4. Bài kiểm dùng đồng hồ giả và camera giả. Không bỏ qua, không chạy lại, không nới bài kiểm để cho qua.
@@ -40,6 +40,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 1. Hợp đồng
 
+**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
+
 - [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ, thêm `reshootPriceVnd`.
 - [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và món `reshoot`, giá lấy theo gói của phiên, mỗi phiên một lần. Bảng nhân viên hiện đúng tên món.
 - [ ] Sửa `booth.md`, `booth.en.md`, OpenAPI, máy chủ giả bằng Go, dịch vụ thật bằng Node.js, bài kiểm hợp đồng.
@@ -48,6 +50,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Xong khi**: các việc kiểm đang có trên GitHub vẫn xanh, trang mua vé không đổi gì, bảng nhân viên chỉ thêm tên món "Chụp lại".
 
 ## Giai đoạn 2. Phần lõi
+
+**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
 - [ ] `SessionEngine`: nhận trạng thái, việc vừa xảy ra và giờ hiện tại; trả về trạng thái mới và danh sách việc cần làm (chụp, lưu, gọi máy chủ).
 - [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại một lượt có trả tiền.
@@ -59,6 +63,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Xong khi**: `swift test` trong `BoothKit` qua hết, không bài nào chờ giờ thật.
 
 ## Giai đoạn 3. Camera và hình đơn giản
+
+Đang mở: camera thật và camera giả, màn soi gương, Center Stage, danh sách độ nét và số hình mỗi giây. Các ô khác chờ PO chốt.
 
 - [ ] `CameraSource` có hai bản: camera thật và camera giả phát ảnh mẫu.
 - [ ] Ghi danh sách độ nét máy cho, chọn mức cao nhất chạy được 30 hình mỗi giây, hiện ở cửa sổ cài đặt.
@@ -72,6 +78,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 4. Màn lớn và bảng bấm
 
+**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
+
 - [ ] Màn lớn: bảy bước theo bảng ở mục 4 của kế hoạch, chạy toàn màn hình.
 - [ ] Bảng bấm: bảy bước, giao diện theo trang mua vé (màu, viền, bóng, kiểu nút), nút cao từ 64, chữ từ 20.
 - [ ] Bảng bấm mở thành cửa sổ thứ hai trên Mac, nói chuyện với phần lõi bằng đúng kiểu tin nhắn của iPad.
@@ -81,6 +89,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Xong khi**: đi hết một phiên bằng chuột trên máy Mac ở chế độ thử.
 
 ## Giai đoạn 5. Tờ in, lưu phiên, chạy tiếp
+
+**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
 - [ ] Ghép tờ 1200 × 1800 từ ảnh gốc, khung, nền. Màn xem trước dùng chung đoạn ghép với tờ in.
 - [ ] Bỏ thêm một mẫu khung (tệp tọa độ và tệp hình) vào thư mục là hiện ở màn chọn khung.
@@ -94,6 +104,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 6. Nối máy chủ
 
+**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
+
 - [ ] Cửa sổ cài đặt: địa chỉ cổng API, khóa loại `booth` cất trong Keychain.
 - [ ] Đổi mã vé, hiện đủ các lỗi trong hợp đồng, đếm giây khi bị khóa.
 - [ ] Mua thêm và chụp lại, trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bỏ qua bước này.
@@ -103,6 +115,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Xong khi**: mua vé ở trang mua vé, nhập mã đó vào app, mua thêm, thấy thẻ hiện trên bảng nhân viên.
 
 ## Giai đoạn 7. App iPad
+
+**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
 - [ ] PO thêm phần iPad vào project từ mẫu App cho iOS của Apple, tên `CumulusPanel`.
 - [ ] Hai máy tìm nhau bằng Bonjour, ghép cặp một lần bằng mã hiện trên màn lớn, đường nối được mã hóa.

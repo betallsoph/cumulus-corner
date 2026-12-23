@@ -5,7 +5,7 @@ This file is the plan for part 1 of the booth app (`cumulus-corner-app/`): from 
 Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 to 5.10, 6.1 to 6.3, 7.3, 7.6, 8.4, 13.7; existing contract `shared-contracts/api/booth.en.md`.
-- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first.
+- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0, and from stage 3 the mirrored camera picture and the format measurements. The other stages wait for the PO's answers in section 14.
 
 **How to read this file**
 
@@ -189,8 +189,12 @@ Written down from the search on 23/12 so it need not be repeated. Nothing is cho
 
 ## 14. Questions waiting for the PO
 
-Part 1 follows the proposals meanwhile; changing later is not hard.
+Discussed one at a time in this order. A decided question moves to section 2 and into the docx. Nothing is built before it is decided.
 
-1. ~~One photo or four on large sheets?~~ Decided on 23/12: it depends on the template, which the PO designs later.
-2. ~~Can customers shoot again?~~ Decided on 23/12: yes, for an extra charge below the ticket price. Still waiting: the price, and whether a full extra round as proposed is what the PO meant (section 4).
-3. ~~Which direction do prints have?~~ Decided on 23/12: follow photo booth habit, meaning the true direction.
+1. **Shooting again**: a full extra round or a few extra poses, the price, how many times per session. Proposed: a full round, half the package price, once (section 4).
+2. **Time runs out**: does the machine fill empty slots, and what if no photo was taken (section 4).
+3. **The clock**: does choosing a frame count as shooting time, do add-ons and the two consent questions count as selecting time (section 4).
+4. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
+5. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
+
+Decided on 23/12: many templates, designed by the PO; shooting again is allowed for an extra charge below the ticket price; prints have the true direction.
