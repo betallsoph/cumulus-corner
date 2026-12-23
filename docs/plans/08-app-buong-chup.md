@@ -1,0 +1,187 @@
+# Kế hoạch: App buồng chụp, phần 1 (luồng khách bấm từ đầu tới cuối)
+
+Tệp này là kế hoạch phần 1 của app buồng chụp (`cumulus-corner-app/`): từ lúc khách nhập mã vé tới lúc màn hình mời khách ra quầy. Các bước làm nằm ở [`08-app-buong-chup-implement.md`](08-app-buong-chup-implement.md).
+
+Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
+- Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 tới 5.10, 6.1 tới 6.3, 7.3, 7.6, 8.4, 13.7; hợp đồng đang có `shared-contracts/api/booth.md`.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước.
+
+**Cách đọc tệp này**
+
+- **Đã chốt**: PO đã chốt. Agent không được đổi.
+- **Đề xuất**: Claude gợi ý, PO chưa chốt. Con số tạm nào cũng nằm trong cài đặt để đổi một chỗ.
+- Chỗ nào tệp này không nói tới thì agent không tự nghĩ ra tính năng mới, ghi lại thành câu hỏi.
+
+---
+
+## 1. Phần này làm gì
+
+Làm xong phần 1 thì đi được trọn một phiên trên máy Mac: nhập mã vé, chọn khung và nền, chụp có đếm ngược, chọn ảnh vào khung, mua thêm, trả lời câu hỏi chiếu TV, rồi màn hình mời ra quầy. Kết quả là các tệp ảnh sẵn sàng đem in, nằm trên ổ cứng của máy buồng.
+
+Phần hình làm đơn giản trước: hình từ camera lên màn, tách nền bằng công cụ có sẵn của Apple. Nền có thể chưa mượt, viền tóc có thể chưa đẹp. Phần 2 thay khúc này bằng Metal 4 mà không phải sửa các bước khách bấm.
+
+## 2. Những gì đã chốt
+
+- **Đã chốt** (PO, 23/12): làm luồng khách bấm trước, đường hình Metal 4 làm sau.
+- **Đã chốt** (PO, 23/12): project tạo từ mẫu App cho macOS của Apple, dùng SwiftUI và SwiftData, không dùng CloudKit.
+- **Đã chốt** (PO, 23/12): app iPad trong buồng có sẵn các màn và tự chuyển màn. Máy Mac giữ giờ, ảnh, tiền và bước đang đứng.
+- **Đã chốt** (3.2): màn Studio Display để soi, iPad trong buồng để bấm. App iPad viết bằng SwiftUI, nằm chung project Xcode.
+- **Đã chốt** (5.9): đường nóng về sau viết bằng Metal 4; giao diện, gọi mạng, đọc ghi tệp dùng công cụ có sẵn.
+- **Đã chốt** (5.10): có khung viền trắng dày kiểu Instax.
+- **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
+- **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
+- **Đã chốt** (13.7): không dùng emoji hay biểu tượng. Giao diện các trang của khách theo trang mua vé.
+- Theo docx (6.1): số phút và số kiểu của từng gói, lấy từ `shared-contracts/data/packages.json`.
+- Theo docx (7.6): khách bỏ ngang hoặc hết giờ thì vẫn in phần trong gói.
+
+## 3. Chưa làm trong phần này, và vì sao
+
+| Việc | Vì sao chưa |
+|---|---|
+| Tách nền, đánh sáng, phóng hình bằng Metal 4 | Phần 2, sau khi luồng chạy được (5.9) |
+| Nền AI, nhân vật, trò khớp dáng, AI đánh sáng lại | Cần đường hình của phần 2; gói nào có món nào còn chưa chốt (6.3) |
+| Khách tải ảnh nền từ điện thoại | Phần trên mây chưa chọn nhà (13.3) |
+| In thật | Phần print-worker chưa bàn (12.7). Phần này chỉ để sẵn tệp in |
+| Đẩy ảnh lên mây, gửi Zalo, GIF, video hậu trường | Chưa có chỗ nhận (mục 9, 10). Ảnh gốc và thông tin phiên giữ trên máy để gửi sau |
+| Tự cập nhật app, giữ hai bản, lùi bản | booth-agent làm riêng (4.10) |
+| Nhân viên điều khiển buồng từ quầy | Cần thêm đường gọi mới, làm cùng phần in |
+
+## 4. Một phiên đi như thế nào (đề xuất chi tiết)
+
+| Bước | iPad | Màn lớn |
+|---|---|---|
+| 1. Chờ khách | Bàn phím số để nhập mã vé 6 số | Số buồng, lời mời nhập mã vé |
+| 2. Khung và nền | Chọn khung, chọn nền | Khách thấy mình trong khung và nền đang chọn |
+| 3. Chụp | Nút chụp, số kiểu còn lại, giờ còn lại | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
+| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô | Tờ ảnh đúng như sẽ in |
+| 5. Mua thêm | In thêm, nâng cấp ảnh số; trả ở quầy hoặc quét mã | Giá và mã QR nếu khách quét |
+| 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
+| 7. Xong | Mời ra quầy nhận ảnh | Mời ra quầy nhận ảnh |
+
+- Tiếng Việt hay tiếng Anh lấy theo vé. Khách đổi được ở mọi bước.
+- **Giờ**: gói ghi hai khoảng, chụp và chọn. Bước 2 và 3 tính vào giờ chụp, bước 4 tới 6 tính vào giờ chọn. Bước 2 tối đa 90 giây, hết thì lấy khung và nền đầu tiên.
+- **Hết giờ chụp** hoặc đủ số kiểu thì qua bước chọn ảnh. Đang đếm ngược mà hết giờ thì vẫn chụp nốt tấm đó.
+- **Hết giờ chọn** thì máy tự điền các ô còn trống bằng những tấm khách chưa dùng, theo thứ tự chụp, rồi kết thúc. Không đủ tấm thì lặp lại tấm đã có.
+- **Chưa chụp tấm nào** mà hết giờ chụp: máy tự đếm ngược và chụp một lượt cho đủ số ô, để khách không ra về tay không.
+- Còn 60 giây thì đồng hồ đổi màu và có một dòng nhắc.
+- Hai câu ở bước 6 mặc định là không. Hết giờ mà chưa trả lời thì tính là không.
+- Màn cuối tự về màn chờ sau 15 giây.
+- Một kiểu là một lần bấm chụp, không có nút chụp lại. Khách bù bằng cách chọn tấm đẹp trong số đã chụp.
+- Ảnh soi trên màn lật như gương. Ảnh in ra lật lại cho đúng chiều, để chữ trên áo đọc được.
+
+## 5. Khung và tờ in (đề xuất chi tiết)
+
+Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1). App ghép sẵn, máy in chỉ việc in và cắt (đề nghị ở 12.7).
+
+| Loại | Gói | Mỗi tờ có gì |
+|---|---|---|
+| Dải 2x6 | Học Sinh, Cặp Đôi | Hai dải giống nhau, mỗi dải 4 ô |
+| Tấm lớn 4x6 | Nhóm Bạn (2 tấm), VIP Đêm (5), Thượng Lưu (6) | Khách chọn từng tấm: một ảnh lớn, hoặc bốn ảnh nhỏ |
+
+- Phần 1 có hai mẫu khung cho mỗi loại: viền trắng dày và viền đen mỏng. Mẫu vẽ bằng code, chưa cần tệp hình.
+- Tọa độ khung nằm ở `shared-contracts/layout/`, mỗi khung một tệp: cỡ tờ, vị trí từng ô, chỗ để chữ, chỗ để mã QR, vùng an toàn để khỏi bị xén mép.
+- Mã QR tải ảnh chưa có link thật nên phần 1 chỉ chừa chỗ, không in mã giả.
+- Nền của phần 1: "giữ nguyên phông buồng" và ba nền mẫu vẽ bằng màu. Ảnh phong cảnh của PO bỏ vào thư mục nền là hiện lên, không phải sửa code.
+
+## 6. Ai giữ cái gì
+
+**Đã chốt** (PO, 23/12): iPad tự lo các màn, máy Mac giữ sự thật của phiên. PO chọn cách này vì bấm mượt hơn và đi được lâu dài khi mở chuỗi.
+
+| Máy Mac giữ | iPad giữ |
+|---|---|
+| Đang ở bước nào, còn bao nhiêu giờ | Đang cuộn tới đâu, đang phóng ảnh nào |
+| Ảnh, tờ in, khung và nền đã chọn | Các số khách đang gõ dở |
+| Vé, đơn mua thêm, nói chuyện với máy chủ | Hiệu ứng, chuyển màn |
+
+- Mỗi lần có gì đổi, máy Mac gửi nguyên trạng thái phiên cho iPad. iPad tắt ngang, mở lên là nhận lại đúng bước đang dở.
+- iPad chỉ gửi "khách muốn gì": nộp mã, chọn khung, chụp, đặt ảnh vào ô. Máy Mac kiểm có hợp với bước đang đứng không rồi mới làm. Mỗi lệnh có số riêng, gửi lại cũng chỉ tính một lần.
+- Lúc nối, hai bên nói số bản của nhau. Máy Mac hiểu được bản hiện tại và bản liền trước. Không hợp thì cả hai màn báo gọi nhân viên, không chạy tiếp.
+- Mất kết nối quá 3 giây thì đồng hồ dừng và màn lớn báo đang nối lại (3.2). Nối lại thì chạy tiếp.
+- Khung, nền, giá, số phút và câu chữ là dữ liệu do máy Mac gửi qua, không viết cứng trong app iPad. Đổi mẫu theo mùa hay đổi giá từng tiệm thì không phải ra bản iPad mới.
+- Đưa app iPad tới nhiều tiệm: lúc thử thì dùng TestFlight (mỗi bản sống 90 ngày). Mở tiệm thì phát hành riêng qua Apple Business, có ở Việt Nam và có sẵn phần quản lý thiết bị; mỗi bản mới phải chờ Apple duyệt, thường 1 tới 2 ngày. Cả hai cách cần tài khoản nhà phát triển trả phí. Nguồn: [Apple Business](https://support.apple.com/126603), [Custom Apps](https://support.apple.com/guide/deployment/distribute-custom-apps-dep0113f6e18/web).
+- Vì iPad lên bản mới chậm hơn máy Mac tới vài ngày, máy Mac phải luôn chạy được với bản iPad liền trước.
+- Trong lúc chưa có iPad: bảng bấm mở thành một cửa sổ trên chính máy Mac, dùng chung màn và chung kiểu tin nhắn với iPad. PO thử trọn phiên chỉ với một máy.
+
+## 7. Lưu trên máy và chạy tiếp khi tắt ngang
+
+- SwiftData giữ phiên đang chụp (bước, giờ còn lại, các tấm đã chụp, lựa chọn) và hàng đợi các việc chưa gửi được.
+- Ảnh và tờ in là tệp trong thư mục riêng của app, mỗi phiên một thư mục. SwiftData chỉ ghi tên tệp.
+- App tắt ngang thì mở lên hỏi "Tiếp tục phiên đang dở". Giờ tính tiếp từ lần lưu gần nhất, không trừ khoảng bị tắt. Quá 30 phút thì không hỏi nữa, tự hoàn tất phần trong gói.
+- Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên mây sau này đọc tệp này.
+- Ảnh giữ 30 ngày rồi xóa. Ổ còn dưới 20GB thì báo, không tự xóa sớm.
+- Dữ liệu trong SwiftData có số bản ngay từ đầu, vì booth-agent sau này có thể lùi app về bản cũ (4.10).
+
+## 8. Nói chuyện với máy chủ
+
+App đi qua cổng API bằng khóa loại `booth`, như buồng giả đang làm. Địa chỉ cổng nhập ở cửa sổ cài đặt, khóa cất trong Keychain. Không có khóa thì app chạy ở chế độ thử, dùng máy chủ giả nằm sẵn trong app.
+
+Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
+
+| Chỗ | Thêm gì | Vì sao |
+|---|---|---|
+| `packages.json` | `prints`: loại tờ và số tờ | Bây giờ chỉ có câu chữ cho khách đọc, máy không hiểu được |
+| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints` | Đổi gói thì không phải cập nhật app |
+| `CreateAddonOrderRequest` | `sessionId`, không bắt buộc | Để biết in thêm cho phiên nào |
+
+| Lúc nào | Mất mạng thì sao |
+|---|---|
+| Đổi mã vé | Phải có mạng nội bộ tới máy chủ. Không được thì báo gọi nhân viên |
+| Đang chụp, chọn ảnh | Không cần mạng |
+| Mua thêm | Không gọi được thì ẩn bước này, phiên vẫn xong bình thường |
+
+- Mã sai, khóa buồng sau 5 lần sai: hiện đúng lời của hợp đồng, có đếm số giây phải chờ.
+- Mã vé không được ghi vào nhật ký.
+
+## 9. Camera
+
+- Phần camera là một khúc riêng, có hai bản: camera thật và camera giả phát ảnh mẫu. Bài kiểm chạy bằng bản giả. Sau này thay bằng máy ảnh rời cũng ở chỗ này (3.1).
+- App giành quyền Center Stage và tắt nó trong lúc chụp, để khung không trôi giữa các kiểu.
+- Việc đầu tiên khi có camera là ghi ra danh sách độ nét mà máy cho. Tờ lớn cần 1800 × 1200 điểm ảnh. Có người dùng máy Mac đời mới báo camera cho 1920 × 1080 và 1552 × 1552; nếu đúng vậy thì ảnh lớn chỉ xấp xỉ mức cần. Màn Studio Display 2026 thì chưa ai trong dự án đo, phải đo trên máy thật trước khi mua cho cả tiệm.
+- Studio Display đời trước có lỗi đã được ghi lại: lâu lâu camera mở lên mà không ra hình, không báo gì, mở lại thì được. App phải tự canh: 2 giây không có hình thì mở lại camera, ba lần không được thì báo nhân viên.
+
+## 10. Con số tạm (nằm hết trong cài đặt)
+
+| Con số | Giá trị |
+|---|---|
+| Đếm ngược trước khi chụp | 5 giây |
+| Hiện tấm vừa chụp | 2 giây |
+| Chọn khung và nền tối đa | 90 giây |
+| Nhắc sắp hết giờ | còn 60 giây |
+| Màn cuối tự về màn chờ | 15 giây |
+| Mất kết nối iPad thì dừng đồng hồ | sau 3 giây |
+| Phiên dở còn hỏi tiếp | trong 30 phút |
+| Giữ ảnh trên máy | 30 ngày |
+
+## 11. Bài kiểm và cách kiểm
+
+- Phần lõi (bước, giờ, khung, tin nhắn) tách khỏi giao diện, kiểm bằng đồng hồ giả: từng gói đi hết phiên, hết giờ ở từng bước, tắt ngang ở từng bước, lệnh gửi trùng, lệnh sai bước.
+- Tờ in so với ảnh mẫu đã duyệt, sai một ô là biết.
+- Bài kiểm trọn phiên bằng camera giả và máy chủ giả, bấm qua bảng bấm như khách.
+- GitHub có máy Mac cài Xcode 27, repo công khai dùng miễn phí. Mỗi lần đẩy code là tự dựng app và chạy bài kiểm ở đó. Máy đó không có camera.
+- Thử tay trên MacBook Air M4 của PO: một phiên 20 phút, coi số khung hình, bộ nhớ, mức nóng (3.10).
+
+## 12. PO sẽ thấy gì
+
+Bấm chạy trong Xcode thì hiện hai cửa sổ: một cái là màn lớn soi hình, một cái là bảng bấm. Nhập mã vé thử là đi được hết phiên, cuối cùng mở thư mục ra thấy tờ ảnh sẵn sàng đem in. Có iPad thì bảng bấm chuyển qua iPad, các màn y vậy.
+
+## 13. Để dành cho phần 2
+
+Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái nào.
+
+| Cách tách nền | Giấy phép | Ghi chú |
+|---|---|---|
+| Vision của Apple | Có sẵn trong máy | Một người đo ở 1280 × 720 thấy khoảng 34 ms mỗi khung ở mức đẹp nhất, viền còn chớp. Không đưa vào chuỗi lệnh Metal 4 được |
+| Robust Video Matting | GPL-3.0 | Làm riêng cho video, có sẵn bản Core ML ở 1280 × 720 và 1920 × 1080. Giấy phép này phải xem kỹ nếu đưa app cho tiệm nhượng quyền |
+| MODNet | Apache-2.0 | Làm cho từng ảnh ở 512 × 512, khoảng 26MB. Chưa rõ có chớp viền khi chạy video không |
+
+- Đường chuyển mô hình: bản Core ML kiểu ML program, qua lệnh `metal-package-builder` có trong Xcode, rồi chạy bằng `MTL4MachineLearningCommandEncoder`.
+- Nguồn: [Machine learning passes](https://developer.apple.com/documentation/metal/machine-learning-passes), [WWDC25 262](https://developer.apple.com/videos/play/wwdc2025/262/), [đo Vision](https://github.com/ErwannRobin/Voxal/pull/274), [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), [MODNet](https://huggingface.co/litert-community/MODNet-LiteRT), [lỗi camera Studio Display](https://nonstrict.eu/blog/2025/studio-display-camera-fails/), [máy Mac của GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+## 14. Câu hỏi còn chờ PO
+
+Phần 1 làm theo đề xuất trong lúc chờ, đổi sau không khó.
+
+1. Mỗi dải 2x6 có 4 ô phải không, và tấm lớn cho khách tự chọn một ảnh to hay bốn ảnh nhỏ được không (mục 5)?
+2. Bấm chụp rồi thì tính một kiểu, không cho chụp lại, được không (mục 4)?
+3. Ảnh in ra lật lại cho đúng chiều, hay giữ y như soi gương (mục 4)?

@@ -1,0 +1,187 @@
+# Plan: Booth app, part 1 (the customer flow from start to finish)
+
+This file is the plan for part 1 of the booth app (`cumulus-corner-app/`): from the customer typing the ticket code to the screen that sends them to the counter. The work steps are in [`08-app-buong-chup-implement.en.md`](08-app-buong-chup-implement.en.md).
+
+Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two versions match section by section; whenever one changes, change the other in the same commit.
+
+- Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 to 5.10, 6.1 to 6.3, 7.3, 7.6, 8.4, 13.7; existing contract `shared-contracts/api/booth.en.md`.
+- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first.
+
+**How to read this file**
+
+- **Decided**: the PO has decided. Agents must not change it.
+- **Proposed**: Claude's suggestion, not decided by the PO. Every provisional number lives in the settings so it changes in one place.
+- Where this file is silent, agents do not invent features; they write the question down.
+
+---
+
+## 1. What this part does
+
+When part 1 is done, a whole session runs on the Mac: type the ticket code, pick a frame and a background, shoot with a countdown, place photos into the frame, buy extras, answer the TV questions, then see the screen that sends the customer to the counter. The result is print-ready image files on the booth machine's disk.
+
+The picture side starts simple: camera to screen, with the person cut out by Apple's built-in tools. The background may not be smooth yet and hair edges may not look good. Part 2 replaces this piece with Metal 4 without touching the customer steps.
+
+## 2. What is decided
+
+- **Decided** (PO, 23/12): build the customer flow first, the Metal 4 picture path later.
+- **Decided** (PO, 23/12): the project comes from Apple's macOS App template, with SwiftUI and SwiftData, without CloudKit.
+- **Decided** (PO, 23/12): the iPad app in the booth has its own screens and moves between them itself. The Mac holds the time, the photos, the money and the current step.
+- **Decided** (3.2): the Studio Display is the mirror, the iPad in the booth is for tapping. The iPad app uses SwiftUI and shares the Xcode project.
+- **Decided** (5.9): the hot path will be written in Metal 4; interface, network and files use the built-in tools.
+- **Decided** (5.10): there is a thick white frame in the Instax style.
+- **Decided** (8.4): photos in the package print at once, only extras wait for payment.
+- **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
+- **Decided** (13.7): no emoji or icons. Customer pages follow the look of the ticket page.
+- From the docx (6.1): minutes and poses per package, read from `shared-contracts/data/packages.json`.
+- From the docx (7.6): if the customer leaves or time runs out, the package prints are still made.
+
+## 3. Not in this part, and why
+
+| Work | Why not yet |
+|---|---|
+| Cutout, relighting and upscaling with Metal 4 | Part 2, once the flow works (5.9) |
+| AI backgrounds, characters, the pose game, AI relighting | They need the part 2 picture path; which package gets what is still open (6.3) |
+| Customers uploading a background from their phone | The cloud provider is not chosen (13.3) |
+| Real printing | print-worker has not been discussed (12.7). This part only leaves print files ready |
+| Uploading photos, Zalo messages, GIF, behind-the-scenes video | Nothing receives them yet (sections 9, 10). Originals and session data stay on the machine to be sent later |
+| Self-update, two app slots, rollback | booth-agent is separate work (4.10) |
+| Staff controlling the booth from the counter | Needs new calls, built together with printing |
+
+## 4. How a session runs (detailed proposal)
+
+| Step | iPad | Big screen |
+|---|---|---|
+| 1. Waiting | Number pad for the 6-digit ticket code | Booth number, invitation to enter a code |
+| 2. Frame and background | Pick a frame, pick a background | Customers see themselves in the chosen frame and background |
+| 3. Shooting | Shoot button, poses left, time left | Mirror picture, countdown, each new photo shown for 2 seconds |
+| 4. Choosing photos | Grid of shots, tap to place into slots | The sheet exactly as it will print |
+| 5. Extras | Extra prints, digital upgrade; pay at the counter or by QR | Price, and the QR code if they scan |
+| 6. Consent | Two separate questions: show on the TV, use in the mosaic | The photos they chose |
+| 7. Done | Go to the counter for the photos | Go to the counter for the photos |
+
+- Vietnamese or English follows the ticket. The customer can switch at any step.
+- **Time**: a package has two amounts, shooting and choosing. Steps 2 and 3 use the shooting time, steps 4 to 6 use the choosing time. Step 2 takes at most 90 seconds, then the first frame and background are used.
+- **Shooting time runs out**, or all poses are used: move on to choosing. If a countdown is running when time ends, that photo is still taken.
+- **Choosing time runs out**: the app fills the empty slots with shots the customer has not used, in shooting order, then finishes. If there are not enough shots, it repeats some.
+- **No photo taken** when the shooting time ends: the app counts down and shoots enough photos for one set of slots, so nobody leaves with nothing.
+- With 60 seconds left the clock changes color and one line reminds the customer.
+- Both questions in step 6 default to no. No answer before time ends counts as no.
+- The last screen returns to waiting after 15 seconds.
+- One pose is one press of the shoot button, with no retake button. Customers make up for it by choosing the best shots.
+- The mirror picture is flipped like a mirror. Printed photos are flipped back, so text on clothes reads correctly.
+
+## 5. Frames and print sheets (detailed proposal)
+
+A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app composes it; the printer only prints and cuts (suggested in 12.7).
+
+| Kind | Packages | What is on each sheet |
+|---|---|---|
+| 2x6 strip | Học Sinh, Cặp Đôi | Two identical strips, 4 slots each |
+| Large 4x6 | Nhóm Bạn (2 sheets), VIP Đêm (5), Thượng Lưu (6) | Chosen per sheet: one large photo, or four small ones |
+
+- Part 1 has two frame designs for each kind: thick white and thin black. They are drawn in code, no image files needed yet.
+- Frame coordinates live in `shared-contracts/layout/`, one file per frame: sheet size, slot positions, text area, QR area, and the safe area against edge trimming.
+- The download QR has no real link yet, so part 1 only leaves room for it and prints no fake code.
+- Part 1 backgrounds: "keep the booth backdrop" and three sample backgrounds drawn with color. Dropping the PO's landscape photos into the background folder makes them appear, with no code change.
+
+## 6. Who holds what
+
+**Decided** (PO, 23/12): the iPad runs its own screens, the Mac holds the truth of the session. The PO chose this because taps feel smoother and it lasts when the shop becomes a chain.
+
+| The Mac holds | The iPad holds |
+|---|---|
+| The current step and the time left | Scroll position, which photo is zoomed |
+| Photos, print sheets, chosen frame and background | Digits being typed |
+| Ticket, add-on order, talking to the server | Effects and screen transitions |
+
+- On every change the Mac sends the full session state to the iPad. If the iPad quits, it reopens at the right step.
+- The iPad only sends what the customer wants: submit code, pick frame, shoot, place a photo in a slot. The Mac checks it against the current step before acting. Each command has its own id, so sending it twice counts once.
+- When they connect, both sides state their version. The Mac understands the current and the previous version. If they do not match, both screens ask for staff and nothing runs.
+- If the connection is lost for more than 3 seconds the clock stops and the big screen says it is reconnecting (3.2). It continues after reconnecting.
+- Frames, backgrounds, prices, minutes and wording are data sent by the Mac, never hard-coded in the iPad app. Seasonal designs or per-shop prices do not need a new iPad version.
+- Getting the iPad app to many shops: TestFlight while testing (each build lives 90 days). For open shops, private distribution through Apple Business, which is available in Vietnam and includes device management; every new version waits for Apple's review, usually 1 to 2 days. Both ways need a paid developer account. Sources: [Apple Business](https://support.apple.com/126603), [Custom Apps](https://support.apple.com/guide/deployment/distribute-custom-apps-dep0113f6e18/web).
+- Because the iPad gets new versions days later than the Mac, the Mac must always work with the previous iPad version.
+- While there is no iPad: the panel opens as a window on the Mac itself, with the same screens and the same messages as the iPad. The PO can try a whole session with one machine.
+
+## 7. Saving, and continuing after a crash
+
+- SwiftData holds the running session (step, time left, shots, choices) and the queue of work not sent yet.
+- Photos and sheets are files in the app's own folder, one folder per session. SwiftData only stores file names.
+- After a crash the app asks "Continue the unfinished session". Time continues from the last save; the time it was closed does not count. After 30 minutes it stops asking and finishes the package prints itself.
+- At the end the app writes `session.json` next to the photos: session id, package, frame, background, which sheet uses which photo, add-on order, both consent answers. Printing and uploading will read this file later.
+- Photos are kept for 30 days, then deleted. Below 20GB of free disk the app warns; it does not delete early.
+- The SwiftData store has a version number from day one, because booth-agent may later roll the app back (4.10).
+
+## 8. Talking to the server
+
+The app goes through the API gateway with a `booth` key, like the fake booth does today. The gateway address is typed in the settings window and the key is kept in the Keychain. Without a key the app runs in trial mode with a fake server inside the app.
+
+Contract additions; older versions keep working:
+
+| Where | What is added | Why |
+|---|---|---|
+| `packages.json` | `prints`: sheet kind and count | Today there is only text for people, which the app cannot read |
+| Reply of `tickets/redeem` | `package`: minutes, poses, `prints` | Changing a package does not need an app update |
+| `CreateAddonOrderRequest` | `sessionId`, optional | To know which session an extra print belongs to |
+
+| When | If the network is down |
+|---|---|
+| Redeeming a ticket | The shop network to the server is required. Otherwise the app asks for staff |
+| Shooting, choosing | No network needed |
+| Extras | If the call fails the step is hidden, and the session still finishes normally |
+
+- Wrong code, booth locked after 5 wrong codes: shown as the contract says, with a countdown of the seconds to wait.
+- Ticket codes are never logged.
+
+## 9. Camera
+
+- The camera is a separate piece with two versions: the real camera and a fake one that plays sample pictures. Tests use the fake one. A mirrorless camera can later be plugged in at the same place (3.1).
+- The app takes control of Center Stage and turns it off while shooting, so the framing does not drift between poses.
+- The first job once the camera works is to write down the list of resolutions the machine offers. A large sheet needs 1800 × 1200 pixels. A user of a recent Mac reported 1920 × 1080 and 1552 × 1552; if so, large photos are only close to what is needed. Nobody in the project has measured the 2026 Studio Display, so it must be measured before buying for the whole shop.
+- Earlier Studio Displays have a documented fault: now and then the camera starts but sends no picture and no error, and starting again works. The app must watch for it: after 2 seconds without a picture it restarts the camera, and after three failures it asks for staff.
+
+## 10. Provisional numbers (all in the settings)
+
+| Number | Value |
+|---|---|
+| Countdown before a shot | 5 seconds |
+| Showing the new photo | 2 seconds |
+| Longest time for frame and background | 90 seconds |
+| Reminder before time ends | 60 seconds left |
+| Last screen returns to waiting | 15 seconds |
+| iPad lost, clock stops | after 3 seconds |
+| Unfinished session can be continued | within 30 minutes |
+| Photos kept on the machine | 30 days |
+
+## 11. Tests and checks
+
+- The core (steps, time, frames, messages) is separate from the interface and tested with a fake clock: every package through a full session, time running out at every step, quitting at every step, repeated commands, commands for the wrong step.
+- Print sheets are compared with approved sample images, so one misplaced slot is caught.
+- A full session test with the fake camera and fake server, tapping through the panel like a customer.
+- GitHub has Macs with Xcode 27, free for public repos. Every push builds the app and runs the tests there. Those machines have no camera.
+- Hand test on the PO's MacBook Air M4: one 20-minute session, looking at frame rate, memory and heat (3.10).
+
+## 12. What the PO will see
+
+Pressing Run in Xcode opens two windows: the big mirror screen and the panel. Typing a trial ticket code walks through the whole session, and at the end the folder holds sheets ready to print. With an iPad the panel moves to the iPad, with the same screens.
+
+## 13. Kept for part 2
+
+Written down from the search on 23/12 so it need not be repeated. Nothing is chosen.
+
+| Cutout method | License | Notes |
+|---|---|---|
+| Apple Vision | Built in | One person measured about 34 ms per frame at 1280 × 720 at the best level, with flickering edges. It cannot join a Metal 4 command stream |
+| Robust Video Matting | GPL-3.0 | Made for video, Core ML versions exist at 1280 × 720 and 1920 × 1080. The license needs a careful look if the app goes to franchise shops |
+| MODNet | Apache-2.0 | Made for single images at 512 × 512, about 26MB. Unknown whether edges flicker on video |
+
+- Model path: a Core ML package of the ML program kind, through the `metal-package-builder` command in Xcode, then run with `MTL4MachineLearningCommandEncoder`.
+- Sources: [Machine learning passes](https://developer.apple.com/documentation/metal/machine-learning-passes), [WWDC25 262](https://developer.apple.com/videos/play/wwdc2025/262/), [Vision measurements](https://github.com/ErwannRobin/Voxal/pull/274), [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), [MODNet](https://huggingface.co/litert-community/MODNet-LiteRT), [Studio Display camera fault](https://nonstrict.eu/blog/2025/studio-display-camera-fails/), [GitHub Macs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+## 14. Questions waiting for the PO
+
+Part 1 follows the proposals meanwhile; changing later is not hard.
+
+1. Does each 2x6 strip have 4 slots, and may customers choose one large photo or four small ones on large sheets (section 5)?
+2. Does one press of the shoot button use one pose, with no retake (section 4)?
+3. Are printed photos flipped back to the true direction, or kept like the mirror (section 4)?
