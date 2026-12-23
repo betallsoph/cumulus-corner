@@ -30,11 +30,11 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 0. Clean the project and check it on GitHub
 
-- [ ] Turn on Swift 6 for all three parts of the project. Lower the minimum macOS to 27.0 if nothing from 27.2 is used.
-- [ ] Turn on the camera permission and outgoing and incoming network; write the camera and local network permission texts.
-- [ ] Remove Apple's sample `Item` list.
-- [ ] Add the `BoothKit` package with one working test and link it to the app.
-- [ ] Add a `booth-app` job to `.github/workflows/checks.yml` on the `xcode-27` machine: build the app unsigned, run the tests. Check that the Xcode there can open the project.
+- [x] Turn on Swift 6 for all three parts of the project. Lower the minimum macOS to 27.0 if nothing from 27.2 is used.
+- [x] Turn on the camera permission and outgoing and incoming network; write the camera and local network permission texts.
+- [x] Remove Apple's sample `Item` list.
+- [x] Add the `BoothKit` package with one working test and link it to the app.
+- [x] Add a `booth-app` job to `.github/workflows/checks.yml` on the `xcode-27` machine: build the app unsigned, run the tests. Check that the Xcode there can open the project.
 
 **Done when**: GitHub is green, and the app opens on the PO's machine with an empty screen showing the booth name.
 

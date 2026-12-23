@@ -30,11 +30,11 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 0. Dọn project và tự kiểm trên GitHub
 
-- [ ] Bật Swift 6 cho cả ba phần của project. Hạ bản macOS thấp nhất xuống 27.0 nếu không dùng gì của 27.2.
-- [ ] Bật quyền camera, quyền gọi mạng ra và nhận mạng vào; ghi câu xin quyền camera và quyền mạng nội bộ.
-- [ ] Xóa danh sách mẫu `Item` của Apple.
-- [ ] Thêm gói `BoothKit` với một bài kiểm chạy được, nối vào app.
-- [ ] Thêm việc `booth-app` vào `.github/workflows/checks.yml`, chạy trên máy `xcode-27`: dựng app không ký, chạy bài kiểm. Phải thử coi bản Xcode ở đó có mở được project không.
+- [x] Bật Swift 6 cho cả ba phần của project. Hạ bản macOS thấp nhất xuống 27.0 nếu không dùng gì của 27.2.
+- [x] Bật quyền camera, quyền gọi mạng ra và nhận mạng vào; ghi câu xin quyền camera và quyền mạng nội bộ.
+- [x] Xóa danh sách mẫu `Item` của Apple.
+- [x] Thêm gói `BoothKit` với một bài kiểm chạy được, nối vào app.
+- [x] Thêm việc `booth-app` vào `.github/workflows/checks.yml`, chạy trên máy `xcode-27`: dựng app không ký, chạy bài kiểm. Phải thử coi bản Xcode ở đó có mở được project không.
 
 **Xong khi**: GitHub chạy xanh, và app mở lên trên máy PO với một màn trống có tên buồng.
 

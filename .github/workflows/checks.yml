@@ -165,3 +165,41 @@ jobs:
             api-gateway/e2e/test-results/
             api-gateway/e2e/playwright-report/
           if-no-files-found: ignore
+
+  booth-app:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cumulus-corner-app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the same Xcode as the project (27.3)
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - run: xcodebuild -version
+      - name: core tests
+        working-directory: cumulus-corner-app/BoothKit
+        run: swift test
+      # No signing account here: the app is signed ad hoc, so macOS will still run it.
+      - name: build the app and its tests
+        working-directory: cumulus-corner-app/CumulusCorner
+        run: >-
+          xcodebuild build-for-testing
+          -project CumulusCorner.xcodeproj -scheme CumulusCorner
+          -destination 'platform=macOS' -derivedDataPath build
+          CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+      - name: app tests
+        working-directory: cumulus-corner-app/CumulusCorner
+        run: >-
+          xcodebuild test-without-building
+          -project CumulusCorner.xcodeproj -scheme CumulusCorner
+          -destination 'platform=macOS' -derivedDataPath build
+          -resultBundlePath build/result.xcresult
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: booth-app-result
+          path: cumulus-corner-app/CumulusCorner/build/result.xcresult
+          if-no-files-found: ignore

@@ -1,10 +1,3 @@
-//
-//  CumulusCornerUITests.swift
-//  CumulusCornerUITests
-//
-//  Created by An T. Tran on 12/23/26.
-//
-
 import Testing
 import XCUIAutomation
 
@@ -13,18 +6,10 @@ struct CumulusCornerUITests {
     let app = XCUIApplication()
 
     init() {
-        // UI tests must launch the application that they test.
         app.launch()
     }
 
-    @Test func example() {
-        // Use APIs like `#expect(...)` to check expected conditions.
-
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
-
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+    @Test func showsTheBoothName() {
+        #expect(app.staticTexts["booth-name"].waitForExistence(timeout: 10))
     }
-
 }
