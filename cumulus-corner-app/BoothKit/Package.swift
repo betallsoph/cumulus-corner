@@ -16,6 +16,7 @@ let package = Package(
         .target(
             name: "PanelUI",
             dependencies: ["BoothKit"],
+            resources: [.copy("Fonts")],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(name: "BoothKitTests", dependencies: ["BoothKit"]),
