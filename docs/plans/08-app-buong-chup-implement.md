@@ -60,9 +60,9 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 3. Camera và hình đơn giản
 
-- [ ] `CameraSource` có hai bản: camera thật và camera giả phát ảnh mẫu.
-- [ ] Ghi danh sách độ nét máy cho, chọn mức cao nhất chạy được 30 hình mỗi giây, hiện ở cửa sổ cài đặt.
-- [ ] Giành quyền Center Stage, tắt khi chụp.
+- [x] `CameraSource` có hai bản: camera thật và camera giả phát ảnh mẫu.
+- [x] Ghi danh sách độ nét máy cho, chọn mức cao nhất chạy được 30 hình mỗi giây, hiện ở cửa sổ cài đặt.
+- [x] Giành quyền Center Stage, tắt khi chụp.
 - [ ] Canh camera không ra hình: 2 giây thì mở lại, ba lần thì báo.
 - [ ] Màn soi lật như gương; ảnh chụp lưu đúng chiều, lưu cả tấm gốc.
 - [ ] Tách nền bằng Vision, ghép nền bằng Core Image. Phần này nằm sau một khuôn chung để phần 2 thay bằng Metal 4.

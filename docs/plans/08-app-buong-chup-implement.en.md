@@ -60,9 +60,9 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 3. Camera and simple picture
 
-- [ ] `CameraSource` with two versions: the real camera and a fake one playing sample pictures.
-- [ ] Record the resolutions the machine offers, pick the highest that runs at 30 pictures per second, show it in the settings window.
-- [ ] Take control of Center Stage, off while shooting.
+- [x] `CameraSource` with two versions: the real camera and a fake one playing sample pictures.
+- [x] Record the resolutions the machine offers, pick the highest that runs at 30 pictures per second, show it in the settings window.
+- [x] Take control of Center Stage, off while shooting.
 - [ ] Watch for a camera that sends no picture: restart after 2 seconds, report after three failures.
 - [ ] The mirror picture is flipped; saved photos have the true direction, and the original is saved too.
 - [ ] Cut the person out with Vision, add the background with Core Image. This sits behind one shared interface so part 2 can replace it with Metal 4.
