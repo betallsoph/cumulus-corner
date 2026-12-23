@@ -27,7 +27,7 @@ The real service does four things the fake one does not:
 
 ## 2. What is decided (from the docx)
 
-- **Decided** (4.1): many small services; during a session data lives on the shop server, and goes to the cloud when the session ends.
+- **Decided** (4.1): many small services; during a session data lives on the shop server, and goes to the cloud when the session ends. Orders are copied to the cloud as soon as they are paid (PO, 23/12); this push is not built yet.
 - **Decided for now** (4.1): everything carries a shop code; the order code customers read out is unique across shops; one price list, but each shop can set its own prices; one server per shop, which keeps selling when the internet is down.
 - **Decided** (8.2): step by step; the business license and the payment provider come after the app works.
 - **Decided** (8.5): reconciliation by shift, differences of 10,000 VND or more are reported to both the area manager and the shop owner, the drawer is counted at shift start.

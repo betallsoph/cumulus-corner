@@ -27,7 +27,7 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 
 ## 2. Những gì đã chốt (lấy từ docx)
 
-- **Đã chốt** (4.1): chia nhiều dịch vụ nhỏ; đang có phiên thì dữ liệu nằm trên máy chủ trong tiệm, phiên xong thì đẩy lên cloud.
+- **Đã chốt** (4.1): chia nhiều dịch vụ nhỏ; đang có phiên thì dữ liệu nằm trên máy chủ trong tiệm, phiên xong thì đẩy lên cloud. Riêng đơn thu tiền xong là đẩy bản sao lên cloud ngay (PO, 23/12); phần đẩy này chưa làm.
 - **Đã chốt tạm** (4.1): mọi thứ gắn mã tiệm; mã đơn khách đọc không trùng giữa các tiệm; bảng giá chung nhưng từng tiệm sửa giá riêng được; mỗi tiệm một máy chủ, rớt mạng vẫn bán.
 - **Đã chốt** (8.2): làm dần; giấy phép kinh doanh và cổng thanh toán để sau khi app chạy được.
 - **Đã chốt** (8.5): đối soát theo ca, lệch từ 10.000đ thì báo cả quản lý khu vực lẫn chủ tiệm, đầu ca đếm két.
