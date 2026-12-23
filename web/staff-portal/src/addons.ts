@@ -34,6 +34,7 @@ function describeLine(item: AddonLineItem): string {
   if (item.id === "extra_print") {
     return `In thêm ${item.quantity} tấm`;
   }
+  if (item.id === "reshoot") return "Chụp lại";
   const name = itemName(item.id);
   if (item.quantity === 1) return name;
   return `${item.quantity} ${name}`;

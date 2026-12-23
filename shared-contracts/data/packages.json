@@ -18,9 +18,14 @@
         "vi": "2 dải ảnh dọc 2x6. Không kèm ảnh số",
         "en": "2 photo strips (2x6). No digital copies"
       },
+      "prints": {
+        "sheet": "strip-2x6",
+        "count": 1
+      },
       "digital": false,
       "highlight": false,
-      "maxPeople": null
+      "maxPeople": null,
+      "reshootPriceVnd": 20000
     },
     {
       "id": "cap-doi",
@@ -40,9 +45,14 @@
         "vi": "2 dải ảnh dọc 2x6. Quét QR tải ảnh gốc",
         "en": "2 photo strips (2x6). Scan the QR code for the originals"
       },
+      "prints": {
+        "sheet": "strip-2x6",
+        "count": 1
+      },
       "digital": true,
       "highlight": false,
-      "maxPeople": null
+      "maxPeople": null,
+      "reshootPriceVnd": 40000
     },
     {
       "id": "nhom-ban",
@@ -62,9 +72,14 @@
         "vi": "2 tấm ảnh lớn 4x6. Ảnh gốc và GIF",
         "en": "2 large 4x6 prints. Original photos and a GIF"
       },
+      "prints": {
+        "sheet": "large-4x6",
+        "count": 2
+      },
       "digital": true,
       "highlight": false,
-      "maxPeople": null
+      "maxPeople": null,
+      "reshootPriceVnd": 50000
     },
     {
       "id": "vip-dem",
@@ -84,9 +99,14 @@
         "vi": "5 tấm ảnh lớn. Toàn bộ ảnh và video tua nhanh",
         "en": "5 large prints. All photos and a time-lapse video"
       },
+      "prints": {
+        "sheet": "large-4x6",
+        "count": 5
+      },
       "digital": true,
       "highlight": true,
-      "maxPeople": null
+      "maxPeople": null,
+      "reshootPriceVnd": 75000
     },
     {
       "id": "thuong-luu",
@@ -106,9 +126,14 @@
         "vi": "6 tấm ảnh lớn. Toàn bộ ảnh và video tua nhanh",
         "en": "6 large prints. All photos and a time-lapse video"
       },
+      "prints": {
+        "sheet": "large-4x6",
+        "count": 6
+      },
       "digital": true,
       "highlight": false,
-      "maxPeople": null
+      "maxPeople": null,
+      "reshootPriceVnd": 85000
     }
   ]
 }

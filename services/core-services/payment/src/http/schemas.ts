@@ -33,14 +33,18 @@ export const manualTicket = object({
 export const openShift = object({ staffName: text(100), openingAmountVnd: vnd });
 export const closeShift = object({ countedAmountVnd: vnd, note: nullable({ type: "string", maxLength: 500 }) });
 export const cancelAddon = object({ reason: text(200) });
-export const createAddon = object({
-  items: {
-    type: "array",
-    minItems: 1,
-    maxItems: 20,
-    items: object({ id: text(100), quantity: { type: "integer", minimum: 1, maximum: 1000 } }),
+export const createAddon = object(
+  {
+    items: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: object({ id: text(100), quantity: { type: "integer", minimum: 1, maximum: 1000 } }),
+    },
+    paymentMethod: { enum: ["cash", "qr"] },
+    sessionId: text(200),
   },
-  paymentMethod: { enum: ["cash", "qr"] },
-});
+  ["items", "paymentMethod"],
+);
 export const redeemTicket = object({ code: { type: "string", pattern: "^[0-9]{6}$" } });
 export const resolvePayment = object({ note: text(200), orderCode: nullable(text(50)) });

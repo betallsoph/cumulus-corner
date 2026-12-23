@@ -29,6 +29,8 @@ const catalog: Catalog = {
       digital: false,
       highlight: false,
       maxPeople: null,
+      prints: { sheet: "strip-2x6", count: 1 },
+      reshootPriceVnd: 20000,
     },
     {
       id: "cap-doi",
@@ -41,6 +43,8 @@ const catalog: Catalog = {
       digital: true,
       highlight: false,
       maxPeople: 2,
+      prints: { sheet: "strip-2x6", count: 1 },
+      reshootPriceVnd: 40000,
     },
     {
       id: "nhom-ban",
@@ -53,6 +57,8 @@ const catalog: Catalog = {
       digital: true,
       highlight: false,
       maxPeople: 8,
+      prints: { sheet: "large-4x6", count: 2 },
+      reshootPriceVnd: 50000,
     },
   ],
 };

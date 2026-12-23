@@ -29,7 +29,8 @@
         "people": { "type": "integer", "minimum": 1 },
         "lang": { "$ref": "common.schema.json#/$defs/Lang" },
         "queueNumber": { "type": "string", "minLength": 1 },
-        "startedAt": { "type": "string", "format": "date-time" }
+        "startedAt": { "type": "string", "format": "date-time" },
+        "package": { "$ref": "package.schema.json#/$defs/Package" }
       },
       "required": [
         "sessionId",
@@ -37,7 +38,8 @@
         "people",
         "lang",
         "queueNumber",
-        "startedAt"
+        "startedAt",
+        "package"
       ],
       "additionalProperties": false
     }

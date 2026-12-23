@@ -1,3 +1,4 @@
+import { findPackage, type Package } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Tx } from "./db.ts";
 import { ApiError } from "./errors.ts";
@@ -53,6 +54,7 @@ export interface RedeemedTicket {
   lang: Lang;
   queueNumber: string;
   startedAt: string;
+  package: Package;
 }
 
 export interface BoothLock {
@@ -104,7 +106,7 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
       if (ticket.used_by_device === deviceId && now < resendUntil) {
         await log("resent", ticket.id);
         await setGuard(0, null);
-        return readSession(tx, ticket.id);
+        return readSession(ctx, tx, ticket.id);
       }
     }
 
@@ -134,7 +136,7 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
     await log("ok", ticket.id);
     await setGuard(0, null);
     queueOrder(ctx, tx, ticket.order_id);
-    return readSession(tx, ticket.id);
+    return readSession(ctx, tx, ticket.id);
   });
   // Returned, not thrown, inside the write: a wrong try must be saved, not rolled back.
   if (result instanceof ApiError) throw result;
@@ -146,7 +148,7 @@ function tooManyAttempts(until: Date, now: Date): ApiError {
   return new ApiError(429, "too_many_attempts", "too many wrong codes, wait before trying again", wait);
 }
 
-async function readSession(tx: Tx, ticketId: string): Promise<RedeemedTicket> {
+async function readSession(ctx: Ctx, tx: Tx, ticketId: string): Promise<RedeemedTicket> {
   const { rows } = await tx.query(
     `SELECT s.id, s.started_at, t.queue_number, o.package_id, o.people, o.lang
        FROM photo_sessions s JOIN tickets t ON t.id = s.ticket_id JOIN orders o ON o.id = t.order_id
@@ -161,6 +163,7 @@ async function readSession(tx: Tx, ticketId: string): Promise<RedeemedTicket> {
     lang: r.lang,
     queueNumber: r.queue_number,
     startedAt: r.started_at.toISOString(),
+    package: findPackage(ctx.catalog, r.package_id),
   };
 }
 

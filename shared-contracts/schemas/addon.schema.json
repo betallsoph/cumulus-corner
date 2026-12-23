@@ -3,6 +3,12 @@
   "$id": "addon.schema.json",
   "$defs": {
     "AddonItemId": {
+      "description": "Items on an add-on order. A reshoot is one more round of shots, priced by the session's package.",
+      "type": "string",
+      "enum": ["extra_print", "digital_upgrade", "reshoot"]
+    },
+    "AddonCatalogItemId": {
+      "description": "Items with a fixed price in addons.json.",
       "type": "string",
       "enum": ["extra_print", "digital_upgrade"]
     },
@@ -10,7 +16,7 @@
       "description": "One add-on row from addons.json.",
       "type": "object",
       "properties": {
-        "id": { "$ref": "#/$defs/AddonItemId" },
+        "id": { "$ref": "#/$defs/AddonCatalogItemId" },
         "name": { "$ref": "common.schema.json#/$defs/Text" },
         "priceVnd": { "type": "integer", "minimum": 1 },
         "maxPerOrder": { "type": "integer", "minimum": 1 }
@@ -63,7 +69,13 @@
           },
           "minItems": 1
         },
-        "paymentMethod": { "$ref": "#/$defs/AddonPaymentMethod" }
+        "paymentMethod": { "$ref": "#/$defs/AddonPaymentMethod" },
+        "sessionId": {
+          "description": "Photo session the order belongs to. Required for a reshoot.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
       },
       "required": ["items", "paymentMethod"],
       "additionalProperties": false

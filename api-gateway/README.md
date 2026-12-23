@@ -47,6 +47,8 @@ Thay booth thật khi phát triển: tạo đơn mua thêm qua gateway với kh�
 | `CUMULUS_BOOTH_DEVICE_KEY` hoặc `-key` | Khóa booth (không ghi khóa thật vào README) |
 | `-prints N` | Số bản in thêm (0 nếu không đặt) |
 | `-digital` | Thêm nâng cấp ảnh số và video |
+| `-reshoot` | Chụp lại một lượt; đi một mình trong đơn và cần `-session` |
+| `-session ID` | `sessionId` mà `-redeem` trả về, phiên mà đơn thuộc về |
 | `-pay cash` hoặc `qr` | Tiền mặt tại quầy hoặc quét mã tại booth |
 | `-redeem 123456` | Đổi mã vé 6 số lấy phiên chụp, không đi cùng các cờ mua thêm |
 

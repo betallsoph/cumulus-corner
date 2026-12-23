@@ -40,6 +40,8 @@ interface Package {
   digital: boolean;           // có bản số -> có màn Thông tin
   highlight: boolean;         // true = làm nổi (VIP Đêm)
   maxPeople: number | null;   // null = chưa chốt, trang dùng defaultMaxPeople
+  prints: { sheet: "strip-2x6" | "large-4x6"; count: number };   // cho app buồng, trang mua vé không dùng
+  reshootPriceVnd: number;    // cho app buồng, trang mua vé không dùng
 }
 
 interface Catalog { packages: Package[] }

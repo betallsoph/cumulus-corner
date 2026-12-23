@@ -6,7 +6,7 @@ info:
     Source document: `shared-contracts/api/booth.md`.
     `Authorization: Device <key>` on every call when the booth has a device key.
     Booth number comes from the device id via server settings, never from the body.
-    Add-on prices: `shared-contracts/data/addons.json`.
+    Add-on prices: `shared-contracts/data/addons.json`. Reshoot price: `reshootPriceVnd` of the session's package.
     Data types refer to JSON Schema under `shared-contracts/schemas/`.
   version: 0.1.0-proposed
 
@@ -60,6 +60,18 @@ paths:
                 $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
         "403":
           description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: session_not_found (not a session of this booth)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (this session already has a paid reshoot)
           content:
             application/json:
               schema:

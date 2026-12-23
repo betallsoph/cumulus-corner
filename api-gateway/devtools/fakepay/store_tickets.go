@@ -70,10 +70,15 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 		if err != nil || !now.Before(expires) {
 			continue
 		}
+		pkg, err := s.packageRow(fmt.Sprint(rec.posJSON["packageId"]))
+		if err != nil {
+			return nil, err
+		}
 		session := map[string]any{
 			"sessionId": fmt.Sprintf("session-%d", len(s.sessions)+1),
 			"packageId": rec.posJSON["packageId"], "people": rec.posJSON["people"], "lang": rec.posJSON["lang"],
 			"queueNumber": ticket["queueNumber"], "startedAt": now.Format(time.RFC3339),
+			"package": pkg,
 		}
 		s.sessions[id] = &sessionRecord{deviceID: deviceID, usedAt: now, json: session}
 		guard.wrong = 0
@@ -94,4 +99,30 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 		"boothNumber": booth, "lockedUntil": guard.lockedUntil.Format(time.RFC3339),
 	})
 	return nil, wait()
+}
+
+// packageRow is one package exactly as packages.json has it.
+func (s *Store) packageRow(id string) (map[string]any, error) {
+	cat, err := s.Catalog()
+	if err != nil {
+		return nil, err
+	}
+	rows, _ := cat["packages"].([]any)
+	for _, row := range rows {
+		if pkg, _ := row.(map[string]any); pkg["id"] == id {
+			return pkg, nil
+		}
+	}
+	return nil, fmt.Errorf("unknown package %q", id)
+}
+
+// sessionPackageLocked is the package of a session that this booth started.
+func (s *Store) sessionPackageLocked(deviceID, sessionID string) (map[string]any, error) {
+	for _, session := range s.sessions {
+		if session.deviceID == deviceID && session.json["sessionId"] == sessionID {
+			pkg, _ := session.json["package"].(map[string]any)
+			return pkg, nil
+		}
+	}
+	return nil, ErrSessionNotFound
 }

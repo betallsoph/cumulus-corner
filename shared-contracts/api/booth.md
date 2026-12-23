@@ -22,10 +22,12 @@ OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 403 | `unknown_booth` | Thiết bị gateway biết nhưng chưa gán số booth trong cấu hình payment |
 | 404 | `order_not_found` | Id đơn không thuộc booth này |
 | 404 | `ticket_not_usable` | Mã vé sai, đã dùng hoặc hết hạn. Máy chủ không nói rõ là trường hợp nào |
+| 404 | `session_not_found` | `sessionId` gửi kèm không phải phiên của buồng này |
+| 409 | `invalid_state` | Phiên này đã trả tiền chụp lại một lần rồi |
 | 429 | `too_many_attempts` | Nhập sai quá nhiều lần liền. Buồng dừng nhận mã đúng số giây trong `Retry-After` và mời khách gọi nhân viên |
 | khác, hoặc lỗi mạng | | Thử lại hoặc báo lỗi trên màn booth |
 
-Bảng giá add-on và số in thêm tối đa mỗi đơn lấy từ `shared-contracts/data/addons.json`; máy chủ đọc tệp đó và không tin giá do booth gửi.
+Bảng giá add-on và số in thêm tối đa mỗi đơn lấy từ `shared-contracts/data/addons.json`; máy chủ đọc tệp đó và không tin giá do booth gửi. Giá chụp lại không nằm trong tệp này: máy chủ lấy `reshootPriceVnd` của gói mà phiên đó đã mua.
 
 ## 8.2 Kiểu dữ liệu
 
@@ -39,13 +41,14 @@ interface AddonCatalogItem {
 interface AddonCatalog { items: AddonCatalogItem[] }
 
 interface CreateAddonOrderRequest {
-  items: { id: "extra_print" | "digital_upgrade"; quantity: number }[];
+  items: { id: "extra_print" | "digital_upgrade" | "reshoot"; quantity: number }[];
   paymentMethod: "cash" | "qr";
+  sessionId?: string;
 }
 
 type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
 interface AddonLineItem {
-  id: "extra_print" | "digital_upgrade";
+  id: "extra_print" | "digital_upgrade" | "reshoot";
   quantity: number;
   amountVnd: number;
 }
@@ -63,6 +66,7 @@ interface AddonOrder {
   paidAt: string | null;
   code?: string;
   bank?: Bank | null;
+  sessionId?: string | null;
 }
 
 interface RedeemTicketRequest { code: string }
@@ -73,10 +77,25 @@ interface RedeemedTicket {
   lang: "vi" | "en";
   queueNumber: string;
   startedAt: string;
+  package: Package;
+}
+interface Package {
+  id: string;
+  tier: number;
+  name: { vi: string; en: string };
+  priceVnd: number;
+  minutes: { total: number; shoot: number; select: number };
+  poses: number | null;
+  outputs: { vi: string; en: string };
+  digital: boolean;
+  highlight: boolean;
+  maxPeople: number | null;
+  prints: { sheet: "strip-2x6" | "large-4x6"; count: number };
+  reshootPriceVnd: number;
 }
 ```
 
-`code` và `bank` chỉ có khi khách mua thêm trả bằng quét mã; `Bank` giống hợp đồng trang mua vé.
+`code` và `bank` chỉ có khi khách mua thêm trả bằng quét mã; `Bank` giống hợp đồng trang mua vé. `package` là đúng dòng của gói trong `shared-contracts/data/packages.json`, để buồng biết số phút, số kiểu, số tờ in và giá chụp lại mà không phải giữ bảng riêng. Một tờ `strip-2x6` là một tờ 4x6 có hai dải giống nhau.
 
 
 ## 8.3 Đường gọi
@@ -84,10 +103,12 @@ interface RedeemedTicket {
 | Gọi | Gửi | Trả về |
 |---|---|---|
 | `GET {API}/catalog` | | 200 `AddonCatalog` |
-| `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 nếu mục lạ hoặc số lượng in không hợp lệ |
+| `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 nếu mục lạ hoặc số lượng không hợp lệ; 404 `session_not_found`; 409 `invalid_state` |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 nếu không phải đơn của booth này |
 | `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
 
+- `sessionId` không bắt buộc với món in thêm và nâng cấp ảnh số, nhưng nên gửi để biết đơn thuộc phiên nào.
+- **Chụp lại** (`reshoot`): phải có `sessionId`, số lượng là 1, và đi một mình trong đơn. Mỗi phiên trả tiền chụp lại được một lần. Buồng gửi lại khi đơn trước chưa trả (khách đổi cách trả, hoặc rớt mạng) thì đơn trước tự hủy và buồng nhận đơn mới. Đơn chuyển sang `paid` thì buồng mới cho chụp.
 - Mỗi mã vé dùng được một lần. Hai buồng nhập cùng một mã cùng lúc thì chỉ một buồng được nhận.
 - Buồng gửi lại đúng mã đó trong 2 phút (ví dụ rớt mạng giữa chừng) thì nhận lại đúng `sessionId` cũ, không mất vé.
 - Sai 5 lần liền thì buồng bị khóa 5 phút và bảng nhân viên hiện thẻ báo. Nhập đúng một lần thì đếm lại từ đầu. Hai con số này nằm trong cài đặt của payment.

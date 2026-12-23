@@ -24,6 +24,11 @@ describe("add-on item description", () => {
     expect(addonItemsDescription(order)).toBe("In thêm 2 tấm, Nâng cấp ảnh số và video");
   });
 
+  it("names a paid extra round of shots", () => {
+    const reshoot: AddonOrder = { ...order, items: [{ id: "reshoot", quantity: 1, amountVnd: 20_000 }] };
+    expect(addonItemsDescription(reshoot)).toBe("Chụp lại");
+  });
+
   it("is the same text the add-on card shows", () => {
     expect(addonCardHeadline(order)).toBe(
       `[Buồng 3] ${addonItemsDescription(order)}, đợi thu 40.000đ`,

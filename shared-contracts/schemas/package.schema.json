@@ -19,6 +19,16 @@
         { "type": "null" }
       ]
     },
+    "Prints": {
+      "description": "Paper included in the package. A strip-2x6 sheet is one 4x6 paper with two identical strips.",
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string", "enum": ["strip-2x6", "large-4x6"] },
+        "count": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["sheet", "count"],
+      "additionalProperties": false
+    },
     "Package": {
       "description": "One photo package row from packages.json (plan §8.7).",
       "type": "object",
@@ -32,7 +42,13 @@
         "outputs": { "$ref": "common.schema.json#/$defs/Text" },
         "digital": { "type": "boolean" },
         "highlight": { "type": "boolean" },
-        "maxPeople": { "$ref": "#/$defs/PositiveIntegerOrNull" }
+        "maxPeople": { "$ref": "#/$defs/PositiveIntegerOrNull" },
+        "prints": { "$ref": "#/$defs/Prints" },
+        "reshootPriceVnd": {
+          "description": "Price of one more round of shots in the same session.",
+          "type": "integer",
+          "minimum": 1
+        }
       },
       "required": [
         "id",
@@ -44,7 +60,9 @@
         "outputs",
         "digital",
         "highlight",
-        "maxPeople"
+        "maxPeople",
+        "prints",
+        "reshootPriceVnd"
       ],
       "additionalProperties": false
     },

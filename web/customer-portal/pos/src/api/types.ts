@@ -14,6 +14,8 @@ export interface Package {
   digital: boolean;
   highlight: boolean;
   maxPeople: number | null;
+  prints: { sheet: "strip-2x6" | "large-4x6"; count: number };
+  reshootPriceVnd: number;
 }
 
 export interface Catalog {

@@ -16,6 +16,8 @@ func main() {
 	keyFlag := flag.String("key", "", "booth device key (or set CUMULUS_BOOTH_DEVICE_KEY)")
 	prints := flag.Int("prints", 0, "number of extra prints to order")
 	digital := flag.Bool("digital", false, "include digital files and video upgrade")
+	reshoot := flag.Bool("reshoot", false, "order one more round of shots, needs -session")
+	session := flag.String("session", "", "photo session the order belongs to")
 	pay := flag.String("pay", "cash", "payment method: cash or qr")
 	redeem := flag.String("redeem", "", "6-digit ticket code to trade for a photo session")
 	flag.Parse()
@@ -45,8 +47,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "fake-booth: -pay must be cash or qr")
 		os.Exit(2)
 	}
-	if *prints <= 0 && !*digital {
-		fmt.Fprintln(os.Stderr, "fake-booth: specify -prints and/or -digital, or -redeem")
+	if *prints <= 0 && !*digital && !*reshoot {
+		fmt.Fprintln(os.Stderr, "fake-booth: specify -prints and/or -digital, -reshoot, or -redeem")
 		os.Exit(2)
 	}
 
@@ -57,10 +59,14 @@ func main() {
 	if *digital {
 		items = append(items, map[string]any{"id": "digital_upgrade", "quantity": 1})
 	}
-	post(base+"/api/payment/booth/addons", key, http.StatusCreated, map[string]any{
-		"items":         items,
-		"paymentMethod": method,
-	})
+	if *reshoot {
+		items = append(items, map[string]any{"id": "reshoot", "quantity": 1})
+	}
+	order := map[string]any{"items": items, "paymentMethod": method}
+	if *session != "" {
+		order["sessionId"] = *session
+	}
+	post(base+"/api/payment/booth/addons", key, http.StatusCreated, order)
 }
 
 // post sends one call as the booth and prints the answer, or stops with the error.

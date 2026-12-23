@@ -40,6 +40,8 @@ interface Package {
   digital: boolean;           // has digital copies -> has the Info screen
   highlight: boolean;         // true = highlighted (VIP Đêm)
   maxPeople: number | null;   // null = not decided, the page uses defaultMaxPeople
+  prints: { sheet: "strip-2x6" | "large-4x6"; count: number };   // for the booth app, unused by the ticket page
+  reshootPriceVnd: number;    // for the booth app, unused by the ticket page
 }
 
 interface Catalog { packages: Package[] }

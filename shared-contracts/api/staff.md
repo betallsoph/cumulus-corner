@@ -164,7 +164,7 @@ interface DiscrepancyAlert {
 type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
 type AddonPrintState = "none" | "waiting_to_print";
 interface AddonLineItem {
-  id: "extra_print" | "digital_upgrade";
+  id: "extra_print" | "digital_upgrade" | "reshoot";
   quantity: number;
   amountVnd: number;
 }
@@ -182,6 +182,7 @@ interface AddonOrder {
   paidAt: string | null;
   code?: string;
   bank?: Bank | null;
+  sessionId?: string | null;
 }
 interface CancelAddonRequest { reason: string }
 
@@ -210,6 +211,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 
 - `ticket.usedAt` và `usedByBooth`: lúc nào, buồng nào đã nhận mã vé. Có rồi thì bảng không còn nút hiện mã.
 - `AddonOrder.code` và `bank`: mã đơn mua thêm và thông tin chuyển khoản, chỉ có khi trả bằng quét mã.
+- `AddonOrder.sessionId`: phiên chụp mà đơn thuộc về, có khi buồng gửi kèm. Món `reshoot` là chụp lại một lượt, giá theo gói của phiên (xem `booth.md`).
 - `UnmatchedPayment`: tiền đã về mà không vào được đơn nào. `no_order` là nội dung chuyển khoản không có mã đơn (hoặc có từ hai mã khác nhau); `addon_wrong_amount` là đúng mã đơn mua thêm nhưng sai số tiền; `addon_not_waiting` là đơn mua thêm đó đã hết giờ chờ, đã trả hoặc đã hủy.
 - `BoothLock`: buồng tạm không nhận mã vé vì khách nhập sai nhiều lần liền.
 
