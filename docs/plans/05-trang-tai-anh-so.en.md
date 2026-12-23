@@ -38,7 +38,7 @@ The first version is only the page and the API contract. The cloud backend is no
 | Item | Why not yet |
 |---|---|
 | Cloud backend (download links, guess protection, receiving money) | Section 13.6: the PO wants it step by step, not built yet. The first version fixes the contract first, like the upload page |
-| Where the page is hosted in the cloud, domain name | Section 10 has not decided hosting. The README only says what the web host must do |
+| Where the page is hosted in the cloud, domain name | Hosted on Cloudflare (PO, 23/12), no domain name yet. The README only says what the web host must do |
 | Real VietQR and payment confirmation | Needs a bank account and a payment gateway (section 8.2), not decided |
 | Button that opens the banking app directly | Proposed for later: each bank has its own link style, needs testing on real phones |
 | Inviting customers to the iOS app | Section 14.1, after the app exists |

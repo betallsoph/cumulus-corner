@@ -32,7 +32,7 @@ Phần 1 có thêm một dịch vụ thanh toán giả để chạy thử trên 
 - **Đã chốt** (4.2): dịch vụ thanh toán viết bằng Node.js; print-worker và watchdog-daemon viết bằng Go.
 - Đã có trong hợp đồng: các trang gửi `Authorization: Device <khóa>`, lấy khóa trong bộ nhớ trình duyệt (`pos.deviceKey`, `staff.deviceKey`); địa chỉ gốc `/api/payment/pos` và `/api/payment/staff`; kênh báo liền tay kiểu Server-Sent Events, đọc bằng `fetch`; lỗi có dạng `{ "error": { "code": "...", "message": "..." } }`.
 - **Đã chốt** (PO, 18/12): cổng API viết bằng Go (chạy nhanh, dựng ra một tệp chạy duy nhất, cùng thứ tiếng với print-worker và watchdog-daemon). Phần 1 dùng Go 1.27, dòng phát hành hiện tại.
-- **Còn mở** (4.8): giữ Traefik đứng trước cổng API để lo HTTPS, hay bỏ. Phần 1 không cần câu trả lời này (mục 3).
+- **Đã chốt** (4.8): bỏ Traefik (PO, 23/12). Sau này trong tiệm cần HTTPS thì cổng API tự lo.
 
 ## 3. Chưa làm trong phần 1, và vì sao
 
@@ -42,7 +42,7 @@ Phần 1 có thêm một dịch vụ thanh toán giả để chạy thử trên 
 | Đường đi cho print-worker, máy buồng và các dịch vụ khác | Mấy dịch vụ đó chưa có. Bảng chia đường đã cho thêm chúng trong tệp cấu hình. |
 | Gom dữ liệu từ nhiều dịch vụ | Bảng nhân viên phần 1 chỉ cần dịch vụ thanh toán. Làm cùng lúc với lệnh in. |
 | Gửi nhật ký về log-aggregator | log-aggregator chưa có. Nhật ký in ra màn hình dạng mỗi dòng một bản JSON, Docker giữ lại. |
-| HTTPS, Traefik | Trong tiệm, mạng máy móc là mạng kín (4.9). Có đặt Traefik hay chứng chỉ phía trước hay không thì quyết khi mua thiết bị mạng. Cổng API không bị ảnh hưởng. |
+| HTTPS | Trong tiệm, mạng máy móc là mạng kín (4.9). Có cần chứng chỉ hay không thì quyết khi mua thiết bị mạng; cần thì cổng API tự lo, vì đã bỏ Traefik. |
 | Màn hình quản lý khóa thiết bị | Phần 1 có lệnh cho PO gõ (mục 6). Màn hình làm cùng các trang cho quản lý. |
 | Phần trên cloud (trang gửi ảnh nền, trang tải ảnh) | Mấy trang đó chạy trên cloud, không đi qua cổng API của tiệm. |
 
@@ -160,7 +160,7 @@ Gõ một lệnh là bật hết (thanh toán giả, cổng API, hai trang dựn
 
 ## 17. Câu hỏi còn chờ PO
 
-1. Giữ Traefik đứng trước lo HTTPS, hay bỏ.
+1. Traefik: bỏ (PO chốt 23/12).
 2. Cổng 8080, và cho cổng API phát luôn hai trang: được không.
 3. Đưa khóa vào máy bằng cách mở link một lần: được không, hay cách khác (quét mã QR trên điện thoại của PO).
 4. Các giới hạn ở mục 8.

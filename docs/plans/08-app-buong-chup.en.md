@@ -44,7 +44,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 |---|---|
 | Cutout, relighting and upscaling with Metal 4 | Part 2, once the flow works (5.9) |
 | AI backgrounds, characters, the pose game, AI relighting | They need the part 2 picture path; which package gets what is still open (6.3) |
-| Customers uploading a background from their phone | The cloud provider is not chosen (13.3) |
+| Customers uploading a background from their phone | Comes with the cloud part: Cloudflare and Supabase (13.3) |
 | Real printing | print-worker has not been discussed (12.7). This part only leaves print files ready |
 | Uploading photos, Zalo messages, GIF, behind-the-scenes video | Nothing receives them yet (sections 9, 10). Originals and session data stay on the machine to be sent later |
 | Self-update, two app slots, rollback | booth-agent is separate work (4.10) |

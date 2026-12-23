@@ -38,7 +38,7 @@ Bản đầu chỉ có trang và hợp đồng API. Phần chạy phía sau trê
 | Việc | Vì sao chưa làm |
 |---|---|
 | Phần chạy phía sau trên cloud (cấp link tải, chặn dò mã, nhận tiền) | Mục 13.6: PO dặn làm từng bước, chưa làm. Bản đầu chốt hợp đồng trước, như trang gửi ảnh nền |
-| Đặt trang ở đâu trên cloud, tên miền | Mục 10 chưa chốt nơi đặt. README chỉ ghi máy chủ web phải làm gì |
+| Đặt trang ở đâu trên cloud, tên miền | Đặt trên Cloudflare (PO chốt 23/12), chưa có tên miền. README chỉ ghi máy chủ web phải làm gì |
 | VietQR thật và báo tiền về | Cần tài khoản ngân hàng và cổng thanh toán (mục 8.2), chưa chốt |
 | Nút mở thẳng app ngân hàng | Đề xuất để sau: mỗi ngân hàng một kiểu link, cần thử trên máy thật |
 | Mời khách tải app iOS | Mục 14.1, làm sau khi có app |

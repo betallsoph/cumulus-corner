@@ -32,7 +32,7 @@ Part 1 also brings a fake payment service for trying things locally. With it, th
 - **Decided** (4.2): payment is written in Node.js; print-worker and watchdog-daemon in Go.
 - Already in the contracts: pages send `Authorization: Device <key>`, read from browser storage (`pos.deviceKey`, `staff.deviceKey`); base addresses `/api/payment/pos` and `/api/payment/staff`; the live channel is Server-Sent Events read with `fetch`; errors look like `{ "error": { "code": "...", "message": "..." } }`.
 - **Decided** (PO, 18/12): the gateway is written in Go (fast, one binary file to run, same language as print-worker and watchdog-daemon). Part 1 uses Go 1.27, the current release line.
-- **Open** (4.8): keep Traefik in front of the gateway for HTTPS, or drop it. Part 1 does not need the answer (section 3).
+- **Decided** (4.8): Traefik is dropped (PO, 23/12). If the shop needs HTTPS later, the gateway handles it.
 
 ## 3. Not in part 1, and why
 
@@ -42,7 +42,7 @@ Part 1 also brings a fake payment service for trying things locally. With it, th
 | Routes for print-worker, booth machines and other services | Those services do not exist yet. The routing table already allows adding them in the config file. |
 | Data gathering across services | The staff board part 1 only needs payment. Comes with print jobs. |
 | Sending logs to log-aggregator | log-aggregator does not exist yet. Logs go to standard output as JSON lines, which Docker keeps. |
-| HTTPS, Traefik | Inside the shop the machine network is closed (4.9). Whether to put Traefik or a certificate in front is decided with the network gear. The gateway does not care. |
+| HTTPS | Inside the shop the machine network is closed (4.9). Whether a certificate is needed is decided with the network gear; if so the gateway handles it, since Traefik is dropped. |
 | A screen for managing device keys | Part 1 has a command for the PO (section 6). A screen comes with the manager pages. |
 | The cloud side (upload page, download page) | Those run in the cloud, not through the shop gateway. |
 
@@ -160,7 +160,7 @@ One command starts everything (fake payment, gateway, both pages built for the g
 
 ## 17. Open questions for the PO
 
-1. Traefik in front for HTTPS, or drop it.
+1. Traefik: dropped (PO, 23/12).
 2. Port 8080 and serving the pages from the gateway: fine?
 3. Getting the key onto a machine by opening a link once: fine, or something else (a QR code on the PO's phone)?
 4. The limits in section 8.
