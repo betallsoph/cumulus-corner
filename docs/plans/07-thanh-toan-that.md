@@ -27,7 +27,7 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 
 ## 2. Những gì đã chốt (lấy từ docx)
 
-- **Đã chốt** (4.1): chia nhiều dịch vụ nhỏ; đang có phiên thì dữ liệu nằm trên máy chủ trong tiệm, phiên xong thì đẩy lên mây.
+- **Đã chốt** (4.1): chia nhiều dịch vụ nhỏ; đang có phiên thì dữ liệu nằm trên máy chủ trong tiệm, phiên xong thì đẩy lên cloud.
 - **Đã chốt tạm** (4.1): mọi thứ gắn mã tiệm; mã đơn khách đọc không trùng giữa các tiệm; bảng giá chung nhưng từng tiệm sửa giá riêng được; mỗi tiệm một máy chủ, rớt mạng vẫn bán.
 - **Đã chốt** (8.2): làm dần; giấy phép kinh doanh và cổng thanh toán để sau khi app chạy được.
 - **Đã chốt** (8.5): đối soát theo ca, lệch từ 10.000đ thì báo cả quản lý khu vực lẫn chủ tiệm, đầu ca đếm két.
@@ -41,10 +41,10 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 
 | Việc | Vì sao chưa |
 |---|---|
-| Nối với payOS, SePay hay Casso | Cần giấy phép kinh doanh và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm và một ngân hàng giả để thử |
+| Nối với payOS (chính) và SePay (dự phòng), PO chốt 23/12 | Cần tài khoản của PO ở hai bên và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm cho nhiều bên và một ngân hàng giả để thử |
 | Gửi mã vé qua Zalo | Phần zalo-zns chưa làm (mục 9) |
 | Lệnh in thật | Phần print-worker chưa bàn (12.7). Đơn mua thêm chỉ ghi "chờ in" như bây giờ |
-| Đẩy dữ liệu lên mây | Chưa chọn nhà mây (mục 10) |
+| Đẩy dữ liệu lên cloud | Chưa chọn nhà cung cấp cloud (mục 10) |
 | Nhân viên đăng nhập bằng mã riêng | PO chưa chốt; giữ cách gõ tên như bảng nhân viên phần 2 |
 | Hoàn tiền tự động | Nhân viên hoàn tay rồi ghi chú vào đơn, máy chỉ nhắc và lưu lại |
 

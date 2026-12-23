@@ -44,9 +44,9 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 |---|---|
 | Tách nền, đánh sáng, phóng hình bằng Metal 4 | Phần 2, sau khi luồng chạy được (5.9) |
 | Nền AI, nhân vật, trò khớp dáng, AI đánh sáng lại | Cần đường hình của phần 2; gói nào có món nào còn chưa chốt (6.3) |
-| Khách tải ảnh nền từ điện thoại | Phần trên mây chưa chọn nhà (13.3) |
+| Khách tải ảnh nền từ điện thoại | Phần trên cloud chưa chọn nhà cung cấp (13.3) |
 | In thật | Phần print-worker chưa bàn (12.7). Phần này chỉ để sẵn tệp in |
-| Đẩy ảnh lên mây, gửi Zalo, GIF, video hậu trường | Chưa có chỗ nhận (mục 9, 10). Ảnh gốc và thông tin phiên giữ trên máy để gửi sau |
+| Đẩy ảnh lên cloud, gửi Zalo, GIF, video hậu trường | Chưa có chỗ nhận (mục 9, 10). Ảnh gốc và thông tin phiên giữ trên máy để gửi sau |
 | Tự cập nhật app, giữ hai bản, lùi bản | booth-agent làm riêng (4.10) |
 | Nhân viên điều khiển buồng từ quầy | Cần thêm đường gọi mới, làm cùng phần in |
 
@@ -114,7 +114,7 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - SwiftData giữ phiên đang chụp (bước, giờ còn lại, các tấm đã chụp, lựa chọn) và hàng đợi các việc chưa gửi được.
 - Ảnh và tờ in là tệp trong thư mục riêng của app, mỗi phiên một thư mục. SwiftData chỉ ghi tên tệp.
 - App tắt ngang thì mở lên hỏi "Tiếp tục phiên đang dở". Giờ tính tiếp từ lần lưu gần nhất, không trừ khoảng bị tắt. Quá 30 phút thì không hỏi nữa, tự hoàn tất phần trong gói.
-- Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên mây sau này đọc tệp này.
+- Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên cloud sau này đọc tệp này.
 - Ảnh giữ 30 ngày rồi xóa. Ổ còn dưới 20GB thì báo, không tự xóa sớm.
 - Dữ liệu trong SwiftData có số bản ngay từ đầu, vì booth-agent sau này có thể lùi app về bản cũ (4.10).
 

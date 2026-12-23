@@ -40,7 +40,7 @@ App buồng chưa có, nên phần 2 có thêm một **máy buồng giả** (l�
 | So số lượt buồng chụp với số vé bán (8.5) | Cần app buồng ghi lượt chụp; app buồng chưa có |
 | Lệnh in thật cho phần in thêm | print-worker chưa bàn (12.7). Bản này chỉ ghi trạng thái "chờ in" |
 | Gửi báo lệch thật tới điện thoại quản lý và chủ tiệm | Chưa có app quản lý khu vực, chưa chốt kênh gửi. Bản này ghi vào hộp báo giả và hiện trên bảng |
-| Mở khóa bản số thật trên trang tải ảnh số | Phần chạy phía sau trên mây chưa làm (13.6). Bản này chỉ ghi cờ "đã mở bản số" |
+| Mở khóa bản số thật trên trang tải ảnh số | Phần chạy phía sau trên cloud chưa làm (13.6). Bản này chỉ ghi cờ "đã mở bản số" |
 | Đăng nhập nhân viên bằng mã riêng | Chưa bàn. Bản này dùng ô nhập tên người trực ca (đề xuất, mục 4) |
 
 ## 4. Ca làm và đối soát tiền mặt (đề xuất chi tiết)

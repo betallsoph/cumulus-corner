@@ -44,7 +44,7 @@ Phần 1 có thêm một dịch vụ thanh toán giả để chạy thử trên 
 | Gửi nhật ký về log-aggregator | log-aggregator chưa có. Nhật ký in ra màn hình dạng mỗi dòng một bản JSON, Docker giữ lại. |
 | HTTPS, Traefik | Trong tiệm, mạng máy móc là mạng kín (4.9). Có đặt Traefik hay chứng chỉ phía trước hay không thì quyết khi mua thiết bị mạng. Cổng API không bị ảnh hưởng. |
 | Màn hình quản lý khóa thiết bị | Phần 1 có lệnh cho PO gõ (mục 6). Màn hình làm cùng các trang cho quản lý. |
-| Phần trên mây (trang gửi ảnh nền, trang tải ảnh) | Mấy trang đó chạy trên mây, không đi qua cổng API của tiệm. |
+| Phần trên cloud (trang gửi ảnh nền, trang tải ảnh) | Mấy trang đó chạy trên cloud, không đi qua cổng API của tiệm. |
 
 ## 4. Chạy ở đâu và một lần gọi đi thế nào
 

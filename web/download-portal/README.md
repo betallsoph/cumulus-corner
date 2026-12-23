@@ -2,7 +2,7 @@
 
 Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
-Khách mở liên kết in trên ảnh (hoặc mã QR trên ảnh) để xem trước và tải file chụp tại buồng. Trang đặt trên mây; khách dùng Wi-Fi tiệm hay 4G đều được.
+Khách mở liên kết in trên ảnh (hoặc mã QR trên ảnh) để xem trước và tải file chụp tại buồng. Trang đặt trên cloud; khách dùng Wi-Fi tiệm hay 4G đều được.
 
 Liên kết chia sẻ có dạng `https://<tên miền>/s/<mã>`. `<mã>` là chuỗi ngẫu nhiên khó đoán (ít nhất 22 ký tự, base64url).
 
@@ -38,7 +38,7 @@ Khi có backend thật, đặt `PUBLIC_DOWNLOAD_API` lúc build (ví dụ `https
 
 `npm run build` tạo thư mục **`dist/`**: HTML shell, JS/CSS client và `robots.txt`. SvelteKit `adapter-static` dùng `index.html` làm fallback cho mọi đường dẫn không khớp file (ví dụ `/s/<mã>`), giống `scripts/serve-dist.mjs` trong e2e. `npm run preview` và máy chủ production phải phục vụ **cùng một shell** cho `/` và `/s/*`, không chỉ file tĩnh theo từng đường dẫn.
 
-## Phục vụ trên mây
+## Phục vụ trên cloud
 
 - **Shell cho `/s/<mã>`:** CDN hoặc máy chủ tĩnh trả `index.html` (hoặc equivalent) cho mọi request dưới `/s/` để client đọc mã từ `location.pathname` (xem `#lib/download-session-code`).
 - **Không lập chỉ mục:** Gửi header **`X-Robots-Tag: noindex`** (trang còn có `<meta name="robots" content="noindex, nofollow">` trong `src/app.html`). `static/robots.txt` chặn toàn bộ crawler.
@@ -52,4 +52,4 @@ Khi có backend thật, đặt `PUBLIC_DOWNLOAD_API` lúc build (ví dụ `https
 
 ## Hợp đồng API
 
-Ghi ở [`shared-contracts/api/download.md`](../../shared-contracts/api/download.md) (bản tiếng Anh [`download.en.md`](../../shared-contracts/api/download.en.md), bản OpenAPI [`download.openapi.yaml`](../../shared-contracts/api/download.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/download.schema.json`](../../shared-contracts/schemas/download.schema.json)). Phần chạy trên mây (chưa làm) phải trả đúng như vậy.
+Ghi ở [`shared-contracts/api/download.md`](../../shared-contracts/api/download.md) (bản tiếng Anh [`download.en.md`](../../shared-contracts/api/download.en.md), bản OpenAPI [`download.openapi.yaml`](../../shared-contracts/api/download.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/download.schema.json`](../../shared-contracts/schemas/download.schema.json)). Phần chạy trên cloud (chưa làm) phải trả đúng như vậy.

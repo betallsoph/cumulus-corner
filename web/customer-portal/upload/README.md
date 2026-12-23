@@ -2,7 +2,7 @@
 
 Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
-Khách quét mã QR trên màn hình buồng chụp, chọn tối đa 3 ảnh trong điện thoại, gửi lên để làm nền cho phiên chụp. Trang đặt trên mây; khách dùng Wi-Fi tiệm hay 4G đều được.
+Khách quét mã QR trên màn hình buồng chụp, chọn tối đa 3 ảnh trong điện thoại, gửi lên để làm nền cho phiên chụp. Trang đặt trên cloud; khách dùng Wi-Fi tiệm hay 4G đều được.
 
 ## Chạy thử
 
@@ -45,7 +45,7 @@ Chưa cấu hình `PUBLIC_UPLOAD_API` (xem `.env.example`) thì trang tự chạ
 
 ## Hợp đồng API
 
-Ghi ở [`shared-contracts/api/upload.md`](../../../shared-contracts/api/upload.md) (bản tiếng Anh [`upload.en.md`](../../../shared-contracts/api/upload.en.md), bản OpenAPI [`upload.openapi.yaml`](../../../shared-contracts/api/upload.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/upload.schema.json`](../../../shared-contracts/schemas/upload.schema.json)). Phần chạy trên mây (chưa làm) phải trả đúng như vậy.
+Ghi ở [`shared-contracts/api/upload.md`](../../../shared-contracts/api/upload.md) (bản tiếng Anh [`upload.en.md`](../../../shared-contracts/api/upload.en.md), bản OpenAPI [`upload.openapi.yaml`](../../../shared-contracts/api/upload.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/upload.schema.json`](../../../shared-contracts/schemas/upload.schema.json)). Phần chạy trên cloud (chưa làm) phải trả đúng như vậy.
 
 ## Việc app buồng chụp (Swift) phải khớp
 

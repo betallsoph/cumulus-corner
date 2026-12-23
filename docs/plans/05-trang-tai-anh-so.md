@@ -19,7 +19,7 @@ Bản tiếng Anh: [`05-trang-tai-anh-so.en.md`](05-trang-tai-anh-so.en.md) và 
 
 Khách mở trang trên điện thoại, từ nút "Tải ảnh" trong tin Zalo hoặc từ mã QR in trên mép ảnh. Trang cho khách xem và lưu ảnh của lượt chụp: ảnh gốc, tấm ghép in, GIF, video hậu trường, có nút tải hết một lần. Khách gói chưa có bản số (gói Học Sinh) thấy ảnh xem trước có đóng dấu và mua bản số ngay trên trang bằng chuyển khoản VietQR.
 
-Bản đầu chỉ có trang và hợp đồng API. Phần chạy phía sau trên mây chưa làm (mục 13.6 của docx), nên trang chạy bằng dữ liệu giả ngay trong trình duyệt, và một máy chủ giả nhỏ chỉ dùng cho bài kiểm.
+Bản đầu chỉ có trang và hợp đồng API. Phần chạy phía sau trên cloud chưa làm (mục 13.6 của docx), nên trang chạy bằng dữ liệu giả ngay trong trình duyệt, và một máy chủ giả nhỏ chỉ dùng cho bài kiểm.
 
 ## 2. Những gì đã chốt (lấy từ docx)
 
@@ -37,8 +37,8 @@ Bản đầu chỉ có trang và hợp đồng API. Phần chạy phía sau trê
 
 | Việc | Vì sao chưa làm |
 |---|---|
-| Phần chạy phía sau trên mây (cấp link tải, chặn dò mã, nhận tiền) | Mục 13.6: PO dặn làm từng bước, chưa làm. Bản đầu chốt hợp đồng trước, như trang gửi ảnh nền |
-| Đặt trang ở đâu trên mây, tên miền | Mục 10 chưa chốt nơi đặt. README chỉ ghi máy chủ web phải làm gì |
+| Phần chạy phía sau trên cloud (cấp link tải, chặn dò mã, nhận tiền) | Mục 13.6: PO dặn làm từng bước, chưa làm. Bản đầu chốt hợp đồng trước, như trang gửi ảnh nền |
+| Đặt trang ở đâu trên cloud, tên miền | Mục 10 chưa chốt nơi đặt. README chỉ ghi máy chủ web phải làm gì |
 | VietQR thật và báo tiền về | Cần tài khoản ngân hàng và cổng thanh toán (mục 8.2), chưa chốt |
 | Nút mở thẳng app ngân hàng | Đề xuất để sau: mỗi ngân hàng một kiểu link, cần thử trên máy thật |
 | Mời khách tải app iOS | Mục 14.1, làm sau khi có app |
@@ -99,4 +99,4 @@ Vào `web/download-portal/`, chạy `npm install` rồi `npm run dev`, mở `htt
 1. Link sống 30 ngày được chưa, hay muốn số khác?
 2. Gói nào có những file nào (bảng gợi ý ở 6.3)? Trang không cần câu trả lời này, nhưng dữ liệu giả đang theo bảng gợi ý.
 3. Phần mua bản số: có muốn thêm nút mở thẳng app ngân hàng không (làm sau, cần thử trên máy thật)?
-4. Trang đặt ở đâu trên mây và tên miền gì (mục 10)?
+4. Trang đặt ở đâu trên cloud và tên miền gì (mục 10)?

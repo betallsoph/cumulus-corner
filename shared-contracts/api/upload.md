@@ -1,6 +1,6 @@
 Bản tiếng Anh: [`upload.en.md`](upload.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
-# Hợp đồng API giữa trang gửi ảnh nền và máy chủ đám mây
+# Hợp đồng API giữa trang gửi ảnh nền và máy chủ trên cloud
 
 Máy chủ **chưa làm**; hành vi hiện tại nằm trong `web/customer-portal/upload/src/lib/api.ts` (`httpApi`, `mockApi`, `mapError`).
 

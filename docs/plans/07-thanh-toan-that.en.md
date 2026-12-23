@@ -41,7 +41,7 @@ The real service does four things the fake one does not:
 
 | Item | Why not yet |
 |---|---|
-| Connecting payOS, SePay or Casso | Needs a business license and a decision on which account receives the money (8.2). This part builds the slot and a fake bank to test with |
+| Connecting payOS (main) and SePay (fallback), decided by the PO on 23/12 | Needs the PO's accounts at both providers and a decision on which bank account receives the money (8.2). This part builds the slot for several providers and a fake bank to test with |
 | Sending ticket codes via Zalo | zalo-zns is not built yet (section 9) |
 | Real print jobs | print-worker is not discussed yet (12.7). Add-on orders only record "waiting to print", as now |
 | Pushing data to the cloud | No cloud provider chosen yet (section 10) |

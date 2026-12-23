@@ -1,6 +1,6 @@
 Bản tiếng Anh: [`download.en.md`](download.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
-# Hợp đồng API giữa trang tải ảnh và máy chủ đám mây
+# Hợp đồng API giữa trang tải ảnh và máy chủ trên cloud
 
 Máy chủ và trang tải xuống **chưa làm**. Swagger cùng các đường app-server: `shared-contracts/api/download.openapi.yaml`. Kiểu dữ liệu chỉ có một gốc là `shared-contracts/schemas/download.schema.json`; file OpenAPI dẫn tới schema đó, và bài kiểm hợp đồng giữ cho các đường trong `download.md` và trong OpenAPI khớp nhau.
 
