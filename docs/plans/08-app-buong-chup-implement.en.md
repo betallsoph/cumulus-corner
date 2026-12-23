@@ -38,6 +38,18 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 **Done when**: GitHub is green, and the app opens on the PO's machine with an empty screen showing the booth name.
 
+## Stage 0b. Screen skeleton
+
+The whole flow can be clicked through on the Mac. No camera, no network, no saving, no clocks.
+
+- [ ] Two windows, "Màn lớn" (big screen) and "Bảng bấm" (panel), always on the same step.
+- [ ] Nine screens from docx section 7.3: ticket code, frame, background, character and pose, shooting, choosing photos, add-ons, consent, go to the counter. A "Màn" menu jumps to any screen.
+- [ ] One shared placeholder style with two labels: "Chưa chốt" for what is still being discussed, "Làm sau" for what is decided but not built. Every placeholder has a paragraph of explanation.
+- [ ] The look follows the ticket page. Pictures are grey boxes with a caption, no fake photos or fake QR codes.
+- [ ] One test for the order of the steps, one that clicks from the first screen to the last and back.
+
+**Done when**: the PO presses Run in Xcode and gets from the ticket code to the counter message.
+
 ## Stage 1. Contract
 
 **Waiting for the PO** to answer section 14 of the plan.
@@ -64,7 +76,7 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 3. Camera and simple picture
 
-Open now: the real and fake camera, the mirrored picture, Center Stage, the format list and frames per second. The other boxes wait for the PO.
+**Later.** A first version of the mirrored picture and the format measurements is written and kept on its own branch.
 
 - [ ] `CameraSource` with two versions: the real camera and a fake one playing sample pictures.
 - [ ] Record the resolutions the machine offers, pick the highest that runs at 30 pictures per second, show it in the settings window.

@@ -5,7 +5,7 @@ Tệp này là kế hoạch phần 1 của app buồng chụp (`cumulus-corner-a
 Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 tới 5.10, 6.1 tới 6.3, 7.3, 7.6, 8.4, 13.7; hợp đồng đang có `shared-contracts/api/booth.md`.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0, và phần camera soi gương với đo độ nét ở giai đoạn 3. Các giai đoạn khác chờ PO chốt mục 14.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Các giai đoạn khác để sau, chờ PO chốt mục 14.
 
 **Cách đọc tệp này**
 

@@ -5,7 +5,7 @@ This file is the plan for part 1 of the booth app (`cumulus-corner-app/`): from 
 Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 to 5.10, 6.1 to 6.3, 7.3, 7.6, 8.4, 13.7; existing contract `shared-contracts/api/booth.en.md`.
-- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0, and from stage 3 the mirrored camera picture and the format measurements. The other stages wait for the PO's answers in section 14.
+- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. The other stages come later, after the PO answers section 14.
 
 **How to read this file**
 

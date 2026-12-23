@@ -38,6 +38,18 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 **Xong khi**: GitHub chạy xanh, và app mở lên trên máy PO với một màn trống có tên buồng.
 
+## Giai đoạn 0b. Khung các màn
+
+Đi hết luồng bằng chuột trên máy Mac. Không camera, không mạng, không lưu, không đồng hồ.
+
+- [ ] Hai cửa sổ "Màn lớn" và "Bảng bấm" cùng đứng ở một bước.
+- [ ] Chín màn theo mục 7.3 của docx: nhập mã vé, chọn khung, chọn nền, nhân vật và dáng, chụp, chọn ảnh, mua thêm, đồng ý dùng ảnh, mời ra quầy. Menu "Màn" để nhảy tới màn bất kỳ.
+- [ ] Ô giữ chỗ dùng chung một kiểu, có hai nhãn: "Chưa chốt" cho chỗ còn bàn, "Làm sau" cho chỗ đã chốt mà chưa dựng. Ô nào cũng có một đoạn giải thích.
+- [ ] Giao diện theo trang mua vé. Hình là ô xám có chú thích, không dùng ảnh giả hay mã QR giả.
+- [ ] Một bài kiểm thứ tự các bước, một bài bấm từ màn đầu tới màn cuối rồi về lại.
+
+**Xong khi**: PO bấm chạy trong Xcode và đi được từ nhập mã vé tới mời ra quầy.
+
 ## Giai đoạn 1. Hợp đồng
 
 **Chờ PO chốt** các câu ở mục 14 của kế hoạch.
@@ -64,7 +76,7 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 3. Camera và hình đơn giản
 
-Đang mở: camera thật và camera giả, màn soi gương, Center Stage, danh sách độ nét và số hình mỗi giây. Các ô khác chờ PO chốt.
+**Để sau.** Bản soi gương và đo độ nét đã viết thử, đang cất ở nhánh riêng.
 
 - [ ] `CameraSource` có hai bản: camera thật và camera giả phát ảnh mẫu.
 - [ ] Ghi danh sách độ nét máy cho, chọn mức cao nhất chạy được 30 hình mỗi giây, hiện ở cửa sổ cài đặt.
