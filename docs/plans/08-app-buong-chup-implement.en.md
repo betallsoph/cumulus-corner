@@ -40,17 +40,17 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 ## Stage 1. Contract
 
-- [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count.
-- [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId`.
+- [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count, and add `reshootPriceVnd`.
+- [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId` and the item `reshoot`, priced by the session's package, once per session. The staff board shows the item's name.
 - [ ] Update `booth.md`, `booth.en.md`, OpenAPI, the Go fake server, the real Node.js service and the contract tests.
-- [ ] `shared-contracts/layout/`: schema and four frames (two for strips, two for large sheets).
+- [ ] `shared-contracts/layout/`: schema and two temporary templates (one for 4-slot strips, one for large sheets with one photo).
 
-**Done when**: the existing GitHub jobs are still green, and the ticket page and staff board have not changed.
+**Done when**: the existing GitHub jobs are still green, the ticket page has not changed, and the staff board only gains the item name "Shoot again".
 
 ## Stage 2. Core
 
 - [ ] `SessionEngine`: takes the state, what just happened and the current time; returns the new state and a list of work to do (shoot, save, call the server).
-- [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, and no photo taken.
+- [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and one paid extra round.
 - [ ] The clock stops when the iPad is lost and continues when it returns; store the time left, not the end time.
 - [ ] Read packages and frames from JSON; work out which photo goes to which slot on which sheet.
 - [ ] Messages between Mac and iPad: hello with version, session state, commands with ids, thumbnails.
@@ -83,7 +83,8 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 ## Stage 5. Print sheets, saving, continuing
 
 - [ ] Compose the 1200 × 1800 sheet from the originals, frame and background. The preview uses the same composing code as the sheet.
-- [ ] Tests comparing sheets with sample images for all four frames.
+- [ ] Dropping one more template (coordinate file and image file) into the folder makes it appear on the frame screen.
+- [ ] Tests comparing sheets with sample images for every template.
 - [ ] SwiftData holds the running session, with a data version from day one.
 - [ ] On reopening, ask to continue the unfinished session; after 30 minutes finish the package prints automatically.
 - [ ] Write `session.json` at the end. Delete photos older than 30 days. Warn below 20GB of free disk.
@@ -95,7 +96,7 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 - [ ] Settings window: API gateway address, `booth` key kept in the Keychain.
 - [ ] Redeem tickets, show every error in the contract, count the seconds while locked.
-- [ ] Extras paid at the counter and by QR; notice when the money arrives; skip the step if the call fails.
+- [ ] Extras and shooting again, paid at the counter and by QR; notice when the money arrives; skip the step if the call fails.
 - [ ] Queue of unsent work, sent again when the network returns, never twice.
 - [ ] Try it with `dev-up.sh`, with both the fake server and the real service.
 

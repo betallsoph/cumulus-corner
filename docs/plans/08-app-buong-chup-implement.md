@@ -40,17 +40,17 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 1. Hợp đồng
 
-- [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ.
-- [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc.
+- [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ, thêm `reshootPriceVnd`.
+- [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và món `reshoot`, giá lấy theo gói của phiên, mỗi phiên một lần. Bảng nhân viên hiện đúng tên món.
 - [ ] Sửa `booth.md`, `booth.en.md`, OpenAPI, máy chủ giả bằng Go, dịch vụ thật bằng Node.js, bài kiểm hợp đồng.
-- [ ] `shared-contracts/layout/`: schema và bốn khung (hai cho dải, hai cho tấm lớn).
+- [ ] `shared-contracts/layout/`: schema và hai mẫu tạm (một cho dải 4 ô, một cho tấm lớn một ảnh).
 
-**Xong khi**: các việc kiểm đang có trên GitHub vẫn xanh, trang mua vé và bảng nhân viên không đổi gì.
+**Xong khi**: các việc kiểm đang có trên GitHub vẫn xanh, trang mua vé không đổi gì, bảng nhân viên chỉ thêm tên món "Chụp lại".
 
 ## Giai đoạn 2. Phần lõi
 
 - [ ] `SessionEngine`: nhận trạng thái, việc vừa xảy ra và giờ hiện tại; trả về trạng thái mới và danh sách việc cần làm (chụp, lưu, gọi máy chủ).
-- [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào.
+- [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại một lượt có trả tiền.
 - [ ] Đồng hồ dừng khi mất iPad, chạy tiếp khi nối lại; lưu giờ còn lại chứ không lưu giờ hết hạn.
 - [ ] Đọc gói và khung từ JSON; tính ảnh nào vào ô nào, tờ nào.
 - [ ] Tin nhắn giữa Mac và iPad: lời chào có số bản, trạng thái phiên, lệnh có số riêng, ảnh nhỏ.
@@ -83,7 +83,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 ## Giai đoạn 5. Tờ in, lưu phiên, chạy tiếp
 
 - [ ] Ghép tờ 1200 × 1800 từ ảnh gốc, khung, nền. Màn xem trước dùng chung đoạn ghép với tờ in.
-- [ ] Bài kiểm so tờ in với ảnh mẫu cho cả bốn khung.
+- [ ] Bỏ thêm một mẫu khung (tệp tọa độ và tệp hình) vào thư mục là hiện ở màn chọn khung.
+- [ ] Bài kiểm so tờ in với ảnh mẫu cho mọi mẫu khung.
 - [ ] SwiftData giữ phiên đang chạy, có số bản dữ liệu ngay từ đầu.
 - [ ] Mở lại app thì hỏi tiếp tục phiên dở; quá 30 phút thì tự hoàn tất phần trong gói.
 - [ ] Ghi `session.json` ở cuối phiên. Xóa ảnh quá 30 ngày. Báo khi ổ còn dưới 20GB.
@@ -95,7 +96,7 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 - [ ] Cửa sổ cài đặt: địa chỉ cổng API, khóa loại `booth` cất trong Keychain.
 - [ ] Đổi mã vé, hiện đủ các lỗi trong hợp đồng, đếm giây khi bị khóa.
-- [ ] Mua thêm trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bỏ qua bước này.
+- [ ] Mua thêm và chụp lại, trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bỏ qua bước này.
 - [ ] Hàng đợi việc chưa gửi, gửi lại khi có mạng, không gửi trùng.
 - [ ] Chạy thử với `dev-up.sh`, cả máy chủ giả lẫn dịch vụ thật.
 

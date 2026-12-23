@@ -29,6 +29,9 @@ The picture side starts simple: camera to screen, with the person cut out by App
 - **Decided** (3.2): the Studio Display is the mirror, the iPad in the booth is for tapping. The iPad app uses SwiftUI and shares the Xcode project.
 - **Decided** (5.9): the hot path will be written in Metal 4; interface, network and files use the built-in tools.
 - **Decided** (5.10): there is a thick white frame in the Instax style.
+- **Decided** (PO, 23/12): customers choose among many frame templates. The PO designs them later; part 1 needs only one temporary template.
+- **Decided** (PO, 23/12): customers may shoot again if the photos look bad, for an extra charge lower than the ticket price.
+- **Decided** (PO, 23/12): photo direction follows the habit of photo booths: the screen is a mirror, prints have the true direction.
 - **Decided** (8.4): photos in the package print at once, only extras wait for payment.
 - **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
 - **Decided** (13.7): no emoji or icons. Customer pages follow the look of the ticket page.
@@ -54,7 +57,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 | 1. Waiting | Number pad for the 6-digit ticket code | Booth number, invitation to enter a code |
 | 2. Frame and background | Pick a frame, pick a background | Customers see themselves in the chosen frame and background |
 | 3. Shooting | Shoot button, poses left, time left | Mirror picture, countdown, each new photo shown for 2 seconds |
-| 4. Choosing photos | Grid of shots, tap to place into slots | The sheet exactly as it will print |
+| 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with its price | The sheet exactly as it will print |
 | 5. Extras | Extra prints, digital upgrade; pay at the counter or by QR | Price, and the QR code if they scan |
 | 6. Consent | Two separate questions: show on the TV, use in the mosaic | The photos they chose |
 | 7. Done | Go to the counter for the photos | Go to the counter for the photos |
@@ -67,8 +70,10 @@ The picture side starts simple: camera to screen, with the person cut out by App
 - With 60 seconds left the clock changes color and one line reminds the customer.
 - Both questions in step 6 default to no. No answer before time ends counts as no.
 - The last screen returns to waiting after 15 seconds.
-- One pose is one press of the shoot button, with no retake button. Customers make up for it by choosing the best shots.
-- The mirror picture is flipped like a mirror. Printed photos are flipped back, so text on clothes reads correctly.
+- One pose is one press of the shoot button. Single shots cannot be thrown away and retaken for free.
+- **Shooting again** is one more full round with the package's number of poses, started from the choosing step, once per session. The provisional price is half the package price. It starts when the money arrives or staff press "Collected"; the choosing clock stands still from the press until the extra round is over. Shots from the first round are kept, and the customer chooses from both rounds.
+- Without the shop network the "Shoot again" button is hidden, because no money can be collected.
+- The mirror picture is flipped like a mirror. Printed photos have the true direction, so text on clothes reads correctly. Photo booth software has the same default ([source](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); a switch in the settings changes it.
 
 ## 5. Frames and print sheets (detailed proposal)
 
@@ -77,10 +82,11 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 | Kind | Packages | What is on each sheet |
 |---|---|---|
 | 2x6 strip | Học Sinh, Cặp Đôi | Two identical strips, 4 slots each |
-| Large 4x6 | Nhóm Bạn (2 sheets), VIP Đêm (5), Thượng Lưu (6) | Chosen per sheet: one large photo, or four small ones |
+| Large 4x6 | Nhóm Bạn (2 sheets), VIP Đêm (5), Thượng Lưu (6) | Depends on the template. The temporary one has one large photo. Each sheet can use its own template |
 
-- Part 1 has two frame designs for each kind: thick white and thin black. They are drawn in code, no image files needed yet.
-- Frame coordinates live in `shared-contracts/layout/`, one file per frame: sheet size, slot positions, text area, QR area, and the safe area against edge trimming.
+- Part 1 has one temporary template per sheet kind, a thick white border drawn in code. The frame screen is still built in full, so added templates simply appear.
+- A template is two things in `shared-contracts/layout/`: a coordinate file (sheet size, position and number of slots, text area, QR area, safe area against edge trimming) and an overlay image with a transparent background, 1200 × 1800. Any number of slots works; the app does not fix it.
+- When the PO finishes a template, dropping the two files into the folder is enough, with no code change. Landscape or portrait is stated in the coordinate file.
 - The download QR has no real link yet, so part 1 only leaves room for it and prints no fake code.
 - Part 1 backgrounds: "keep the booth backdrop" and three sample backgrounds drawn with color. Dropping the PO's landscape photos into the background folder makes them appear, with no code change.
 
@@ -121,8 +127,9 @@ Contract additions; older versions keep working:
 | Where | What is added | Why |
 |---|---|---|
 | `packages.json` | `prints`: sheet kind and count | Today there is only text for people, which the app cannot read |
-| Reply of `tickets/redeem` | `package`: minutes, poses, `prints` | Changing a package does not need an app update |
-| `CreateAddonOrderRequest` | `sessionId`, optional | To know which session an extra print belongs to |
+| `packages.json` | `reshootPriceVnd`: price of shooting again | The server sets the price and does not trust the booth |
+| Reply of `tickets/redeem` | `package`: minutes, poses, `prints`, price of shooting again | Changing a package does not need an app update |
+| `CreateAddonOrderRequest` | `sessionId`, optional; a new item `reshoot` (this item requires `sessionId`) | To know which session an extra print or extra round belongs to, and which package sets the price |
 
 | When | If the network is down |
 |---|---|
@@ -152,6 +159,8 @@ Contract additions; older versions keep working:
 | iPad lost, clock stops | after 3 seconds |
 | Unfinished session can be continued | within 30 minutes |
 | Photos kept on the machine | 30 days |
+| Price of shooting again | half the package price, rounded to thousands: 20,000đ, 40,000đ, 50,000đ, 75,000đ, 85,000đ |
+| Extra rounds | 1 per session |
 
 ## 11. Tests and checks
 
@@ -182,6 +191,6 @@ Written down from the search on 23/12 so it need not be repeated. Nothing is cho
 
 Part 1 follows the proposals meanwhile; changing later is not hard.
 
-1. Does each 2x6 strip have 4 slots, and may customers choose one large photo or four small ones on large sheets (section 5)?
-2. Does one press of the shoot button use one pose, with no retake (section 4)?
-3. Are printed photos flipped back to the true direction, or kept like the mirror (section 4)?
+1. ~~One photo or four on large sheets?~~ Decided on 23/12: it depends on the template, which the PO designs later.
+2. ~~Can customers shoot again?~~ Decided on 23/12: yes, for an extra charge below the ticket price. Still waiting: the price, and whether a full extra round as proposed is what the PO meant (section 4).
+3. ~~Which direction do prints have?~~ Decided on 23/12: follow photo booth habit, meaning the true direction.

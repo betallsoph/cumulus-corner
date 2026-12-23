@@ -29,6 +29,9 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - **Đã chốt** (3.2): màn Studio Display để soi, iPad trong buồng để bấm. App iPad viết bằng SwiftUI, nằm chung project Xcode.
 - **Đã chốt** (5.9): đường nóng về sau viết bằng Metal 4; giao diện, gọi mạng, đọc ghi tệp dùng công cụ có sẵn.
 - **Đã chốt** (5.10): có khung viền trắng dày kiểu Instax.
+- **Đã chốt** (PO, 23/12): khách được chọn trong nhiều mẫu khung. PO tự thiết kế mẫu sau; phần 1 chỉ cần một mẫu tạm.
+- **Đã chốt** (PO, 23/12): chụp xấu thì được chụp lại, trả thêm tiền, rẻ hơn giá vé.
+- **Đã chốt** (PO, 23/12): chiều ảnh theo thói quen của tiệm chụp: màn soi như gương, ảnh in đúng chiều thật.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
 - **Đã chốt** (13.7): không dùng emoji hay biểu tượng. Giao diện các trang của khách theo trang mua vé.
@@ -54,7 +57,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 | 1. Chờ khách | Bàn phím số để nhập mã vé 6 số | Số buồng, lời mời nhập mã vé |
 | 2. Khung và nền | Chọn khung, chọn nền | Khách thấy mình trong khung và nền đang chọn |
 | 3. Chụp | Nút chụp, số kiểu còn lại, giờ còn lại | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
-| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô | Tờ ảnh đúng như sẽ in |
+| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" kèm giá | Tờ ảnh đúng như sẽ in |
 | 5. Mua thêm | In thêm, nâng cấp ảnh số; trả ở quầy hoặc quét mã | Giá và mã QR nếu khách quét |
 | 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
 | 7. Xong | Mời ra quầy nhận ảnh | Mời ra quầy nhận ảnh |
@@ -67,8 +70,10 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - Còn 60 giây thì đồng hồ đổi màu và có một dòng nhắc.
 - Hai câu ở bước 6 mặc định là không. Hết giờ mà chưa trả lời thì tính là không.
 - Màn cuối tự về màn chờ sau 15 giây.
-- Một kiểu là một lần bấm chụp, không có nút chụp lại. Khách bù bằng cách chọn tấm đẹp trong số đã chụp.
-- Ảnh soi trên màn lật như gương. Ảnh in ra lật lại cho đúng chiều, để chữ trên áo đọc được.
+- Một kiểu là một lần bấm chụp. Không bỏ từng tấm để chụp lại miễn phí.
+- **Chụp lại** là chụp thêm một lượt đủ số kiểu của gói, bấm ở bước chọn ảnh, mỗi phiên một lần. Giá tạm bằng nửa giá gói. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm của lượt đầu vẫn giữ, khách chọn trong cả hai lượt.
+- Mất mạng nội bộ thì ẩn nút "Chụp lại", vì không thu tiền được.
+- Ảnh soi trên màn lật như gương. Ảnh in ra đúng chiều thật, để chữ trên áo đọc được. Phần mềm photobooth cũng để sẵn như vậy ([nguồn](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); có một công tắc trong cài đặt để đổi.
 
 ## 5. Khung và tờ in (đề xuất chi tiết)
 
@@ -77,10 +82,11 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 | Loại | Gói | Mỗi tờ có gì |
 |---|---|---|
 | Dải 2x6 | Học Sinh, Cặp Đôi | Hai dải giống nhau, mỗi dải 4 ô |
-| Tấm lớn 4x6 | Nhóm Bạn (2 tấm), VIP Đêm (5), Thượng Lưu (6) | Khách chọn từng tấm: một ảnh lớn, hoặc bốn ảnh nhỏ |
+| Tấm lớn 4x6 | Nhóm Bạn (2 tấm), VIP Đêm (5), Thượng Lưu (6) | Tùy mẫu khung. Mẫu tạm có một ảnh lớn. Mỗi tấm chọn mẫu riêng được |
 
-- Phần 1 có hai mẫu khung cho mỗi loại: viền trắng dày và viền đen mỏng. Mẫu vẽ bằng code, chưa cần tệp hình.
-- Tọa độ khung nằm ở `shared-contracts/layout/`, mỗi khung một tệp: cỡ tờ, vị trí từng ô, chỗ để chữ, chỗ để mã QR, vùng an toàn để khỏi bị xén mép.
+- Phần 1 có một mẫu tạm cho mỗi loại tờ, viền trắng dày, vẽ bằng code. Màn chọn khung vẫn làm đủ, để thêm mẫu là hiện ra.
+- Một mẫu khung gồm hai thứ trong `shared-contracts/layout/`: tệp tọa độ (cỡ tờ, vị trí và số ô, chỗ để chữ, chỗ để mã QR, vùng an toàn để khỏi bị xén mép) và tệp hình phủ lên trên, nền trong suốt, 1200 × 1800. Mẫu mấy ô cũng được, app không cố định số ô.
+- PO thiết kế xong một mẫu thì bỏ hai tệp vào thư mục là có, không phải sửa code. Nằm ngang hay đứng ghi trong tệp tọa độ.
 - Mã QR tải ảnh chưa có link thật nên phần 1 chỉ chừa chỗ, không in mã giả.
 - Nền của phần 1: "giữ nguyên phông buồng" và ba nền mẫu vẽ bằng màu. Ảnh phong cảnh của PO bỏ vào thư mục nền là hiện lên, không phải sửa code.
 
@@ -121,8 +127,9 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Chỗ | Thêm gì | Vì sao |
 |---|---|---|
 | `packages.json` | `prints`: loại tờ và số tờ | Bây giờ chỉ có câu chữ cho khách đọc, máy không hiểu được |
-| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints` | Đổi gói thì không phải cập nhật app |
-| `CreateAddonOrderRequest` | `sessionId`, không bắt buộc | Để biết in thêm cho phiên nào |
+| `packages.json` | `reshootPriceVnd`: giá chụp lại | Máy chủ tính tiền, không tin giá từ buồng |
+| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints`, giá chụp lại | Đổi gói thì không phải cập nhật app |
+| `CreateAddonOrderRequest` | `sessionId`, không bắt buộc; thêm món `reshoot` (món này phải có `sessionId`) | Để biết in thêm hay chụp lại cho phiên nào, giá theo gói nào |
 
 | Lúc nào | Mất mạng thì sao |
 |---|---|
@@ -152,6 +159,8 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Mất kết nối iPad thì dừng đồng hồ | sau 3 giây |
 | Phiên dở còn hỏi tiếp | trong 30 phút |
 | Giữ ảnh trên máy | 30 ngày |
+| Giá chụp lại | nửa giá gói, làm tròn nghìn: 20.000đ, 40.000đ, 50.000đ, 75.000đ, 85.000đ |
+| Số lần chụp lại | 1 lần mỗi phiên |
 
 ## 11. Bài kiểm và cách kiểm
 
@@ -182,6 +191,6 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 
 Phần 1 làm theo đề xuất trong lúc chờ, đổi sau không khó.
 
-1. Mỗi dải 2x6 có 4 ô phải không, và tấm lớn cho khách tự chọn một ảnh to hay bốn ảnh nhỏ được không (mục 5)?
-2. Bấm chụp rồi thì tính một kiểu, không cho chụp lại, được không (mục 4)?
-3. Ảnh in ra lật lại cho đúng chiều, hay giữ y như soi gương (mục 4)?
+1. ~~Tấm lớn in một ảnh hay bốn ảnh?~~ Đã chốt ngày 23/12: tùy mẫu khung, PO thiết kế sau.
+2. ~~Có cho chụp lại không?~~ Đã chốt ngày 23/12: có, trả thêm tiền, rẻ hơn giá vé. Còn chờ: giá bao nhiêu, và chụp lại cả lượt như đề xuất có đúng ý PO không (mục 4).
+3. ~~Ảnh in ra để chiều nào?~~ Đã chốt ngày 23/12: làm theo thói quen của tiệm chụp, tức đúng chiều thật.
