@@ -42,11 +42,11 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 The whole flow can be clicked through on the Mac. No camera, no network, no saving, no clocks.
 
-- [ ] Two windows, "Màn lớn" (big screen) and "Bảng bấm" (panel), always on the same step.
-- [ ] Nine screens from docx section 7.3: ticket code, frame, background, character and pose, shooting, choosing photos, add-ons, consent, go to the counter. A "Màn" menu jumps to any screen.
-- [ ] One shared placeholder style with two labels: "Chưa chốt" for what is still being discussed, "Làm sau" for what is decided but not built. Every placeholder has a paragraph of explanation.
-- [ ] The look follows the ticket page. Pictures are grey boxes with a caption, no fake photos or fake QR codes.
-- [ ] One test for the order of the steps, one that clicks from the first screen to the last and back.
+- [x] Two windows, "Màn lớn" (big screen) and "Bảng bấm" (panel), always on the same step.
+- [x] Nine screens from docx section 7.3: ticket code, frame, background, character and pose, shooting, choosing photos, add-ons, consent, go to the counter. A "Màn" menu jumps to any screen.
+- [x] One shared placeholder style with two labels: "Chưa chốt" for what is still being discussed, "Làm sau" for what is decided but not built. Every placeholder has a paragraph of explanation.
+- [x] The look follows the ticket page. Pictures are grey boxes with a caption, no fake photos or fake QR codes.
+- [x] One test for the order of the steps, one that clicks from the first screen to the last and back.
 
 **Done when**: the PO presses Run in Xcode and gets from the ticket code to the counter message.
 

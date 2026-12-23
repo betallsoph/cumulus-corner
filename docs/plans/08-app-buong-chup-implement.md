@@ -42,11 +42,11 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 Đi hết luồng bằng chuột trên máy Mac. Không camera, không mạng, không lưu, không đồng hồ.
 
-- [ ] Hai cửa sổ "Màn lớn" và "Bảng bấm" cùng đứng ở một bước.
-- [ ] Chín màn theo mục 7.3 của docx: nhập mã vé, chọn khung, chọn nền, nhân vật và dáng, chụp, chọn ảnh, mua thêm, đồng ý dùng ảnh, mời ra quầy. Menu "Màn" để nhảy tới màn bất kỳ.
-- [ ] Ô giữ chỗ dùng chung một kiểu, có hai nhãn: "Chưa chốt" cho chỗ còn bàn, "Làm sau" cho chỗ đã chốt mà chưa dựng. Ô nào cũng có một đoạn giải thích.
-- [ ] Giao diện theo trang mua vé. Hình là ô xám có chú thích, không dùng ảnh giả hay mã QR giả.
-- [ ] Một bài kiểm thứ tự các bước, một bài bấm từ màn đầu tới màn cuối rồi về lại.
+- [x] Hai cửa sổ "Màn lớn" và "Bảng bấm" cùng đứng ở một bước.
+- [x] Chín màn theo mục 7.3 của docx: nhập mã vé, chọn khung, chọn nền, nhân vật và dáng, chụp, chọn ảnh, mua thêm, đồng ý dùng ảnh, mời ra quầy. Menu "Màn" để nhảy tới màn bất kỳ.
+- [x] Ô giữ chỗ dùng chung một kiểu, có hai nhãn: "Chưa chốt" cho chỗ còn bàn, "Làm sau" cho chỗ đã chốt mà chưa dựng. Ô nào cũng có một đoạn giải thích.
+- [x] Giao diện theo trang mua vé. Hình là ô xám có chú thích, không dùng ảnh giả hay mã QR giả.
+- [x] Một bài kiểm thứ tự các bước, một bài bấm từ màn đầu tới màn cuối rồi về lại.
 
 **Xong khi**: PO bấm chạy trong Xcode và đi được từ nhập mã vé tới mời ra quầy.
 
