@@ -79,7 +79,7 @@ struct CumulusCornerUITests {
         #expect(!next.isEnabled)
     }
 
-    private static let hasMetal4 =
+    nonisolated private static let hasMetal4 =
         MTLCreateSystemDefaultDevice()?.supportsFamily(.metal4) == true
 
     /// The drawn person is the red half. Only the other half may become the scene.
