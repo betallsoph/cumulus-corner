@@ -41,7 +41,7 @@ Customers and the PO see no difference. The existing code moves to its right pla
 **Waiting for the PO** to choose an effect and to open the camera work again.
 
 - [ ] Move the liked effect to `BoothRender/Effects/`, add a reference picture.
-- [ ] Bring the camera part from its own branch in as `BoothCamera`.
+- [x] Bring the camera part from its own branch in as `BoothCamera`.
 - [ ] The effect runs on the mirror picture, behind a switch.
 
 ## Commands

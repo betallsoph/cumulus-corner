@@ -18,6 +18,11 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | [WWDC26 session 359](https://developer.apple.com/videos/play/wwdc2026/359/) | real-time drawing with AI | 25/12/2026 |
 | [WWDC26 session 330](https://developer.apple.com/videos/play/wwdc2026/330/) | writing our own AI math for the GPU | 25/12/2026 |
 | [Tech Talk 111432](https://developer.apple.com/videos/play/tech-talks/111432/) | the AI accelerators of M5 | 25/12/2026 |
+| [Taking photos](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput) | asking for a sharp photo instead of a video picture | 25/12/2026 |
+| [The largest photo size](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput/maxphotodimensions) | must be set before the camera starts | 25/12/2026 |
+| [An iPhone as the camera of a Mac app](https://developer.apple.com/documentation/avfoundation/supporting-continuity-camera-in-your-macos-app) and [WWDC22 session 10018](https://developer.apple.com/videos/play/wwdc2022/10018/) | finding the iPhone, 12MP photos | 25/12/2026 |
+| [WWDC26 session 304](https://developer.apple.com/videos/play/wwdc2026/304/) | high resolution photos; this session is about iPhone apps | 25/12/2026 |
+| [What an iPhone needs to be a Mac's camera](https://support.apple.com/102546) | cable, account, locked screen | 25/12/2026 |
 
 ## True at the time of reading
 
@@ -28,6 +33,10 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 - **Core AI** takes the older Metal command queue. No document was found that says it takes the Metal 4 queue.
 - **Since M5** every GPU core has an AI accelerator. Core ML, MPSGraph and MetalFX use it by themselves. Our own shaders only use it through tensor operations. The documentation does not say whether a model in the Metal 4 command chain uses it by itself, so it must be measured.
 
+- **Taking a photo is not the same as using a video picture.** Since macOS 13 a Mac app can ask an iPhone for photos up to 12MP, while the mirror picture is at most 1920 × 1440. The app asks for the largest size the camera has, and must ask before the camera starts.
+- **An iPhone as the camera** needs the same Apple Account as the Mac, with two-factor authentication. The iPhone must be locked and still; unlocking it or answering a call stops the picture. It works with or without a cable.
+
 ## Not read or not clear
 
+- Which photo size the PO's iPhone really gives the app must be tried on a real Mac. Session 304 describes 24MP and 48MP photos for apps running on the iPhone and does not mention Mac apps.
 - Loading a Metal package while the app runs: WWDC25 shows it, while the documentation page says Xcode compiles it beforehand. Someone reported on Apple's forum that loading fails; that page could not be opened. It must be tried on a real Mac.
