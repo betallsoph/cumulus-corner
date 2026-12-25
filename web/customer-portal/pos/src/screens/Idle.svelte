@@ -5,32 +5,8 @@
   import type { PosStatus } from '../api/types.ts';
   import Button from '../components/Button.svelte';
   import RoomioWindow from '../components/RoomioWindow.svelte';
-  import { kioskScreenStyle } from '../kioskLayout.ts';
 
   const SAMPLE_COUNT = 4;
-
-  const idleRootStyle = {
-    ...kioskScreenStyle,
-    padding: '10px 16px 12px',
-    gap: 10,
-  } as const;
-
-  const idleStageStyle = {
-    position: 'relative' as const,
-    flex: '1 1 auto',
-    minHeight: 0,
-    overflow: 'hidden',
-  };
-
-  const idleStartsStyle = {
-    maxWidth: '100%',
-    width: '100%',
-  } as const;
-
-  const idleStartButtonStyle = {
-    whiteSpace: 'nowrap',
-    lineHeight: '64px',
-  } as const;
 
   let {
     lang,
@@ -97,12 +73,9 @@
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 </script>
 
-<div class="pos-idle" style={idleRootStyle}>
-  <RoomioWindow
-    class="pos-idle__stage-wrap"
-    style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}
-  >
-    <div class="pos-idle__stage" style={idleStageStyle} aria-hidden="true">
+<div class="pos-idle">
+  <RoomioWindow class="pos-idle__stage-wrap">
+    <div class="pos-idle__stage" aria-hidden="true">
       {#each Array.from({ length: SAMPLE_COUNT }, (_, i) => i) as i (i)}
         <img
           class="pos-idle__slide{i === (reducedMotion ? 0 : slideIndex) ? ' pos-idle__slide--on' : ''}"
@@ -113,16 +86,16 @@
       {/each}
     </div>
   </RoomioWindow>
-  <div class="pos-idle__overlay" style={{ flexShrink: 0, padding: '8px 0 0' }}>
+  <div class="pos-idle__overlay">
     <p class="pos-shop">{t(lang, 'shopName')}</p>
     {#if queueText}
       <p class="pos-idle__queue">{queueText}</p>
     {/if}
-    <div class="pos-idle__starts" style={idleStartsStyle}>
-      <Button block style={idleStartButtonStyle} onclick={onStartVi}>
+    <div class="pos-idle__starts">
+      <Button block onclick={onStartVi}>
         {t(lang, 'idle.startVi')}
       </Button>
-      <Button block style={idleStartButtonStyle} variant="secondary" onclick={onStartEn}>
+      <Button block variant="secondary" onclick={onStartEn}>
         {t(lang, 'idle.startEn')}
       </Button>
     </div>

@@ -6,7 +6,6 @@
   import Keypad from '../components/Keypad.svelte';
   import LangToggle from '../components/LangToggle.svelte';
   import StepBar from '../components/StepBar.svelte';
-  import { kioskScreenFooterStyle, kioskScreenStyle } from '../kioskLayout.ts';
 
   let {
     lang,
@@ -29,18 +28,18 @@
   } = $props();
 </script>
 
-<div class="pos-screen-body pos-screen-body--info" style={kioskScreenStyle}>
-  <header class="pos-top" style={{ flexShrink: 0, marginBottom: 4 }}>
+<div class="pos-screen-body pos-screen-body--info">
+  <header class="pos-top">
     <span class="pos-shop">{t(lang, 'shopName')}</span>
     <LangToggle {lang} onToggle={onToggleLang} />
   </header>
   <StepBar {lang} showInfoStep={true} active="package" />
-  <h1 class="pos-title" style={{ marginBottom: 6, flexShrink: 0 }}>
+  <h1 class="pos-title">
     {t(lang, 'repeat.title')}
   </h1>
 
-  <div class="pos-repeat">
-    <div class="pos-repeat__side">
+  <div class="pos-typing">
+    <div class="pos-typing__side">
       <p class="pos-lead">{t(lang, 'repeat.body', { n: percentOff })}</p>
       <div class="pos-phone-box tabular" aria-live="polite">
         {entry.digits ? pinGrouped(entry.digits) : '\u00a0'}
@@ -54,7 +53,7 @@
     <Keypad {lang} label={t(lang, 'repeat.title')} {onDigit} {onDelete} {onClear} />
   </div>
 
-  <div class="pos-btn-row" style={kioskScreenFooterStyle}>
+  <div class="pos-btn-row">
     <Button variant="ghost" onclick={onBack}>
       {t(lang, 'common.back')}
     </Button>

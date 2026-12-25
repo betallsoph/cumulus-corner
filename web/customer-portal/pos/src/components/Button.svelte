@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
-  import type { StyleValue } from '../svelte-html.ts';
 
   type Variant = 'primary' | 'secondary' | 'ghost';
 
@@ -10,16 +9,14 @@
     block?: boolean;
     class?: string;
     type?: HTMLButtonAttributes['type'];
-    style?: StyleValue;
     children: Snippet;
-  } & Omit<HTMLButtonAttributes, 'type' | 'class' | 'children' | 'style'>;
+  } & Omit<HTMLButtonAttributes, 'type' | 'class' | 'children'>;
 
   let {
     variant = 'primary',
     block = false,
     class: className = '',
     type = 'button',
-    style,
     children,
     ...rest
   }: Props = $props();
@@ -38,6 +35,6 @@
   );
 </script>
 
-<button {type} class={classes} {style} {...rest}>
+<button {type} class={classes} {...rest}>
   {@render children()}
 </button>

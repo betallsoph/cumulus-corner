@@ -62,7 +62,7 @@
 
 <svg class="pos-pkg-art" viewBox="0 0 170 170" aria-hidden="true">
   {#each sheets as sheet, i (i)}
-    <g transform={`translate(${sheet.x} ${sheet.y}) rotate(${sheet.turn}) scale(${many ? 0.84 : 1}) translate(${-paper.w / 2} ${-paper.h / 2})`}>
+    <g data-print transform={`translate(${sheet.x} ${sheet.y}) rotate(${sheet.turn}) scale(${many ? 0.84 : 1}) translate(${-paper.w / 2} ${-paper.h / 2})`}>
       <rect x="2" y="2" width={paper.w} height={paper.h} rx="3" fill="black" />
       <rect width={paper.w} height={paper.h} rx="3" fill="white" stroke="black" stroke-width="2" />
       {#if prints.shape === 'strip'}
@@ -75,7 +75,7 @@
     </g>
   {/each}
   {#if digital}
-    <g transform="translate(124 86)">
+    <g data-phone transform="translate(124 86)">
       <rect x="2" y="2" width="42" height="76" rx="8" fill="black" />
       <rect width="42" height="76" rx="8" fill="white" stroke="black" stroke-width="2" />
       {@render photo(5, 9, 32, 52, 1)}

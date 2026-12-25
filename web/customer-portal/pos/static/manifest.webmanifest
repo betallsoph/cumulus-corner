@@ -2,6 +2,7 @@
   "name": "Cumulus Corner",
   "short_name": "Mua vé",
   "display": "standalone",
+  "orientation": "landscape",
   "start_url": "./",
   "background_color": "#ffffff",
   "theme_color": "#ffffff"

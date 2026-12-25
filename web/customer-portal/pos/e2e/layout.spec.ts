@@ -21,7 +21,33 @@ import {
 } from "./helpers/pos";
 import { MOCK_USED_CODE } from "../src/api/mock/scenarios.ts";
 
-test.describe("27 — iPad layout both orientations", () => {
+test.describe("27 — iPad layout, 13 and 11 inches", () => {
+  test("the picture fills the idle screen, the keypad sits beside the number", async ({ page }) => {
+    const box = async (selector: string) => {
+      const found = await page.locator(selector).first().boundingBox();
+      if (!found) throw new Error(`${selector} is not on the page`);
+      return found;
+    };
+    const screenHeight = page.viewportSize()?.height ?? 0;
+
+    await openPos(page, "demo");
+    expect((await box(".pos-idle__stage")).height).toBeGreaterThan(screenHeight / 2);
+
+    await startVi(page);
+    await page.getByRole("button", { name: /Có mã vé cũ/ }).click();
+    for (const next of ["repeat", "info"]) {
+      const number = await box(".pos-phone-box");
+      const keypad = await box(".pos-keypad");
+      expect(keypad.x, next).toBeGreaterThan(number.x + number.width);
+      expect(keypad.y, next).toBeLessThan(number.y + number.height);
+      if (next === "info") break;
+      await page.getByRole("button", { name: "Quay lại" }).click();
+      await selectPackageByName(page, /Nhóm Bạn/);
+      await selectPeople(page, 3);
+      await tapNext(page);
+    }
+  });
+
   test("every screen: no scroll, tall buttons in viewport", async ({ page }) => {
     await openPos(page, "demo");
     await assertKioskLayout(page);

@@ -25,12 +25,8 @@ async function saveShot(page: import("@playwright/test").Page, name: string, suf
 }
 
 test.describe("roomio before/after captures", () => {
-  test("five screens — idle, package, info, payment, done", async ({ page }, testInfo) => {
-    const landscape = testInfo.project.name === "ipad-ngang";
-    const suffix = landscape ? "1194x834" : "834x1194";
-    await page.setViewportSize(
-      landscape ? { width: 1194, height: 834 } : { width: 834, height: 1194 },
-    );
+  test("five screens — idle, package, info, payment, done", async ({ page }) => {
+    const suffix = "1366x1024";
 
     await page.clock.install({ time: new Date("2025-06-01T10:00:00+07:00") });
     await page.goto(`${previewBase}/?demo=demo&fresh=1`);

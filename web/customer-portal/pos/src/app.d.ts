@@ -7,13 +7,6 @@ declare global {
     // interface PageState {}
     // interface Platform {}
   }
-
-  namespace svelteHTML {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    interface HTMLAttributes<T> {
-      style?: import('csstype').Properties<string | number> | string | null | undefined;
-    }
-  }
 }
 
 export {};

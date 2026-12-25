@@ -25,7 +25,6 @@
   import MockPanel from './api/mock/Panel.svelte';
   import { clearMockPersisted } from './api/mock/persist.ts';
   import { readDemoFromLocation } from './api/mock/scenarios.ts';
-  import { kioskMainStyle, kioskShellStyle } from './kioskLayout.ts';
   import { installDocumentTapFeedback } from './documentTapFeedback.ts';
 
   const buildUsesMock = !(
@@ -195,8 +194,8 @@
 </script>
 
 {#if api && flowState}
-  <div class={shellClass} style={kioskShellStyle}>
-    <div class="pos-main" style={kioskMainStyle}>
+  <div class={shellClass}>
+    <div class="pos-main">
       <div class="pos-screen-host">
       {#if flowState.screen === 'idle'}
         <IdleScreen

@@ -41,6 +41,10 @@ test.describe("29 — Roomio parity (getComputedStyle)", () => {
 
   // eslint-disable-next-line no-empty-pattern
   test.beforeAll(async ({}, testInfo) => {
+    if (testInfo.project.name.startsWith("ipad-13")) {
+      testInfo.skip(true, "The 13-inch iPad shows the same page a fifth larger, so sizes are compared at 11 inches");
+      return;
+    }
     const skipReason = roomioSkipReason();
     if (skipReason) {
       testInfo.skip(true, skipReason);

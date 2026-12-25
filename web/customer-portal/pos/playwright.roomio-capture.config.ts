@@ -13,12 +13,12 @@ export default defineConfig({
   use: { baseURL, trace: "off" },
   projects: [
     {
-      name: "ipad-ngang",
-      use: { ...devices["iPad Pro 11 landscape"], browserName: "chromium" },
-    },
-    {
-      name: "ipad-doc",
-      use: { ...devices["iPad Pro 11"], browserName: "chromium" },
+      name: "ipad-13",
+      use: {
+        ...devices["iPad Pro 11 landscape"],
+        viewport: { width: 1366, height: 1024 },
+        browserName: "chromium",
+      },
     },
   ],
 });

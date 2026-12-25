@@ -8,7 +8,6 @@
   import StepBar from '../components/StepBar.svelte';
   import AutoReturn from '../components/AutoReturn.svelte';
   import RoomioWindow from '../components/RoomioWindow.svelte';
-  import { kioskScreenFooterStyle, kioskScreenStyle } from '../kioskLayout.ts';
 
   export type PaymentPhase =
     | 'creating'
@@ -57,7 +56,7 @@
   const pkgName = $derived(pkg?.name[lang] ?? order?.packageId ?? '');
 </script>
 
-<div class="pos-screen-body" style={kioskScreenStyle}>
+<div class="pos-screen-body">
   <header class="pos-top">
     <span class="pos-shop">{t(lang, 'shopName')}</span>
     <LangToggle {lang} onToggle={onToggleLang} />
@@ -98,13 +97,13 @@
   {/if}
 
   {#if (phase === '4a' || phase === '4d') && bank}
-    <div class="pos-pay pos-pay--qr" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden' }}>
-      <div class="pos-pay__qr" style={{ flexShrink: 0 }}>
+    <div class="pos-pay pos-pay--qr">
+      <div class="pos-pay__qr">
         <RoomioWindow>
           <QrCode {lang} payload={bank.qrPayload} showMockLabel={showMockQrLabel} />
         </RoomioWindow>
       </div>
-      <div class="pos-pay__side" style={{ minHeight: 0, overflow: 'hidden' }}>
+      <div class="pos-pay__side">
         <p class="pos-lead">
           {t(lang, 'pay.summary', {
             package: pkgName,
@@ -123,7 +122,7 @@
         <p class="tabular">
           {t(lang, 'pay.timeLeft', { t: qrCountdownText })}
         </p>
-        <div class="pos-btn-row" style={kioskScreenFooterStyle}>
+        <div class="pos-btn-row">
           <Button variant="secondary" onclick={onPayCash}>
             {t(lang, 'pay.cash')}
           </Button>
@@ -136,7 +135,7 @@
   {/if}
 
   {#if phase === '4b'}
-    <div style={kioskScreenFooterStyle}>
+    <div>
       <p class="pos-lead">{t(lang, 'pay.expiredBody')}</p>
       {#if qrExpiredReturnSecLeft != null}
         <AutoReturn {lang} secondsLeft={qrExpiredReturnSecLeft} />

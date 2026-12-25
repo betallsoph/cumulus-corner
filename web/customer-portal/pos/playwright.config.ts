@@ -3,6 +3,14 @@ import { defineConfig, devices } from "@playwright/test";
 const previewPort = 4173;
 const baseURL = `http://127.0.0.1:${previewPort}`;
 
+/** The door iPad is 13 inches, in landscape. An 11-inch one can stand in for it. */
+const ipad11 = devices["iPad Pro 11 landscape"];
+const ipad13 = {
+  ...ipad11,
+  viewport: { width: 1366, height: 1024 },
+  screen: { width: 1366, height: 1024 },
+};
+
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: [/roomio-capture\.spec\.ts/],
@@ -22,33 +30,9 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
   },
   projects: [
-    {
-      name: "ipad-ngang",
-      use: {
-        ...devices["iPad Pro 11 landscape"],
-        browserName: "chromium",
-      },
-    },
-    {
-      name: "ipad-doc",
-      use: {
-        ...devices["iPad Pro 11"],
-        browserName: "chromium",
-      },
-    },
-    {
-      name: "ipad-ngang-webkit",
-      use: {
-        ...devices["iPad Pro 11 landscape"],
-        browserName: "webkit",
-      },
-    },
-    {
-      name: "ipad-doc-webkit",
-      use: {
-        ...devices["iPad Pro 11"],
-        browserName: "webkit",
-      },
-    },
+    { name: "ipad-13", use: { ...ipad13, browserName: "chromium" } },
+    { name: "ipad-11", use: { ...ipad11, browserName: "chromium" } },
+    { name: "ipad-13-webkit", use: { ...ipad13, browserName: "webkit" } },
+    { name: "ipad-11-webkit", use: { ...ipad11, browserName: "webkit" } },
   ],
 });

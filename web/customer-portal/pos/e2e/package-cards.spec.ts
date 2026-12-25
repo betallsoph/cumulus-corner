@@ -11,7 +11,12 @@ const packagesPath = path.resolve(
 );
 
 type Catalog = {
-  packages: { tier: number; name: { vi: string } }[];
+  packages: {
+    tier: number;
+    name: { vi: string };
+    digital: boolean;
+    prints: { shape: "strip" | "large"; count: number };
+  }[];
 };
 
 test.describe("package cards by tier", () => {
@@ -42,5 +47,33 @@ test.describe("package cards by tier", () => {
     await expect(selected).toContainText("Nhóm Bạn");
     await expect(page.getByText("Gợi ý của tiệm", { exact: true })).toHaveCount(1);
     await expect(selected).not.toContainText("Gợi ý của tiệm");
+  });
+
+  test("the drawing shows as many prints as the package has", async ({ page }) => {
+    const catalog = JSON.parse(fs.readFileSync(packagesPath, "utf8")) as Catalog;
+
+    await openPos(page, "demo");
+    await startVi(page);
+
+    for (const pkg of catalog.packages) {
+      const card = page.locator("button.pos-pkg-card").filter({ hasText: pkg.name.vi });
+      await expect(card.locator("[data-print]"), pkg.name.vi).toHaveCount(pkg.prints.count);
+      await expect(card.locator("[data-phone]"), pkg.name.vi).toHaveCount(pkg.digital ? 1 : 0);
+      const word = pkg.prints.shape === "strip" ? "dải ảnh" : "tấm ảnh lớn";
+      await expect(card).toContainText(`${pkg.prints.count} ${word}`);
+    }
+  });
+
+  test("the chosen package's details show in one line, and cards do not move", async ({ page }) => {
+    await openPos(page, "demo");
+    await startVi(page);
+    const detail = page.locator(".pos-pkg-detail");
+    await expect(detail).toHaveText("Chạm vào một gói để coi gói đó có gì.");
+
+    const card = page.locator("button.pos-pkg-card").filter({ hasText: "Học Sinh" });
+    const before = await card.boundingBox();
+    await selectPackageByName(page, /Thượng Lưu/);
+    await expect(detail).toContainText("22 phút trong buồng. Chụp không giới hạn kiểu. 6 tấm ảnh lớn.");
+    expect(await card.boundingBox()).toEqual(before);
   });
 });

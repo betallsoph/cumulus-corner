@@ -100,6 +100,17 @@ body.pos-kiosk {
   flex-direction: column;
 }
 
+/*
+ * The iPad at the door lies in landscape and is 13 inches (1366x1024).
+ * Sizes in this file fit an 11-inch iPad, which can stand in when the big one
+ * breaks. On 13 inches everything is a fifth larger.
+ */
+@media (min-width: 1300px) and (min-height: 900px) {
+  .pos-main {
+    zoom: 1.2;
+  }
+}
+
 .pos-screen-host {
   flex: 1 1 auto;
   min-height: 0;
@@ -194,6 +205,20 @@ body.pos-kiosk {
   line-height: 1.1;
 }
 
+.pos-top,
+.pos-title,
+.pos-lead,
+.pos-steps {
+  flex-shrink: 0;
+}
+
+/* Last block of a screen, held at the bottom edge. */
+.pos-footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
 /* ---------- buttons ---------- */
 .pos-btn {
   display: inline-flex;
@@ -268,18 +293,11 @@ body.pos-kiosk {
 /* ---------- package cards ---------- */
 .pos-pkg-grid {
   display: grid;
+  flex: 0 1 auto;
+  grid-template: minmax(0, 1fr) / repeat(5, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 24px;
-}
-
-@media (orientation: landscape), (min-width: 900px) {
-  .pos-pkg-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.pos-pkg-grid--fit {
-  flex-shrink: 0;
+  min-height: 0;
+  margin: 16px 0 10px;
 }
 
 .pos-pkg-card {
@@ -317,13 +335,15 @@ body.pos-kiosk {
 
 .pos-pkg-card__name {
   margin: 0 0 6px;
-  font-size: 20px;
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.25;
+  white-space: nowrap;
   @apply font-black text-black;
 }
 
 .pos-pkg-card__price {
   margin: 0 0 4px;
-  font-size: 28px;
+  font-size: clamp(28px, 2.7vw, 32px);
   line-height: 1.2;
   @apply font-black text-black;
 }
@@ -334,14 +354,14 @@ body.pos-kiosk {
   top: -16px;
   left: 10px;
   padding: 0 8px;
-  @apply rounded-[6px] border-2 border-black bg-white font-black text-blue-600;
-  font-size: 20px;
-  line-height: 28px;
+  @apply rounded-[6px] border-2 border-black bg-white;
   white-space: nowrap;
 }
 
 .pos-pkg-art {
   display: block;
+  flex: 0 1 auto;
+  min-height: 0;
   width: 100%;
   height: auto;
   overflow: visible;
@@ -364,149 +384,53 @@ body.pos-kiosk {
   line-height: 1.3;
 }
 
-@media (orientation: portrait) and (max-width: 899px) {
-  .pos-screen-body--package {
-    padding: 4px 12px 6px !important;
-  }
-
-  .pos-screen-body--package .pos-pkg-grid--fit {
-    flex: 1 1 auto;
-    grid-auto-rows: minmax(0, 1fr);
-    gap: 10px;
-    min-height: 0;
-    margin: 12px 0 10px;
-  }
-
-  .pos-screen-body--package .pos-pkg-card {
-    display: grid;
-    grid-template: "art name price" auto "art prints price" auto "art minutes price" auto / 150px 1fr auto;
-    align-content: center;
-    align-items: center;
-    column-gap: 16px;
-    min-height: 0;
-    padding: 4px 16px 4px 8px;
-  }
-
-  .pos-pkg-art {
-    position: absolute;
-    top: 6px;
-    left: 8px;
-    width: 150px;
-    height: calc(100% - 12px);
-  }
-
-  .pos-screen-body--package .pos-pkg-card__name {
-    grid-area: name;
-    margin: 0;
-    font-size: 24px;
-  }
-
-  .pos-screen-body--package .pos-pkg-card__price {
-    display: flex;
-    flex-direction: column;
-    grid-area: price;
-    margin: 0;
-    text-align: right;
-  }
-
-  .pos-screen-body--package .pos-pkg-card__meta {
-    grid-area: minutes;
-  }
-
-  .pos-screen-body--package .pos-pkg-card__meta--prints {
-    grid-area: prints;
-  }
-
-  .pos-pkg-card__tag {
-    left: auto;
-    right: 10px;
-  }
-
-  .pos-pkg-detail {
-    margin-bottom: 10px;
-  }
-
-  .pos-screen-body--package .pos-title {
-    margin-bottom: 4px;
-  }
-
-  .pos-screen-body--package .pos-steps {
-    margin-bottom: 4px;
-  }
-
-  .pos-screen-body--package .pos-top {
-    margin-bottom: 2px;
-  }
-
-  .pos-screen-body--package .pos-people {
-    margin-bottom: 4px;
-  }
-
-  .pos-screen-body--package .pos-people__label {
-    margin-bottom: 4px;
-  }
-
-  .pos-screen-body--package .pos-btn-row {
-    margin-top: 4px;
-    padding-top: 0;
-  }
+.pos-screen-body.pos-screen-body--package {
+  max-width: 1120px;
+  padding: 6px 16px 8px !important;
 }
 
-@media (orientation: landscape) {
-  .pos-screen-body--package {
-    padding: 6px 16px 8px !important;
-  }
+.pos-pkg-detail {
+  margin-bottom: auto;
+}
 
-  .pos-screen-body--package .pos-pkg-grid--fit {
-    gap: 8px;
-    margin: 14px 0 10px;
-    flex: 0 1 auto;
-    min-height: 0;
-  }
+.pos-screen-body--package .pos-pkg-card {
+  min-height: 0;
+  padding: 10px 10px 8px;
+}
 
-  .pos-pkg-detail {
-    margin-bottom: auto;
-  }
+.pos-screen-body--package .pos-pkg-card__name,
+.pos-screen-body--package .pos-pkg-card__price {
+  margin-bottom: 2px;
+}
 
-  .pos-screen-body--package .pos-pkg-card {
-    min-height: 0;
-    padding: 6px 8px;
-  }
+.pos-screen-body--package .pos-pkg-card__meta {
+  line-height: 1.15;
+}
 
-  .pos-screen-body--package .pos-pkg-card__name,
-  .pos-screen-body--package .pos-pkg-card__price {
-    margin-bottom: 2px;
-  }
+.pos-screen-body--package .pos-title {
+  margin-bottom: 4px;
+}
 
-  .pos-screen-body--package .pos-pkg-card__meta {
-    line-height: 1.15;
-  }
+.pos-screen-body--package .pos-steps {
+  margin-bottom: 4px;
+}
 
-  .pos-screen-body--package .pos-title {
-    margin-bottom: 4px;
-  }
+.pos-screen-body--package .pos-top {
+  margin-bottom: 2px;
+}
 
-  .pos-screen-body--package .pos-steps {
-    margin-bottom: 4px;
-  }
+.pos-screen-body--package .pos-people {
+  margin-bottom: 6px;
+}
 
-  .pos-screen-body--package .pos-top {
-    margin-bottom: 2px;
-  }
+.pos-screen-body--package .pos-people__label {
+  margin-bottom: 6px;
+  font-size: 20px;
+}
 
-  .pos-screen-body--package .pos-people {
-    margin-bottom: 6px;
-  }
-
-  .pos-screen-body--package .pos-people__label {
-    margin-bottom: 6px;
-    font-size: 20px;
-  }
-
-  .pos-screen-body--package .pos-btn-row {
-    margin-top: 4px;
-    padding-top: 0;
-  }
+.pos-screen-body--package .pos-btn-row {
+  margin-top: 4px;
+  padding-top: 0;
 }
 
 /* ---------- people count ---------- */
@@ -554,15 +478,24 @@ body.pos-kiosk {
   flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px 16px;
+}
+
+.pos-idle__stage-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
 }
 
 .pos-idle__stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 280px;
+  min-height: 0;
   overflow: hidden;
-  @apply rounded-lg bg-zinc-200;
+  @apply bg-zinc-200;
 }
 
 .pos-idle__slide {
@@ -586,32 +519,25 @@ body.pos-kiosk {
 }
 
 .pos-idle__overlay {
-  padding: 20px 16px 24px;
+  flex-shrink: 0;
   text-align: center;
 }
 
 .pos-idle__queue {
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   font-size: 20px;
   @apply text-zinc-500;
 }
 
 .pos-idle__starts {
   display: flex;
-  flex-direction: column;
   gap: 12px;
-  max-width: 520px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
-@media (orientation: landscape), (min-width: 700px) {
-  .pos-idle__starts {
-    flex-direction: row;
-  }
-
-  .pos-idle__starts .pos-btn {
-    flex: 1;
-  }
+.pos-idle__starts .pos-btn {
+  flex: 1;
 }
 
 .pos-idle__starts .roomio-button,
@@ -621,6 +547,21 @@ body.pos-kiosk {
 }
 
 /* ---------- info screen / phone field ---------- */
+.pos-typing {
+  display: flex;
+  flex: 0 1 460px;
+  align-items: stretch;
+  gap: 20px;
+  min-height: 0;
+}
+
+.pos-typing__side {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .pos-phone-box {
   margin: 16px 0 20px;
   padding: 20px 16px;
@@ -639,6 +580,11 @@ body.pos-kiosk {
   text-align: left;
 }
 
+/* The box is drawn larger than its layout size, so it needs room around it. */
+.pos-consent input {
+  margin-inline: 5px;
+}
+
 .pos-skip-note {
   margin: 8px 0 0;
   font-size: 20px;
@@ -646,44 +592,32 @@ body.pos-kiosk {
   text-align: center;
 }
 
-@media (orientation: landscape) {
-  .pos-screen-body--info {
-    padding: 6px 16px 8px !important;
-  }
+.pos-screen-body--info .pos-title {
+  margin-bottom: 6px;
+}
 
-  .pos-screen-body--info .pos-title {
-    margin-bottom: 2px !important;
-  }
+.pos-screen-body--info .pos-lead {
+  margin-bottom: 12px;
+}
 
-  .pos-screen-body--info .pos-lead {
-    margin-bottom: 4px !important;
-  }
+.pos-screen-body--info .pos-phone-box {
+  margin: 0 0 12px;
+  padding: 14px 12px;
+}
 
-  .pos-screen-body--info .pos-phone-box {
-    margin: 0 0 4px !important;
-    padding: 10px 12px;
-    min-height: 56px;
-  }
+.pos-screen-body--info .pos-hint {
+  margin: 0 0 12px;
+}
 
-  .pos-screen-body--info .pos-consent {
-    min-height: 56px;
-    padding: 4px 8px;
-    margin-top: 4px !important;
-  }
+.pos-screen-body--info .pos-footer .pos-btn-row {
+  margin: 0 0 12px;
+}
 
-  .pos-screen-body--info .pos-keypad {
-    gap: 6px;
-    margin-bottom: 0;
-    max-width: 420px;
-  }
-
-  .pos-screen-body--info .pos-btn-row {
-    margin-top: 4px !important;
-  }
-
-  .pos-screen-body--info .pos-skip-note {
-    margin-top: 2px;
-  }
+.pos-screen-body--info .pos-keypad {
+  flex: 0 0 400px;
+  grid-auto-rows: 1fr;
+  max-width: none;
+  margin: 0;
 }
 
 /* ---------- discount for another round, by old ticket code ---------- */
@@ -713,32 +647,10 @@ body.pos-kiosk {
 }
 
 .pos-pkg-card__full-price {
+  display: block;
   font-size: 20px;
+  line-height: 1.15;
   @apply font-bold text-zinc-500;
-}
-
-.pos-repeat {
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.pos-repeat__side {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-@media (orientation: portrait) {
-  .pos-repeat {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .pos-repeat__side {
-    flex: 0 0 auto;
-  }
 }
 
 /* ---------- numeric keypad ---------- */
@@ -751,7 +663,9 @@ body.pos-kiosk {
 }
 
 .pos-keypad__key {
+  min-width: 0;
   min-height: 64px;
+  padding-inline: 6px;
   font-size: 24px;
   white-space: nowrap;
   line-height: 1.25;
@@ -768,20 +682,28 @@ body.pos-kiosk {
   gap: 20px;
 }
 
-@media (orientation: landscape), (min-width: 900px) {
-  .pos-pay--qr {
-    flex-direction: row;
-    align-items: flex-start;
-  }
+.pos-pay--qr {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 28px;
+  min-height: 0;
+  margin-top: 12px;
+}
 
-  .pos-pay__qr {
-    flex: 0 0 auto;
-  }
+.pos-pay__qr {
+  flex: 0 0 auto;
+}
 
-  .pos-pay__side {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
+.pos-pay__side {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pos-pay__side .pos-btn-row {
+  margin-top: auto;
 }
 
 .pos-pay__status {
@@ -829,7 +751,7 @@ body.pos-kiosk {
 
 .pos-qr-wrap {
   position: relative;
-  width: min(320px, 80vw);
+  width: 400px;
   margin: 0 auto;
 }
 
@@ -854,25 +776,24 @@ body.pos-kiosk {
 /* ---------- done screen ---------- */
 .pos-done-blocks {
   display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr 1fr;
   gap: 24px;
-  margin: 24px 0;
+  margin: 8px 0 24px;
 }
 
-@media (orientation: landscape), (min-width: 700px) {
-  .pos-done-blocks {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.pos-done-block {
-  padding: 20px 16px;
-  @apply rounded-lg border-2 border-black bg-white text-center shadow-secondary;
+.pos-done-block__body {
+  padding: 28px 16px;
+  text-align: center;
 }
 
 .pos-done-block .pos-display {
-  white-space: nowrap !important;
-  font-size: clamp(28px, 5vw, 52px) !important;
-  line-height: 1.05;
+  font-size: 88px;
+  white-space: nowrap;
+}
+
+.pos-done-hints p {
+  margin: 0 0 6px;
 }
 
 .pos-done-block__label {

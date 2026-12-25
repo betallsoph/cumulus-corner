@@ -21,18 +21,18 @@ import {
   toggleLang,
   waitPaymentWaiting,
   assertKioskPageLocks,
-  isIpadLandscapeProject,
+  isDoorIpadProject,
 } from "./helpers/pos";
 import { MOCK_USED_CODE } from "../src/api/mock/scenarios.ts";
 
-const landscapeOnly = (projectName: string) =>
-  test.skip(!isIpadLandscapeProject(projectName), "Scenario flows run only on ipad landscape projects");
+const doorIpadOnly = (projectName: string) =>
+  test.skip(!isDoorIpadProject(projectName), "Scenario flows run once per browser, at the size of the door iPad");
 
 test.describe("Kiosk flows (phase 8)", () => {
   // Playwright requires {} on the first parameter; no fixtures used.
   // eslint-disable-next-line no-empty-pattern -- Playwright fixture tuple
   test.beforeEach(({}, testInfo: TestInfo) => {
-    landscapeOnly(testInfo.project.name);
+    doorIpadOnly(testInfo.project.name);
   });
 
   test("1 — demo, Vietnamese, Nhóm Bạn, Zalo, ticket and auto-return", async ({ page }) => {

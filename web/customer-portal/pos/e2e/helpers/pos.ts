@@ -5,13 +5,9 @@ import { expect, type Page } from "@playwright/test";
 export const VALID_PHONE = "0912345678";
 export const FIXED_CLOCK = new Date("2025-06-01T10:00:00+07:00");
 
-/** Landscape flow projects (Chromium and WebKit names when configured). */
-export function isIpadLandscapeProject(projectName: string): boolean {
-  return projectName === "ipad-ngang" || projectName === "ipad-ngang-webkit";
-}
-
-export function isIpadPortraitProject(projectName: string): boolean {
-  return projectName === "ipad-doc" || projectName === "ipad-doc-webkit";
+/** Flow specs run once per browser, on the size of the door iPad. */
+export function isDoorIpadProject(projectName: string): boolean {
+  return projectName === "ipad-13" || projectName === "ipad-13-webkit";
 }
 
 export function isWebKitPlaywrightProject(projectName: string): boolean {

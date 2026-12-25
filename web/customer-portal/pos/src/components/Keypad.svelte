@@ -16,14 +16,6 @@
   } = $props();
 
   const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
-
-  const keypadClearStyle = {
-    boxSizing: 'border-box' as const,
-    width: '100%',
-    minWidth: 0,
-    whiteSpace: 'nowrap' as const,
-    paddingInline: 6,
-  };
 </script>
 
 <div class="pos-keypad" role="group" aria-label={label}>
@@ -39,7 +31,6 @@
   <button
     type="button"
     class="pos-keypad__key roomio-button-white pos-btn"
-    style={keypadClearStyle}
     onclick={onClear}
   >
     {t(lang, 'keypad.clear')}

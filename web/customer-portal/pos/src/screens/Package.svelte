@@ -8,7 +8,6 @@
   import PrintArt from '../components/PrintArt.svelte';
   import PosPeoplePicker from '../components/PosPeoplePicker.svelte';
   import StepBar from '../components/StepBar.svelte';
-  import { kioskScreenFooterStyle, kioskScreenStyle } from '../kioskLayout.ts';
   import { packageTierBgClass } from '../packageTier.ts';
 
   let {
@@ -49,17 +48,17 @@
   const sorted = $derived([...packages].sort((a, b) => a.tier - b.tier));
 </script>
 
-<div class="pos-screen-body pos-screen-body--package" style={kioskScreenStyle}>
-  <header class="pos-top" style={{ flexShrink: 0 }}>
+<div class="pos-screen-body pos-screen-body--package">
+  <header class="pos-top">
     <span class="pos-shop">{t(lang, 'shopName')}</span>
     <LangToggle {lang} onToggle={onToggleLang} />
   </header>
   <StepBar {lang} {showInfoStep} active="package" />
-  <h1 class="pos-title" style={{ flexShrink: 0 }}>
+  <h1 class="pos-title">
     {t(lang, 'pkg.title')}
   </h1>
 
-  <div class="pos-pkg-grid pos-pkg-grid--fit">
+  <div class="pos-pkg-grid">
     {#each sorted as pkg (pkg.id)}
       {@const isSelected = pkg.id === selectedPackageId}
       <button
@@ -76,7 +75,9 @@
         onclick={() => onSelectPackage(pkg.id)}
       >
         {#if isSelected || pkg.highlight}
-          <span class="pos-pkg-card__tag">{t(lang, isSelected ? 'pkg.selected' : 'pkg.highlight')}</span>
+          <span class="pos-pkg-card__tag">
+            <span class="pos-roomio-label">{t(lang, isSelected ? 'pkg.selected' : 'pkg.highlight')}</span>
+          </span>
         {/if}
         <PrintArt prints={pkg.prints} digital={pkg.digital} tier={pkg.tier} />
         <p class="pos-pkg-card__name">{pkg.name[lang]}</p>
@@ -110,7 +111,7 @@
     {/if}
   </p>
 
-  <section class="pos-people" aria-labelledby="people-label" style={{ flexShrink: 0 }}>
+  <section class="pos-people" aria-labelledby="people-label">
     <h2 id="people-label" class="pos-people__label">
       {t(lang, 'pkg.people')}
     </h2>
@@ -136,7 +137,7 @@
     {/if}
   </section>
 
-  <div class="pos-btn-row" style={kioskScreenFooterStyle}>
+  <div class="pos-btn-row">
     <Button variant="ghost" onclick={onBack}>
       {t(lang, 'common.back')}
     </Button>
