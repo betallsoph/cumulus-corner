@@ -34,7 +34,7 @@ final class SceneStage {
         guard Engine.isSupported else { return nil }
         self.catalog = catalog
         self.usesFakePeople = usesFakePeople
-        photos = ScenePhotos { usesFakePeople ? FakeMatte() : VisionMatte(.accurate) }
+        photos = ScenePhotos { usesFakePeople ? FakeMatte() as any Matte : VisionMatte(.accurate) }
     }
 
     /// Read again for every visit, so a new picture is there without a restart.
