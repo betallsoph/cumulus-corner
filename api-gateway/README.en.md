@@ -22,6 +22,8 @@ To run with the real payment service (orders survive a restart, a fake bank to t
 
 To also run the print service with a fake printer: `PRINT=fake ./scripts/dev-up.sh`, on its own or together with `PAYMENT=real`. It needs PostgreSQL, the same one as `PAYMENT=real` (`DATABASE_URL`, or Docker when that is not set). The script prints one line that sends a sample picture and one line that jams the printer; printed sheets appear as PNG files in `dist/printed/`. See [`services/core-services/print-worker/README.en.md`](../services/core-services/print-worker/README.en.md).
 
+To also run the photo uploader with a fake cloud: `MEDIA=fake ./scripts/dev-up.sh`, which needs PostgreSQL in the same way. To try the two checklists of the staff board, run all three: `PAYMENT=real PRINT=fake MEDIA=fake ./scripts/dev-up.sh`. The script prints the PID of each service; stop one with `kill <PID>` and its item on the checklist turns red within seconds. A part that does not run is shown as not connected.
+
 ## Commands
 
 ```bash
