@@ -50,14 +50,15 @@ export async function createApp({ settings, databaseUrl, dir, cloud, log: ownLog
     const loops = [
       startLoop({ ...pause, name: "cleaning the disk", everyMs: 3_600_000, job: async () => (await cleanOnce(ctx), false) }),
     ];
-    if (cloud) {
-      const uploader = new Uploader(ctx, visits, new Cloud(cloud.url, cloud.key, stallSeconds), await Pictures.create(settings.watermark.text, settings.ffmpeg, log));
+    const line = cloud ? new Cloud(cloud.url, cloud.key, stallSeconds) : null;
+    if (line) {
+      const uploader = new Uploader(ctx, visits, line, await Pictures.create(settings.watermark.text, settings.ffmpeg, log));
       loops.push(
         startLoop({ ...pause, name: "telling the cloud", everyMs: 500, job: (signal) => uploader.tell(signal) }),
         startLoop({ ...pause, name: "uploading", everyMs: 1000, job: (signal) => uploader.upload(signal) }),
       );
     }
-    const api = buildApi(ctx, visits);
+    const api = buildApi(ctx, visits, line);
     return {
       api,
       ctx,

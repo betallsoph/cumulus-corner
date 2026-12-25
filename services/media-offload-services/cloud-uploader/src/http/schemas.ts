@@ -27,3 +27,9 @@ export const completeVisit = object({
     }),
   },
 });
+
+export const outbox = {
+  type: "object",
+  properties: { before: { type: "string", format: "date-time" } },
+  additionalProperties: false,
+};

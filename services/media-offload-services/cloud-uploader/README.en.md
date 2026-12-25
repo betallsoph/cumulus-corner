@@ -68,6 +68,8 @@ With `CLOUD_URL` and `CLOUD_SHOP_KEY` empty the service only saves photos. They 
 
 `GET /healthz` says `{"ok": true, "waiting": 3}`: three visits are finished but not in the cloud yet. A number that only grows means that uploads have stopped; the log says why.
 
+`GET /shop/outbox` tells the shop's opening and closing checklists more: whether the cloud answers, how many visits are not there yet, and the last visit each booth has sent completely. See `shared-contracts/api/media.en.md`, section 2.1.
+
 ## Where the code is
 
 | File | What it does |
