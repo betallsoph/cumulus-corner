@@ -77,12 +77,14 @@ kernel void compose(texture2d<float> people [[texture(0)]],
     float shade = around(people, spot - float2(0.012, 0.02), 5);
     back *= 1 - live.shadow * shade;
 
-    // Take over the tint of the scene and part of its brightness.
+    // Take over part of the scene's brightness and only a hint of its tint: under a blue sky the
+    // full tint turns faces purple.
     float4 all = people.sample(smooth, float2(0.5), level(people.get_num_mip_levels() - 1));
     float3 ours = max(all.rgb / max(all.a, 0.001), 0.001);
     float3 theirs = max(scene.sample(smooth, float2(0.5), level(scene.get_num_mip_levels() - 1)).rgb, 0.001);
     float light = sqrt(brightness(theirs) / brightness(ours));
-    float3 tint = (theirs / brightness(theirs)) / (ours / brightness(ours));
+    float3 tint = pow((theirs / brightness(theirs)) / (ours / brightness(ours)), float3(0.2));
+    tint *= brightness(ours) / brightness(ours * tint);
     float3 change = clamp(tint * light, 0.5, 2.0);
     float3 color = person.rgb * mix(float3(1), change, live.match);
 

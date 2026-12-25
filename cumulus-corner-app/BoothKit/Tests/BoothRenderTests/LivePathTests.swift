@@ -64,16 +64,16 @@ struct LivePathTests {
         return try #require(created)
     }
 
-    /// A flat red camera picture, and a mask that is white on the left half.
-    private func input() throws -> LivePath.Input {
+    /// A camera picture of one color, red by default, and a mask that is white on the left half.
+    private func input(luma y: Int32 = 63, chroma: (UInt8, UInt8) = (102, 240)) throws -> LivePath.Input {
         let picture = try buffer(1280, 720, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
         CVPixelBufferLockBaseAddress(picture, [])
         let luma = try #require(CVPixelBufferGetBaseAddressOfPlane(picture, 0))
-        memset(luma, 63, CVPixelBufferGetBytesPerRowOfPlane(picture, 0) * 720)
-        let chroma = try #require(CVPixelBufferGetBaseAddressOfPlane(picture, 1))
+        memset(luma, y, CVPixelBufferGetBytesPerRowOfPlane(picture, 0) * 720)
+        let colors = try #require(CVPixelBufferGetBaseAddressOfPlane(picture, 1))
             .assumingMemoryBound(to: UInt8.self)
         for index in 0..<CVPixelBufferGetBytesPerRowOfPlane(picture, 1) * 360 {
-            chroma[index] = index % 2 == 0 ? 102 : 240
+            colors[index] = index % 2 == 0 ? chroma.0 : chroma.1
         }
         CVPixelBufferUnlockBaseAddress(picture, [])
 
@@ -90,11 +90,13 @@ struct LivePathTests {
 
     private let displayP3 = CGColorSpace(name: CGColorSpace.displayP3)!
 
-    private func greenScene() -> CGImage {
+    private func greenScene() -> CGImage { flatScene([0, 1, 0, 1]) }
+
+    private func flatScene(_ color: [CGFloat]) -> CGImage {
         let context = CGContext(
             data: nil, width: 1600, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
             space: displayP3, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-        context.setFillColor(CGColor(colorSpace: displayP3, components: [0, 1, 0, 1])!)
+        context.setFillColor(CGColor(colorSpace: displayP3, components: color)!)
         context.fill(CGRect(x: 0, y: 0, width: 1600, height: 900))
         return context.makeImage()!
     }
@@ -137,6 +139,17 @@ struct LivePathTests {
         #expect(pixel(picture, 0.505).y < 0.7)
         #expect(isGreen(pixel(picture, 0.95)))
         #expect(isRed(pixel(picture, 0.25)))
+    }
+
+    /// The blue of a clear sky once turned light skin purple.
+    @Test func facesStaySkinColoredUnderABlueSky() async throws {
+        let path = try LivePath(scene: flatScene([0.28, 0.40, 0.62, 1]))
+        var look = plain
+        look.match = LiveLook().match
+        _ = try await path.draw(input(luma: 186, chroma: (107, 150)), look: look)
+        let face = pixel(try await path.picture(), 0.25)
+        #expect(face.x > face.y * 1.2)
+        #expect(face.y > face.z * 1.2)
     }
 
     @Test func effectsRunInTheLivePictureToo() async throws {
