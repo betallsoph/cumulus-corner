@@ -28,6 +28,10 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | [An iPhone as the camera of a Mac app](https://developer.apple.com/documentation/avfoundation/supporting-continuity-camera-in-your-macos-app) and [WWDC22 session 10018](https://developer.apple.com/videos/play/wwdc2022/10018/) | finding the iPhone, 12MP photos | 25/12/2026 |
 | [WWDC26 session 304](https://developer.apple.com/videos/play/wwdc2026/304/) | high resolution photos; this session is about iPhone apps | 25/12/2026 |
 | [What an iPhone needs to be a Mac's camera](https://support.apple.com/102546) | cable, account, locked screen | 25/12/2026 |
+| [Cutting out every person with Vision](https://developer.apple.com/documentation/vision/generatepersoninstancemaskrequest) | whether it gives a better edge | 26/12/2026 |
+| [Apple's own edge filter](https://developer.apple.com/documentation/metalperformanceshaders/mpsimageguidedfilter) | whether it fits into the Metal 4 command chain | 26/12/2026 |
+| [The core of Metal 4](https://developer.apple.com/documentation/metal/understanding-the-metal-4-core-api) | many steps in one go | 26/12/2026 |
+| [What each GPU can do](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf) | which kinds of pictures can be read and written | 26/12/2026, version of 23/10/2026 |
 
 ## True at the time of reading
 
@@ -42,9 +46,14 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 
 - **Taking a photo is not the same as using a video picture.** Since macOS 13 a Mac app can ask an iPhone for photos up to 12MP, while the mirror picture is at most 1920 × 1440. The app asks for the largest size the camera has, and must ask before the camera starts.
 - **An iPhone as the camera** needs the same Apple Account as the Mac, with two-factor authentication. The iPhone must be locked and still; unlocking it or answering a call stops the picture. It works with or without a cable.
+- **Vision's mask** is much smaller than the camera picture. The page does not say how small; measured on an Air M4 with a 1552 × 1552 picture, fast gives 192 × 256, balanced 512 × 384 and accurate 2016 × 1512. It gives no advice for the edge of hair either.
+- **The built-in edge filter** (`MPSImageGuidedFilter`) only takes the older Metal command buffer, so this step is our own, in `Live.metal`.
+- **An argument table of Metal 4** is read at the moment a command is written, so one table serves many steps in a row. When a step reads what the one before it wrote, we must place the barrier ourselves.
+- **32-bit pictures** can be read and written on every M chip, but smooth reading is not certain on M1 and M2, so we only read single pixels.
 
 ## Not read or not clear
 
 - Which photo size the PO's iPhone really gives the app must be tried on a real Mac. Session 304 describes 24MP and 48MP photos for apps running on the iPhone and does not mention Mac apps.
+- `GeneratePersonInstanceMaskRequest` says nothing about video or speed; not measured.
 - Loading a Metal package while the app runs: WWDC25 shows it, while the documentation page says Xcode compiles it beforehand. Someone reported on Apple's forum that loading fails; that page could not be opened. It must be tried on a real Mac.
 - The booth app opening in the background without its windows: fixed for now with `ApplePersistenceIgnoreState`, a key no Apple page was found for. The way Apple documents is [`restorationBehavior(.disabled)`](https://developer.apple.com/documentation/swiftui/scenerestorationbehavior). Next time the booth app is touched, switch to it and try again on a real Mac.
