@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "grain",
+  "version": 1,
+  "name": { "vi": "Hạt phim", "en": "Film grain" },
+  "sliders": [
+    { "id": "amount", "name": { "vi": "Độ rõ của hạt", "en": "Amount" }, "min": 0, "max": 0.4, "default": 0.14 },
+    { "id": "size", "name": { "vi": "Cỡ hạt", "en": "Size" }, "min": 0.8, "max": 6, "default": 1.6 }
+  ]
+}

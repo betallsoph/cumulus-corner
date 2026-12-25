@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "grade",
+  "version": 1,
+  "name": { "vi": "Chỉnh màu", "en": "Color grade" },
+  "sliders": [
+    { "id": "warmth", "name": { "vi": "Ấm lạnh", "en": "Warmth" }, "min": -1, "max": 1, "default": 0.35 },
+    { "id": "contrast", "name": { "vi": "Tương phản", "en": "Contrast" }, "min": 0.5, "max": 1.5, "default": 1.08 },
+    { "id": "color", "name": { "vi": "Độ đậm màu", "en": "Color strength" }, "min": 0, "max": 2, "default": 0.9 },
+    { "id": "fade", "name": { "vi": "Bạc màu", "en": "Fade" }, "min": 0, "max": 0.4, "default": 0.1 }
+  ]
+}

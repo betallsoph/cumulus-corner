@@ -27,11 +27,11 @@ Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, s
 
 - [x] Khối `BoothRender`: đọc tệp `.json` của hiệu ứng, dựng shader từ tệp nguồn lúc đang chạy, chạy một hiệu ứng lên một ảnh bằng Metal 4, trả ảnh ra và số mili giây GPU.
 - [x] `Shared/`: phần chung cho shader, có ghi chú ngắn để PO đọc hiểu.
-- [ ] Gói `ShaderLab` như mục 6 của kế hoạch, mở được từ Xcode chung với project.
-- [ ] Ba hiệu ứng mẫu trong `Drafts/`: `Grade`, `Grain`, `Vignette`. Mỗi tệp có ghi chú từng dòng quan trọng, vì PO sẽ đọc và sửa.
-- [ ] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
-- [ ] Bài kiểm theo mục 8 của kế hoạch.
-- [ ] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
+- [x] Gói `ShaderLab` như mục 6 của kế hoạch, mở được từ Xcode chung với project.
+- [x] Ba hiệu ứng mẫu trong `Drafts/`: `Grade`, `Grain`, `Vignette`. Mỗi tệp có ghi chú từng dòng quan trọng, vì PO sẽ đọc và sửa.
+- [x] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
+- [x] Bài kiểm theo mục 8 của kế hoạch.
+- [x] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
 - [ ] Thêm phần này vào việc `booth-app` trên GitHub. Thêm lời nhắc ghi chú `PATCH(` quá 90 ngày, chỉ nhắc, không chặn.
 
 **Xong khi**: PO bấm chạy ShaderLab, kéo thanh, sửa một số trong tệp `.metal`, lưu, thấy ảnh đổi ngay.

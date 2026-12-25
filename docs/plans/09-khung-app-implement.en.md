@@ -27,11 +27,11 @@ Customers and the PO see no difference. The existing code moves to its right pla
 
 - [x] Part `BoothRender`: reads an effect's `.json`, compiles the shader from its source file at run time, runs one effect on one picture with Metal 4, returns the picture and the GPU milliseconds.
 - [x] `Shared/`: what all shaders use, with short notes the PO can follow.
-- [ ] Package `ShaderLab` as in section 6 of the plan, opened from Xcode together with the project.
-- [ ] Three sample effects in `Drafts/`: `Grade`, `Grain`, `Vignette`. Every important line has a note, because the PO will read and change them.
-- [ ] A "Hiệu ứng mới" (new effect) button: asks for a name, creates the folder with two sample files that run right away.
-- [ ] Tests as in section 8 of the plan.
-- [ ] Measure on the PO's MacBook Air M4: from saving a file to the new picture, and GPU time of each sample at 1552 × 1552 and at 5120 × 2880.
+- [x] Package `ShaderLab` as in section 6 of the plan, opened from Xcode together with the project.
+- [x] Three sample effects in `Drafts/`: `Grade`, `Grain`, `Vignette`. Every important line has a note, because the PO will read and change them.
+- [x] A "Hiệu ứng mới" (new effect) button: asks for a name, creates the folder with two sample files that run right away.
+- [x] Tests as in section 8 of the plan.
+- [x] Measure on the PO's MacBook Air M4: from saving a file to the new picture, and GPU time of each sample at 1552 × 1552 and at 5120 × 2880.
 - [ ] Add this part to the `booth-app` job on GitHub. Add a reminder for `PATCH(` notes older than 90 days; it only reminds, it does not block.
 
 **Done when**: the PO runs ShaderLab, moves a slider, changes a number in a `.metal` file, saves, and sees the picture change at once.
