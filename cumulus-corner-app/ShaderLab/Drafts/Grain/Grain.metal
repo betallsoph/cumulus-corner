@@ -6,6 +6,11 @@ struct Sliders {
     float size;
 };
 
+// Turns a position around the corner of the picture. 6.28 is one full turn.
+float2 turn(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
 // Random spots with soft edges.
 float spots(float2 p) {
     float2 corner = floor(p);
@@ -31,8 +36,9 @@ kernel void effect(texture2d<float> source [[texture(0)]],
     // Moves the grain 24 times a second when the picture is a video.
     p += floor(common.time * 24) * 7.3;
 
-    // Two layers, so no grid shows. The result is around 0: darker below, lighter above.
-    float grain = spots(p) + spots(p * 1.7 + 31.4) - 1;
+    // The spots sit in rows, which would look like woven cloth. Two layers, each turned its
+    // own way, hide the rows. The result is around 0: darker below, lighter above.
+    float grain = spots(turn(p, 0.4)) + spots(turn(p, 1.3) * 1.7 + 31.4) - 1;
 
     // Film shows most grain in the middle tones. Change 0.7 to 0 for grain everywhere.
     float gray = brightness(color);

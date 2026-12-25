@@ -9,6 +9,7 @@ struct LabView: View {
     @State private var picksPhoto = false
     @State private var asksName = false
     @State private var newName = ""
+    @State private var problemHeight: CGFloat = 0
 
     var body: some View {
         HStack(spacing: 0) {
@@ -45,6 +46,7 @@ struct LabView: View {
             }
             Button(LabText.newEffect) {
                 newName = ""
+                model.clearOtherProblem()
                 asksName = true
             }
             .padding([.bottom, .horizontal])
@@ -66,8 +68,10 @@ struct LabView: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { problemHeight = $0 }
                 }
-                .frame(maxHeight: 110)
+                // As tall as its text; a long list of mistakes scrolls.
+                .frame(height: min(problemHeight, 110))
                 .background(.red.opacity(0.15), in: .rect(cornerRadius: 8))
             }
             HStack {
@@ -76,7 +80,7 @@ struct LabView: View {
                 Text(LabText.holdForOriginal)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(.quaternary, in: .rect(cornerRadius: 6))
+                    .background(.primary.opacity(showsOriginal ? 0.3 : 0.1), in: .rect(cornerRadius: 6))
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { _ in showsOriginal = true }

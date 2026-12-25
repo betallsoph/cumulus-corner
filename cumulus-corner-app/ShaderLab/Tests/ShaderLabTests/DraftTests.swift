@@ -88,6 +88,49 @@ struct DraftTests {
         #expect(model.values == values)
     }
 
+    @Test func slidersAreRememberedForEveryEffect() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = try Drafts.create("First", in: folder)
+        let second = try Drafts.create("Second", in: folder)
+        let model = LabModel(drafts: folder)
+        model.choose(first)
+        model.setValue(0.5, of: try #require(model.info?.sliders.first))
+        model.choose(second)
+        #expect(model.values == [1.2])
+        model.setValue(1.5, of: try #require(model.info?.sliders.first))
+
+        model.choose(first)
+        #expect(model.values == [0.5])
+        let text = try String(contentsOf: first.shader, encoding: .utf8)
+        try (text + "\n").write(to: first.shader, atomically: true, encoding: .utf8)
+        model.filesChanged()
+        #expect(model.values == [0.5])
+        model.resetSliders()
+        #expect(model.values == [1.2])
+
+        model.choose(second)
+        #expect(model.values == [1.5])
+        model.choose(first)
+        #expect(model.values == [1.2])
+    }
+
+    @Test func aNameProblemCanBeClearedButAFileProblemStays() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = try Drafts.create("Thử", in: folder)
+        let model = LabModel(drafts: folder)
+        model.createEffect(named: "")
+        #expect(model.problem == "Tên phải có chữ hoặc số.")
+        model.clearOtherProblem()
+        #expect(model.problem == nil)
+
+        try "nonsense".write(to: files.shader, atomically: true, encoding: .utf8)
+        model.filesChanged()
+        model.clearOtherProblem()
+        #expect(model.problem != nil)
+    }
+
     @Test func aFileProblemStaysWhileSlidersMoveAndPhotosChange() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

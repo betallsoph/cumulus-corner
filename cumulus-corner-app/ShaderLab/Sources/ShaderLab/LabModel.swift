@@ -26,6 +26,8 @@ final class LabModel {
     @ObservationIgnored private var source: Picture?
     @ObservationIgnored private var effect: Effect?
     @ObservationIgnored private var loadedText: [Data] = []
+    /// Where the sliders of every effect were left, by slider id, until the app quits.
+    @ObservationIgnored private var remembered: [EffectFiles: [String: Float]] = [:]
     @ObservationIgnored private var watcher: FolderWatcher?
 
     init(drafts: URL) {
@@ -84,12 +86,18 @@ final class LabModel {
     func setValue(_ value: Float, of slider: EffectInfo.Slider) {
         guard let index = position(of: slider) else { return }
         values[index] = value
+        remember()
         draw()
     }
 
     func resetSliders() {
         values = info?.defaults ?? []
+        remember()
         draw()
+    }
+
+    func clearOtherProblem() {
+        otherProblem = nil
     }
 
     /// The file is only read, never copied.
@@ -127,6 +135,11 @@ final class LabModel {
         info?.sliders.firstIndex { $0.id == slider.id }
     }
 
+    private func remember() {
+        guard let current, let info else { return }
+        remembered[current] = Dictionary(uniqueKeysWithValues: zip(info.sliders.map(\.id), values))
+    }
+
     private func show(_ image: CGImage) {
         do {
             try use(image)
@@ -155,14 +168,14 @@ final class LabModel {
             guard text != loadedText else { return }
             loadedText = text
             let new = try engine.load(current)
-            // Keep what the sliders say, unless the list of sliders is a different one.
-            let old = Dictionary(
-                uniqueKeysWithValues: zip(info?.sliders.map(\.id) ?? [], values))
+            // Keep what the sliders said, also when another effect was shown in between.
+            let old = remembered[current] ?? [:]
             values = new.info.sliders.map { slider in
                 min(max(old[slider.id] ?? slider.default, slider.min), slider.max)
             }
             effect = new
             info = new.info
+            remember()
             fileProblem = nil
             draw()
         } catch {
