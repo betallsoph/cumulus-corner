@@ -86,6 +86,11 @@
         "packageId": { "type": "string", "minLength": 1 },
         "people": { "type": "integer", "minimum": 1 },
         "amountVnd": { "type": "integer", "minimum": 1 },
+        "discountVnd": {
+          "description": "Already taken off amountVnd. Missing or 0 means the full price.",
+          "type": "integer",
+          "minimum": 0
+        },
         "lang": { "$ref": "common.schema.json#/$defs/Lang" },
         "zaloPhone": { "$ref": "#/$defs/ZaloPhone" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -123,7 +128,12 @@
         "zaloPhone": { "$ref": "#/$defs/ZaloPhone" },
         "zaloConsent": { "type": "boolean" },
         "lang": { "$ref": "common.schema.json#/$defs/Lang" },
-        "method": { "type": "string", "enum": ["bank", "cash"] }
+        "method": { "type": "string", "enum": ["bank", "cash"] },
+        "repeatCode": {
+          "description": "Code of a ticket used earlier the same day, for the discount on another round.",
+          "type": "string",
+          "pattern": "^[0-9]{6}$"
+        }
       },
       "required": [
         "packageId",
@@ -133,6 +143,28 @@
         "lang",
         "method"
       ],
+      "additionalProperties": false
+    },
+    "RepeatOfferRequest": {
+      "description": "Body for POST /repeat-offers.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^[0-9]{6}$" }
+      },
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "RepeatOffer": {
+      "description": "Prices for another round the same day, by package id.",
+      "type": "object",
+      "properties": {
+        "percentOff": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "prices": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "required": ["percentOff", "prices"],
       "additionalProperties": false
     },
     "Screen": {

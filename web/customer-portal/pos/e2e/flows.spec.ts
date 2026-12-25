@@ -3,6 +3,7 @@ import {
   VALID_PHONE,
   advance,
   enterPhoneDigits,
+  enterRepeatCode,
   flowToPaymentBankOff,
   flowToPaymentHocSinh,
   flowToPaymentNhomBan,
@@ -22,6 +23,7 @@ import {
   assertKioskPageLocks,
   isIpadLandscapeProject,
 } from "./helpers/pos";
+import { MOCK_USED_CODE } from "../src/api/mock/scenarios.ts";
 
 const landscapeOnly = (projectName: string) =>
   test.skip(!isIpadLandscapeProject(projectName), "Scenario flows run only on ipad landscape projects");
@@ -55,6 +57,32 @@ test.describe("Kiosk flows (phase 8)", () => {
     await advance(page, 8_000);
     await onDoneScreen(page);
     await expectNoZaloOnDone(page);
+  });
+
+  test("2b — a used ticket code takes 20% off another round, once", async ({ page }) => {
+    await openPos(page, "demo");
+    await startVi(page);
+    await enterRepeatCode(page, "111111");
+    await expect(page.getByRole("alert")).toContainText("Mã này không được giảm");
+    await enterPhoneDigits(page, MOCK_USED_CODE);
+
+    const card = page.locator(".pos-pkg-card").filter({ hasText: /Học Sinh/ });
+    await expect(card).toContainText("31.000đ");
+    await expect(card.locator("s")).toHaveText("39.000đ");
+    await selectPackageByName(page, /Học Sinh/);
+    await selectPeople(page, 2);
+    await tapNext(page);
+    await waitPaymentWaiting(page);
+    await expect(page.locator(".pos-pay__amount")).toHaveText("31.000đ");
+    await expect(page.getByText("Số tiền, đã giảm 8.000đ")).toBeVisible();
+
+    await advance(page, 8_000);
+    await onDoneScreen(page);
+    await page.getByRole("button", { name: "Xong" }).click();
+    await startVi(page);
+    await expect(card).toContainText("39.000đ");
+    await enterRepeatCode(page, MOCK_USED_CODE);
+    await expect(page.getByRole("alert")).toContainText("Mã này không được giảm");
   });
 
   test("3 — English and language toggle keeps selections", async ({ page }) => {

@@ -9,14 +9,21 @@ const object = (properties: Record<string, object>, required = Object.keys(prope
 });
 const vnd = { type: "integer", minimum: 0, maximum: 1_000_000_000_000 };
 
-export const createOrder = object({
-  packageId: text(100),
-  people: { type: "integer", minimum: 1 },
-  zaloPhone: nullable({ type: "string", pattern: "^84[0-9]{9}$" }),
-  zaloConsent: { type: "boolean" },
-  lang: { enum: ["vi", "en"] },
-  method: { enum: ["bank", "cash"] },
-});
+const ticketCode = { type: "string", pattern: "^[0-9]{6}$" };
+
+export const createOrder = object(
+  {
+    packageId: text(100),
+    people: { type: "integer", minimum: 1 },
+    zaloPhone: nullable({ type: "string", pattern: "^84[0-9]{9}$" }),
+    zaloConsent: { type: "boolean" },
+    lang: { enum: ["vi", "en"] },
+    method: { enum: ["bank", "cash"] },
+    repeatCode: ticketCode,
+  },
+  ["packageId", "people", "zaloPhone", "zaloConsent", "lang", "method"],
+);
+export const repeatOffer = object({ code: ticketCode });
 export const heartbeat = object({
   screen: { enum: ["idle", "package", "info", "payment", "done", "cash", "counter", "paused"] },
   lang: { enum: ["vi", "en"] },
@@ -46,5 +53,5 @@ export const createAddon = object(
   },
   ["items", "paymentMethod"],
 );
-export const redeemTicket = object({ code: { type: "string", pattern: "^[0-9]{6}$" } });
+export const redeemTicket = object({ code: ticketCode });
 export const resolvePayment = object({ note: text(200), orderCode: nullable(text(50)) });

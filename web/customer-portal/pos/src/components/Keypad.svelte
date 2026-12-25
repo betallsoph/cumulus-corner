@@ -3,11 +3,13 @@
 
   let {
     lang,
+    label,
     onDigit,
     onDelete,
     onClear,
   }: {
     lang: Lang;
+    label: string;
     onDigit: (digit: string) => void;
     onDelete: () => void;
     onClear: () => void;
@@ -24,7 +26,7 @@
   };
 </script>
 
-<div class="pos-keypad" role="group" aria-label={t(lang, 'info.title')}>
+<div class="pos-keypad" role="group" aria-label={label}>
   {#each DIGITS as d (d)}
     <button
       type="button"

@@ -63,6 +63,7 @@ interface StaffOrder {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // already taken off amountVnd
   lang: Lang;
   zaloPhone: string | null;
   zalo: "none" | "queued" | "sent" | "failed";
@@ -209,6 +210,7 @@ Add-on prices and maximum extra prints per order: `shared-contracts/data/addons.
 
 The board never receives a full Zalo number; the server masks it first.
 
+- `StaffOrder.discountVnd`: taken off because this is another round the same day; `amountVnd` is what to collect, already lower.
 - `ticket.usedAt` and `usedByBooth`: when and which booth took the ticket code. Once set, the board no longer offers to show the code.
 - `AddonOrder.code` and `bank`: the add-on order code and transfer details, only when paid by QR.
 - `AddonOrder.sessionId`: the photo session the order belongs to, when the booth sent one. The items `reshoot_1` and `reshoot_3` are 1 or 3 more shots (see `booth.en.md`).

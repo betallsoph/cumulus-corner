@@ -45,7 +45,7 @@ Biến môi trường ghi trong [`.env.example`](.env.example). Cài đặt củ
 | `shop.orderCodePrefix` | Phần đầu của mã đơn, mỗi tiệm một cái, dài bằng nhau, tối đa 3 ký tự nếu dùng payOS: `DL1` cho ra `DL1-417` |
 | `bank` | Tài khoản SePay canh và in trong mã QR của SePay; thử bên nào trước (`order`); đợi mỗi bên bao lâu. `enabled: false` thì tiệm chỉ nhận tiền mặt |
 | `times` | Mã QR 10 phút, giữ đơn 30 phút, mã vé 45 phút, giữ đơn mua thêm 30 phút |
-| `codeGuard` | Sai 5 mã liền thì khóa buồng 5 phút |
+| `codeGuard` | Sai 5 mã liền thì khóa buồng 5 phút. iPad mua vé nhập sai mã vé cũ 5 lần cũng khóa ô giảm giá 5 phút |
 | `boothDevices` | Id thiết bị của buồng là buồng số mấy |
 | `deviceNames` | Tên iPad hiện trên bảng nhân viên. iPad không đặt tên thì tắt 10 phút là bảng bỏ ra |
 | `backup.dir` | Thư mục chép bản dự phòng sau mỗi lần đóng ca, giữ `keepDays` ngày. Để `null` là không chép |

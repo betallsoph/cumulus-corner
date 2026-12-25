@@ -52,12 +52,18 @@
       "description": "Root shape of shared-contracts/data/packages.json.",
       "type": "object",
       "properties": {
+        "repeatPercentOff": {
+          "description": "What a customer saves on another round the same day, with the code of the ticket just used. 0 turns it off.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 90
+        },
         "packages": {
           "type": "array",
           "items": { "$ref": "#/$defs/Package" }
         }
       },
-      "required": ["packages"],
+      "required": ["repeatPercentOff", "packages"],
       "additionalProperties": false
     }
   }

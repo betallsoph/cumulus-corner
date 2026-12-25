@@ -78,7 +78,9 @@ Each bank order has two times, as the existing contract says: when the QR code e
 - If a booth loses the network right while redeeming, it can send again: the same booth sending the same code within 2 minutes gets the same session back.
 - Wrong, expired and used codes all get the same answer, so someone guessing cannot tell how close they are. Staff who open the order see whether the ticket was used, when, and at which booth.
 - Five wrong codes in a row lock that booth for 5 minutes and show one card on the staff board.
-- Ticket codes never go into logs. Once a ticket is expired, or was used more than 2 minutes ago (no resend possible any more), its code is erased from the database and only the history stays.
+- Ticket codes never go into logs. Once a ticket is expired, or was used more than 2 minutes ago (no resend possible any more), its code is erased from the database and only the history stays. The code of a full-price ticket that was used is copied to another column until the end of the day, so the customer can buy another round cheaper with it; a code in that column opens no booth.
+- **20% off another round the same day** (PO decided 25/12): the server computes the price and never trusts one from the iPad. Each old ticket remembers the order that has its discount; a new order with the same code cancels the earlier unpaid one. Once that order is paid the code stops working. Money for a cancelled order goes to staff like any other. The percentage is `repeatPercentOff` in the package list; 0 turns it off.
+- Five wrong old codes in a row on an iPad lock the discount box of that iPad for 5 minutes; tickets at the regular price still sell.
 - Queue numbers restart from A001 every day.
 
 ## 6. API contract

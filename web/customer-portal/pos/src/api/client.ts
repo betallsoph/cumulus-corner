@@ -2,6 +2,7 @@
 //
 //   GET  {API}/catalog              -> Catalog
 //   GET  {API}/status               -> PosStatus
+//   POST {API}/repeat-offers        -> RepeatOffer (404 repeat_code_not_usable, 429 too_many_attempts)
 //   POST {API}/orders               -> Order (503 payment_offline if method=bank while bank offline)
 //   GET  {API}/orders/{id}          -> Order
 //   POST {API}/orders/{id}/cash     -> Order
@@ -12,7 +13,7 @@
 //
 // When VITE_POS_API is empty, page uses mock server (dynamic import, omitted from production build).
 
-import type { Catalog, Order, PosApi, PosStatus } from "./types.ts";
+import type { Catalog, Order, PosApi, PosStatus, RepeatOffer } from "./types.ts";
 import { ApiError, apiErrorFromResponse } from "./errors.ts";
 import { createSseParser, SSE_RECONNECT_DELAYS_MS } from "./sse.ts";
 import { readDeviceKey } from "../storage.ts";
@@ -81,6 +82,11 @@ export function httpPosApi(base: string): PosApi {
     mock: false,
     getCatalog: () => jsonRequest<Catalog>(`${root}/catalog`),
     getStatus: () => jsonRequest<PosStatus>(`${root}/status`),
+    repeatOffer: (code) =>
+      jsonRequest<RepeatOffer>(`${root}/repeat-offers`, {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      }),
     createOrder: (req) =>
       jsonRequest<Order>(`${root}/orders`, {
         method: "POST",

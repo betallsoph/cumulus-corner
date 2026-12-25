@@ -45,7 +45,7 @@ Environment variables are listed in [`.env.example`](.env.example). Shop setting
 | `shop.orderCodePrefix` | Start of every order code, one per shop, all the same length, 3 characters at most with payOS: `DL1` gives `DL1-417` |
 | `bank` | The account SePay watches and prints in its QR code; which provider is tried first (`order`); how long to wait for each. With `enabled: false` the shop takes cash only |
 | `times` | QR code 10 minutes, order kept 30 minutes, ticket code 45 minutes, add-on order kept 30 minutes |
-| `codeGuard` | 5 wrong codes in a row lock the booth for 5 minutes |
+| `codeGuard` | 5 wrong codes in a row lock the booth for 5 minutes. On a ticket iPad, 5 wrong old codes lock the discount box for 5 minutes |
 | `boothDevices` | Which booth number a booth device id is |
 | `deviceNames` | iPad names on the staff board. An iPad without a name leaves the board 10 minutes after it goes off |
 | `backup.dir` | Where a copy goes after each shift closes, kept for `keepDays` days. `null` means no copies |

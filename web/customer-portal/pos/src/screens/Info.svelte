@@ -142,7 +142,7 @@
         ? ({ flex: '0 0 auto', alignSelf: 'flex-start', paddingBottom: '44px' } as const)
         : undefined}
     >
-      <Keypad {lang} {onDigit} {onDelete} {onClear} />
+      <Keypad {lang} label={t(lang, 'info.title')} {onDigit} {onDelete} {onClear} />
     </div>
   </div>
 

@@ -133,6 +133,16 @@ test.describe("Staff board part 2", () => {
     await expect(page.getByTestId("detail-booth")).toHaveText(copy.detailBoothNotYet);
   });
 
+  test("staff see which order is another round at a lower price", async ({ page }) => {
+    await openBoard(page, "demo");
+    const text = copy.discounted("8.000đ");
+    const row = page.locator("[data-testid^=order-row-]").filter({ hasText: text });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("31.000đ");
+    await row.click();
+    await expect(page.getByTestId("detail-amount")).toContainText(text);
+  });
+
   test("money that is not the shop's is closed with a note only", async ({ page }) => {
     await openBoard(page, "quiet", { panel: true });
     await page

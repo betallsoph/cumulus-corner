@@ -111,7 +111,11 @@
             people: String(order?.people ?? ''),
           })}
         </p>
-        <p class="pos-muted">{t(lang, 'pay.amount')}</p>
+        <p class="pos-muted">
+          {order?.discountVnd
+            ? t(lang, 'pay.amountDiscounted', { amount: money(order.discountVnd, lang) })
+            : t(lang, 'pay.amount')}
+        </p>
         <p class="pos-pay__amount tabular">{money(order?.amountVnd ?? 0, lang)}</p>
         <p class="pos-muted">{t(lang, 'pay.note')}</p>
         <p class="tabular">{bank.transferNote}</p>

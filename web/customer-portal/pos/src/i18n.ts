@@ -27,6 +27,17 @@ const vi = {
   "pkg.selected": "Đang chọn",
   "pkg.people": "Nhóm bạn có mấy người?",
   "pkg.needPeople": "Chọn số người để tiếp tục",
+  "repeat.open": "Có mã vé cũ? Giảm {n}%",
+  "repeat.applied": "Đã giảm {n}% nhờ mã vé cũ",
+  "repeat.title": "Nhập mã vé cũ",
+  "repeat.body":
+    "Bạn vừa chụp hôm nay? Nhập mã 6 số của vé đó, lượt này giảm {n}%. Mỗi vé cũ được giảm một lần.",
+  "repeat.checking": "Đang kiểm tra mã",
+  "repeat.refused":
+    "Mã này không được giảm. Mã phải của vé giá thường, đã chụp hôm nay và chưa dùng để giảm lần nào.",
+  "repeat.locked":
+    "Nhập sai nhiều lần quá. Bạn chờ 5 phút rồi thử lại, hoặc quay lại mua giá thường.",
+  "repeat.network": "Chưa kiểm tra được mã. Bạn nhập lại giúp.",
   "info.title": "Nhận ảnh qua Zalo",
   "info.body":
     "Nhập số điện thoại có Zalo. Tiệm gửi mã vé và ảnh của bạn qua Zalo.",
@@ -45,6 +56,7 @@ const vi = {
   "pay.retry": "Thử lại",
   "pay.summary": "{package} · {people} người",
   "pay.amount": "Số tiền",
+  "pay.amountDiscounted": "Số tiền, đã giảm {amount}",
   "pay.note": "Nội dung chuyển khoản",
   "pay.howTo":
     "Mở app ngân hàng, quét mã này. Số tiền và nội dung đã điền sẵn.",
@@ -90,7 +102,7 @@ const vi = {
   "idleWarn.title": "Bạn còn đó không?",
   "idleWarn.body": "Tự về màn chờ sau {s} giây.",
   "idleWarn.stay": "Tôi vẫn đang chọn",
-  "mock.banner": "Đang chạy thử bằng dữ liệu giả, kịch bản: {name}",
+  "mock.banner": "Đang chạy thử bằng dữ liệu giả, kịch bản: {name}. Mã vé cũ để thử: {code}",
 } as const;
 
 export type Key = keyof typeof vi;
@@ -120,6 +132,17 @@ const en: Record<Key, string> = {
   "pkg.selected": "Selected",
   "pkg.people": "How many people?",
   "pkg.needPeople": "Choose the number of people to continue",
+  "repeat.open": "Have an old ticket code? {n}% off",
+  "repeat.applied": "{n}% off with your old ticket",
+  "repeat.title": "Enter your old ticket code",
+  "repeat.body":
+    "Took photos here today? Enter the 6-digit code of that ticket and get {n}% off this round. Each old ticket works once.",
+  "repeat.checking": "Checking your code",
+  "repeat.refused":
+    "This code brings no discount. It must come from a full-price ticket used today, and it works only once.",
+  "repeat.locked":
+    "Too many wrong codes. Please try again in 5 minutes, or go back and pay the regular price.",
+  "repeat.network": "We couldn't check your code. Please enter it again.",
   "info.title": "Get your photos on Zalo",
   "info.body":
     "Enter a phone number that uses Zalo. We will send your ticket code and photos there.",
@@ -138,6 +161,7 @@ const en: Record<Key, string> = {
   "pay.retry": "Try again",
   "pay.summary": "{package} · {people} people",
   "pay.amount": "Amount",
+  "pay.amountDiscounted": "Amount, {amount} off",
   "pay.note": "Transfer note",
   "pay.howTo":
     "Open your banking app and scan this code. The amount and note are filled in for you.",
@@ -182,7 +206,7 @@ const en: Record<Key, string> = {
   "idleWarn.title": "Are you still there?",
   "idleWarn.body": "Returning to the start in {s} seconds.",
   "idleWarn.stay": "I'm still here",
-  "mock.banner": "Demo data, scenario: {name}",
+  "mock.banner": "Demo data, scenario: {name}. Old ticket code to try: {code}",
 };
 
 export const dict = { vi, en } as const;
