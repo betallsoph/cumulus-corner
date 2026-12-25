@@ -1,6 +1,7 @@
 import BoothCamera
 import BoothCore
 import BoothScreens
+import BoothServer
 import BoothSheets
 import BoothStore
 import CoreGraphics
@@ -13,7 +14,11 @@ import os
 @Observable
 final class Studio {
     let flow: FlowModel
-    let pictures = BoothPictures()
+    let pictures: BoothPictures
+    /// The way to the shop server. `nil` while trying the app without one.
+    let shop: ShopLink?
+    /// Why `booth.json` cannot be used, for staff.
+    let settingsProblem: SettingsError?
     /// For the camera menu.
     private(set) var cameras: [CameraInfo] = []
     /// The camera staff picked. `nil` lets the app choose.
@@ -26,6 +31,8 @@ final class Studio {
     @ObservationIgnored private var camera: (any CameraSource)?
     /// Large copies, for drawing the sheet. Photo 1 comes first.
     @ObservationIgnored private var photos: [CGImage] = []
+    /// Made for the first sheet of a visit. The preview, the print and the last screen show it.
+    @ObservationIgnored private var visitCode: String?
     @ObservationIgnored private var lastFrame = ContinuousClock.now
     @ObservationIgnored private let fakeCamera: FakeCamera?
     @ObservationIgnored private let root: URL
@@ -34,8 +41,14 @@ final class Studio {
 
     private static let cameraKey = "cameraID"
 
-    init(flow: FlowModel, usesFakeCamera: Bool, root: URL = SessionFolder.root) {
+    init(
+        flow: FlowModel, pictures: BoothPictures = BoothPictures(), usesFakeCamera: Bool,
+        shop: ShopLink? = nil, settingsProblem: SettingsError? = nil, root: URL = SessionFolder.root
+    ) {
         self.flow = flow
+        self.pictures = pictures
+        self.shop = shop
+        self.settingsProblem = settingsProblem
         self.root = root
         fakeCamera = usesFakeCamera ? FakeCamera() : nil
         cameraID = UserDefaults.standard.string(forKey: Self.cameraKey)
@@ -50,8 +63,12 @@ final class Studio {
     func clear() {
         folder = nil
         photos = []
+        visitCode = nil
         pictures.photos = []
         pictures.sheet = nil
+        pictures.payCode = nil
+        pictures.downloadCode = nil
+        shop?.sender.closeVisit()
     }
 
     // MARK: Camera
@@ -156,36 +173,110 @@ final class Studio {
     /// Draws the sheet the customers are filling. A full one is also saved, ready to print.
     func drawSheet() async {
         guard flow.step == .select, let layout = flow.layout else { return }
-        let picked = flow.choices.select.numbers.filter { photos.indices.contains($0 - 1) }
-            .map { photos[$0 - 1] }
+        let picked = pickedPhotos
         let isFull = picked.count == layout.photoCount
+        let link = downloadLink
         do {
             let (sheet, file) = try await Task.detached(priority: .userInitiated) {
                 () throws -> (CGImage, Data?) in
-                let sheet = try SheetComposer.compose(layout, photos: picked)
+                let sheet = try SheetComposer.compose(
+                    layout, photos: picked, code: try link.map { try QRCode($0) })
                 return (sheet, try isFull ? SheetComposer.png(sheet) : nil)
             }.value
             guard !Task.isCancelled else { return }
             pictures.sheet = sheet
-            if let file { try folder?.saveSheet(file) }
+            if let file, !flow.choices.select.isConfirmed { try folder?.saveSheet(file) }
         } catch {
             log.error("no sheet: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private var pickedPhotos: [CGImage] {
+        flow.choices.select.numbers.filter { photos.indices.contains($0 - 1) }
+            .map { photos[$0 - 1] }
+    }
+
+    private func codeOfThisVisit() -> String {
+        let code = visitCode ?? VisitCode.make()
+        visitCode = code
+        return code
+    }
+
+    /// What the QR code says. `nil` without a ticket, or when the shop has no download page.
+    private var downloadLink: String? {
+        guard let shop, flow.ticket != nil else { return nil }
+        return shop.settings.downloadLink(for: codeOfThisVisit())
+    }
+
+    /// The customers are done choosing. The sheet is drawn once more from exactly that choice,
+    /// kept on disk and handed over, while they move on.
+    func printSheet() {
+        guard flow.choices.select.isConfirmed, let shop, let ticket = flow.ticket, let folder,
+            let layout = flow.layout
+        else { return }
+        let picked = pickedPhotos
+        let code = codeOfThisVisit()
+        let link = downloadLink
+        Task {
+            do {
+                let (sheet, turned) = try await Task.detached(priority: .userInitiated) {
+                    () throws -> (Data, Data?) in
+                    let sheet = try SheetComposer.compose(
+                        layout, photos: picked, code: try link.map { try QRCode($0) })
+                    let isLying = sheet.width > sheet.height
+                    return (
+                        try SheetComposer.png(sheet),
+                        try isLying ? SheetComposer.png(SheetComposer.forPrinter(sheet)) : nil
+                    )
+                }.value
+                try folder.saveSheet(sheet)
+                if let turned { try folder.savePrinterSheet(turned) }
+                try shop.send(folder, of: ticket, code: code)
+                guard flow.ticket == ticket else { return }
+                pictures.downloadCode = link.flatMap { try? QRCode($0).picture() }
+            } catch {
+                log.error("no print: \(String(describing: error), privacy: .public)")
+                if flow.ticket == ticket { flow.sheetFailed() }
+            }
         }
     }
 }
 
 extension Studio {
-    /// Tests never touch the real camera; `-fakeCamera YES` does the same by hand.
+    /// Tests never touch the real camera or the shop. `-fakeCamera YES` and `-tryOut YES` do the
+    /// same by hand.
     static func forThisLaunch() -> Studio {
         let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        let settings = UserDefaults.standard
+        let options = UserDefaults.standard
         let countdown =
-            settings.object(forKey: "countdown") == nil
-            ? Shooting.countdownSeconds : settings.integer(forKey: "countdown")
+            options.object(forKey: "countdown") == nil
+            ? Shooting.countdownSeconds : options.integer(forKey: "countdown")
         // The frames are part of the app, so a broken one is a mistake to fix before shipping.
         let layouts = (try? SheetLayouts.all()) ?? []
+
+        var settings: BoothSettings?
+        var problem: SettingsError?
+        if !isTesting && !options.bool(forKey: "tryOut") {
+            do {
+                settings = try BoothSettings.read()
+            } catch {
+                problem = error as? SettingsError ?? .unreadable
+            }
+        }
+        let mode: BoothMode =
+            problem != nil ? .brokenSettings : settings == nil ? .tryOut : .shop
+        let flow = FlowModel(
+            booth: settings?.booth ?? BoothIdentity(number: 1), mode: mode, layouts: layouts,
+            countdownSeconds: countdown)
+        let pictures = BoothPictures()
+        let shop = settings.map {
+            ShopLink(
+                flow: flow, pictures: pictures, settings: $0, servers: Servers(GatewayClient($0)))
+        }
+        if let shop { Task { await shop.sender.run() } }
         return Studio(
-            flow: FlowModel(layouts: layouts, countdownSeconds: countdown),
-            usesFakeCamera: isTesting || settings.bool(forKey: "fakeCamera"))
+            flow: flow, pictures: pictures,
+            usesFakeCamera: isTesting || options.bool(forKey: "fakeCamera"), shop: shop,
+            settingsProblem: problem)
     }
 }
