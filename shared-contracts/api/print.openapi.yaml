@@ -1,0 +1,355 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner - Print API
+  description: |
+    Proposed draft; to be decided when printing is tried on the real printer.
+    Source document: `shared-contracts/api/print.md`.
+    `Authorization: Device <key>` on every call; the gateway checks it. A `booth` key may call
+    `/booth/`, a `staff-pc` key may call `/staff/`.
+    The booth number comes from the device id through the settings of print-worker, never from the booth.
+    Data types refer to JSON Schema under `shared-contracts/schemas/`.
+  version: 0.1.0-proposed
+
+servers:
+  - url: /api/print
+    description: Print API base path behind the shop gateway
+
+security:
+  - DeviceAuth: []
+
+paths:
+  /booth/jobs/{id}:
+    put:
+      operationId: putPrintJob
+      summary: Hand over one finished picture to print, once
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+        - name: copies
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: kind
+          in: query
+          required: true
+          schema:
+            enum: [package, extra]
+        - name: sessionId
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema:
+              description: A picture of 1200x1800 dots, 20 MB at most
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The same job, when it is sent again
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJob"
+        "201":
+          description: New job, already safe on disk
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJob"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: job_conflict (this id was used for another picture or number of copies)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "413":
+          description: request_too_large
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: getPrintJob
+      summary: One job of this booth
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: PrintJob
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJob"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: job_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/jobs:
+    get:
+      operationId: listPrintJobs
+      summary: Jobs of one day, newest first; today's list also has older jobs that are not finished
+      parameters:
+        - name: day
+          in: query
+          required: false
+          description: Day at the shop, today when missing
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: PrintJobList
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJobList"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/jobs/{id}/retry:
+    post:
+      operationId: retryPrintJob
+      summary: Give a stuck job to a printer again if the printer lost it
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: PrintJob
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJob"
+        "404":
+          description: job_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (the job is not stuck)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/jobs/{id}/reprint:
+    post:
+      operationId: reprintPrintJob
+      summary: Print the same picture again as a new job
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/print.schema.json#/$defs/ReprintRequest"
+      responses:
+        "201":
+          description: The new job
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJob"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: job_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (the first job is not done or stuck)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "410":
+          description: picture_deleted
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/jobs/{id}/cancel:
+    post:
+      operationId: cancelPrintJob
+      summary: Stop a job
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/print.schema.json#/$defs/CancelPrintRequest"
+      responses:
+        "200":
+          description: PrintJob
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrintJob"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: job_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (the job is done or cancelled)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/printers:
+    get:
+      operationId: listPrinters
+      summary: Every printer of the shop
+      responses:
+        "200":
+          description: PrinterList
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrinterList"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/printers/{id}/paper-loaded:
+    post:
+      operationId: paperLoaded
+      summary: Staff put paper in the tray
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/print.schema.json#/$defs/PaperLoadedRequest"
+      responses:
+        "200":
+          description: PrinterStatus
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/print.schema.json#/$defs/PrinterStatus"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: printer_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /staff/events:
+    get:
+      operationId: printEvents
+      summary: Live channel (Server-Sent Events)
+      description: |
+        Events `print_job` (data is a PrintJob) and `printer` (data is a PrinterStatus). One `printer`
+        event for each printer comes first. `: ping` every 15 seconds.
+      responses:
+        "200":
+          description: Event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    DeviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Value `Device <key>` for this machine.
+
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Error:
+      description: Generic error
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"

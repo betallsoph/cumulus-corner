@@ -108,6 +108,50 @@ jobs:
           cd services/core-services/payment
           CONTRACT_BASE_URL=http://127.0.0.1:7001 npm run test:fake
 
+  print-worker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: services/core-services/print-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/core-services/print-worker/go.mod
+          cache-dependency-path: services/core-services/print-worker/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: CUPS for the test with a real print server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cups
+      - name: go test
+        env:
+          # Without this the test would be left out when CUPS is missing.
+          REQUIRE_CUPS: "1"
+        run: go test -race -count=1 ./...
+
   gateway-e2e:
     runs-on: ubuntu-latest
     strategy:

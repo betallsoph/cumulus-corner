@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "print.schema.json",
+  "$defs": {
+    "PrintKind": { "enum": ["package", "extra", "reprint"] },
+    "PrintState": { "enum": ["waiting", "printing", "done", "stuck", "cancelled"] },
+    "PrintReason": {
+      "enum": [
+        "paper_empty",
+        "paper_jam",
+        "cover_open",
+        "ink_empty",
+        "printer_offline",
+        "too_slow",
+        "unknown"
+      ]
+    },
+    "PrintJob": {
+      "description": "One print job. It is printed once, however often the booth sends it.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+        "boothNumber": { "type": "integer", "minimum": 1 },
+        "sessionId": { "type": ["string", "null"], "minLength": 1 },
+        "kind": { "$ref": "#/$defs/PrintKind" },
+        "copies": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "state": { "$ref": "#/$defs/PrintState" },
+        "reason": {
+          "description": "Only when stuck.",
+          "anyOf": [{ "$ref": "#/$defs/PrintReason" }, { "type": "null" }]
+        },
+        "printerId": { "type": ["string", "null"], "minLength": 1 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "startedAt": { "type": ["string", "null"], "format": "date-time" },
+        "finishedAt": { "type": ["string", "null"], "format": "date-time" },
+        "reprintOf": {
+          "description": "The first job, when kind is reprint.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "note": {
+          "description": "Why staff reprinted or cancelled; while stuck it may say what staff must check.",
+          "type": ["string", "null"],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "boothNumber",
+        "sessionId",
+        "kind",
+        "copies",
+        "state",
+        "reason",
+        "printerId",
+        "createdAt",
+        "startedAt",
+        "finishedAt",
+        "reprintOf",
+        "note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "stuck" } } },
+          "then": { "properties": { "reason": { "$ref": "#/$defs/PrintReason" } } },
+          "else": { "properties": { "reason": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "reprint" } } },
+          "then": { "properties": { "reprintOf": { "type": "string" } } },
+          "else": { "properties": { "reprintOf": { "type": "null" } } }
+        }
+      ]
+    },
+    "PrintJobList": {
+      "description": "Body of GET /staff/jobs.",
+      "type": "object",
+      "properties": {
+        "jobs": { "type": "array", "items": { "$ref": "#/$defs/PrintJob" } }
+      },
+      "required": ["jobs"],
+      "additionalProperties": false
+    },
+    "PrinterStatus": {
+      "description": "One printer as staff see it.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "state": { "enum": ["idle", "printing", "stopped", "offline"] },
+        "reasons": { "type": "array", "items": { "$ref": "#/$defs/PrintReason" }, "uniqueItems": true },
+        "sheetsLeft": { "type": "integer", "minimum": 0 },
+        "trayCapacity": { "type": "integer", "minimum": 1 },
+        "paperLow": { "type": "boolean" },
+        "inks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "percent": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+            },
+            "required": ["name", "percent"],
+            "additionalProperties": false
+          }
+        },
+        "waitingJobs": {
+          "description": "One line for the whole shop, so every printer shows the same number.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "state",
+        "reasons",
+        "sheetsLeft",
+        "trayCapacity",
+        "paperLow",
+        "inks",
+        "waitingJobs"
+      ],
+      "additionalProperties": false
+    },
+    "PrinterList": {
+      "description": "Body of GET /staff/printers.",
+      "type": "object",
+      "properties": {
+        "printers": { "type": "array", "items": { "$ref": "#/$defs/PrinterStatus" } }
+      },
+      "required": ["printers"],
+      "additionalProperties": false
+    },
+    "ReprintRequest": {
+      "description": "Body for POST /staff/jobs/{id}/reprint.",
+      "type": "object",
+      "properties": {
+        "copies": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 300 }
+      },
+      "required": ["copies", "note"],
+      "additionalProperties": false
+    },
+    "CancelPrintRequest": {
+      "description": "Body for POST /staff/jobs/{id}/cancel.",
+      "type": "object",
+      "properties": {
+        "note": { "type": "string", "minLength": 1, "maxLength": 300 }
+      },
+      "required": ["note"],
+      "additionalProperties": false
+    },
+    "PaperLoadedRequest": {
+      "description": "Body for POST /staff/printers/{id}/paper-loaded.",
+      "type": "object",
+      "properties": {
+        "sheets": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["sheets"],
+      "additionalProperties": false
+    }
+  }
+}

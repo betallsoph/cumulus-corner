@@ -12,7 +12,7 @@ OpenAPI: `shared-contracts/api/print.openapi.yaml`. Data types: `shared-contract
 
 - Base address for the booth: the gateway plus `/api/print/booth`. For the staff board: the gateway plus `/api/print/staff`.
 - Every call sends `Authorization: Device <key>`; the gateway checks it. The booth number comes from the device id through the settings of `print-worker` and is **never** sent by the booth.
-- **A job is printed once.** The booth makes the job id (a UUID) before the first try and keeps it. Sending the same id again never prints again.
+- **A job is printed once.** The booth makes the job id (a UUID) before the first try and keeps it. Sending the same id again never prints again. Answers write the id in small letters.
 
 | HTTP | `code` | When |
 |---|---|---|
@@ -47,7 +47,7 @@ interface PrintJob {
   startedAt: string | null;
   finishedAt: string | null;
   reprintOf: string | null;      // the first job, when kind is "reprint"
-  note: string | null;           // why staff reprinted or cancelled
+  note: string | null;           // why staff reprinted or cancelled; while stuck it may say what staff must check
 }
 
 interface PrinterStatus {
@@ -59,11 +59,14 @@ interface PrinterStatus {
   trayCapacity: number;
   paperLow: boolean;
   inks: { name: string; percent: number | null }[];
-  waitingJobs: number;
+  waitingJobs: number;           // one line for the whole shop, so every printer shows the same number
 }
 ```
 
 - `waiting`: received and saved, not yet given to a printer. `printing`: a printer has it. `stuck`: it needs staff; once staff fix the printer the same job goes on by itself and becomes `printing`, then `done`.
+- `too_slow`: one sheet took longer than the limit in the settings (60 seconds). Each sheet of a job has its own 60 seconds.
+- `unknown` with a `note`: nobody can know whether a sheet came out (for example the power went while it was printing). `print-worker` never prints it again by itself. Staff look at the output tray: not there, call `retry`; already there, call `cancel`.
+- When no printer has been able to print for 60 seconds, waiting jobs become `stuck` too, with `printerId: null`. They go on by themselves when a printer works again.
 - The L8050 may not report the paper left in the tray, so `sheetsLeft` is counted: full when staff press "loaded", minus one for each printed sheet. `paperLow` turns on at the number set in the settings (default 2 left of 20).
 
 ## 3. Booth routes
@@ -82,14 +85,16 @@ interface PrinterStatus {
 | Call | Sends | Returns |
 |---|---|---|
 | `GET {API}/jobs?day=YYYY-MM-DD` | | 200 `{ jobs: PrintJob[] }`, newest first; today's list also has older jobs that are not finished |
-| `POST {API}/jobs/{id}/retry` | | 200 `PrintJob`; only when `stuck`; gives the job to a printer again if the printer lost it; 409 |
+| `POST {API}/jobs/{id}/retry` | | 200 `PrintJob`; only when `stuck`; gives the job to a printer again if the printer lost it, changes nothing if a printer still has it; 409 |
 | `POST {API}/jobs/{id}/reprint` | `{ copies: number, note: string }` | 201 a new `PrintJob` with `kind: "reprint"`; 409 if the first job is not `done` or `stuck`; 410 |
 | `POST {API}/jobs/{id}/cancel` | `{ note: string }` | 200 `PrintJob`; 409 if it is `done` or `cancelled` |
 | `GET {API}/printers` | | 200 `{ printers: PrinterStatus[] }` |
 | `POST {API}/printers/{id}/paper-loaded` | `{ sheets: number }` | 200 `PrinterStatus` |
 | `GET {API}/events` | | live channel below |
 
-Live channel, same rules as the staff board contract (`: ping` every 15 seconds, reconnect after 1, 2, 5, 10 seconds):
+- `note` has 1 to 300 characters. `copies` is from 1 to 12. `sheets` is how many sheets are in the tray now, from 1 to `trayCapacity`.
+
+Live channel, same rules as the staff board contract (`: ping` every 15 seconds, reconnect after 1, 2, 5, 10 seconds). When a board connects, the server first sends one `printer` event for each printer:
 
 ```
 event: print_job

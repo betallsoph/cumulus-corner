@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -25,13 +26,18 @@ func Middleware(next http.Handler) http.Handler {
 			"deviceKind", wrapped.deviceKind,
 			"shopId", wrapped.shopID,
 			"method", r.Method,
-			"path", path,
+			"path", hideVisitCode(path),
 			"status", wrapped.status,
 			"durationMs", time.Since(start).Milliseconds(),
 			"bytes", wrapped.bytes,
 		)
 	})
 }
+
+// Whoever has the code of a visit can open the customer's photos (media.en.md, section 1).
+var visitCode = regexp.MustCompile(`^(/api/media/.*?/sessions/[^/]{0,4})[^/]*`)
+
+func hideVisitCode(path string) string { return visitCode.ReplaceAllString(path, "$1...") }
 
 type writer struct {
 	http.ResponseWriter
