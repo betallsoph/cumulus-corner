@@ -37,6 +37,7 @@ CREATE TABLE print.sheets (
   number      integer NOT NULL,
   printer_id  text NOT NULL,
   ipp_job_id  integer,
+  ipp_started integer,
   state       text NOT NULL CHECK (state IN
               ('creating', 'sending', 'printing', 'cancelling', 'held', 'done', 'lost', 'cancelled')),
   created_at  timestamptz NOT NULL,
@@ -47,6 +48,8 @@ CREATE UNIQUE INDEX sheets_once ON print.sheets (job_id, number) WHERE state NOT
 CREATE UNIQUE INDEX sheets_one_per_printer ON print.sheets (printer_id)
   WHERE state IN ('creating', 'sending', 'printing', 'cancelling');
 
+COMMENT ON COLUMN print.sheets.ipp_started IS
+  'time-at-processing of the print queue. When it changes, the queue started the sheet again from the beginning';
 COMMENT ON COLUMN print.sheets.state IS
   'creating: asked the print queue for a job, no picture sent, so nothing can print. '
   'sending: the picture is on its way, from here a sheet may come out. '

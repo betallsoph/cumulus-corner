@@ -59,6 +59,7 @@ type job struct {
 	state   int
 	reasons string
 	picture []byte
+	started int
 }
 
 // Printer is one fake printer. Use New.
@@ -169,11 +170,14 @@ func (p *Printer) run() {
 			current.state, current.reasons, p.abort = ipp.JobAborted, "aborted-by-system", false
 		case p.fault == Paused:
 			// CUPS puts the job back in line and would start the sheet again after a resume.
-			current.state, spent = ipp.JobPending, 0
+			current.state, current.started, spent = ipp.JobPending, 0, 0
 		case p.blockedLocked() != "":
 			current.state = ipp.JobStopped
 		default:
 			current.state = ipp.JobProcessing
+			if current.started == 0 {
+				current.started = int(time.Now().Unix())
+			}
 			if p.fault == Slow {
 				spent += step / 100
 			} else {
@@ -288,6 +292,11 @@ func (p *Printer) answer(request *ipp.Message, document []byte, uri string) *ipp
 			documents = 1
 		}
 		g.Add("number-of-documents", ipp.TagInteger, documents)
+		if j.started == 0 {
+			g.Add("time-at-processing", ipp.TagNoValue, nil)
+		} else {
+			g.Add("time-at-processing", ipp.TagInteger, j.started)
+		}
 	}
 	find := func() *job {
 		id, _ := op.Get("job-id").Int()

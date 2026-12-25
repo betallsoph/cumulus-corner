@@ -31,6 +31,7 @@ type sheet struct {
 	Copies    int
 	PrinterID string
 	IPPJob    *int
+	Started   *int
 	State     sheetState
 	CreatedAt time.Time
 	Picture   *string
@@ -50,7 +51,7 @@ func (q *Queue) sheets(ctx context.Context, where string, args ...any) ([]*sheet
 func querySheets(ctx context.Context, db interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }, where string, args ...any) ([]*sheet, error) {
-	rows, err := db.Query(ctx, `SELECT s.id, s.job_id::text, s.number, j.copies, s.printer_id, s.ipp_job_id, s.state,
+	rows, err := db.Query(ctx, `SELECT s.id, s.job_id::text, s.number, j.copies, s.printer_id, s.ipp_job_id, s.ipp_started, s.state,
 		s.created_at, j.picture, j.state, j.reason
 		FROM print.sheets s JOIN print.jobs j ON j.id = s.job_id WHERE `+where, args...)
 	if err != nil {
@@ -58,7 +59,7 @@ func querySheets(ctx context.Context, db interface {
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*sheet, error) {
 		s := &sheet{}
-		return s, row.Scan(&s.ID, &s.JobID, &s.Number, &s.Copies, &s.PrinterID, &s.IPPJob, &s.State,
+		return s, row.Scan(&s.ID, &s.JobID, &s.Number, &s.Copies, &s.PrinterID, &s.IPPJob, &s.Started, &s.State,
 			&s.CreatedAt, &s.Picture, &s.JobState, &s.JobReason)
 	})
 }
@@ -187,6 +188,12 @@ func (q *Queue) created(ctx context.Context, s *sheet, ippJob int) (bool, error)
 	err := q.pool.QueryRow(ctx, `UPDATE print.sheets SET ipp_job_id = $2,
 		state = CASE state WHEN 'creating' THEN 'sending' ELSE state END WHERE id = $1 RETURNING state`, s.ID, ippJob).Scan(&s.State)
 	return s.State == sheetSending, err
+}
+
+// started saves when the print queue began to work on the sheet.
+func (q *Queue) started(ctx context.Context, s *sheet, at int) error {
+	_, err := q.pool.Exec(ctx, `UPDATE print.sheets SET ipp_started = $2 WHERE id = $1`, s.ID, at)
+	return err
 }
 
 func (q *Queue) delivered(ctx context.Context, s *sheet) error {

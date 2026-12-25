@@ -78,11 +78,11 @@ func Open(ctx context.Context, databaseURL string, folder pictures.Folder, cfg C
 func (q *Queue) prepare(ctx context.Context) error {
 	// A program that just stopped may still hold the lock for a moment.
 	var err error
-	for range 20 {
+	for range 50 {
 		if err = q.guard.check(ctx); !errors.Is(err, ErrNotAlone) {
 			break
 		}
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(100 * time.Millisecond)
 	}
 	if err != nil {
 		return err

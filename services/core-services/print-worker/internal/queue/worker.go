@@ -290,13 +290,20 @@ func (w *worker) follow(ctx context.Context, s *sheet) (next *sheet, err error) 
 		// the picture arrives late. The next step sees it ended and empty, and starts a new one.
 		return nil, w.cancel(ctx, job.ID)
 
-	case job.State == ipp.JobPending && w.paused():
-		// CUPS put the job back and stopped the queue. When somebody resumes the queue it would
-		// print the sheet from the start, although a first copy may have come out.
+	case job.State == ipp.JobPending && w.paused(),
+		s.Started != nil && job.Started != 0 && job.Started != *s.Started:
+		// CUPS put the job back in line and will start the sheet from the beginning when somebody
+		// resumes the queue, or it already did so, for example after a power cut. A first copy may
+		// have come out, so CUPS must not go on by itself.
 		if err := w.cancel(ctx, job.ID); err != nil {
 			return nil, err
 		}
 		return end(sheetHeld)
+	}
+	if s.Started == nil && job.Started != 0 {
+		if err := w.q.started(ctx, s, job.Started); err != nil {
+			return nil, err
+		}
 	}
 	if s.State == sheetSending {
 		return nil, w.q.delivered(ctx, s)

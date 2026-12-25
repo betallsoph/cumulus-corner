@@ -99,12 +99,16 @@ type Marker struct {
 
 // JobInfo is what the queue says about one job.
 type JobInfo struct {
-	ID        int
-	Name      string
-	State     int
-	Reasons   []string
-	Message   string
+	ID      int
+	Name    string
+	State   int
+	Reasons []string
+	Message string
+	// Documents is -1 when the queue does not say.
 	Documents int
+	// Started is when the queue last began to work on the job, 0 when it has not. The unit is up to
+	// the queue; a new value means it began again from the start.
+	Started int
 }
 
 func (c *Client) request(op uint16) (*Message, *Group) {
@@ -222,7 +226,7 @@ func (c *Client) SendDocument(ctx context.Context, id int, format string, docume
 
 func jobAttributes(g *Group) {
 	g.Add("requested-attributes", TagKeyword, "job-id", "job-name", "job-state", "job-state-reasons",
-		"job-printer-state-message", "number-of-documents")
+		"job-printer-state-message", "number-of-documents", "time-at-processing")
 }
 
 func readJob(g *Group) JobInfo {
@@ -230,7 +234,12 @@ func readJob(g *Group) JobInfo {
 		Message: g.Get("job-printer-state-message").Str()}
 	info.ID, _ = g.Get("job-id").Int()
 	info.State, _ = g.Get("job-state").Int()
-	info.Documents, _ = g.Get("number-of-documents").Int()
+	info.Started, _ = g.Get("time-at-processing").Int()
+	var told bool
+	if info.Documents, told = g.Get("number-of-documents").Int(); !told {
+		// Without this answer nobody can say that the queue has no picture.
+		info.Documents = -1
+	}
 	return info
 }
 
