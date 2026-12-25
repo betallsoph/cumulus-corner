@@ -12,6 +12,8 @@ export interface AddonItem {
   id: string;
   priceVnd: number;
   maxPerOrder: number;
+  /** Only on a reshoot: how many more shots the customer gets. */
+  shots?: number;
   [other: string]: unknown;
 }
 export interface Catalog {
@@ -29,6 +31,9 @@ export function loadCatalog(settings: Settings): Catalog {
   } as Catalog;
   for (const row of [...catalog.packages.packages, ...catalog.addons.items]) {
     if (!Number.isInteger(row.priceVnd) || row.priceVnd <= 0) throw new Error(`catalog: bad price for "${row.id}"`);
+  }
+  for (const { id, shots } of catalog.addons.items) {
+    if (shots !== undefined && !(Number.isInteger(shots) && shots > 0)) throw new Error(`catalog: bad shots for "${id}"`);
   }
   return catalog;
 }

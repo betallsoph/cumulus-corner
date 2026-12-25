@@ -220,6 +220,34 @@ test("add-on order from the booth", async () => {
   await board.stop();
 });
 
+test("the booth starts a session and sells a few more shots", async () => {
+  await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 613_000 });
+  const order = (await staff("POST", "/tickets", { packageId: "nhom-ban", people: 4, note: null })).body;
+  const { sessionId } = (await booth("POST", "/tickets/redeem", { code: order.handover.pin })).body;
+  const items = [{ id: "reshoot_3", quantity: 1 }];
+  const ask = (over: object = {}) => booth("POST", "/addons", { items, paymentMethod: "cash", sessionId, ...over });
+  await expectError(booth("POST", "/addons", { items, paymentMethod: "cash" }), 400, "invalid_request");
+  await expectError(ask({ items: [{ id: "reshoot_3", quantity: 2 }] }), 400, "invalid_request");
+  await expectError(ask({ items: [...items, { id: "reshoot_1", quantity: 1 }] }), 400, "invalid_request");
+  await expectError(ask({ items: [...items, { id: "extra_print", quantity: 1 }] }), 400, "invalid_request");
+  await expectError(ask({ sessionId: "nope" }), 404, "session_not_found");
+
+  const byQr = await ask({ items: [{ id: "reshoot_1", quantity: 1 }], paymentMethod: "qr" });
+  assertShape("staff.AddonOrder", byQr.body);
+  assert.deepEqual([byQr.status, byQr.body.totalVnd, byQr.body.status], [201, 15_000, "awaiting_payment"]);
+  const byCash = await ask();
+  assertShape("staff.AddonOrder", byCash.body);
+  assert.deepEqual([byCash.body.status, byCash.body.totalVnd, byCash.body.sessionId], ["awaiting_cash", 20_000, sessionId]);
+  assert.equal((await booth("GET", `/addons/${byQr.body.id}`)).body.status, "cancelled");
+
+  const paid = await staff("POST", `/addons/${byCash.body.id}/confirm-cash`);
+  assert.deepEqual([paid.body.status, paid.body.printState, paid.body.digitalUnlocked], ["paid", "none", false]);
+  await expectError(ask(), 409, "invalid_state");
+  const print = await ask({ items: [{ id: "extra_print", quantity: 1 }] });
+  assert.deepEqual([print.status, print.body.sessionId], [201, sessionId]);
+  await staff("POST", "/shift/close", { countedAmountVnd: 732_000, note: null });
+});
+
 test("the booth trades a ticket code for a session, once", async () => {
   const shift = await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 613_000 });
   assert.equal(shift.status, 201);

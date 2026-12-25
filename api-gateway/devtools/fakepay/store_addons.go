@@ -21,6 +21,9 @@ type addonRecord struct {
 	digitalUnlocked bool
 	createdAt       time.Time
 	paidAt          *time.Time
+	bankExpiresAt   time.Time
+	sessionID       string
+	isReshoot       bool
 }
 
 func (s *Store) addonPriceTable() (map[string]map[string]any, error) {
@@ -57,6 +60,8 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 	if method != "cash" && method != "qr" {
 		return nil, errors.New("invalid request")
 	}
+	sessionID, _ := body["sessionId"].(string)
+	isReshoot := false
 	lineItems := make([]map[string]any, 0, len(rawItems))
 	total := 0
 	for _, row := range rawItems {
@@ -76,6 +81,9 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		if max > 0 && qty > max {
 			return nil, errors.New("invalid quantity")
 		}
+		if _, ok := def["shots"]; ok {
+			isReshoot = true
+		}
 		priceF, _ := def["priceVnd"].(float64)
 		price := int(priceF)
 		amount := price * qty
@@ -87,8 +95,21 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 	if total < 1 {
 		return nil, errors.New("invalid request")
 	}
+	if isReshoot && (len(rawItems) != 1 || sessionID == "") {
+		return nil, errors.New("a reshoot is ordered alone and needs a session")
+	}
 	now := s.now()
 	s.mu.Lock()
+	if sessionID != "" && !s.isSessionOfLocked(deviceID, sessionID) {
+		s.mu.Unlock()
+		return nil, ErrSessionNotFound
+	}
+	if isReshoot {
+		if err := s.makeRoomForReshootLocked(sessionID); err != nil {
+			s.mu.Unlock()
+			return nil, err
+		}
+	}
 	s.addonSeq++
 	id := fmt.Sprintf("addon-%d", s.addonSeq)
 	status := "awaiting_payment"
@@ -99,15 +120,33 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		id: id, boothNumber: booth, deviceID: deviceID, items: lineItems,
 		totalVnd: total, paymentMethod: method, status: status,
 		printState: "none", digitalUnlocked: false, createdAt: now,
+		bankExpiresAt: now.Add(10 * time.Minute), sessionID: sessionID, isReshoot: isReshoot,
 	}
 	s.addons[id] = rec
+	out := addonToJSON(rec)
 	s.mu.Unlock()
 	if method == "qr" {
 		s.scheduleAddonAutoPay(id)
 	}
-	out := addonToJSON(rec)
 	go s.broadcastStaffAddon(out)
 	return out, nil
+}
+
+// makeRoomForReshootLocked cancels an unpaid reshoot of the session, so the customer can start over.
+func (s *Store) makeRoomForReshootLocked(sessionID string) error {
+	for _, rec := range s.addons {
+		if !rec.isReshoot || rec.sessionID != sessionID || rec.status == "cancelled" {
+			continue
+		}
+		if rec.status == "paid" {
+			return ErrReshootPaid
+		}
+		reason := "Khách đặt lại đơn chụp lại"
+		rec.status = "cancelled"
+		rec.cancelReason = &reason
+		go s.broadcastStaffAddon(addonToJSON(rec))
+	}
+	return nil
 }
 
 func (s *Store) scheduleAddonAutoPay(id string) {
@@ -119,14 +158,15 @@ func (s *Store) scheduleAddonAutoPay(id string) {
 		s.mu.Unlock()
 		return
 	}
-	time.Sleep(d)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	rec, ok := s.addons[id]
-	if !ok || rec.status != "awaiting_payment" {
-		return
-	}
-	_ = s.markAddonPaidLocked(rec)
+	time.AfterFunc(d, func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		rec, ok := s.addons[id]
+		if !ok || rec.status != "awaiting_payment" {
+			return
+		}
+		_ = s.markAddonPaidLocked(rec)
+	})
 }
 
 func (s *Store) markAddonPaidLocked(rec *addonRecord) error {
@@ -250,12 +290,29 @@ func addonToJSON(rec *addonRecord) map[string]any {
 	} else {
 		paidAt = nil
 	}
-	return map[string]any{
+	var sessionID any
+	if rec.sessionID != "" {
+		sessionID = rec.sessionID
+	}
+	out := map[string]any{
 		"id": rec.id, "boothNumber": rec.boothNumber, "items": rec.items,
 		"totalVnd": rec.totalVnd, "paymentMethod": rec.paymentMethod, "status": rec.status,
 		"cancelReason": cancel, "printState": rec.printState, "digitalUnlocked": rec.digitalUnlocked,
 		"createdAt": rec.createdAt.Format(time.RFC3339), "paidAt": paidAt,
+		"sessionId": sessionID,
 	}
+	if rec.paymentMethod == "qr" {
+		code := strings.ToUpper(rec.id)
+		out["code"] = code
+		out["bank"] = nil
+		if rec.status == "awaiting_payment" {
+			out["bank"] = map[string]any{
+				"qrPayload": "MOCK", "transferNote": code + " Cumulus",
+				"expiresAt": rec.bankExpiresAt.Format(time.RFC3339),
+			}
+		}
+	}
+	return out
 }
 
 func (s *Store) broadcastStaffAddon(order map[string]any) { s.broadcastStaff("addon", order) }

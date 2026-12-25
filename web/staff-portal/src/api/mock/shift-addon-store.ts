@@ -1,5 +1,6 @@
 import addonsJson from "../../../../../shared-contracts/data/addons.json";
 import type {
+  AddonItemId,
   AddonOrder,
   CashEntry,
   DiscrepancyAlert,
@@ -70,7 +71,7 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
   let alertSeq = 0;
 
   const catalog = addonsJson.items as {
-    id: "extra_print" | "digital_upgrade";
+    id: AddonItemId;
     priceVnd: number;
     maxPerOrder: number;
   }[];

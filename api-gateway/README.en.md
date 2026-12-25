@@ -47,6 +47,8 @@ Stand-in until the real booth app exists: creates add-on orders through the gate
 | `CUMULUS_BOOTH_DEVICE_KEY` or `-key` | Booth device key (never put a real key in a README) |
 | `-prints N` | Extra print count (omit or 0 for none) |
 | `-digital` | Include digital files and video upgrade |
+| `-reshoot N` | 1 or 3 more shots; ordered alone and needs `-session` |
+| `-session ID` | `sessionId` returned by `-redeem`, the session the order belongs to |
 | `-pay cash` or `qr` | Pay at counter or QR at the booth |
 | `-redeem 123456` | Trade a 6-digit ticket code for a photo session; not combined with the add-on flags |
 

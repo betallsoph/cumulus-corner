@@ -55,7 +55,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
 - [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ.
-- [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và món `reshoot` (chụp thêm vài tấm), giá và số tấm nằm trong bảng món mua thêm. Bảng nhân viên hiện đúng tên món. Nhánh `booth-contract` viết ngày 23/12 còn theo cách cũ (nguyên một lượt, nửa giá gói) nên phải sửa lại, và tệp `0002` của nó phải đổi thành số còn trống.
+- [x] `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và hai món `reshoot_1`, `reshoot_3` (chụp thêm 1 hoặc 3 tấm), giá và số tấm nằm trong `addons.json`; mỗi phiên trả tiền chụp lại một lần. Bảng nhân viên hiện đúng tên món.
+- [ ] `tickets/redeem`: trả thêm `package`. Bản nháp nằm ở nhánh `booth-contract`; phần chụp lại trong nhánh đó là cách cũ, bỏ đi.
 - [ ] Sửa `booth.md`, `booth.en.md`, OpenAPI, máy chủ giả bằng Go, dịch vụ thật bằng Node.js, bài kiểm hợp đồng.
 - [ ] `shared-contracts/layout/`: schema và hai mẫu tạm (một cho dải 4 ô, một cho tấm lớn một ảnh).
 
