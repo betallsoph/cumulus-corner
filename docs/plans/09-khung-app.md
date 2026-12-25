@@ -5,7 +5,7 @@ Tệp này nói app buồng chụp (`cumulus-corner-app/`) chia thư mục ra sa
 Bản tiếng Anh: [`09-khung-app.en.md`](09-khung-app.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc: `docs/cumulus-plan-context-global.docx`, mục 4.7, 4.10, 5.9. App làm gì thì theo [`08-app-buong-chup.md`](08-app-buong-chup.md); code nằm ở đâu thì theo tệp này.
-- Tình trạng: PO nói ngày 25/12: app sẽ phát triển theo kiểu cập nhật liên tục, chắp vá liên tục, nên phải có khung và chia thư mục kỹ trước; và muốn thử Metal shader. Cách chia bên dưới là của Claude.
+- Tình trạng: PO nói ngày 25/12: app sẽ phát triển theo kiểu cập nhật liên tục, chắp vá liên tục, nên phải có khung và chia thư mục kỹ trước; và muốn thử Metal shader. PO dặn thêm: khung phải cập nhật, mở rộng liên tục được mười năm (mục 10). Cách chia bên dưới là của Claude.
 
 ---
 
@@ -39,7 +39,8 @@ cumulus-corner-app/
 │   ├── Package.swift                  khối nào được gọi khối nào
 │   ├── Sources/
 │   │   ├── BoothCore/                 luật của một phiên: không hình, không mạng, không tệp
-│   │   │   ├── Flow/                  các bước và thứ tự
+│   │   │   ├── Flow/                  tên các bước, danh sách thứ tự, tới lui
+│   │   │   ├── Steps/                 mỗi bước một thư mục: khách đã chọn gì, luật của bước đó
 │   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ
 │   │   │   ├── Settings/              con số và công tắc (sau)
 │   │   │   └── Messages/              tin nhắn giữa Mac và iPad (sau)
@@ -98,7 +99,8 @@ Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai
 | Muốn | Vô đâu |
 |---|---|
 | Sửa chữ, sửa bố cục một màn | `BoothScreens/Steps/<bước>/` |
-| Thêm một bước | thêm một dòng trong `BoothCore/Flow/FlowStep.swift` và một thư mục trong `Steps/`. Thiếu chỗ nào Xcode báo đỏ chỗ đó |
+| Thêm một bước | thêm tên bước trong `BoothCore/Flow/`, một thư mục trong `BoothCore/Steps/` và một trong `BoothScreens/Steps/`. Thiếu chỗ nào Xcode báo đỏ chỗ đó |
+| Đổi thứ tự bước, bỏ bớt bước cho một gói | danh sách thứ tự trong `BoothCore/Flow/`, không đụng màn nào |
 | Đổi màu, phông, kiểu nút cho cả app | `BoothDesign/` |
 | Thử một hiệu ứng mới | `ShaderLab/Drafts/<Tên>/` |
 | Đưa hiệu ứng đã ưng vào buồng | dời thư mục đó qua `BoothRender/Effects/` |
@@ -110,7 +112,7 @@ Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai
 Mỗi hiệu ứng là một thư mục có đúng hai tệp. Ví dụ `Drafts/Grain/`:
 
 - `Grain.metal`: một hàm nhận ảnh vào, trả ảnh ra.
-- `Grain.json`: tên tiếng Việt và tiếng Anh, danh sách thanh kéo (tên, nhỏ nhất, lớn nhất, mặc định), số bản của tệp.
+- `Grain.json`: mã của hiệu ứng (không bao giờ đổi), số bản của hiệu ứng, tên tiếng Việt và tiếng Anh, danh sách thanh kéo (mã, tên, nhỏ nhất, lớn nhất, mặc định), số bản của kiểu tệp.
 
 Mọi hiệu ứng cùng một khuôn, nên nối cái nào trước cái nào sau cũng được:
 
@@ -159,6 +161,30 @@ Hình từ camera để bước sau, vì phần camera đang cất ở nhánh ri
 | Tách nền bằng AI trong Metal 4 | Phần riêng (docx 5.9) |
 | Danh sách thay đổi của từng bản | Làm cùng booth-agent, lúc bắt đầu đưa bản xuống buồng |
 
-## 10. Câu hỏi cho PO
+## 10. Để sống được mười năm
+
+Không ai viết được bộ code để yên mười năm. Trong mười năm đó Apple đổi macOS mười lần, camera và máy in đổi vài đời, có khối phải viết lại hẳn. Đích của khung là **viết lại một phòng mà không phải đập nhà**.
+
+| Mười năm nữa cái gì đổi | Khung chịu ra sao |
+|---|---|
+| Apple đổi hoặc bỏ công cụ (Metal, camera, SwiftData) | Mỗi công cụ của Apple chỉ nằm trong một khối. `BoothCore` chỉ dùng Swift thuần nên không bị kéo theo |
+| Đổi camera, máy in, đời Mac | Bản mới đứng sau cùng một cửa với bản cũ. Buồng nào xài máy gì là tệp cấu hình của buồng, trong code không có câu "nếu là buồng 1" |
+| Thêm kiểu chụp mới, gói mới | Bước không biết trước nó và sau nó là ai. Thứ tự nằm ở một danh sách, mỗi gói có thể một danh sách khác |
+| Thêm tiệm, vùng, thương hiệu, ngôn ngữ | Là dữ liệu. Câu chữ của mỗi bước nằm một chỗ, thêm ngôn ngữ là thêm cột |
+| Buồng này bản mới, buồng kia bản cũ | Tin nhắn giữa Mac, iPad và gateway có số bản. Gặp trường lạ thì bỏ qua, không sập. Máy chủ hiểu cả kiểu cũ lẫn kiểu mới; mọi buồng qua kiểu mới rồi mới bỏ kiểu cũ (docx 4.10) |
+| Khách quay lại lấy ảnh cũ | Ảnh thành phẩm lưu thành tệp ảnh thông dụng, mở được mà không cần app |
+| Hiệu ứng cũ bị chỉnh lại | Hiệu ứng đã lên buồng mà đổi hình ra thì tăng số bản. Phiên đang dở vẫn chạy bản cũ tới lúc xong, sau đó mới xóa bản cũ |
+| Người khác vào làm | Mỗi thư mục một việc, tên nói đúng việc, có bảng ở mục 4, lý do của mọi quyết định nằm trong docx |
+
+Luật giữ khung khỏi mục dần:
+
+1. **Tên và mã lưu ra ngoài thì không bao giờ đổi nghĩa**: mã bước, mã hiệu ứng, mã khung, mã gói. Lưu bằng chữ, không lưu bằng số thứ tự.
+2. **App không giữ đồ quý.** Đơn, tiền, vé ở PostgreSQL, ảnh là tệp. Dữ liệu trong app chỉ là phiên đang dở, xóa đi vẫn mở tiệm được.
+3. **Không thêm thư viện của người ngoài** nếu Apple đã có sẵn. Buộc phải thêm thì gói trong đúng một khối và ghi lý do.
+4. **Mỗi năm một đợt nâng**, sau khi macOS và Xcode mới ra được vài tháng: làm trên nhánh riêng, chạy hết bài kiểm, lên một buồng trước. Không để dồn nhiều năm.
+5. **Mỗi quý một buổi dọn**: công tắc đã bật ổn, ghi chú `PATCH(`, hiệu ứng không ai xài, code không ai gọi. GitHub nhắc khi có ghi chú `PATCH(` quá 90 ngày; chỉ nhắc, không chặn.
+6. **Không dựng sẵn cho thứ chưa ai cần.** Chỉ chừa chỗ, tới lúc cần mới viết. Đồ dựng thừa cũng là thứ phải nuôi mười năm.
+
+## 11. Câu hỏi cho PO
 
 1. Hiệu ứng đầu tiên mày muốn thử là gì (màu phim, da mịn, ánh nắng, hay gì khác)?

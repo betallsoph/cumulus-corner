@@ -10,9 +10,11 @@ This file lists the steps for building the frame, in order. Each box is one fini
 
 ## Stage 1. Move house, same picture
 
-Customers and the PO see no difference. The existing code only moves to its right place.
+Customers and the PO see no difference. The existing code moves to its right place, and two spots that would break later are fixed (section 10 of the plan).
 
 - [x] Rename the core part `BoothKit` to `BoothCore`, split into `Flow/` and `Booth/`. The package folder keeps the name `BoothKit`.
+- [ ] Steps carry a word as id, not a position number. The order is a separate list; a step does not know what comes before or after it.
+- [ ] What the customer chose is split per step (`BoothCore/Steps/`), not all piled into `FlowModel`. A new customer replaces the whole set instead of clearing items one by one.
 - [x] Split `PanelUI` into `BoothDesign` (fonts, colors, buttons, placeholders) and `BoothScreens`.
 - [x] `BoothScreens/Steps/`: nine folders, each with that step's panel screen, big screen and words. Shared words live in `Shell/`.
 - [x] The `CumulusCorner` app keeps only starting the app and the two windows.
@@ -30,7 +32,7 @@ Customers and the PO see no difference. The existing code only moves to its righ
 - [ ] A "Hiệu ứng mới" (new effect) button: asks for a name, creates the folder with two sample files that run right away.
 - [ ] Tests as in section 8 of the plan.
 - [ ] Measure on the PO's MacBook Air M4: from saving a file to the new picture, and GPU time of each sample at 1552 × 1552 and at 5120 × 2880.
-- [ ] Add this part to the `booth-app` job on GitHub.
+- [ ] Add this part to the `booth-app` job on GitHub. Add a reminder for `PATCH(` notes older than 90 days; it only reminds, it does not block.
 
 **Done when**: the PO runs ShaderLab, moves a slider, changes a number in a `.metal` file, saves, and sees the picture change at once.
 

@@ -10,9 +10,11 @@ Tệp này ghi các bước dựng khung, theo thứ tự. Mỗi ô là một vi
 
 ## Giai đoạn 1. Dời nhà, không đổi hình
 
-Khách và PO không thấy gì khác. Chỉ dời code đang có vào đúng chỗ.
+Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, sửa hai chỗ sau này dễ gãy (mục 10 của kế hoạch).
 
 - [x] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
+- [ ] Bước mang mã bằng chữ, không mang số thứ tự. Thứ tự là một danh sách riêng; bước không tự biết trước nó và sau nó là ai.
+- [ ] Những gì khách đã chọn chia theo bước (`BoothCore/Steps/`), không dồn hết vào `FlowModel`. Khách mới vào là thay nguyên bộ, không xóa từng món.
 - [x] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
 - [x] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
 - [x] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
@@ -30,7 +32,7 @@ Khách và PO không thấy gì khác. Chỉ dời code đang có vào đúng ch
 - [ ] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
 - [ ] Bài kiểm theo mục 8 của kế hoạch.
 - [ ] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
-- [ ] Thêm phần này vào việc `booth-app` trên GitHub.
+- [ ] Thêm phần này vào việc `booth-app` trên GitHub. Thêm lời nhắc ghi chú `PATCH(` quá 90 ngày, chỉ nhắc, không chặn.
 
 **Xong khi**: PO bấm chạy ShaderLab, kéo thanh, sửa một số trong tệp `.metal`, lưu, thấy ảnh đổi ngay.
 

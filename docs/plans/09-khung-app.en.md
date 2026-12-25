@@ -5,7 +5,7 @@ This file says how the booth app (`cumulus-corner-app/`) is split into folders, 
 Vietnamese version: [`09-khung-app.md`](09-khung-app.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source: `docs/cumulus-plan-context-global.docx`, sections 4.7, 4.10, 5.9. What the app does follows [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md); where the code lives follows this file.
-- Status: the PO said on 25/12 that the app will grow through constant updates and patches, so the frame and folders must be designed carefully first; and wants to try Metal shaders. The split below is Claude's.
+- Status: the PO said on 25/12 that the app will grow through constant updates and patches, so the frame and folders must be designed carefully first; and wants to try Metal shaders. The PO added: the frame must take constant updates and growth for ten years (section 10). The split below is Claude's.
 
 ---
 
@@ -39,7 +39,8 @@ cumulus-corner-app/
 │   ├── Package.swift                  which part may call which
 │   ├── Sources/
 │   │   ├── BoothCore/                 rules of a session: no pictures, no network, no files
-│   │   │   ├── Flow/                  the steps and their order
+│   │   │   ├── Flow/                  step names, the order list, going forward and back
+│   │   │   ├── Steps/                 one folder per step: what the customer chose, that step's rules
 │   │   │   ├── Booth/                 booth number, language
 │   │   │   ├── Settings/              numbers and switches (later)
 │   │   │   └── Messages/              messages between Mac and iPad (later)
@@ -98,7 +99,8 @@ A part with a real and a fake version (camera, server, iPad) has both behind the
 | To | Go to |
 |---|---|
 | Change words or layout of one screen | `BoothScreens/Steps/<step>/` |
-| Add a step | one line in `BoothCore/Flow/FlowStep.swift` and one folder in `Steps/`. Xcode marks every place still missing |
+| Add a step | the step's name in `BoothCore/Flow/`, one folder in `BoothCore/Steps/` and one in `BoothScreens/Steps/`. Xcode marks every place still missing |
+| Change the order, or drop steps for one package | the order list in `BoothCore/Flow/`, no screen is touched |
 | Change colors, fonts, buttons everywhere | `BoothDesign/` |
 | Try a new effect | `ShaderLab/Drafts/<Name>/` |
 | Bring a liked effect into the booth | move that folder to `BoothRender/Effects/` |
@@ -110,7 +112,7 @@ A part with a real and a fake version (camera, server, iPad) has both behind the
 Every effect is a folder with exactly two files. For example `Drafts/Grain/`:
 
 - `Grain.metal`: one function that takes a picture and returns a picture.
-- `Grain.json`: Vietnamese and English name, the list of sliders (name, minimum, maximum, default), the file's version number.
+- `Grain.json`: the effect's id (never changes), the effect's version, Vietnamese and English name, the list of sliders (id, name, minimum, maximum, default), the version of the file format.
 
 All effects have the same shape, so they can be chained in any order:
 
@@ -159,6 +161,30 @@ The camera picture comes later, because the camera part is parked on its own bra
 | AI background removal in Metal 4 | Its own part (docx 5.9) |
 | List of changes per version | Together with booth-agent, when versions start going to booths |
 
-## 10. Question for the PO
+## 10. Living for ten years
+
+Nobody writes code that stays untouched for ten years. In that time Apple changes macOS ten times, cameras and printers change a few generations, and some parts have to be written again. The goal of the frame is to **rebuild one room without tearing down the house**.
+
+| What changes over ten years | How the frame takes it |
+|---|---|
+| Apple changes or drops a tool (Metal, camera, SwiftData) | Each Apple tool lives in one part only. `BoothCore` uses plain Swift, so it is not dragged along |
+| New camera, printer, Mac generation | The new version stands behind the same door as the old one. Which booth has which machine is that booth's config file; the code never says "if this is booth 1" |
+| New kind of shoot, new package | A step does not know what comes before or after it. The order is one list, and each package may have its own list |
+| New shops, regions, brands, languages | They are data. Each step's words are in one place; a new language is a new column |
+| One booth is on a new version, another on an old one | Messages between Mac, iPad and gateway carry a version. Unknown fields are skipped, nothing crashes. The server understands both the old and the new form; the old form goes away only after every booth has moved (docx 4.10) |
+| A customer comes back for an old photo | Finished photos are saved as common image files that open without the app |
+| An old effect is adjusted | An effect already used in booths gets a new version number when its result changes. A session in progress keeps the old version until it ends; then the old version is deleted |
+| Someone new joins the work | One job per folder, names that say the job, the table in section 4, and the reason for every decision in the docx |
+
+Rules that keep the frame from rotting:
+
+1. **Names and ids that are saved never change meaning**: step ids, effect ids, frame ids, package ids. Save words, not position numbers.
+2. **The app holds nothing precious.** Orders, money and tickets are in PostgreSQL, photos are files. The app's own data is only the session in progress; deleting it does not stop the shop from opening.
+3. **No outside library** when Apple already has one. If one is unavoidable, wrap it in exactly one part and write down why.
+4. **One upgrade round a year**, a few months after the new macOS and Xcode: on its own branch, all tests, one booth first. Never let several years pile up.
+5. **One clean-up session a quarter**: switches that have settled, `PATCH(` notes, effects nobody uses, code nobody calls. GitHub reminds when a `PATCH(` note is older than 90 days; it only reminds, it does not block.
+6. **Do not build ahead for what nobody needs yet.** Leave a place, write it when needed. Things built too early also have to be fed for ten years.
+
+## 11. Question for the PO
 
 1. Which effect do you want to try first (film colors, smooth skin, sunlight, something else)?
