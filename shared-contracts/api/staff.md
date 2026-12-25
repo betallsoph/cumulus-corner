@@ -242,7 +242,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `GET {API}/events` | | Kênh liền tay, mục 8.4 |
 
 - Danh sách của hôm nay (`/orders`, `/unmatched-payments`) có kèm cả mục cũ còn chờ nhân viên xử lý, để qua nửa đêm không bị sót.
-- `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền và còn hạn thì cấp vé, trễ, sai số hay trùng thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
+- `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền thì cấp vé, kể cả khi đơn đã hết giờ giữ; sai số, trùng, đơn đã hủy hay đơn của ngày khác đã hết giờ giữ thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
 
 ## 8.4 Kênh liền tay
 

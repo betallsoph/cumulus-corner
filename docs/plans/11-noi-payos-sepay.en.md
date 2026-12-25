@@ -117,4 +117,4 @@ The documents do not say these clearly and a fake cannot answer them:
 ## 12. Questions waiting for the PO
 
 1. One bank account for the whole chain, or one per shop? With one shop this can wait; it must be decided before the second one opens.
-2. Money that comes after the order is no longer kept: do staff tap to issue the ticket (as now), or is it issued automatically?
+2. ~~Money that comes after the order is no longer kept: do staff issue the ticket, or is it automatic?~~ Decided on 25/12: automatic.

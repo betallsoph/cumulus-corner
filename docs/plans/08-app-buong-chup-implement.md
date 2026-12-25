@@ -54,8 +54,8 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 **Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
-- [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ, thêm `reshootPriceVnd`.
-- [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và món `reshoot`, giá lấy theo gói của phiên, mỗi phiên một lần. Bảng nhân viên hiện đúng tên món.
+- [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ.
+- [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và món `reshoot` (chụp thêm vài tấm), giá và số tấm nằm trong bảng món mua thêm. Bảng nhân viên hiện đúng tên món. Nhánh `booth-contract` viết ngày 23/12 còn theo cách cũ (nguyên một lượt, nửa giá gói) nên phải sửa lại, và tệp `0002` của nó phải đổi thành số còn trống.
 - [ ] Sửa `booth.md`, `booth.en.md`, OpenAPI, máy chủ giả bằng Go, dịch vụ thật bằng Node.js, bài kiểm hợp đồng.
 - [ ] `shared-contracts/layout/`: schema và hai mẫu tạm (một cho dải 4 ô, một cho tấm lớn một ảnh).
 
@@ -66,7 +66,7 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
 - [ ] `SessionEngine`: nhận trạng thái, việc vừa xảy ra và giờ hiện tại; trả về trạng thái mới và danh sách việc cần làm (chụp, lưu, gọi máy chủ).
-- [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại một lượt có trả tiền.
+- [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại vài tấm có trả tiền.
 - [ ] Đồng hồ dừng khi mất iPad, chạy tiếp khi nối lại; lưu giờ còn lại chứ không lưu giờ hết hạn.
 - [ ] Đọc gói và khung từ JSON; tính ảnh nào vào ô nào, tờ nào.
 - [ ] Tin nhắn giữa Mac và iPad: lời chào có số bản, trạng thái phiên, lệnh có số riêng, ảnh nhỏ.

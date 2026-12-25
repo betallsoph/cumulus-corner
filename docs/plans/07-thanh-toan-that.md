@@ -55,11 +55,11 @@ Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đan
 | Tiền về thế nào | Máy làm gì |
 |---|---|
 | Đúng số tiền, đơn còn được giữ (kể cả khi mã QR đã hết hạn) | Ghi đã trả, cấp vé ngay |
-| Đúng số tiền, đơn đã hết giờ giữ | Ghi "tiền về trễ", hiện ở cột "Cần xử lý" cho nhân viên cấp vé |
+| Đúng số tiền, đơn đã hết giờ giữ | Máy tự cấp vé (**đã chốt**, PO 25/12). Đơn vẫn ghi "tiền về trễ" để nhân viên biết. Khách rời iPad rồi thì nhân viên bấm "Hiện mã PIN" |
 | Sai số tiền | Ghi "sai số tiền", nhân viên xử lý |
 | Đơn đã trả rồi mà tiền về thêm lần nữa | Ghi "chuyển trùng", vé cũ vẫn dùng được, nhân viên hoàn tiền tay |
 | Khách đã đổi sang tiền mặt nhưng chuyển khoản vẫn về, nhân viên chưa bấm thu | Coi như đã trả bằng chuyển khoản, cấp vé, không tính vào két |
-| Đơn đã hủy mà tiền vẫn về | Coi như tiền về trễ, nhân viên cấp vé hoặc hoàn tiền tay |
+| Đơn đã hủy mà tiền vẫn về, hoặc tiền về qua ngày khác | Ghi "tiền về trễ", hiện ở cột "Cần xử lý"; nhân viên cấp vé hoặc hoàn tiền tay. Qua ngày khác thì khách thường không còn ở tiệm, tự ra vé là vé hết hạn mà không ai biết |
 | Không tìm ra đơn nào khớp, hoặc nội dung có hai mã đơn khác nhau | Lưu vào danh sách "tiền chưa rõ đơn" để nhân viên tra, không bỏ qua |
 
 - Cổng thanh toán có thể gửi cùng một tin nhiều lần. Mỗi tin có mã giao dịch riêng; mã đã ghi rồi thì trả lời "đã nhận" và không cộng tiền lần nữa.
@@ -140,6 +140,6 @@ Nhìn bên ngoài thì hai trang vẫn như cũ. Khác ở chỗ: mua một vé,
 ## 11. Câu hỏi còn chờ PO
 
 1. ~~Viết bằng Go hay Node.js?~~ Đã chốt ngày 22/12: Node.js.
-2. Tiền về trễ sau khi đơn hết giờ giữ: để nhân viên bấm cấp vé như bản này, hay máy tự cấp luôn?
+2. ~~Tiền về trễ sau khi đơn hết giờ giữ: nhân viên bấm cấp vé, hay máy tự cấp?~~ Đã chốt ngày 25/12: máy tự cấp.
 3. Mã đơn kiểu `DL1-417` có dễ đọc cho nhân viên không, hay muốn kiểu khác?
 4. Khi có chuỗi thì tiền về một tài khoản chung hay mỗi tiệm một tài khoản (docx 8.2)? Chưa cần trả lời để làm phần này, chỉ cần trước khi nối cổng thanh toán thật.

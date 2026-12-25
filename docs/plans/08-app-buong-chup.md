@@ -30,7 +30,8 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - **Đã chốt** (5.9): đường nóng về sau viết bằng Metal 4; giao diện, gọi mạng, đọc ghi tệp dùng công cụ có sẵn.
 - **Đã chốt** (5.10): có khung viền trắng dày kiểu Instax.
 - **Đã chốt** (PO, 23/12): khách được chọn trong nhiều mẫu khung. PO tự thiết kế mẫu sau; phần 1 chỉ cần một mẫu tạm.
-- **Đã chốt** (PO, 23/12): chụp xấu thì được chụp lại, trả thêm tiền, rẻ hơn giá vé.
+- **Đã chốt** (PO, 23/12): chụp xấu thì được chụp lại, trả thêm tiền, rẻ hơn giá vé. App đã báo ảnh nền dễ in xấu mà khách vẫn dùng thì chụp lại vẫn tính tiền như thường (PO, 25/12).
+- **Đã chốt** (PO, 25/12): chụp lại là ở bước chọn ảnh, trước khi in: khách coi hết các tấm mà không ưng thì chụp thêm **vài tấm**, không phải chụp lại nguyên bộ.
 - **Đã chốt** (PO, 23/12): chiều ảnh theo thói quen của tiệm chụp: màn soi như gương, ảnh in đúng chiều thật.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
@@ -71,7 +72,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - Hai câu ở bước 6 mặc định là không. Hết giờ mà chưa trả lời thì tính là không.
 - Màn cuối tự về màn chờ sau 15 giây.
 - Một kiểu là một lần bấm chụp. Không bỏ từng tấm để chụp lại miễn phí.
-- **Chụp lại** là chụp thêm một lượt đủ số kiểu của gói, bấm ở bước chọn ảnh, mỗi phiên một lần. Giá tạm bằng nửa giá gói. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm của lượt đầu vẫn giữ, khách chọn trong cả hai lượt.
+- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Mấy tấm và giá bao nhiêu đang hỏi PO (mục 14); đề xuất cụm 3 tấm giá 15.000đ, gói nào cũng một giá, tối đa 2 lần mỗi phiên. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới.
 - Mất mạng nội bộ thì ẩn nút "Chụp lại", vì không thu tiền được.
 - Ảnh soi trên màn lật như gương. Ảnh in ra đúng chiều thật, để chữ trên áo đọc được. Phần mềm photobooth cũng để sẵn như vậy ([nguồn](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); có một công tắc trong cài đặt để đổi.
 
@@ -127,9 +128,9 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Chỗ | Thêm gì | Vì sao |
 |---|---|---|
 | `packages.json` | `prints`: loại tờ và số tờ | Bây giờ chỉ có câu chữ cho khách đọc, máy không hiểu được |
-| `packages.json` | `reshootPriceVnd`: giá chụp lại | Máy chủ tính tiền, không tin giá từ buồng |
-| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints`, giá chụp lại | Đổi gói thì không phải cập nhật app |
-| `CreateAddonOrderRequest` | `sessionId`, không bắt buộc; thêm món `reshoot` (món này phải có `sessionId`) | Để biết in thêm hay chụp lại cho phiên nào, giá theo gói nào |
+| Bảng giá món mua thêm | món `reshoot`: giá và số tấm mỗi cụm | Máy chủ tính tiền, không tin giá từ buồng |
+| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints` | Đổi gói thì không phải cập nhật app |
+| `CreateAddonOrderRequest` | `sessionId`, không bắt buộc; thêm món `reshoot` (món này phải có `sessionId`) | Để biết in thêm hay chụp lại cho phiên nào, và chặn số lần |
 
 | Lúc nào | Mất mạng thì sao |
 |---|---|
@@ -159,8 +160,8 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Mất kết nối iPad thì dừng đồng hồ | sau 3 giây |
 | Phiên dở còn hỏi tiếp | trong 30 phút |
 | Giữ ảnh trên máy | 30 ngày |
-| Giá chụp lại | nửa giá gói, làm tròn nghìn: 20.000đ, 40.000đ, 50.000đ, 75.000đ, 85.000đ |
-| Số lần chụp lại | 1 lần mỗi phiên |
+| Chụp lại | cụm 3 tấm, 15.000đ (đang hỏi PO) |
+| Số lần chụp lại | 2 lần mỗi phiên (đang hỏi PO) |
 
 ## 11. Bài kiểm và cách kiểm
 
@@ -191,7 +192,7 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 
 Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó lên mục 2 và ghi vào docx. Chưa chốt thì chưa làm.
 
-1. **Chụp lại**: chụp lại nguyên một lượt hay mua thêm vài kiểu, giá bao nhiêu, mỗi phiên mấy lần. Đề xuất: nguyên một lượt, nửa giá gói, một lần (mục 4).
+1. **Chụp lại**: mỗi lần mấy tấm, giá bao nhiêu, mỗi phiên mấy lần. Đề xuất: cụm 3 tấm, 15.000đ, tối đa 2 lần (mục 4).
 2. **Hết giờ**: máy tự điền ảnh vào ô trống không, chưa chụp tấm nào thì sao (mục 4).
 3. **Đồng hồ**: chọn khung có tính vào giờ chụp không, mua thêm và hai câu hỏi đồng ý có tính vào giờ chọn không (mục 4).
 4. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
