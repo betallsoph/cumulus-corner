@@ -120,7 +120,7 @@ Add-on prices: [`shared-contracts/data/addons.json`](../../shared-contracts/data
 
 ## Size budget (production build)
 
-`npm run size` builds with `VITE_STAFF_API=/api/payment/staff` and `VITE_PRINT_API=/api/print/staff`, and also checks that no mock data is in the build. Caps: 120 KB JS, 20 KB CSS gzip. On 26/12: 68.6 KB JS and 7.6 KB CSS.
+`npm run size` builds with `VITE_STAFF_API=/api/payment/staff` and `VITE_PRINT_API=/api/print/staff`, and also checks that no mock data is in the build. Caps: 120 KB JS, 20 KB CSS gzip. On 26/12: 68.7 KB JS and 7.6 KB CSS.
 
 ## Library versions (`package.json`)
 

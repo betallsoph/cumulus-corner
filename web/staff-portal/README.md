@@ -120,7 +120,7 @@ Giá mua thêm: [`shared-contracts/data/addons.json`](../../shared-contracts/dat
 
 ## Ngân sách kích thước
 
-`npm run size` dựng bảng với `VITE_STAFF_API=/api/payment/staff` và `VITE_PRINT_API=/api/print/staff`, và kiểm luôn rằng không có dữ liệu giả trong bản dựng. Trần: 120 KB JS, 20 KB CSS gzip. Ngày 26/12: 68,6 KB JS và 7,6 KB CSS.
+`npm run size` dựng bảng với `VITE_STAFF_API=/api/payment/staff` và `VITE_PRINT_API=/api/print/staff`, và kiểm luôn rằng không có dữ liệu giả trong bản dựng. Trần: 120 KB JS, 20 KB CSS gzip. Ngày 26/12: 68,7 KB JS và 7,6 KB CSS.
 
 ## Phiên bản thư viện (`package.json`)
 
