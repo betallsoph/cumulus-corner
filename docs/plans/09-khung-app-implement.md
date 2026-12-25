@@ -19,7 +19,7 @@ Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, s
 - [x] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
 - [x] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
 - [x] Bài kiểm dời theo khối. Bài bấm trọn luồng giữ nguyên, không sửa một chữ nào.
-- [ ] `cumulus-corner-app/docs/README.md`: bảng "muốn làm gì thì vô đâu", lệnh chạy bài kiểm, cách mở ShaderLab.
+- [x] `cumulus-corner-app/docs/README.md`: bảng "muốn làm gì thì vô đâu", lệnh chạy bài kiểm, cách mở ShaderLab.
 
 **Xong khi**: bài kiểm cũ qua hết, ảnh chụp chín màn trước và sau giống nhau.
 
@@ -32,7 +32,7 @@ Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, s
 - [x] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
 - [x] Bài kiểm theo mục 8 của kế hoạch.
 - [x] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
-- [ ] Thêm phần này vào việc `booth-app` trên GitHub. Thêm lời nhắc ghi chú `PATCH(` quá 90 ngày, chỉ nhắc, không chặn.
+- [x] Thêm phần này vào việc `booth-app` trên GitHub. Thêm lời nhắc ghi chú `PATCH(` quá 90 ngày, chỉ nhắc, không chặn.
 
 **Xong khi**: PO bấm chạy ShaderLab, kéo thanh, sửa một số trong tệp `.metal`, lưu, thấy ảnh đổi ngay.
 

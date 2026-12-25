@@ -19,7 +19,7 @@ Customers and the PO see no difference. The existing code moves to its right pla
 - [x] `BoothScreens/Steps/`: nine folders, each with that step's panel screen, big screen and words. Shared words live in `Shell/`.
 - [x] The `CumulusCorner` app keeps only starting the app and the two windows.
 - [x] Tests move with their parts. The test that clicks through the whole flow stays the same, not one word changed.
-- [ ] `cumulus-corner-app/docs/README.md`: the "where to go to change what" table, test commands, how to open ShaderLab.
+- [x] `cumulus-corner-app/docs/README.md`: the "where to go to change what" table, test commands, how to open ShaderLab.
 
 **Done when**: the old tests all pass, and pictures of the nine screens before and after are the same.
 
@@ -32,7 +32,7 @@ Customers and the PO see no difference. The existing code moves to its right pla
 - [x] A "Hiệu ứng mới" (new effect) button: asks for a name, creates the folder with two sample files that run right away.
 - [x] Tests as in section 8 of the plan.
 - [x] Measure on the PO's MacBook Air M4: from saving a file to the new picture, and GPU time of each sample at 1552 × 1552 and at 5120 × 2880.
-- [ ] Add this part to the `booth-app` job on GitHub. Add a reminder for `PATCH(` notes older than 90 days; it only reminds, it does not block.
+- [x] Add this part to the `booth-app` job on GitHub. Add a reminder for `PATCH(` notes older than 90 days; it only reminds, it does not block.
 
 **Done when**: the PO runs ShaderLab, moves a slider, changes a number in a `.metal` file, saves, and sees the picture change at once.
 
