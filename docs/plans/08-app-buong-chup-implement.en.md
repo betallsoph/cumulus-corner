@@ -23,9 +23,9 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 
 | Folder in `cumulus-corner-app/` | Contents |
 |---|---|
-| `BoothKit/` | Swift package with the core: steps, time, packages, frames, messages between Mac and iPad. No interface |
-| `CumulusCorner/CumulusCorner/` | The Mac app: camera, picture composing, big screen, saving sessions, server calls |
-| `BoothKit/Sources/PanelUI/` | Panel screens, shared by the window on the Mac and the iPad app |
+| `BoothKit/` | Swift package with every part of the app: session rules, screens, picture path. Folders follow [`09-khung-app.en.md`](09-khung-app.en.md) |
+| `CumulusCorner/CumulusCorner/` | The Mac app: only starts the app, opens the windows and connects the parts |
+| `BoothKit/Sources/BoothScreens/` | The screens customers see, shared by the window on the Mac and the iPad app |
 | `CumulusCorner/CumulusPanel/` | The iPad app, added in stage 7 |
 
 ## Stage 0. Clean the project and check it on GitHub

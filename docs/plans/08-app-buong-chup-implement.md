@@ -23,9 +23,9 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 | Thư mục trong `cumulus-corner-app/` | Có gì |
 |---|---|
-| `BoothKit/` | Gói Swift của phần lõi: bước, giờ, gói, khung, tin nhắn giữa Mac và iPad. Không dính giao diện |
-| `CumulusCorner/CumulusCorner/` | App trên máy Mac: camera, ghép hình, màn lớn, lưu phiên, gọi máy chủ |
-| `BoothKit/Sources/PanelUI/` | Các màn của bảng bấm, dùng chung cho cửa sổ trên Mac và app iPad |
+| `BoothKit/` | Gói Swift chứa mọi khối của app: luật của phiên, các màn, đường hình. Chia thư mục theo [`09-khung-app.md`](09-khung-app.md) |
+| `CumulusCorner/CumulusCorner/` | App trên máy Mac: chỉ mở app, mở cửa sổ và nối các khối |
+| `BoothKit/Sources/BoothScreens/` | Các màn khách thấy, dùng chung cho cửa sổ trên Mac và app iPad |
 | `CumulusCorner/CumulusPanel/` | App iPad, thêm ở giai đoạn 7 |
 
 ## Giai đoạn 0. Dọn project và tự kiểm trên GitHub

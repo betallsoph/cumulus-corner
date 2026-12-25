@@ -1,0 +1,164 @@
+# Plan: The frame of the booth app
+
+This file says how the booth app (`cumulus-corner-app/`) is split into folders, which part may call which, and the rules for changing it all the time without a mess. The work steps are in [`09-khung-app-implement.en.md`](09-khung-app-implement.en.md).
+
+Vietnamese version: [`09-khung-app.md`](09-khung-app.md). The two versions match section by section; whenever one changes, change the other in the same commit.
+
+- Source: `docs/cumulus-plan-context-global.docx`, sections 4.7, 4.10, 5.9. What the app does follows [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md); where the code lives follows this file.
+- Status: the PO said on 25/12 that the app will grow through constant updates and patches, so the frame and folders must be designed carefully first; and wants to try Metal shaders. The split below is Claude's.
+
+---
+
+## 1. What this frame takes care of
+
+Heavy patching breaks in four familiar places. The frame blocks each one:
+
+| How it breaks | How the frame blocks it |
+|---|---|
+| Changing one screen breaks another | Every screen and every effect has its own folder. Which part may call which is written in `Package.swift`; a wrong call does not build |
+| Experiments leak into the real booth | Experiments live in another app (`ShaderLab`), or behind a switch that is off |
+| A new price, frame or color needs a new app version | Things that change often are data files, not code |
+| Temporary patches are forgotten and pile up | A temporary patch carries a date and a reason; when something new replaces something old, the old one is deleted |
+
+## 2. Folder map
+
+Lines marked "later" are reserved places; the folder is created when there is code for it. No empty folders.
+
+```
+cumulus-corner-app/
+├── CumulusCorner/                     Xcode project, only the shell
+│   ├── CumulusCorner.xcodeproj
+│   ├── CumulusCorner/                 app on the booth's Mac
+│   │   ├── CumulusCornerApp.swift     starts the app, two windows, connects the parts
+│   │   └── Assets.xcassets
+│   ├── CumulusPanel/                  iPad app (later)
+│   ├── CumulusCornerTests/            checks the identifier and camera permission
+│   └── CumulusCornerUITests/          clicks through the whole flow like a customer
+│
+├── BoothKit/                          one Swift package, one folder per part
+│   ├── Package.swift                  which part may call which
+│   ├── Sources/
+│   │   ├── BoothCore/                 rules of a session: no pictures, no network, no files
+│   │   │   ├── Flow/                  the steps and their order
+│   │   │   ├── Booth/                 booth number, language
+│   │   │   ├── Settings/              numbers and switches (later)
+│   │   │   └── Messages/              messages between Mac and iPad (later)
+│   │   ├── BoothDesign/               fonts, colors, buttons, placeholders; knows nothing about sessions
+│   │   │   └── Fonts/
+│   │   ├── BoothScreens/              every screen a customer sees
+│   │   │   ├── Shell/                 common frame of the panel and the big screen
+│   │   │   └── Steps/                 one folder per step
+│   │   │       ├── Ticket/            TicketPanel, TicketBig, TicketText
+│   │   │       ├── Frame/
+│   │   │       ├── Background/
+│   │   │       ├── Character/
+│   │   │       ├── Shoot/
+│   │   │       ├── Select/
+│   │   │       ├── Addons/
+│   │   │       ├── Consent/
+│   │   │       └── Done/
+│   │   ├── BoothRender/               the Metal 4 picture path
+│   │   │   ├── Engine/                loads effects and runs them on the GPU
+│   │   │   ├── Shared/                what every shader uses
+│   │   │   ├── Effects/               approved effects, one folder each
+│   │   │   └── Looks/                 color looks: several effects in a row (later)
+│   │   ├── BoothCamera/               real and fake camera (later, parked on its own branch)
+│   │   ├── BoothSheets/               composes the print from photos and a frame (later)
+│   │   ├── BoothStore/                saved session, photo files, queue (later)
+│   │   ├── BoothServer/               calls the shop gateway (later)
+│   │   └── BoothLink/                 connects the Mac and the iPad (later)
+│   └── Tests/                         one test folder per part, same name
+│
+├── ShaderLab/                         small app for trying shaders, never goes into a booth
+│   ├── Package.swift
+│   ├── Sources/ShaderLab/
+│   └── Drafts/                        shaders being tried, one folder each
+│
+└── docs/README.md                     where to go to change what
+```
+
+## 3. Which part may call which
+
+Arrows go one way, top to bottom. No circles.
+
+| Part | May call | Must not touch |
+|---|---|---|
+| `BoothCore` | nothing | interface, camera, network, files, system clock |
+| `BoothDesign` | nothing | sessions, prices |
+| `BoothScreens` | `BoothCore`, `BoothDesign` | camera, network, Metal. The live picture is handed in from outside |
+| `BoothRender` | nothing | interface, sessions |
+| `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` also `BoothRender` | each other |
+| Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
+| `ShaderLab` | `BoothRender`, `BoothDesign` | the booth app |
+
+A part with a real and a fake version (camera, server, iPad) has both behind the same door. Only the file that starts the app picks one.
+
+## 4. Where to go to change what
+
+| To | Go to |
+|---|---|
+| Change words or layout of one screen | `BoothScreens/Steps/<step>/` |
+| Add a step | one line in `BoothCore/Flow/FlowStep.swift` and one folder in `Steps/`. Xcode marks every place still missing |
+| Change colors, fonts, buttons everywhere | `BoothDesign/` |
+| Try a new effect | `ShaderLab/Drafts/<Name>/` |
+| Bring a liked effect into the booth | move that folder to `BoothRender/Effects/` |
+| Add a frame, background, package, price | data files in `shared-contracts/`, no code |
+| Change timing rules or number of poses | `BoothCore/` |
+
+## 5. What an effect is made of
+
+Every effect is a folder with exactly two files. For example `Drafts/Grain/`:
+
+- `Grain.metal`: one function that takes a picture and returns a picture.
+- `Grain.json`: Vietnamese and English name, the list of sliders (name, minimum, maximum, default), the file's version number.
+
+All effects have the same shape, so they can be chained in any order:
+
+- Picture in, picture out, one group of common values (picture size, time, scale), one group of numbers from the sliders in the same order as in the `.json` file.
+- Colors in and out are linear Display P3, 16 bit. `Engine` does the conversion; an effect never converts by itself.
+- Grain size and blur size are a share of the picture height, not pixels, so the mirror and the print look the same.
+- An effect remembers nothing between two pictures. One that needs memory is discussed separately.
+
+## 6. ShaderLab: the place to try shaders
+
+A small separate app on the PO's Mac:
+
+- Effects listed on the left, the picture in the middle, sliders on the right made from the `.json` file.
+- Save a `.metal` file and the picture changes at once, without building the app again. A mistake shows the error line and keeps the last working version on screen.
+- One drawn test picture (color ramps, skin tones, text). The PO can open their own photo; it is not copied into the repo.
+- Hold "Xem ảnh gốc" (see the original) to compare. It shows how many milliseconds the GPU needs.
+- The first version has three sample effects to play with: color grade, film grain, dark corners. They are experiments, not decided for the booth.
+
+The camera picture comes later, because the camera part is parked on its own branch.
+
+## 7. Patching rules
+
+1. **Every change is one small job**, one branch, merged only when GitHub is green.
+2. **New things go to the booth behind a switch**, off by default. The PO turns it on when happy. Once it runs well, delete the switch and the old version.
+3. **No second copy** that is then edited (like `ShootPanel2`). Replace the old one; git keeps the history.
+4. **A temporary patch needs a note** `PATCH(2026-12-25): why, when to remove`. Before each version for the booths, search for `PATCH(` and clean up.
+5. **What changes often is data**: frames, backgrounds, packages, prices, looks, seasonal words.
+6. **Every data file has a version number.** A new app reads old files; the previous app version still reads new files, because booth-agent may roll the app back (docx 4.10).
+7. **Split a file that grows past about 300 lines.**
+8. **Never change** the app identifier and the signing account.
+9. When something breaks, write a test for it before patching.
+
+## 8. Tests
+
+- `BoothCore`: step order, rules.
+- `BoothScreens`: clicking through the whole flow in the real app.
+- `BoothRender`: every effect in `Effects/` and the three samples in `Drafts/` compiles, runs on the test picture, and has as many sliders as the shader expects; a broken shader reports the right line and does not crash.
+- An approved effect also has a reference picture; a different result is reported.
+
+## 9. Not in this part
+
+| Work | Why |
+|---|---|
+| Putting effects on the booth's mirror | Needs the camera; the PO looks at ShaderLab first |
+| Looks (effects in a row), switches | When the first effect is approved |
+| AI background removal in Metal 4 | Its own part (docx 5.9) |
+| List of changes per version | Together with booth-agent, when versions start going to booths |
+
+## 10. Question for the PO
+
+1. Which effect do you want to try first (film colors, smooth skin, sunlight, something else)?

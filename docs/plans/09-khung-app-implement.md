@@ -1,0 +1,50 @@
+# Các bước làm: Khung của app buồng chụp
+
+Tệp này ghi các bước dựng khung, theo thứ tự. Mỗi ô là một việc làm xong, kiểm được. Làm xong ô nào thì đánh dấu ô đó trong cùng commit với code.
+
+- Kế hoạch (làm gì, vì sao): [`09-khung-app.md`](09-khung-app.md). Hai tệp nói khác nhau thì theo kế hoạch.
+- Bản tiếng Anh: [`09-khung-app-implement.en.md`](09-khung-app-implement.en.md) và [`09-khung-app.en.md`](09-khung-app.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+- Luật cho agent: theo mục "Luật cho agent" của [`08-app-buong-chup-implement.md`](08-app-buong-chup-implement.md).
+
+---
+
+## Giai đoạn 1. Dời nhà, không đổi hình
+
+Khách và PO không thấy gì khác. Chỉ dời code đang có vào đúng chỗ.
+
+- [ ] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
+- [ ] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
+- [ ] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
+- [ ] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
+- [ ] Bài kiểm dời theo khối. Bài bấm trọn luồng giữ nguyên, không sửa một chữ nào.
+- [ ] `cumulus-corner-app/docs/README.md`: bảng "muốn làm gì thì vô đâu", lệnh chạy bài kiểm, cách mở ShaderLab.
+
+**Xong khi**: bài kiểm cũ qua hết, ảnh chụp chín màn trước và sau giống nhau.
+
+## Giai đoạn 2. ShaderLab
+
+- [ ] Khối `BoothRender`: đọc tệp `.json` của hiệu ứng, dựng shader từ tệp nguồn lúc đang chạy, chạy một hiệu ứng lên một ảnh bằng Metal 4, trả ảnh ra và số mili giây GPU.
+- [ ] `Shared/`: phần chung cho shader, có ghi chú ngắn để PO đọc hiểu.
+- [ ] Gói `ShaderLab` như mục 6 của kế hoạch, mở được từ Xcode chung với project.
+- [ ] Ba hiệu ứng mẫu trong `Drafts/`: `Grade`, `Grain`, `Vignette`. Mỗi tệp có ghi chú từng dòng quan trọng, vì PO sẽ đọc và sửa.
+- [ ] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
+- [ ] Bài kiểm theo mục 8 của kế hoạch.
+- [ ] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
+- [ ] Thêm phần này vào việc `booth-app` trên GitHub.
+
+**Xong khi**: PO bấm chạy ShaderLab, kéo thanh, sửa một số trong tệp `.metal`, lưu, thấy ảnh đổi ngay.
+
+## Giai đoạn 3. Đưa hiệu ứng đầu tiên vào buồng
+
+**Chờ PO** chọn hiệu ứng và cho làm tiếp phần camera.
+
+- [ ] Dời hiệu ứng đã ưng qua `BoothRender/Effects/`, thêm ảnh mẫu.
+- [ ] Lấy phần camera ở nhánh riêng về thành khối `BoothCamera`.
+- [ ] Hiệu ứng chạy trên hình soi, nằm sau công tắc.
+
+## Lệnh chạy
+
+```
+cd cumulus-corner-app/BoothKit && swift test
+cd cumulus-corner-app/ShaderLab && swift run ShaderLab
+```

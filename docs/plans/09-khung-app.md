@@ -1,0 +1,164 @@
+# Kế hoạch: Khung của app buồng chụp
+
+Tệp này nói app buồng chụp (`cumulus-corner-app/`) chia thư mục ra sao, khối nào được gọi khối nào, và luật để sửa liên tục mà không rối. Các bước làm nằm ở [`09-khung-app-implement.md`](09-khung-app-implement.md).
+
+Bản tiếng Anh: [`09-khung-app.en.md`](09-khung-app.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
+- Gốc: `docs/cumulus-plan-context-global.docx`, mục 4.7, 4.10, 5.9. App làm gì thì theo [`08-app-buong-chup.md`](08-app-buong-chup.md); code nằm ở đâu thì theo tệp này.
+- Tình trạng: PO nói ngày 25/12: app sẽ phát triển theo kiểu cập nhật liên tục, chắp vá liên tục, nên phải có khung và chia thư mục kỹ trước; và muốn thử Metal shader. Cách chia bên dưới là của Claude.
+
+---
+
+## 1. Khung này lo chuyện gì
+
+Chắp vá nhiều thì hỏng ở bốn chỗ quen thuộc. Khung chặn từng chỗ:
+
+| Hỏng kiểu gì | Khung chặn ra sao |
+|---|---|
+| Sửa màn này, màn kia hư theo | Mỗi màn, mỗi hiệu ứng một thư mục riêng. Khối nào được gọi khối nào ghi trong `Package.swift`, gọi sai là không dựng được |
+| Đồ đang thử lọt vào buồng thật | Đồ thử nằm ở app khác (`ShaderLab`), hoặc nằm sau công tắc đang tắt |
+| Đổi giá, đổi khung, đổi màu cũng phải ra bản mới | Mấy thứ hay đổi là tệp dữ liệu, không viết trong code |
+| Vá tạm rồi quên, chồng lên nhau | Vá tạm phải ghi ngày và lý do; đồ mới thay đồ cũ thì xóa đồ cũ |
+
+## 2. Bản đồ thư mục
+
+Dòng ghi "sau" là chỗ đã dành sẵn, có code mới tạo thư mục. Không tạo thư mục rỗng.
+
+```
+cumulus-corner-app/
+├── CumulusCorner/                     project Xcode, chỉ có phần vỏ
+│   ├── CumulusCorner.xcodeproj
+│   ├── CumulusCorner/                 app trên máy Mac của buồng
+│   │   ├── CumulusCornerApp.swift     mở app, hai cửa sổ, nối các khối lại
+│   │   └── Assets.xcassets
+│   ├── CumulusPanel/                  app iPad (sau)
+│   ├── CumulusCornerTests/            kiểm mã định danh, quyền camera
+│   └── CumulusCornerUITests/          bấm trọn luồng như khách
+│
+├── BoothKit/                          một gói Swift, mỗi khối một thư mục
+│   ├── Package.swift                  khối nào được gọi khối nào
+│   ├── Sources/
+│   │   ├── BoothCore/                 luật của một phiên: không hình, không mạng, không tệp
+│   │   │   ├── Flow/                  các bước và thứ tự
+│   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ
+│   │   │   ├── Settings/              con số và công tắc (sau)
+│   │   │   └── Messages/              tin nhắn giữa Mac và iPad (sau)
+│   │   ├── BoothDesign/               phông, màu, nút, ô giữ chỗ; không biết gì về phiên chụp
+│   │   │   └── Fonts/
+│   │   ├── BoothScreens/              mọi màn khách thấy
+│   │   │   ├── Shell/                 khung chung của bảng bấm và màn lớn
+│   │   │   └── Steps/                 mỗi bước một thư mục
+│   │   │       ├── Ticket/            TicketPanel, TicketBig, TicketText
+│   │   │       ├── Frame/
+│   │   │       ├── Background/
+│   │   │       ├── Character/
+│   │   │       ├── Shoot/
+│   │   │       ├── Select/
+│   │   │       ├── Addons/
+│   │   │       ├── Consent/
+│   │   │       └── Done/
+│   │   ├── BoothRender/               đường hình Metal 4
+│   │   │   ├── Engine/                nạp hiệu ứng, chạy trên GPU
+│   │   │   ├── Shared/                phần chung mọi shader đều dùng
+│   │   │   ├── Effects/               hiệu ứng đã duyệt, mỗi cái một thư mục
+│   │   │   └── Looks/                 bộ màu: nhiều hiệu ứng nối nhau (sau)
+│   │   ├── BoothCamera/               camera thật và camera giả (sau, đang cất ở nhánh riêng)
+│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung (sau)
+│   │   ├── BoothStore/                lưu phiên, tệp ảnh, hàng đợi (sau)
+│   │   ├── BoothServer/               gọi gateway của tiệm (sau)
+│   │   └── BoothLink/                 nối máy Mac với iPad (sau)
+│   └── Tests/                         mỗi khối một thư mục bài kiểm, cùng tên
+│
+├── ShaderLab/                         app nhỏ để thử shader, không bao giờ vào buồng
+│   ├── Package.swift
+│   ├── Sources/ShaderLab/
+│   └── Drafts/                        shader đang thử, mỗi cái một thư mục
+│
+└── docs/README.md                     muốn sửa gì thì vô đâu
+```
+
+## 3. Khối nào được gọi khối nào
+
+Mũi tên đi một chiều, từ trên xuống. Không có vòng.
+
+| Khối | Được gọi | Không được đụng |
+|---|---|---|
+| `BoothCore` | không gọi ai | giao diện, camera, mạng, tệp, giờ hệ thống |
+| `BoothDesign` | không gọi ai | phiên chụp, giá tiền |
+| `BoothScreens` | `BoothCore`, `BoothDesign` | camera, mạng, Metal. Hình sống được đưa vào từ ngoài |
+| `BoothRender` | không gọi ai | giao diện, phiên chụp |
+| `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` thêm `BoothRender` | gọi lẫn nhau |
+| App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
+| `ShaderLab` | `BoothRender`, `BoothDesign` | app buồng |
+
+Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai bản đứng sau cùng một cửa. Chỉ có tệp mở app được chọn bản nào.
+
+## 4. Muốn làm gì thì vô đâu
+
+| Muốn | Vô đâu |
+|---|---|
+| Sửa chữ, sửa bố cục một màn | `BoothScreens/Steps/<bước>/` |
+| Thêm một bước | thêm một dòng trong `BoothCore/Flow/FlowStep.swift` và một thư mục trong `Steps/`. Thiếu chỗ nào Xcode báo đỏ chỗ đó |
+| Đổi màu, phông, kiểu nút cho cả app | `BoothDesign/` |
+| Thử một hiệu ứng mới | `ShaderLab/Drafts/<Tên>/` |
+| Đưa hiệu ứng đã ưng vào buồng | dời thư mục đó qua `BoothRender/Effects/` |
+| Thêm khung ảnh, nền, gói, giá | tệp dữ liệu trong `shared-contracts/`, không đụng code |
+| Đổi luật thời gian, số kiểu | `BoothCore/` |
+
+## 5. Một hiệu ứng gồm những gì
+
+Mỗi hiệu ứng là một thư mục có đúng hai tệp. Ví dụ `Drafts/Grain/`:
+
+- `Grain.metal`: một hàm nhận ảnh vào, trả ảnh ra.
+- `Grain.json`: tên tiếng Việt và tiếng Anh, danh sách thanh kéo (tên, nhỏ nhất, lớn nhất, mặc định), số bản của tệp.
+
+Mọi hiệu ứng cùng một khuôn, nên nối cái nào trước cái nào sau cũng được:
+
+- Ảnh vào, ảnh ra, một nhóm thông tin chung (cỡ ảnh, thời gian, độ phóng), một nhóm số lấy từ thanh kéo theo đúng thứ tự trong tệp `.json`.
+- Màu vào và ra là màu tuyến tính trong Display P3, 16 bit. Việc đổi màu do `Engine` lo, hiệu ứng không tự đổi.
+- Cỡ hạt, cỡ mờ tính theo phần trăm bề cao của ảnh, không theo điểm ảnh, để màn soi và tờ in ra giống nhau.
+- Hiệu ứng không nhớ gì giữa hai khung hình. Cái nào cần nhớ thì bàn riêng.
+
+## 6. ShaderLab: chỗ thử shader
+
+Một app nhỏ mở riêng trên máy Mac của PO:
+
+- Bên trái là danh sách hiệu ứng, ở giữa là ảnh, bên phải là các thanh kéo tự sinh từ tệp `.json`.
+- Sửa tệp `.metal` rồi lưu là ảnh đổi ngay, không phải dựng lại app. Viết sai thì hiện dòng lỗi, ảnh giữ bản chạy được gần nhất.
+- Có một ảnh thử vẽ sẵn (dải màu, màu da, chữ). Mở được ảnh của PO; ảnh không bị chép vào repo.
+- Giữ nút "Xem ảnh gốc" để so trước và sau. Có hiện GPU tốn bao nhiêu mili giây.
+- Bản đầu có ba hiệu ứng mẫu để nghịch: chỉnh màu, hạt phim, tối góc. Đây là đồ thử, chưa phải chốt cho buồng.
+
+Hình từ camera để bước sau, vì phần camera đang cất ở nhánh riêng.
+
+## 7. Luật chắp vá
+
+1. **Mỗi lần sửa là một việc nhỏ**, một nhánh, GitHub chạy xanh mới gộp.
+2. **Đồ mới lên buồng thì nằm sau công tắc**, mặc định tắt. PO ưng thì bật. Bật ổn rồi thì xóa công tắc và đồ cũ.
+3. **Không chép ra bản thứ hai** rồi sửa trên bản chép (kiểu `ShootPanel2`). Thay thẳng cái cũ, git giữ lịch sử.
+4. **Vá tạm phải có ghi chú** `PATCH(2026-12-25): vì sao, khi nào bỏ`. Trước mỗi bản đưa xuống buồng thì tìm chữ `PATCH(` mà dọn.
+5. **Hay đổi thì để thành dữ liệu**: khung, nền, gói, giá, bộ màu, câu chữ của từng mùa.
+6. **Tệp dữ liệu nào cũng có số bản.** App mới đọc được tệp cũ; lùi app về bản liền trước vẫn đọc được tệp mới, vì booth-agent có thể lùi bản (docx 4.10).
+7. **Một tệp quá khoảng 300 dòng thì tách.**
+8. **Không đổi** mã định danh của app và tài khoản ký.
+9. Hư chỗ nào thì viết một bài kiểm cho chỗ đó trước khi vá.
+
+## 8. Bài kiểm
+
+- `BoothCore`: thứ tự bước, luật.
+- `BoothScreens`: bấm trọn luồng qua app thật.
+- `BoothRender`: mọi hiệu ứng trong `Effects/` và ba bản mẫu trong `Drafts/` dựng được, chạy được trên ảnh thử, số thanh kéo khớp với shader; viết sai thì báo đúng dòng, không sập.
+- Hiệu ứng đã duyệt có thêm một ảnh mẫu; ra khác ảnh mẫu là báo.
+
+## 9. Chưa làm trong phần này
+
+| Việc | Vì sao |
+|---|---|
+| Nối hiệu ứng vào màn soi của buồng | Cần camera; PO coi ShaderLab trước đã |
+| Bộ màu (nối nhiều hiệu ứng), công tắc | Làm khi có hiệu ứng đầu tiên được duyệt |
+| Tách nền bằng AI trong Metal 4 | Phần riêng (docx 5.9) |
+| Danh sách thay đổi của từng bản | Làm cùng booth-agent, lúc bắt đầu đưa bản xuống buồng |
+
+## 10. Câu hỏi cho PO
+
+1. Hiệu ứng đầu tiên mày muốn thử là gì (màu phim, da mịn, ánh nắng, hay gì khác)?
