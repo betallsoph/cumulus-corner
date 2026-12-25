@@ -6,7 +6,7 @@ import Metal
 /// Use one engine from one thread; `run` waits for the GPU.
 public final class Engine {
     /// The same layout as `Common` in Shared.h.
-    private struct Common {
+    struct Common {
         var size: SIMD2<Float>
         var time: Float
         var scale: Float
@@ -18,16 +18,15 @@ public final class Engine {
     }
 
     private static let slidersOffset = 256
-    private static let mostSliders = 64
+    static let mostSliders = 64
 
-    private let device: any MTLDevice
+    let device: any MTLDevice
     private let queue: any MTL4CommandQueue
-    private let compiler: any MTL4Compiler
+    let compiler: ShaderCompiler
     private let allocator: any MTL4CommandAllocator
     private let commands: any MTL4CommandBuffer
     private let arguments: any MTL4ArgumentTable
     private let numbers: any MTLBuffer
-    private let sharedText: String
 
     public static var isSupported: Bool {
         MTLCreateSystemDefaultDevice()?.supportsFamily(.metal4) == true
@@ -49,11 +48,8 @@ public final class Engine {
         self.allocator = allocator
         self.commands = commands
         self.numbers = numbers
-        compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
+        compiler = try ShaderCompiler(device: device)
         arguments = try device.makeArgumentTable(descriptor: table)
-        guard let shared = Bundle.module.url(forResource: "Shared", withExtension: "h", subdirectory: "Shared")
-        else { throw RenderError.noKernel }
-        sharedText = try String(contentsOf: shared, encoding: .utf8)
     }
 
     public func load(_ files: EffectFiles) throws -> Effect {
@@ -63,32 +59,8 @@ public final class Engine {
     }
 
     public func compile(_ text: String, file: String, info: EffectInfo) throws -> Effect {
-        let source = MTL4LibraryDescriptor()
-        // `#line` makes the compiler count lines from the top of the effect's own file.
-        source.source = sharedText + "\n#line 1 \"\(file)\"\n" + text
-        source.name = file
-        let library: any MTLLibrary
-        do {
-            library = try compiler.makeLibrary(descriptor: source)
-        } catch {
-            throw RenderError.shader(message: error.localizedDescription, file: file)
-        }
-        guard library.functionNames.contains("effect") else { throw RenderError.noKernel }
-
-        let function = MTL4LibraryFunctionDescriptor()
-        function.library = library
-        function.name = "effect"
-        let description = MTL4ComputePipelineDescriptor()
-        description.computeFunctionDescriptor = function
-        let options = MTL4PipelineOptions()
-        options.shaderReflection = [.bindingInfo, .bufferTypeInfo]
-        description.options = options
-        let pipeline: any MTLComputePipelineState
-        do {
-            pipeline = try compiler.makeComputePipelineState(descriptor: description)
-        } catch {
-            throw RenderError.shader(message: error.localizedDescription, file: file)
-        }
+        let library = try compiler.library(text, file: file)
+        let pipeline = try compiler.pipeline("effect", in: library, file: file)
         let sliders = pipeline.reflection?.bindings.first { $0.type == .buffer && $0.index == 1 }
         let count = ((sliders as? any MTLBufferBinding)?.bufferDataSize ?? 0) / 4
         guard count == info.sliders.count, count <= Self.mostSliders else {

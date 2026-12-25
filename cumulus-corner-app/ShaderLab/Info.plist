@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.theCumulusBrand.ShaderLab</string>
+	<key>CFBundleName</key>
+	<string>ShaderLab</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Để soi gương và đo máy. Hình camera không được lưu, không gửi đi đâu.</string>
+</dict>
+</plist>

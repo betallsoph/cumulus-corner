@@ -10,8 +10,10 @@ let package = Package(
     name: "BoothKit",
     platforms: [.macOS(.v27), .iOS(.v27)],
     products: [
+        .library(name: "BoothCamera", targets: ["BoothCamera"]),
         .library(name: "BoothCore", targets: ["BoothCore"]),
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
+        .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
         .library(name: "BoothRender", targets: ["BoothRender"]),
     ],
@@ -28,8 +30,14 @@ let package = Package(
         ),
         // The Metal 4 picture path. Shaders are compiled from their text while running, so they are
         // copied as plain files and nobody needs the separate Metal Toolchain download.
-        .target(name: "BoothRender", resources: [.copy("Shared")]),
+        .target(name: "BoothRender", resources: [.copy("Shared"), .copy("Live/Live.metal")]),
+        // The camera, real and fake.
+        .target(name: "BoothCamera"),
+        // Finds the people in a picture.
+        .target(name: "BoothMatte"),
+        .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
+        .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
     ],
     swiftLanguageModes: [.v6]

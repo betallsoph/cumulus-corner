@@ -1,10 +1,13 @@
+import BoothCamera
+import BoothMatte
 import BoothRender
 import Foundation
 
-/// `swift run -c release ShaderLab --measure`: how long the GPU needs for every draft, and how
-/// long it takes from saving a file to the new picture.
+/// `swift run -c release ShaderLab --measure`: how long the GPU needs for every draft, how long
+/// it takes from saving a file to the new picture, and a first look at the mirror with the fake
+/// camera. The real numbers of the mirror come from its window.
 enum Measure {
-    static func printAll() throws {
+    static func printAll() async throws {
         let engine = try Engine()
         for (width, height) in [(1552, 1552), (5120, 2880)] {
             let source = try engine.picture(TestPicture.draw(width: width, height: height))
@@ -18,6 +21,28 @@ enum Measure {
         }
         let times = try saveTimes().sorted()
         print("save to new picture: \(format(times[times.count / 2])) ms, slowest \(format(times.last!)) ms")
+        for level in VisionMatte.Level.allCases { try await printMirror(level) }
+    }
+
+    private static func printMirror(_ level: VisionMatte.Level) async throws {
+        let path = try LivePath(scene: TestPicture.draw(width: 2700, height: 1800, onlyScene: true))
+        try await path.setEffects(EffectFiles.all(in: Drafts.folder).map { ($0, nil) })
+        let recorder = Recorder()
+        recorder.restart(keepsAll: true, cameraRate: 30)
+        let loop = MirrorLoop(
+            matte: VisionMatte(level), path: path, screen: nil, recorder: recorder, look: { LiveLook() })
+        let feed = try await FakeCamera().start()
+        let running = Task { try await loop.run(feed.frames) }
+        try await Task.sleep(for: .seconds(12))
+        running.cancel()
+        try await running.value
+        // The first two seconds are for warming up.
+        guard let numbers = recorder.all.numbers(from: 2, to: 10) else { return }
+        print("mirror, fake camera, Vision \(level.rawValue): \(LabText.line(numbers))")
+        for stage in LiveStage.allCases {
+            let time = numbers.stages[stage.rawValue]
+            print("  \(stage): \(format(time.middle)) ms, slowest in 100 \(format(time.slow)) ms")
+        }
     }
 
     /// Saves a changed shader in a temporary folder, the way an editor does, and waits.

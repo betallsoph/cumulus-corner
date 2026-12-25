@@ -1,7 +1,6 @@
 import BoothRender
 import CoreGraphics
 import Foundation
-import ImageIO
 
 /// What the window shows. A mistake in a file never removes the last good picture.
 @Observable
@@ -100,21 +99,12 @@ final class LabModel {
         otherProblem = nil
     }
 
-    /// The file is only read, never copied.
     func openPhoto(_ file: URL) {
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            // Turns the photo the way the camera was held.
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 2400,
-        ]
-        guard let reader = CGImageSourceCreateWithURL(file as CFURL, nil),
-            let image = CGImageSourceCreateThumbnailAtIndex(reader, 0, options as CFDictionary)
-        else {
-            otherProblem = LabText.badPhoto
-            return
+        do {
+            show(try Photo.read(file, longestSide: 2400))
+        } catch {
+            otherProblem = LabText.explain(error)
         }
-        show(image)
     }
 
     func showTestPicture() {

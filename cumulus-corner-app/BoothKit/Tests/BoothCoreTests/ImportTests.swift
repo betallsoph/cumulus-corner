@@ -5,9 +5,11 @@ import Testing
 /// import fails here until it is added on purpose.
 struct ImportTests {
     static let allowed: [String: Set<String>] = [
+        "BoothCamera": ["AVFoundation", "CoreVideo", "QuartzCore"],
         "BoothCore": ["Observation"],
         "BoothDesign": ["CoreText", "SwiftUI"],
-        "BoothRender": ["CoreGraphics", "Foundation", "Metal"],
+        "BoothMatte": ["CoreVideo", "Vision"],
+        "BoothRender": ["CoreGraphics", "CoreVideo", "Foundation", "Metal", "MetalFX", "QuartzCore"],
         "BoothScreens": ["BoothDesign", "BoothCore", "SwiftUI"],
     ]
 

@@ -2,7 +2,8 @@
 
 import PackageDescription
 
-// A place to try shaders. It never goes into a booth, and the booth app never depends on it.
+// A place to try shaders and to measure the live picture. It never goes into a booth, and the
+// booth app never depends on it.
 let package = Package(
     name: "ShaderLab",
     platforms: [.macOS(.v27)],
@@ -10,8 +11,20 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "ShaderLab",
-            dependencies: [.product(name: "BoothRender", package: "BoothKit")],
-            swiftSettings: [.defaultIsolation(MainActor.self)]
+            dependencies: [
+                .product(name: "BoothCamera", package: "BoothKit"),
+                .product(name: "BoothMatte", package: "BoothKit"),
+                .product(name: "BoothRender", package: "BoothKit"),
+            ],
+            swiftSettings: [.defaultIsolation(MainActor.self)],
+            // There is no app bundle, so the sentence macOS shows when it asks for the camera
+            // goes into the program itself.
+            linkerSettings: [
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
+                    "-Xlinker", "\(Context.packageDirectory)/Info.plist",
+                ])
+            ]
         ),
         .testTarget(name: "ShaderLabTests", dependencies: ["ShaderLab"]),
     ],

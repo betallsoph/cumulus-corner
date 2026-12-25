@@ -26,5 +26,6 @@ __pycache__/
 
 # Swift / Xcode
 .build/
+cumulus-corner-app/ShaderLab/Results/
 DerivedData/
 xcuserdata/
