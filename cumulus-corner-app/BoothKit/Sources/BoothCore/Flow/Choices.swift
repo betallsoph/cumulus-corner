@@ -1,0 +1,12 @@
+/// Everything one customer chose, one part per step. A new customer gets a whole new value.
+public struct Choices: Equatable, Sendable {
+    public var ticket = TicketEntry()
+    public var frame = FrameChoice()
+    public var background = BackgroundChoice()
+    public var shoot = ShotCounter()
+    public var select = PhotoPicks()
+    public var addons = AddonChoice()
+    public var consent = ConsentAnswers()
+
+    public init() {}
+}

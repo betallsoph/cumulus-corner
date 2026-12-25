@@ -8,8 +8,8 @@ struct TicketPanel: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack(spacing: 10) {
-                ForEach(0..<FlowModel.codeLength, id: \.self) { index in
-                    Text(index < flow.digits.count ? String(Array(flow.digits)[index]) : " ")
+                ForEach(0..<TicketEntry.codeLength, id: \.self) { index in
+                    Text(index < flow.choices.ticket.digits.count ? String(Array(flow.choices.ticket.digits)[index]) : " ")
                         .font(Theme.bold(36))
                         .frame(width: 64, height: 76)
                         .boxed(radius: Theme.buttonRadius)
@@ -24,7 +24,7 @@ struct TicketPanel: View {
                 GridRow {
                     Color.clear.frame(height: 1)
                     key(0)
-                    Button(TicketText.delete) { flow.deleteDigit() }
+                    Button(TicketText.delete) { flow.choices.ticket.deleteDigit() }
                 }
             }
             .buttonStyle(BoothButtonStyle(fill: .white))
@@ -34,6 +34,6 @@ struct TicketPanel: View {
     }
 
     private func key(_ digit: Int) -> some View {
-        Button("\(digit)") { flow.type(digit) }.accessibilityIdentifier("key-\(digit)")
+        Button("\(digit)") { flow.choices.ticket.type(digit) }.accessibilityIdentifier("key-\(digit)")
     }
 }

@@ -8,8 +8,8 @@ struct BackgroundPanel: View {
     var body: some View {
         HStack(spacing: 16) {
             ForEach(Array(BackgroundText.backgrounds.enumerated()), id: \.offset) { index, name in
-                TileButton(name: name, isChosen: flow.backgroundTile == index, height: 220) {
-                    flow.backgroundTile = index
+                TileButton(name: name, isChosen: flow.choices.background.tile == index, height: 220) {
+                    flow.choices.background.tile = index
                 }
             }
         }

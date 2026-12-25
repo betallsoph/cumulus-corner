@@ -4,9 +4,9 @@ import Testing
 struct FlowTests {
     @Test func stepsComeInOrder() {
         let flow = FlowModel()
-        for digit in 1...6 { flow.type(digit) }
+        for digit in 1...6 { flow.choices.ticket.type(digit) }
         var seen = [flow.step]
-        while flow.step.next != nil {
+        while !flow.isLast {
             flow.goForward()
             seen.append(flow.step)
         }
@@ -18,29 +18,57 @@ struct FlowTests {
 
     @Test func reachingTheTicketScreenClearsEverything() {
         let flow = FlowModel()
-        for digit in 1...6 { flow.type(digit) }
+        for digit in 1...6 { flow.choices.ticket.type(digit) }
         flow.goForward()
-        flow.frameTile = 0
-        flow.backgroundTile = 1
-        flow.shoot()
-        flow.togglePhoto(3)
-        flow.changeExtraPrints(by: 2)
-        flow.wantsDigital = true
-        flow.payWay = .qr
-        flow.allowsTv = true
-        flow.allowsMosaic = false
+        flow.choices.frame.tile = 0
+        flow.choices.background.tile = 1
+        flow.choices.shoot.shoot()
+        flow.choices.select.toggle(3)
+        flow.choices.addons.changeExtraPrints(by: 2)
+        flow.choices.addons.wantsDigital = true
+        flow.choices.addons.payWay = .qr
+        flow.choices.consent.allowsTv = true
+        flow.choices.consent.allowsMosaic = false
         flow.jump(to: .done)
         flow.goForward()
 
         #expect(flow.step == .ticket)
-        #expect(flow.digits.isEmpty)
-        #expect(flow.frameTile == nil)
-        #expect(flow.backgroundTile == nil)
-        #expect(flow.shotCount == 0)
-        #expect(flow.pickedPhotos.isEmpty)
-        #expect(flow.totalVnd == 0)
-        #expect(flow.payWay == nil)
-        #expect(flow.allowsTv == nil)
-        #expect(flow.allowsMosaic == nil)
+        #expect(flow.choices.ticket.digits.isEmpty)
+        #expect(flow.choices.frame.tile == nil)
+        #expect(flow.choices.background.tile == nil)
+        #expect(flow.choices.shoot.count == 0)
+        #expect(flow.choices.select.numbers.isEmpty)
+        #expect(flow.choices.addons.totalVnd == 0)
+        #expect(flow.choices.addons.payWay == nil)
+        #expect(flow.choices.consent.allowsTv == nil)
+        #expect(flow.choices.consent.allowsMosaic == nil)
+    }
+
+    @Test func aJourneyWithoutSomeStepsMovesPastThem() {
+        let flow = FlowModel(journey: Journey([.ticket, .shoot, .done]))
+        for digit in 1...6 { flow.choices.ticket.type(digit) }
+        flow.goForward()
+        #expect(flow.step == .shoot)
+        flow.jump(to: .addons)
+        #expect(flow.step == .shoot)
+        flow.goForward()
+        #expect(flow.step == .done && flow.isLast)
+        flow.goBack()
+        #expect(flow.step == .shoot)
+        flow.jump(to: .done)
+        flow.goForward()
+        #expect(flow.step == .ticket)
+        #expect(flow.choices == Choices())
+        #expect(flow.journey.position(of: .done) == 3)
+    }
+
+    /// These words are saved and sent. Changing one breaks old data.
+    @Test func stepIdsNeverChange() {
+        #expect(
+            FlowStep.allCases.map(\.rawValue) == [
+                "ticket", "frame", "background", "character", "shoot", "select", "addons",
+                "consent", "done",
+            ])
+        #expect(Set(Journey.standard.steps) == Set(FlowStep.allCases))
     }
 }

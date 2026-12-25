@@ -1,16 +1,15 @@
-/// The screens of one visit, in order. Only the order: no rule about time, photos or money.
-public enum FlowStep: Int, CaseIterable, Identifiable, Sendable {
-    case ticket
-    case frame
-    case background
-    case character
-    case shoot
-    case select
-    case addons
-    case consent
-    case done
+/// The steps a visit can have. The word is saved and sent, so it never changes meaning.
+/// A step does not know what comes before or after it: that is `Journey`.
+public enum FlowStep: String, CaseIterable, Codable, Identifiable, Sendable {
+    case ticket = "ticket"
+    case frame = "frame"
+    case background = "background"
+    case character = "character"
+    case shoot = "shoot"
+    case select = "select"
+    case addons = "addons"
+    case consent = "consent"
+    case done = "done"
 
-    public var id: Int { rawValue }
-    public var next: FlowStep? { FlowStep(rawValue: rawValue + 1) }
-    public var previous: FlowStep? { FlowStep(rawValue: rawValue - 1) }
+    public var id: String { rawValue }
 }

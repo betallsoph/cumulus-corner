@@ -7,8 +7,8 @@ struct ConsentPanel: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            row(ConsentText.tv, answer: $flow.allowsTv)
-            row(ConsentText.mosaic, answer: $flow.allowsMosaic)
+            row(ConsentText.tv, answer: $flow.choices.consent.allowsTv)
+            row(ConsentText.mosaic, answer: $flow.choices.consent.allowsMosaic)
         }
     }
 

@@ -26,12 +26,12 @@ public struct PanelView: View {
                 .frame(width: 340)
             }
             HStack(spacing: 16) {
-                if flow.step.previous != nil {
+                if !flow.isFirst {
                     Button(CommonText.back) { flow.goBack() }
                         .buttonStyle(BoothButtonStyle(fill: .white))
                         .accessibilityIdentifier("back")
                 }
-                Button(flow.step.next == nil ? CommonText.restart : CommonText.next) {
+                Button(flow.isLast ? CommonText.restart : CommonText.next) {
                     flow.goForward()
                 }
                 .buttonStyle(BoothButtonStyle())

@@ -13,8 +13,8 @@ Tệp này ghi các bước dựng khung, theo thứ tự. Mỗi ô là một vi
 Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, sửa hai chỗ sau này dễ gãy (mục 10 của kế hoạch).
 
 - [x] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
-- [ ] Bước mang mã bằng chữ, không mang số thứ tự. Thứ tự là một danh sách riêng; bước không tự biết trước nó và sau nó là ai.
-- [ ] Những gì khách đã chọn chia theo bước (`BoothCore/Steps/`), không dồn hết vào `FlowModel`. Khách mới vào là thay nguyên bộ, không xóa từng món.
+- [x] Bước mang mã bằng chữ, không mang số thứ tự. Thứ tự là một danh sách riêng; bước không tự biết trước nó và sau nó là ai.
+- [x] Những gì khách đã chọn chia theo bước (`BoothCore/Steps/`), không dồn hết vào `FlowModel`. Khách mới vào là thay nguyên bộ, không xóa từng món.
 - [x] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
 - [x] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
 - [x] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.

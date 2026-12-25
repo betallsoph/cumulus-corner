@@ -62,9 +62,10 @@ enum StepCatalog {
     }
 }
 
-extension FlowStep {
-    /// The last screen's title is a whole sentence, too long for a menu.
-    public var menuName: String {
-        "\(rawValue + 1). " + (self == .done ? "Màn cuối" : StepCatalog.title(self))
+extension Journey {
+    /// "3. Chọn nền". The last screen's title is a whole sentence, too long for a menu.
+    public func menuName(of step: FlowStep) -> String {
+        let name = step == .done ? "Màn cuối" : StepCatalog.title(step)
+        return position(of: step).map { "\($0). \(name)" } ?? name
     }
 }

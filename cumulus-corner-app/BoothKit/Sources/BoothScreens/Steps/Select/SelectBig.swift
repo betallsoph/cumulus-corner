@@ -6,7 +6,7 @@ import SwiftUI
 struct SelectBig: View {
     let flow: FlowModel
 
-    private var picked: [Int] { flow.pickedPhotos }
+    private var picked: [Int] { flow.choices.select.numbers }
 
     var body: some View {
         HStack(spacing: 64) {

@@ -13,8 +13,8 @@ This file lists the steps for building the frame, in order. Each box is one fini
 Customers and the PO see no difference. The existing code moves to its right place, and two spots that would break later are fixed (section 10 of the plan).
 
 - [x] Rename the core part `BoothKit` to `BoothCore`, split into `Flow/` and `Booth/`. The package folder keeps the name `BoothKit`.
-- [ ] Steps carry a word as id, not a position number. The order is a separate list; a step does not know what comes before or after it.
-- [ ] What the customer chose is split per step (`BoothCore/Steps/`), not all piled into `FlowModel`. A new customer replaces the whole set instead of clearing items one by one.
+- [x] Steps carry a word as id, not a position number. The order is a separate list; a step does not know what comes before or after it.
+- [x] What the customer chose is split per step (`BoothCore/Steps/`), not all piled into `FlowModel`. A new customer replaces the whole set instead of clearing items one by one.
 - [x] Split `PanelUI` into `BoothDesign` (fonts, colors, buttons, placeholders) and `BoothScreens`.
 - [x] `BoothScreens/Steps/`: nine folders, each with that step's panel screen, big screen and words. Shared words live in `Shell/`.
 - [x] The `CumulusCorner` app keeps only starting the app and the two windows.

@@ -16,8 +16,8 @@ struct SelectPanel: View {
     }
 
     private func photo(_ number: Int) -> some View {
-        let isPicked = flow.pickedPhotos.contains(number)
-        return Button { flow.togglePhoto(number) } label: {
+        let isPicked = flow.choices.select.numbers.contains(number)
+        return Button { flow.choices.select.toggle(number) } label: {
             Text("\(number)").font(Theme.bold(32)).frame(maxWidth: .infinity, minHeight: 170)
         }
         .buttonStyle(PhotoStyle(isPicked: isPicked))

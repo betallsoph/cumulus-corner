@@ -10,7 +10,7 @@ enum ShootText {
 
     static let shoot = "Chụp"
     static func shotCount(_ count: Int) -> String {
-        "Đã chụp \(count) / \(FlowModel.samplePoses) kiểu"
+        "Đã chụp \(count) / \(ShotCounter.samplePoses) kiểu"
     }
     static let bigShoot = "Hình soi như gương từ camera"
 }

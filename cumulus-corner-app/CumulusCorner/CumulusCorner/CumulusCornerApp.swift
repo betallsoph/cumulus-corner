@@ -32,8 +32,8 @@ struct CumulusCornerApp: App {
         .restorationBehavior(.disabled)
         .commands {
             CommandMenu(CommonText.stepMenu) {
-                ForEach(FlowStep.allCases) { step in
-                    Button(step.menuName) { flow.jump(to: step) }
+                ForEach(flow.journey.steps) { step in
+                    Button(flow.journey.menuName(of: step)) { flow.jump(to: step) }
                 }
             }
         }
