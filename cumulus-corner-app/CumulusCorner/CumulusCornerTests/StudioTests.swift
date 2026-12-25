@@ -1,4 +1,6 @@
 import BoothCore
+import BoothRender
+import BoothScenes
 import BoothScreens
 import BoothSheets
 import BoothStore
@@ -48,6 +50,47 @@ struct StudioTests {
         #expect(studio.pictures.photos.isEmpty && studio.pictures.sheet == nil)
         #expect(studio.folder == nil)
         #expect(try names(in: folder).count == 5)
+    }
+
+    /// One photo in front of a scene, from an empty folder of scenes.
+    private func shootOnce(scene: String) async throws -> (studio: Studio, files: [String]) {
+        let flow = FlowModel(layouts: try SheetLayouts.all(), countdownSeconds: 0)
+        let studio = Studio(
+            flow: flow, usesFakeCamera: true,
+            scenes: SceneCatalog(folder: root.appending(path: "none")), root: root)
+        await studio.loadScenes()
+        flow.scenes.append(BackgroundScene(id: "gone.jpg", vi: "Mất", en: "Gone"))
+        flow.jump(to: .background)
+        flow.choices.background.sceneID = scene
+        flow.jump(to: .shoot)
+        let camera = Task { await studio.runCamera() }
+        defer { camera.cancel() }
+        while flow.choices.shoot.count < 1 {
+            flow.pressShoot()
+            await studio.shoot()
+            await Task.yield()
+        }
+        return (studio, try names(in: #require(studio.folder?.url)))
+    }
+
+    @Test(.enabled(if: Engine.isSupported, "This machine has no Metal 4 GPU"))
+    func theSceneIsInThePhotoAndTheOriginalIsKept() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (studio, files) = try await shootOnce(scene: "painted-night")
+        #expect(files == ["photo-1-scene.jpg", "photo-1.jpg"])
+        #expect(try studio.folder?.photos() == ["photo-1-scene.jpg"])
+        // The shape of the first frame, not the camera's.
+        let photo = try #require(studio.pictures.photos.first)
+        let shape = try #require(studio.flow.layout?.photoShape)
+        #expect(abs(Double(photo.width) / Double(photo.height) - shape) < 0.02)
+    }
+
+    /// Better a photo with the booth's own backdrop than none.
+    @Test func aSceneThatIsGoneLeavesThePhotoAsItIs() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (studio, files) = try await shootOnce(scene: "gone.jpg")
+        #expect(files == ["photo-1.jpg"])
+        #expect(studio.pictures.photos.count == 1)
     }
 
     @Test func withoutACameraThePressIsGivenBack() async {

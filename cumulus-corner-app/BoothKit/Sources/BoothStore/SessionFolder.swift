@@ -1,6 +1,7 @@
 import Foundation
 
-/// The files of one visit: every photo exactly as the camera gave it, and the finished sheet.
+/// The files of one visit: every photo exactly as the camera gave it, the same photo in front of
+/// the chosen scene, and the finished sheet.
 public struct SessionFolder: Equatable, Sendable {
     public let url: URL
 
@@ -30,6 +31,11 @@ public struct SessionFolder: Equatable, Sendable {
         try save(file, as: "photo-\(number).\(isJPEG ? "jpg" : "heic")")
     }
 
+    /// The same photo in front of a scene, as a JPEG next to the original.
+    public func saveScenePhoto(_ file: Data, number: Int) throws {
+        try save(file, as: "photo-\(number)-scene.jpg")
+    }
+
     /// The finished sheet, as customers see it.
     public static let sheet = "sheet-1.png"
     /// The same sheet standing up, only there when the sheet itself lies on its side.
@@ -49,18 +55,20 @@ public struct SessionFolder: Equatable, Sendable {
         has(Self.printerSheet) ? Self.printerSheet : Self.sheet
     }
 
-    /// The photos as the camera gave them, in the order they were taken.
+    /// The photos as the customers saw them, in the order they were taken: in front of the scene
+    /// where there is one, otherwise as the camera gave them.
     public func photos() throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: url.path)
-            .compactMap { name in Self.number(ofPhoto: name).map { (name, $0) } }
-            .sorted { $0.1 < $1.1 }
-            .map(\.0)
+        var photos: [Int: String] = [:]
+        for name in try FileManager.default.contentsOfDirectory(atPath: url.path) {
+            guard let number = Self.number(ofPhoto: name) else { continue }
+            if photos[number] == nil || name.contains("-scene.") { photos[number] = name }
+        }
+        return photos.sorted { $0.key < $1.key }.map(\.value)
     }
 
-    /// 12 for `photo-12.heic`.
+    /// 12 for `photo-12.heic` and for `photo-12-scene.jpg`.
     public static func number(ofPhoto name: String) -> Int? {
-        guard name.hasPrefix("photo-"), let dot = name.lastIndex(of: ".") else { return nil }
-        return Int(name[..<dot].dropFirst("photo-".count))
+        name.wholeMatch(of: /photo-(\d+)(?:-scene)?\.\w+/).flatMap { Int($0.1) }
     }
 
     /// Copies for the customers to download, made once and kept next to the originals.

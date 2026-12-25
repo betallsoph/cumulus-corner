@@ -10,6 +10,7 @@ import Testing
 struct LiveCutoutTests {
     /// The drawn camera picture.
     private static let (width, height) = (1280, 720)
+    private static let size = LivePath.Size(shape: 16.0 / 9)
     /// The same shape as Vision's middle level.
     private static let (maskWidth, maskHeight) = (512, 288)
     /// As the eye sees them, in the camera's color space.
@@ -62,14 +63,14 @@ struct LiveCutoutTests {
     }
 
     /// People without a room behind them: color times part, and part.
-    private func cutOut(_ look: LiveLook) throws -> [SIMD4<Float16>] {
+    private func cutOut() throws -> [SIMD4<Float16>] {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let file = "BoothKit/Sources/BoothRender/Live/Live.metal"
         let text = try String(contentsOf: ShaderTextTests.root.appending(path: file), encoding: .utf8)
         let library = try device.makeLibrary(
             source: ShaderCompiler.whole(text, file: file, shared: ShaderCompiler.sharedText()),
             options: ShaderCompiler.options)
-        let people = try texture(.rgba16Float, LivePath.width, LivePath.height, on: device)
+        let people = try texture(.rgba16Float, Self.size.width, Self.size.height, on: device)
         let cutout = try LiveCutout(into: people, device: device) {
             try device.makeComputePipelineState(function: #require(library.makeFunction(name: $0)))
         }
@@ -89,7 +90,8 @@ struct LiveCutoutTests {
         var picture: CVPixelBuffer?
         CVPixelBufferCreate(
             nil, Self.width, Self.height, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, nil, &picture)
-        var numbers = LivePath.Numbers(look, for: try #require(picture), scene: [1, 1])
+        var numbers = LivePath.Numbers(
+            LiveLook(), for: try #require(picture), size: Self.size, scene: [1, 1])
 
         let commands = try #require(device.makeCommandQueue()?.makeCommandBuffer())
         let encoder = try #require(commands.makeComputeCommandEncoder())
@@ -119,27 +121,21 @@ struct LiveCutoutTests {
         return pixels
     }
 
-    private var straight: LiveLook {
-        var look = LiveLook()
-        look.mirrored = false
-        return look
-    }
-
     /// The mask alone, made a little harder: how the edge was before.
     private func maskAlone(_ x: Int, _ y: Int) -> Float {
-        let column = min(Self.maskWidth - 1, x * Self.maskWidth / LivePath.width)
-        let row = min(Self.maskHeight - 1, y * Self.maskHeight / LivePath.height)
+        let column = min(Self.maskWidth - 1, x * Self.maskWidth / Self.size.width)
+        let row = min(Self.maskHeight - 1, y * Self.maskHeight / Self.size.height)
         let part = min(1, max(0, (Float(Self.mask[row * Self.maskWidth + column]) / 255 - 0.25) * 2))
         return part * part * (3 - 2 * part)
     }
 
     @Test func fingersStayApart() throws {
-        let people = try cutOut(straight)
+        let people = try cutOut()
         var (now, before, count): (Float, Float, Float) = (0, 0, 0)
         for y in 200..<1240 {
             for x in 900..<1340 {
                 let truth: Float = Self.isPerson(x / 2, y / 2) ? 1 : 0
-                now += abs(Float(people[y * LivePath.width + x].w) - truth)
+                now += abs(Float(people[y * Self.size.width + x].w) - truth)
                 before += abs(maskAlone(x, y) - truth)
                 count += 1
             }
@@ -150,14 +146,14 @@ struct LiveCutoutTests {
 
     /// A strip of the bright room around dark hair was what customers saw first.
     @Test func theRoomDoesNotStickToTheEdge() throws {
-        let people = try cutOut(straight)
+        let people = try cutOut()
         let light = SIMD3<Float>(
             pow(Self.person.x, 2.2), pow(Self.person.y, 2.2), pow(Self.person.z, 2.2))
         let truth = 0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z
         var (off, count): (Float, Float) = (0, 0)
         for y in 200..<1240 {
             for x in 900..<1340 {
-                let pixel = SIMD4<Float>(people[y * LivePath.width + x])
+                let pixel = SIMD4<Float>(people[y * Self.size.width + x])
                 guard pixel.w > 0.3 else { continue }
                 off += abs((0.2290 * pixel.x + 0.6917 * pixel.y + 0.0793 * pixel.z) / pixel.w - truth)
                 count += 1
@@ -169,13 +165,8 @@ struct LiveCutoutTests {
     }
 
     @Test func farFromTheEdgeNothingChanges() throws {
-        let people = try cutOut(straight)
-        #expect(people[700 * LivePath.width + 300].w > 0.99)
-        #expect(people[700 * LivePath.width + 2000].w < 0.01)
-        var mirrored = straight
-        mirrored.mirrored = true
-        let turned = try cutOut(mirrored)
-        #expect(turned[700 * LivePath.width + 300].w < 0.01)
-        #expect(turned[700 * LivePath.width + 2200].w > 0.99)
+        let people = try cutOut()
+        #expect(people[700 * Self.size.width + 300].w > 0.99)
+        #expect(people[700 * Self.size.width + 2000].w < 0.01)
     }
 }

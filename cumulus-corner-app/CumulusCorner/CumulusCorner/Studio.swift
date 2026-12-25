@@ -1,5 +1,6 @@
 import BoothCamera
 import BoothCore
+import BoothScenes
 import BoothScreens
 import BoothServer
 import BoothSheets
@@ -26,7 +27,14 @@ final class Studio {
         didSet { UserDefaults.standard.set(cameraID, forKey: Self.cameraKey) }
     }
 
-    @ObservationIgnored weak var mirror: MirrorNSView?
+    @ObservationIgnored weak var mirror: MirrorNSView? {
+        didSet { mirror?.showsScene = isSceneReady }
+    }
+    /// Missing on a Mac that cannot put scenes behind people.
+    @ObservationIgnored let stage: SceneStage?
+    @ObservationIgnored private var isSceneReady = false {
+        didSet { mirror?.showsScene = isSceneReady }
+    }
     @ObservationIgnored private(set) var folder: SessionFolder?
     @ObservationIgnored private var camera: (any CameraSource)?
     /// Large copies, for drawing the sheet. Photo 1 comes first.
@@ -43,7 +51,8 @@ final class Studio {
 
     init(
         flow: FlowModel, pictures: BoothPictures = BoothPictures(), usesFakeCamera: Bool,
-        shop: ShopLink? = nil, settingsProblem: SettingsError? = nil, root: URL = SessionFolder.root
+        shop: ShopLink? = nil, settingsProblem: SettingsError? = nil,
+        scenes: SceneCatalog = SceneCatalog(), root: URL = SessionFolder.root
     ) {
         self.flow = flow
         self.pictures = pictures
@@ -51,6 +60,7 @@ final class Studio {
         self.settingsProblem = settingsProblem
         self.root = root
         fakeCamera = usesFakeCamera ? FakeCamera() : nil
+        stage = SceneStage(catalog: scenes, usesFakePeople: usesFakeCamera)
         cameraID = UserDefaults.standard.string(forKey: Self.cameraKey)
         refreshCameras()
     }
@@ -68,6 +78,7 @@ final class Studio {
         pictures.sheet = nil
         pictures.payCode = nil
         pictures.downloadCode = nil
+        stage?.clear()
         shop?.sender.closeVisit()
     }
 
@@ -117,6 +128,65 @@ final class Studio {
             lastFrame = .now
             if pictures.hasCameraProblem { pictures.hasCameraProblem = false }
             mirror?.show(frame.pixelBuffer)
+            stage?.show(frame)
+        }
+    }
+
+    // MARK: Scenes
+
+    func loadScenes() async {
+        guard let tiles = await stage?.tiles() else { return }
+        pictures.scenes = Dictionary(uniqueKeysWithValues: tiles.map { ($0.scene.id, $0.picture) })
+        flow.scenes = tiles.map(\.scene)
+    }
+
+    /// What is behind the customers now. `nil` for the booth's own backdrop.
+    private var setting: SceneStage.Setting? {
+        guard let scene = flow.scene, let shape = flow.layout?.photoShape else { return nil }
+        return SceneStage.Setting(sceneID: scene.id, shape: shape)
+    }
+
+    /// Changes whenever the mirror has to show another scene, another shape or none.
+    var mirrorNeed: SceneStage.Setting? { flow.step.showsMirror ? setting : nil }
+
+    /// Runs until the surrounding task is cancelled. Should it break, the customers see the
+    /// booth's own backdrop until it works again.
+    func runScene() async {
+        // From one scene to the next the old picture stays until the new one is there.
+        guard let need = mirrorNeed, let stage else { return isSceneReady = false }
+        while !Task.isCancelled {
+            do {
+                try await stage.run(need) { self.isSceneReady = self.mirrorNeed != nil }
+            } catch {
+                guard !Task.isCancelled else { return }
+                log.error("no scene in the mirror: \(String(describing: error), privacy: .public)")
+            }
+            guard !Task.isCancelled else { return }
+            isSceneReady = false
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    /// The photo in front of the chosen scene, as a JPEG. `nil` without a scene, or when it did
+    /// not work: a photo with the booth's own backdrop is better than none.
+    private func withScene(_ file: Data) async -> Data? {
+        guard let setting, let stage else { return nil }
+        let start = ContinuousClock.now
+        do {
+            let photo = await Task.detached(priority: .userInitiated) {
+                PhotoReader.read(file, longestSide: 4096)
+            }.value
+            guard let photo else { throw CameraError.photoFailed }
+            let finished = try await stage.photo(photo, in: setting)
+            let copy = try await Task.detached(priority: .userInitiated) {
+                try DigitalPhoto.jpeg(finished, quality: 0.95)
+            }.value
+            let time = (ContinuousClock.now - start) / .milliseconds(1)
+            log.notice("scene behind the photo: \(Int(time)) ms")
+            return copy
+        } catch {
+            log.error("no scene in the photo: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 
@@ -134,12 +204,14 @@ final class Studio {
         do {
             guard let camera else { throw CameraError.photoFailed }
             let file = try await camera.takePhoto()
-            let copies = await Self.copies(of: file)
+            let sceneFile = await withScene(file)
+            let copies = await Self.copies(of: sceneFile ?? file)
             guard !Task.isCancelled else { return }
             guard let copies else { throw CameraError.photoFailed }
             let folder = try folder ?? SessionFolder.create(in: root)
             self.folder = folder
             try folder.savePhoto(file, number: photos.count + 1)
+            if let sceneFile { try folder.saveScenePhoto(sceneFile, number: photos.count + 1) }
             photos.append(copies.large)
             pictures.photos.append(copies.small)
             let size = PhotoReader.size(of: file) ?? .zero

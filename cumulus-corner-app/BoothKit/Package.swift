@@ -14,6 +14,8 @@ let package = Package(
         .library(name: "BoothCore", targets: ["BoothCore"]),
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
         .library(name: "BoothMatte", targets: ["BoothMatte"]),
+        .library(name: "BoothMirror", targets: ["BoothMirror"]),
+        .library(name: "BoothScenes", targets: ["BoothScenes"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
         .library(name: "BoothRender", targets: ["BoothRender"]),
         .library(name: "BoothServer", targets: ["BoothServer"]),
@@ -38,6 +40,10 @@ let package = Package(
         .target(name: "BoothCamera"),
         // Finds the people in a picture.
         .target(name: "BoothMatte"),
+        // Camera, people and scene joined: the mirror, and the same for a photo.
+        .target(name: "BoothMirror", dependencies: ["BoothCamera", "BoothMatte", "BoothRender"]),
+        // The pictures customers can stand in front of.
+        .target(name: "BoothScenes", dependencies: ["BoothCore"]),
         // Puts the photos into a frame, ready to print.
         .target(name: "BoothSheets", dependencies: ["BoothCore"], resources: [.copy("Layouts")]),
         // The files of one visit, and what is still to be sent.
@@ -47,7 +53,9 @@ let package = Package(
         .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
+        .testTarget(name: "BoothMirrorTests", dependencies: ["BoothMirror"]),
         .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
+        .testTarget(name: "BoothScenesTests", dependencies: ["BoothScenes"]),
         .testTarget(name: "BoothServerTests", dependencies: ["BoothServer"]),
         .testTarget(name: "BoothSheetsTests", dependencies: ["BoothSheets"]),
         .testTarget(name: "BoothStoreTests", dependencies: ["BoothStore"]),

@@ -1,4 +1,4 @@
 public struct BackgroundChoice: Equatable, Sendable {
-    /// Position of the pressed tile; there are no real backgrounds yet.
-    public var tile: Int?
+    /// `nil` keeps the booth's own backdrop.
+    public var sceneID: String?
 }

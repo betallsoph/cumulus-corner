@@ -28,14 +28,26 @@ struct ShaderTextTests {
 }
 
 struct LiveSizeTests {
+    private let wide = LivePath.Size(shape: 16.0 / 9)
+
+    @Test func theMirrorHasTheShapeOfThePhoto() {
+        #expect(wide.width == 2560 && wide.height == 1440)
+        let photo = LivePath.Size(shape: 1.5)
+        #expect(photo.width == 2160 && photo.height == 1440)
+        let tall = LivePath.Size(shape: 0.75, width: 4032, height: 3024)
+        #expect(tall.width == 2268 && tall.height == 3024)
+        let flat = LivePath.Size(shape: 3, width: 4032, height: 3024)
+        #expect(flat.width == 4032 && flat.height == 1344)
+    }
+
     @Test func aSquareCameraLosesTopAndBottom() {
-        let crop = LivePath.crop(width: 1552, height: 1552)
+        let crop = LivePath.crop(width: 1552, height: 1552, to: wide)
         #expect(crop.x == 1)
         #expect(abs(crop.y - 0.5625) < 0.0001)
     }
 
     @Test func aWideSceneLosesItsSides() {
-        let crop = LivePath.crop(width: 4000, height: 1000)
+        let crop = LivePath.crop(width: 4000, height: 1000, to: wide)
         #expect(abs(crop.x - 0.4444) < 0.001)
         #expect(crop.y == 1)
     }
@@ -103,7 +115,7 @@ struct LivePathTests {
 
     private var plain: LiveLook {
         var look = LiveLook()
-        (look.match, look.rim, look.shadow, look.mirrored) = (0, 0, 0, false)
+        (look.match, look.rim, look.shadow) = (0, 0, 0)
         return look
     }
 
@@ -120,14 +132,25 @@ struct LivePathTests {
         #expect(isGreen(pixel(picture, 0.75)))
     }
 
-    @Test func theMirrorSwapsLeftAndRight() async throws {
-        let path = try LivePath(scene: greenScene())
+    /// The same people and the same scene, only the number of pixels and the shape differ.
+    @Test func aPhotoLooksLikeTheMirror() async throws {
+        let path = try LivePath(
+            scene: greenScene(), size: LivePath.Size(shape: 1, width: 4032, height: 3024),
+            isForScreen: false)
         var look = plain
-        look.mirrored = true
+        look.shadow = 1
         _ = try await path.draw(input(), look: look)
-        let picture = try await path.picture()
-        #expect(isGreen(pixel(picture, 0.25)))
-        #expect(isRed(pixel(picture, 0.75)))
+        let photo = try await path.picture()
+        #expect(photo.width == 3024 && photo.height == 3024)
+        #expect(isRed(pixel(photo, 0.2)))
+        #expect(isGreen(pixel(photo, 0.95)))
+
+        let mirror = try LivePath(scene: greenScene(), size: LivePath.Size(shape: 1))
+        _ = try await mirror.draw(input(), look: look)
+        let picture = try await mirror.picture()
+        for x in [0.505, 0.52, 0.54] {
+            #expect(abs(pixel(photo, x).y - pixel(picture, x).y) < 0.05)
+        }
     }
 
     @Test func theShadowDarkensOnlyTheSceneNearThePerson() async throws {

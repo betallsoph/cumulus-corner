@@ -1,11 +1,11 @@
 import AppKit
+import BoothScenes
 
 /// The picture effects are tried on, drawn in code: a scene with two people, skin tones,
 /// color ramps and text. No real photo is kept in the repository.
 enum TestPicture {
-    /// 1800 x 1200 is the size of a 4x6 print. `onlyScene` leaves out the people, ramps and text,
-    /// for the mirror.
-    static func draw(width: Int = 1800, height: Int = 1200, onlyScene: Bool = false) -> CGImage {
+    /// 1800 x 1200 is the size of a 4x6 print.
+    static func draw(width: Int = 1800, height: Int = 1200) -> CGImage {
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -15,12 +15,7 @@ enum TestPicture {
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
         defer { NSGraphicsContext.current = old }
 
-        ramp(CGRect(x: 0, y: 0, width: 1800, height: 1200), from: 0xF7D9B0, to: 0x7FB2DE, upward: true)
-        fill(0xFFF3D6, circle: CGRect(x: 1400, y: 930, width: 140, height: 140))
-        hill(0x7C9DB0, top: 760, wave: 80, length: 330)
-        hill(0x4F7F73, top: 620, wave: 60, length: 250)
-        hill(0x2F5D45, top: 470, wave: 40, length: 410)
-        if onlyScene { return context.makeImage()! }
+        context.draw(scene(width: width, height: height), in: CGRect(x: 0, y: 0, width: 1800, height: 1200))
         person(x: 740, top: 900, shirt: 0xD9534F, hair: 0x2B1D16, skin: 0xEDBE9A)
         person(x: 1050, top: 840, shirt: 0xF2C14E, hair: 0x4A2C1D, skin: 0xA8714B)
 
@@ -35,6 +30,11 @@ enum TestPicture {
         text("Cumulus Corner", size: 84, at: CGPoint(x: 60, y: 1060))
         text("Chữ nhỏ để xem còn nét không 0123456789", size: 26, at: CGPoint(x: 64, y: 1020))
         return context.makeImage()!
+    }
+
+    /// Without people, for the mirror.
+    static func scene(width: Int = 2700, height: Int = 1800) -> CGImage {
+        PaintedScene.morning.picture(width: width, height: height)!
     }
 
     private static func color(_ hex: Int) -> NSColor {
@@ -53,19 +53,8 @@ enum TestPicture {
         NSBezierPath(ovalIn: circle).fill()
     }
 
-    private static func ramp(_ box: CGRect, from: Int, to: Int, upward: Bool = false) {
-        NSGradient(starting: color(from), ending: color(to))?.draw(in: box, angle: upward ? 90 : 0)
-    }
-
-    private static func hill(_ hex: Int, top: CGFloat, wave: CGFloat, length: CGFloat) {
-        let path = NSBezierPath()
-        path.move(to: .zero)
-        for x in stride(from: CGFloat(0), through: 1800, by: 10) {
-            path.line(to: CGPoint(x: x, y: top + wave * sin(x / length * 2 + top)))
-        }
-        path.line(to: CGPoint(x: 1800, y: 0))
-        color(hex).setFill()
-        path.fill()
+    private static func ramp(_ box: CGRect, from: Int, to: Int) {
+        NSGradient(starting: color(from), ending: color(to))?.draw(in: box, angle: 0)
     }
 
     private static func person(x: CGFloat, top: CGFloat, shirt: Int, hair: Int, skin: Int) {

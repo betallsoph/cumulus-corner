@@ -18,6 +18,9 @@ public final class FlowModel {
     public let mode: BoothMode
     /// The frames that come with the app.
     public let layouts: [SheetLayout]
+    /// What the customers can stand in front of, besides the booth's own backdrop. Empty when
+    /// this Mac cannot do it.
+    public var scenes: [BackgroundScene] = []
     public let countdownSeconds: Int
     public private(set) var step: FlowStep
     public var choices = Choices()
@@ -89,6 +92,11 @@ public final class FlowModel {
         guard !choices.select.isConfirmed else { return }
         choices.frame.layoutID = layout.id
         choices.select.keepFirst(layout.photoCount)
+    }
+
+    /// `nil` for the booth's own backdrop.
+    public var scene: BackgroundScene? {
+        scenes.first { $0.id == choices.background.sceneID }
     }
 
     public func pressShoot() {

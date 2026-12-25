@@ -1,5 +1,6 @@
 import BoothCamera
 import BoothMatte
+import BoothMirror
 import BoothRender
 import CoreGraphics
 import Foundation
@@ -36,7 +37,7 @@ final class MirrorModel {
     @ObservationIgnored private let recorder = Recorder()
     @ObservationIgnored private let sharedLook = SharedLook()
     @ObservationIgnored private var path: LivePath?
-    @ObservationIgnored private var scene = TestPicture.draw(width: 2700, height: 1800, onlyScene: true)
+    @ObservationIgnored private var scene = TestPicture.scene()
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var measuring: Double?
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
@@ -141,8 +142,10 @@ final class MirrorModel {
             let clock = Task { await everySecond() }
             defer { clock.cancel() }
             let loop = MirrorLoop(
-                matte: VisionMatte(level), path: path, screen: screen, recorder: recorder,
-                look: { [sharedLook] in sharedLook.value.withLock { $0 } })
+                matte: VisionMatte(level), path: path, screen: screen,
+                look: { [sharedLook] in sharedLook.value.withLock { $0 } },
+                onShown: { [recorder] in recorder.wasShown($0, at: $1) },
+                onShot: { [recorder] in recorder.add($0) })
             try await loop.run(feed.frames)
         } catch {
             // Stopping on purpose may end in an error too.

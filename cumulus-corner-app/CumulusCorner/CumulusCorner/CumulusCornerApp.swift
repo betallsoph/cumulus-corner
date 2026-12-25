@@ -31,6 +31,8 @@ struct CumulusCornerApp: App {
             .task(id: studio.cameraNeed) {
                 if studio.cameraNeed != nil { await studio.runCamera() }
             }
+            .task(id: studio.mirrorNeed) { await studio.runScene() }
+            .task(id: flow.isFirst) { if flow.isFirst { await studio.loadScenes() } }
             .task(id: flow.choices.shoot.isBusy) { await studio.shoot() }
             .task(id: studio.sheetNeed) { await studio.drawSheet() }
             .modifier(ShopTasks(studio: studio))

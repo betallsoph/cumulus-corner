@@ -52,6 +52,18 @@
           "product-name": "BoothDesign",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "BoothMatte",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "BoothMirror",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "BoothRender",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "BoothScenes",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "BoothScreens",
           "build-phase": { "build-phase": "frameworks" },
         }, {

@@ -15,4 +15,7 @@ public enum FlowStep: String, CaseIterable, Codable, Identifiable, Sendable {
 
     /// The camera starts a little before the shooting step, so nobody waits for it there.
     public var needsCamera: Bool { [.background, .character, .shoot].contains(self) }
+
+    /// The customers see themselves on the big screen.
+    public var showsMirror: Bool { [.background, .shoot].contains(self) }
 }

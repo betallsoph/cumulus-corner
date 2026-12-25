@@ -15,6 +15,10 @@ public enum CommonText {
         "\(package), \(people) " + language.pick("người", people == 1 ? "person" : "people")
     }
 
+    static func cameraProblem(_ language: Language) -> String {
+        language.pick("Camera đang bị ngắt, đang mở lại", "The camera was lost. Starting it again")
+    }
+
     static let undecided = "Chưa chốt"
     static let later = "Làm sau"
     static let tryOut = "Chạy thử"
