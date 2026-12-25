@@ -1,5 +1,8 @@
 // Mock server scenarios — plan §9
 
+/** Code of a ticket already used today, so the repeat discount can be tried. */
+export const MOCK_USED_CODE = "246810";
+
 export type ScenarioName =
   | "demo"
   | "empty"

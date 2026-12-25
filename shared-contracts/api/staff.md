@@ -63,6 +63,7 @@ interface StaffOrder {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // đã trừ sẵn trong amountVnd
   lang: Lang;
   zaloPhone: string | null;
   zalo: "none" | "queued" | "sent" | "failed";
@@ -164,7 +165,7 @@ interface DiscrepancyAlert {
 type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
 type AddonPrintState = "none" | "waiting_to_print";
 interface AddonLineItem {
-  id: "extra_print" | "digital_upgrade";
+  id: "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3";
   quantity: number;
   amountVnd: number;
 }
@@ -182,6 +183,7 @@ interface AddonOrder {
   paidAt: string | null;
   code?: string;
   bank?: Bank | null;
+  sessionId?: string | null;
 }
 interface CancelAddonRequest { reason: string }
 
@@ -208,8 +210,10 @@ Bảng giá add-on và số in thêm tối đa mỗi đơn: `shared-contracts/da
 
 Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa sẵn.
 
+- `StaffOrder.discountVnd`: khách chụp lượt nữa trong ngày nên được giảm chừng này; `amountVnd` là số phải thu, đã trừ rồi.
 - `ticket.usedAt` và `usedByBooth`: lúc nào, buồng nào đã nhận mã vé. Có rồi thì bảng không còn nút hiện mã.
 - `AddonOrder.code` và `bank`: mã đơn mua thêm và thông tin chuyển khoản, chỉ có khi trả bằng quét mã.
+- `AddonOrder.sessionId`: phiên chụp mà đơn thuộc về, có khi buồng gửi kèm. Món `reshoot_1` và `reshoot_3` là chụp thêm 1 hoặc 3 tấm (xem `booth.md`).
 - `UnmatchedPayment`: tiền đã về mà không vào được đơn nào. `no_order` là nội dung chuyển khoản không có mã đơn (hoặc có từ hai mã khác nhau); `addon_wrong_amount` là đúng mã đơn mua thêm nhưng sai số tiền; `addon_not_waiting` là đơn mua thêm đó đã hết giờ chờ, đã trả hoặc đã hủy.
 - `BoothLock`: buồng tạm không nhận mã vé vì khách nhập sai nhiều lần liền.
 
@@ -242,7 +246,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `GET {API}/events` | | Kênh liền tay, mục 8.4 |
 
 - Danh sách của hôm nay (`/orders`, `/unmatched-payments`) có kèm cả mục cũ còn chờ nhân viên xử lý, để qua nửa đêm không bị sót.
-- `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền và còn hạn thì cấp vé, trễ, sai số hay trùng thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
+- `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền thì cấp vé, kể cả khi đơn đã hết giờ giữ; sai số, trùng, đơn đã hủy hay đơn của ngày khác đã hết giờ giữ thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
 
 ## 8.4 Kênh liền tay
 

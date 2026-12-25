@@ -148,6 +148,11 @@ How to apply (**proposed**, written in the agent prompt on 14/12):
   - A row of number buttons 1, 2, 3... up to the maximum, in roomio's segmented control style (`segmented-control`). The maximum comes from the package's `maxPeople`; packages without it (currently all 5) use `defaultMaxPeople` from config, temporarily 8.
   - No number is preselected; the customer must tap one.
   - Switching to a package whose maximum is below the chosen number clears the group size.
+- **Decided** (PO, 25/12): a customer who already had a session today gets **20% off** another round. Next to the group size there is a button "Có mã vé cũ? Giảm 20%" (have an old ticket code? 20% off). It opens a number pad for the 6-digit code of the old ticket; at the sixth digit the page asks the server. When the code is right, every package card shows the lower price with the old one crossed out.
+  - The old ticket must be a full-price ticket used in a booth today, and each ticket gives the discount once. A discounted ticket earns no further discount.
+  - The lower price is rounded down to whole thousands: 39,000đ becomes 31,000đ, 79,000đ becomes 63,000đ, 99,000đ becomes 79,000đ, 149,000đ becomes 119,000đ, 169,000đ becomes 135,000đ.
+  - When the customer changes the package and creates a new order, the earlier unpaid order is cancelled, so one code never lowers two orders.
+  - Tickets that staff sell by hand at the counter do not have this discount yet; a customer who wants it buys on the iPad, and can still pay cash.
 - "Tiếp tục" (Continue) only works when a package and a group size are chosen. Pressing it too early shows the hint "Chọn số người để tiếp tục".
 - "Quay lại" (Back) returns to Idle.
 
@@ -349,6 +354,8 @@ There is also a Swagger version of the same contract: `shared-contracts/api/pos.
 | 400 | `invalid_request` | Show "Chưa tạo được mã thanh toán", allow retry |
 | 401 | `unauthorized_device` | Side screen C, not-authorized sentence |
 | 404 | `order_not_found` | During recovery: clear the order id, go to Idle |
+| 404 | `repeat_code_not_usable` | The old ticket code brings no discount: say why on the code screen, back to the regular prices |
+| 429 | `too_many_attempts` | This iPad sent 5 wrong old codes in a row: ask to wait 5 minutes. Tickets at the regular price still sell |
 | 503 | `payment_offline` | When creating a QR order: switch to state 4c |
 | other, or network error | | Counts as one network failure |
 
@@ -371,7 +378,15 @@ interface Package {
   maxPeople: number | null;   // null = not decided, the page uses defaultMaxPeople
 }
 
-interface Catalog { packages: Package[] }
+interface Catalog {
+  repeatPercentOff: number;   // percent off another round the same day; 0 = no discount
+  packages: Package[];
+}
+
+interface RepeatOffer {
+  percentOff: number;
+  prices: Record<string, number>; // discounted price of each package, by package id
+}
 
 interface PosStatus {
   queue: { groupsWaiting: number; estimatedMinutes: number } | null; // null = not available
@@ -391,6 +406,7 @@ interface Order {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // already taken off amountVnd
   lang: Lang;
   zaloPhone: string | null;   // 84xxxxxxxxx
   createdAt: string;
@@ -415,6 +431,7 @@ interface CreateOrderRequest {
   zaloConsent: boolean;       // true only with a number and the box ticked
   lang: Lang;
   method: "bank" | "cash";
+  repeatCode?: string;        // 6-digit code of a ticket used today, for the discount
 }
 
 type Screen = "idle" | "package" | "info" | "payment" | "done" | "cash" | "counter" | "paused";
@@ -434,7 +451,8 @@ interface Heartbeat {
 |---|---|---|
 | `GET {API}/catalog` | | 200 `Catalog` |
 | `GET {API}/status` | | 200 `PosStatus` |
-| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` if `method = bank` while the bank is down |
+| `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts` with `Retry-After` |
+| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` if `method = bank` while the bank is down. With `repeatCode`, also the 404 and 429 of the line above |
 | `GET {API}/orders/{id}` | | 200 `Order`; 404 `order_not_found` |
 | `POST {API}/orders/{id}/cash` | | 200 `Order` (switches to `awaiting_cash`; late bank transfers still match) |
 | `POST {API}/orders/{id}/renew` | | 200 `Order` with a new `bank`; an order that already has a ticket is returned unchanged |
@@ -497,6 +515,8 @@ Numbers are exactly docx table 6.1. The output lines are temporary customer-faci
 ## 9. Mock data and test scenarios
 
 Without `VITE_POS_API` the page runs on a mock server inside the page that follows the contract in section 8, including the live channel. Choose a scenario with `?demo=<name>` in the address (default `demo`). Add `&panel=1` to show a simulation panel at the side so the PO can press things.
+
+To try the repeat discount, enter the old ticket code `246810`; every scenario accepts it.
 
 The mock QR is **not a real VietQR string**: it is `MAU THU - KHONG CHUYEN TIEN`, with "MÃ THỬ, KHÔNG CHUYỂN TIỀN" (test code, do not pay) printed over the code. A banking app scanning it reports an invalid code.
 
@@ -570,6 +590,14 @@ All copy lives in `src/i18n.ts`, like the upload page: two sets `vi` and `en` wi
 | `pkg.selected` | Đang chọn | Selected |
 | `pkg.people` | Nhóm bạn có mấy người? | How many people? |
 | `pkg.needPeople` | Chọn số người để tiếp tục | Choose the number of people to continue |
+| `repeat.open` | Có mã vé cũ? Giảm {n}% | Have an old ticket code? {n}% off |
+| `repeat.applied` | Đã giảm {n}% nhờ mã vé cũ | {n}% off with your old ticket |
+| `repeat.title` | Nhập mã vé cũ | Enter your old ticket code |
+| `repeat.body` | Bạn vừa chụp hôm nay? Nhập mã 6 số của vé đó, lượt này giảm {n}%. Mỗi vé cũ được giảm một lần. | Took photos here today? Enter the 6-digit code of that ticket and get {n}% off this round. Each old ticket works once. |
+| `repeat.checking` | Đang kiểm tra mã | Checking your code |
+| `repeat.refused` | Mã này không được giảm. Mã phải của vé giá thường, đã chụp hôm nay và chưa dùng để giảm lần nào. | This code brings no discount. It must come from a full-price ticket used today, and it works only once. |
+| `repeat.locked` | Nhập sai nhiều lần quá. Bạn chờ 5 phút rồi thử lại, hoặc quay lại mua giá thường. | Too many wrong codes. Please try again in 5 minutes, or go back and pay the regular price. |
+| `repeat.network` | Chưa kiểm tra được mã. Bạn nhập lại giúp. | We couldn't check your code. Please enter it again. |
 | `info.title` | Nhận ảnh qua Zalo | Get your photos on Zalo |
 | `info.body` | Nhập số điện thoại có Zalo. Tiệm gửi mã vé và ảnh của bạn qua Zalo. | Enter a phone number that uses Zalo. We will send your ticket code and photos there. |
 | `info.invalid` | Số chưa đúng. Số di động Việt Nam có 10 số, bắt đầu bằng 0. | This number doesn't look right. Vietnamese mobile numbers have 10 digits and start with 0. |
@@ -584,6 +612,7 @@ All copy lives in `src/i18n.ts`, like the upload page: two sets `vi` and `en` wi
 | `pay.retry` | Thử lại | Try again |
 | `pay.summary` | {package} · {people} người | {package} · {people} people |
 | `pay.amount` | Số tiền | Amount |
+| `pay.amountDiscounted` | Số tiền, đã giảm {amount} | Amount, {amount} off |
 | `pay.note` | Nội dung chuyển khoản | Transfer note |
 | `pay.howTo` | Mở app ngân hàng, quét mã này. Số tiền và nội dung đã điền sẵn. | Open your banking app and scan this code. The amount and note are filled in for you. |
 | `pay.timeLeft` | Mã còn dùng được {t} | Code valid for {t} |
@@ -619,7 +648,7 @@ All copy lives in `src/i18n.ts`, like the upload page: two sets `vi` and `en` wi
 | `idleWarn.title` | Bạn còn đó không? | Are you still there? |
 | `idleWarn.body` | Tự về màn chờ sau {s} giây. | Returning to the start in {s} seconds. |
 | `idleWarn.stay` | Tôi vẫn đang chọn | I'm still here |
-| `mock.banner` | Đang chạy thử bằng dữ liệu giả, kịch bản: {name} | Demo data, scenario: {name} |
+| `mock.banner` | Đang chạy thử bằng dữ liệu giả, kịch bản: {name}. Mã vé cũ để thử: {code} | Demo data, scenario: {name}. Old ticket code to try: {code} |
 
 Number and time formats:
 

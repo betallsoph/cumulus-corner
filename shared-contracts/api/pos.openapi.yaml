@@ -43,6 +43,38 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /repeat-offers:
+    post:
+      operationId: repeatOffer
+      summary: Prices of another round the same day, by the code of a used ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/pos.schema.json#/$defs/RepeatOfferRequest"
+      responses:
+        "200":
+          description: RepeatOffer
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/RepeatOffer"
+        "404":
+          description: repeat_code_not_usable
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: too_many_attempts, with Retry-After
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
   /orders:
     post:
       operationId: createOrder
@@ -68,6 +100,18 @@ paths:
                 $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
         "401":
           description: unauthorized_device
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: repeat_code_not_usable (only with repeatCode)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: too_many_attempts (only with repeatCode), with Retry-After
           content:
             application/json:
               schema:

@@ -6,17 +6,20 @@ import type {
   OrderStatus,
   PosApi,
   PosStatus,
+  RepeatOffer,
   StreamHandlers,
 } from "../types.ts";
 import { ApiError } from "../errors.ts";
 import { loadMockPersisted, saveMockPersisted } from "./persist.ts";
-import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
+import { MOCK_USED_CODE, readDemoFromLocation, resolveScenario } from "./scenarios.ts";
 
 import catalogJson from "../../../../../../shared-contracts/data/packages.json";
 
 const MOCK_QR = "MAU THU - KHONG CHUYEN TIEN";
 const ORDER_ORDER_TTL_MS = 30 * 60 * 1000;
 const PIN_TTL_MS = 45 * 60 * 1000;
+const REPEAT_WRONG_LIMIT = 5;
+const REPEAT_LOCK_MS = 5 * 60 * 1000;
 
 export interface MockOptions {
   scenario?: string;
@@ -58,6 +61,9 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
   let streamForced = cfg.streamUp;
   let bankOnline = persisted?.bankOnline ?? cfg.paymentOnline;
   let queue = cfg.queue;
+  let repeatOrderId: string | null = null;
+  let repeatWrong = 0;
+  let repeatLockedUntil = 0;
 
   const persist = () => {
     saveMockPersisted({
@@ -289,6 +295,37 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
     }
   };
 
+  const repeatPrice = (price: number) =>
+    Math.floor((price * (100 - catalog().repeatPercentOff)) / 100 / 1000) * 1000;
+
+  const checkRepeatCode = (code: string) => {
+    const now = nowFn();
+    if (now < repeatLockedUntil) throw new ApiError("tooManyAttempts");
+    const holder = repeatOrderId ? orders.get(repeatOrderId) : undefined;
+    const spent =
+      holder != null &&
+      !["awaiting_payment", "awaiting_cash", "expired", "cancelled"].includes(holder.status);
+    if (code === MOCK_USED_CODE && !spent) {
+      repeatWrong = 0;
+      return;
+    }
+    repeatWrong += 1;
+    if (repeatWrong < REPEAT_WRONG_LIMIT) throw new ApiError("repeatCodeNotUsable");
+    repeatWrong = 0;
+    repeatLockedUntil = now + REPEAT_LOCK_MS;
+    throw new ApiError("tooManyAttempts");
+  };
+
+  /** The discount moves to the new order, so an earlier unpaid one is cancelled. */
+  const holdRepeatDiscount = (orderId: string) => {
+    const earlier = repeatOrderId ? orders.get(repeatOrderId) : undefined;
+    repeatOrderId = orderId;
+    if (!earlier || earlier.status === "cancelled") return;
+    const cancelled = { ...earlier, status: "cancelled" as OrderStatus };
+    putOrder(cancelled);
+    emitOrder(cancelled);
+  };
+
   const guard = () => {
     pump();
     if (cfg.unauthorized) throw new ApiError("unauthorized");
@@ -305,6 +342,15 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       guard();
       return status();
     },
+    async repeatOffer(code: string): Promise<RepeatOffer> {
+      guard();
+      checkRepeatCode(code);
+      const { packages, repeatPercentOff } = catalog();
+      return {
+        percentOff: repeatPercentOff,
+        prices: Object.fromEntries(packages.map((p) => [p.id, repeatPrice(p.priceVnd)])),
+      };
+    },
     async createOrder(req: CreateOrderRequest) {
       guard();
       const pkg = catalog().packages.find((p) => p.id === req.packageId);
@@ -315,7 +361,12 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
       if (method === "bank" && !bankOnline) {
         throw new ApiError("paymentOffline");
       }
-      const amountVnd = pkg.priceVnd;
+      let amountVnd = pkg.priceVnd;
+      if (req.repeatCode) {
+        checkRepeatCode(req.repeatCode);
+        amountVnd = repeatPrice(pkg.priceVnd);
+        holdRepeatDiscount(id);
+      }
       const order: Order = {
         id,
         code: nextCode(),
@@ -324,6 +375,7 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
         packageId: req.packageId,
         people: req.people,
         amountVnd,
+        discountVnd: pkg.priceVnd - amountVnd,
         lang: req.lang,
         zaloPhone: req.zaloPhone,
         createdAt: new Date(at).toISOString(),
@@ -437,6 +489,9 @@ export function createMockPosApi(options: MockOptions = {}): PosApi {
     hubDownSince = null;
     bankOnline = cfg.paymentOnline;
     queue = cfg.queue;
+    repeatOrderId = null;
+    repeatWrong = 0;
+    repeatLockedUntil = 0;
   };
 
   const controls = {

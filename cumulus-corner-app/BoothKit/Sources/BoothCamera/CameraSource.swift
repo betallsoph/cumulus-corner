@@ -1,13 +1,17 @@
 import CoreVideo
+import Foundation
 
 /// Where the live picture comes from: the real camera, the fake one, or later a mirrorless
 /// camera. Pictures always have the true direction; only the mirror on screen is flipped.
-public protocol CameraSource: Sendable {
+public protocol CameraSource: AnyObject, Sendable {
     /// Every format the camera offers.
     func formats() throws -> [CameraFormat]
     /// Starts the camera. A picture that arrives before the previous one was used replaces it,
     /// so late pictures are dropped and never pile up.
     func start() async throws -> CameraFeed
+    /// One photo at the best quality this camera has, as an image file (HEIC or JPEG). Only while
+    /// the camera is running.
+    func takePhoto() async throws -> Data
     func stop() async
 }
 
@@ -30,6 +34,7 @@ public enum CameraError: Error, Equatable {
     case noCamera
     case noUsableFormat
     case cannotConnect
+    case photoFailed
 }
 
 public struct CameraFormat: Equatable, Sendable, CustomStringConvertible {

@@ -41,7 +41,7 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 
 | Việc | Vì sao chưa |
 |---|---|
-| Nối với payOS (chính) và SePay (dự phòng), PO chốt 23/12 | Cần tài khoản của PO ở hai bên và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm cho nhiều bên và một ngân hàng giả để thử |
+| Nối với payOS (chính) và SePay (dự phòng), PO chốt 23/12 | Cần tài khoản của PO ở hai bên và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm cho nhiều bên và một ngân hàng giả để thử. Đã làm tiếp ở [kế hoạch 11](11-noi-payos-sepay.md) |
 | Gửi mã vé qua Zalo | Phần zalo-zns chưa làm (mục 9) |
 | Lệnh in thật | Phần print-worker chưa bàn (12.7). Đơn mua thêm chỉ ghi "chờ in" như bây giờ |
 | Đẩy dữ liệu lên cloud | Làm khi dựng phần cloud: Cloudflare và Supabase (PO chốt 23/12) |
@@ -55,11 +55,11 @@ Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đan
 | Tiền về thế nào | Máy làm gì |
 |---|---|
 | Đúng số tiền, đơn còn được giữ (kể cả khi mã QR đã hết hạn) | Ghi đã trả, cấp vé ngay |
-| Đúng số tiền, đơn đã hết giờ giữ | Ghi "tiền về trễ", hiện ở cột "Cần xử lý" cho nhân viên cấp vé |
+| Đúng số tiền, đơn đã hết giờ giữ | Máy tự cấp vé (**đã chốt**, PO 25/12). Đơn vẫn ghi "tiền về trễ" để nhân viên biết. Khách rời iPad rồi thì nhân viên bấm "Hiện mã PIN" |
 | Sai số tiền | Ghi "sai số tiền", nhân viên xử lý |
 | Đơn đã trả rồi mà tiền về thêm lần nữa | Ghi "chuyển trùng", vé cũ vẫn dùng được, nhân viên hoàn tiền tay |
 | Khách đã đổi sang tiền mặt nhưng chuyển khoản vẫn về, nhân viên chưa bấm thu | Coi như đã trả bằng chuyển khoản, cấp vé, không tính vào két |
-| Đơn đã hủy mà tiền vẫn về | Coi như tiền về trễ, nhân viên cấp vé hoặc hoàn tiền tay |
+| Đơn đã hủy mà tiền vẫn về, hoặc tiền về qua ngày khác | Ghi "tiền về trễ", hiện ở cột "Cần xử lý"; nhân viên cấp vé hoặc hoàn tiền tay. Qua ngày khác thì khách thường không còn ở tiệm, tự ra vé là vé hết hạn mà không ai biết |
 | Không tìm ra đơn nào khớp, hoặc nội dung có hai mã đơn khác nhau | Lưu vào danh sách "tiền chưa rõ đơn" để nhân viên tra, không bỏ qua |
 
 - Cổng thanh toán có thể gửi cùng một tin nhiều lần. Mỗi tin có mã giao dịch riêng; mã đã ghi rồi thì trả lời "đã nhận" và không cộng tiền lần nữa.
@@ -78,7 +78,9 @@ Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đan
 - Buồng rớt mạng đúng lúc đổi mã thì gửi lại được: cùng một buồng gửi lại cùng mã trong 2 phút thì nhận lại đúng phiên cũ.
 - Mã sai, mã hết hạn, mã đã dùng đều trả lời giống nhau để người dò mã không biết mình gần trúng. Nhân viên mở chi tiết đơn thì thấy vé đã vào chụp chưa, lúc mấy giờ, ở buồng nào.
 - Một buồng nhập sai 5 lần liền thì khóa 5 phút, và hiện một thẻ trên bảng nhân viên.
-- Mã vé không được ghi vào nhật ký. Vé hết hạn, hoặc dùng xong quá 2 phút (hết lúc được gửi lại), thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử.
+- Mã vé không được ghi vào nhật ký. Vé hết hạn, hoặc dùng xong quá 2 phút (hết lúc được gửi lại), thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử. Riêng mã của vé giá thường đã chụp thì chép qua một cột khác, giữ tới hết ngày để khách dùng mã đó mua lượt nữa rẻ hơn; mã ở cột này không mở được buồng.
+- **Giảm 20% cho lượt nữa trong ngày** (PO chốt 25/12): máy chủ tự tính giá, không tin giá từ iPad. Mỗi vé cũ giữ tên đơn đang được giảm; tạo đơn mới bằng cùng mã thì đơn trước chưa trả tiền bị hủy. Đơn trước đã trả tiền thì mã hết dùng được. Tiền về cho đơn đã hủy thì nhân viên xử lý như mọi đơn hủy. Phần trăm giảm nằm ở `repeatPercentOff` trong bảng giá gói, để 0 là tắt.
+- iPad nhập sai mã vé cũ 5 lần liền thì ô giảm giá trên iPad đó khóa 5 phút, bán vé giá thường vẫn chạy.
 - Số thứ tự đếm lại từ A001 mỗi ngày.
 
 ## 6. Hợp đồng API
@@ -140,6 +142,6 @@ Nhìn bên ngoài thì hai trang vẫn như cũ. Khác ở chỗ: mua một vé,
 ## 11. Câu hỏi còn chờ PO
 
 1. ~~Viết bằng Go hay Node.js?~~ Đã chốt ngày 22/12: Node.js.
-2. Tiền về trễ sau khi đơn hết giờ giữ: để nhân viên bấm cấp vé như bản này, hay máy tự cấp luôn?
+2. ~~Tiền về trễ sau khi đơn hết giờ giữ: nhân viên bấm cấp vé, hay máy tự cấp?~~ Đã chốt ngày 25/12: máy tự cấp.
 3. Mã đơn kiểu `DL1-417` có dễ đọc cho nhân viên không, hay muốn kiểu khác?
 4. Khi có chuỗi thì tiền về một tài khoản chung hay mỗi tiệm một tài khoản (docx 8.2)? Chưa cần trả lời để làm phần này, chỉ cần trước khi nối cổng thanh toán thật.

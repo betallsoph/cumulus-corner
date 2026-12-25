@@ -41,7 +41,7 @@ The real service does four things the fake one does not:
 
 | Item | Why not yet |
 |---|---|
-| Connecting payOS (main) and SePay (fallback), decided by the PO on 23/12 | Needs the PO's accounts at both providers and a decision on which bank account receives the money (8.2). This part builds the slot for several providers and a fake bank to test with |
+| Connecting payOS (main) and SePay (fallback), decided by the PO on 23/12 | Needs the PO's accounts at both providers and a decision on which bank account receives the money (8.2). This part builds the slot for several providers and a fake bank to test with. Continued in [plan 11](11-noi-payos-sepay.en.md) |
 | Sending ticket codes via Zalo | zalo-zns is not built yet (section 9) |
 | Real print jobs | print-worker is not discussed yet (12.7). Add-on orders only record "waiting to print", as now |
 | Pushing data to the cloud | Comes with the cloud part: Cloudflare and Supabase (PO, 23/12) |
@@ -55,11 +55,11 @@ Each bank order has two times, as the existing contract says: when the QR code e
 | How the money arrives | What the server does |
 |---|---|
 | Right amount, order still kept (even if the QR has expired) | Mark paid, issue the ticket at once |
-| Right amount, order no longer kept | Mark "paid late", show it in "Needs action" for staff to issue the ticket |
+| Right amount, order no longer kept | The system issues the ticket itself (**decided**, PO 25/12). The order still says "paid late" so staff know. When the customer has left the iPad, staff tap "Show PIN" |
 | Wrong amount | Mark "wrong amount", staff handle it |
 | Order already paid and money arrives again | Mark "duplicate", the existing ticket still works, staff refund by hand |
 | Customer switched to cash but the transfer still arrives before staff tap collected | Treat as paid by bank, issue the ticket, do not count it in the drawer |
-| Order was cancelled but the money still arrives | Treat as paid late, staff issue the ticket or refund by hand |
+| Order was cancelled but the money still arrives, or it arrives on another day | Mark "paid late", show it in "Needs action"; staff issue the ticket or refund by hand. On another day the customer is usually gone, and an automatic ticket would run out without anybody knowing |
 | No matching order, or two different order codes in the note | Store it in a "payments without an order" list for staff to look up, never drop it |
 
 - A provider may send the same report several times. Each report has its own transaction id; if the id is already stored, answer "received" and do not add the money again.
@@ -78,7 +78,9 @@ Each bank order has two times, as the existing contract says: when the QR code e
 - If a booth loses the network right while redeeming, it can send again: the same booth sending the same code within 2 minutes gets the same session back.
 - Wrong, expired and used codes all get the same answer, so someone guessing cannot tell how close they are. Staff who open the order see whether the ticket was used, when, and at which booth.
 - Five wrong codes in a row lock that booth for 5 minutes and show one card on the staff board.
-- Ticket codes never go into logs. Once a ticket is expired, or was used more than 2 minutes ago (no resend possible any more), its code is erased from the database and only the history stays.
+- Ticket codes never go into logs. Once a ticket is expired, or was used more than 2 minutes ago (no resend possible any more), its code is erased from the database and only the history stays. The code of a full-price ticket that was used is copied to another column until the end of the day, so the customer can buy another round cheaper with it; a code in that column opens no booth.
+- **20% off another round the same day** (PO decided 25/12): the server computes the price and never trusts one from the iPad. Each old ticket remembers the order that has its discount; a new order with the same code cancels the earlier unpaid one. Once that order is paid the code stops working. Money for a cancelled order goes to staff like any other. The percentage is `repeatPercentOff` in the package list; 0 turns it off.
+- Five wrong old codes in a row on an iPad lock the discount box of that iPad for 5 minutes; tickets at the regular price still sell.
 - Queue numbers restart from A001 every day.
 
 ## 6. API contract
@@ -140,6 +142,6 @@ From the outside the two pages look the same. The difference: buy a ticket, stop
 ## 11. Questions waiting for the PO
 
 1. ~~Go or Node.js?~~ Decided on 22/12: Node.js.
-2. Money that arrives after the order is no longer kept: staff tap to issue the ticket as in this version, or the system issues it automatically?
+2. ~~Money that arrives after the order is no longer kept: staff issue the ticket, or the system does?~~ Decided on 25/12: the system does.
 3. Is an order code like `DL1-417` easy for staff to read, or is another style better?
 4. With a chain, does money go to one shared account or one account per shop (docx 8.2)? Not needed for this part, only before connecting a real payment provider.

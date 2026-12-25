@@ -16,9 +16,14 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Thử một hiệu ứng | `ShaderLab/Drafts/<Tên>/` |
 | Sửa cách chạy shader trên GPU | `BoothKit/Sources/BoothRender/` |
 | Sửa cách ghép người vô cảnh: viền, bóng, ánh sáng, hợp màu | `BoothKit/Sources/BoothRender/Live/Live.metal` |
-| Sửa camera, bản thật hay bản giả | `BoothKit/Sources/BoothCamera/` |
 | Đổi cách tách người khỏi nền | `BoothKit/Sources/BoothMatte/` |
 | Sửa màn đo máy | `ShaderLab/Sources/ShaderLab/Mirror/` |
+| Đổi camera, thật hay giả; cách chụp ảnh | `BoothKit/Sources/BoothCamera/` |
+| Thêm một mẫu khung | bỏ một tệp `.json` vào `BoothKit/Sources/BoothSheets/Layouts/` |
+| Sửa cách ghép ảnh vào khung | `BoothKit/Sources/BoothSheets/SheetComposer.swift` |
+| Đổi chỗ cất ảnh, tên tệp | `BoothKit/Sources/BoothStore/` |
+| Đổi số giây đếm ngược, số kiểu | `BoothKit/Sources/BoothCore/Steps/Shoot/Shooting.swift` |
+| Sửa cách nối camera, khung, tệp vào luồng | `CumulusCorner/CumulusCorner/Studio.swift` |
 | Sửa cửa sổ, menu của app trên Mac | `CumulusCorner/CumulusCorner/CumulusCornerApp.swift` |
 | Xem khối nào được gọi khối nào | `BoothKit/Package.swift` |
 
@@ -31,6 +36,16 @@ Mỗi thư mục trong `BoothScreens/Steps/` có ba file: `<Bước>Panel.swift`
 3. Bước có gì cần nhớ thì thêm một struct trong `BoothCore/Steps/<Bước>/` và một dòng trong `Flow/Choices.swift`.
 4. Thêm thư mục `BoothScreens/Steps/<Bước>/` với ba file.
 5. Bấm build. Xcode chỉ ra những chỗ còn thiếu trong `Shell/StepCatalog.swift`.
+
+## Chụp thử
+
+1. Mở project `CumulusCorner` trong Xcode, bấm Run. Lần đầu macOS hỏi quyền dùng camera, cho phép.
+2. Muốn lấy iPhone làm camera: iPhone đăng nhập chung tài khoản Apple với Mac, khóa màn hình, để đứng yên gần Mac, camera sau quay về phía mình. Nên cắm dây.
+3. Menu "Camera" cho chọn camera nào. Để "Tự chọn" thì có iPhone là lấy iPhone.
+4. Đi tới màn "Chụp ảnh", bấm "Chụp". Sau đó chọn ảnh, màn lớn hiện tờ ảnh đúng như sẽ in.
+5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc và `sheet-1.png` cỡ 1200 × 1800.
+
+Muốn chạy mà không mở camera: thêm `-fakeCamera YES` vào phần Arguments của scheme trong Xcode. Ảnh chụp thử không tự xóa, xóa tay trong thư mục đó.
 
 ## Mở ShaderLab
 

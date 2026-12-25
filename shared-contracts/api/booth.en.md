@@ -22,6 +22,8 @@ OpenAPI: `shared-contracts/api/booth.openapi.yaml`. Data types: `shared-contract
 | 403 | `unknown_booth` | Device is known to the gateway but not mapped to a booth number in payment settings |
 | 404 | `order_not_found` | Order id is not this booth's order |
 | 404 | `ticket_not_usable` | The ticket code is wrong, used or expired. The server does not say which |
+| 404 | `session_not_found` | The `sessionId` sent is not a session of this booth |
+| 409 | `invalid_state` | This session has already paid for a reshoot |
 | 429 | `too_many_attempts` | Too many wrong codes in a row. The booth takes no codes for the number of seconds in `Retry-After` and asks the customer to call staff |
 | other, or network error | | Retry or show an error on the booth screen |
 
@@ -31,21 +33,23 @@ Add-on prices and maximum extra prints per order come from `shared-contracts/dat
 
 ```ts
 interface AddonCatalogItem {
-  id: "extra_print" | "digital_upgrade";
+  id: "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3";
   name: { vi: string; en: string };
   priceVnd: number;
   maxPerOrder: number;
+  shots?: number;              // only on a reshoot: how many more shots the customer gets
 }
 interface AddonCatalog { items: AddonCatalogItem[] }
 
 interface CreateAddonOrderRequest {
-  items: { id: "extra_print" | "digital_upgrade"; quantity: number }[];
+  items: { id: "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3"; quantity: number }[];
   paymentMethod: "cash" | "qr";
+  sessionId?: string;
 }
 
 type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
 interface AddonLineItem {
-  id: "extra_print" | "digital_upgrade";
+  id: "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3";
   quantity: number;
   amountVnd: number;
 }
@@ -63,6 +67,7 @@ interface AddonOrder {
   paidAt: string | null;
   code?: string;
   bank?: Bank | null;
+  sessionId?: string | null;
 }
 
 interface RedeemTicketRequest { code: string }
@@ -84,10 +89,12 @@ interface RedeemedTicket {
 | Call | Sends | Returns |
 |---|---|---|
 | `GET {API}/catalog` | | 200 `AddonCatalog` |
-| `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 for unknown items or invalid print counts |
+| `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 for unknown items or invalid quantities; 404 `session_not_found`; 409 `invalid_state` |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 if it is not this booth's order |
 | `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
 
+- `sessionId` is optional for extra prints and the digital upgrade, but should be sent so the order's session is known.
+- **Shooting again** (`reshoot_1` is 1 shot, `reshoot_3` is 3 shots): needs `sessionId`, quantity 1, and must be alone on the order. A session pays for one reshoot, either item. If the booth sends it again while the previous order is unpaid (the customer changed their mind or the payment method, or the network dropped), the previous order is cancelled and the booth gets a new one. The booth starts shooting only when the order becomes `paid`.
 - Each ticket code works once. When two booths send the same code at the same time, only one gets it.
 - If the same booth sends the same code again within 2 minutes (for example after a dropped connection), it gets the same `sessionId` back and the ticket is not lost.
 - After 5 wrong codes in a row the booth is locked for 5 minutes and the staff board shows a card. One right code starts the count again. Both numbers are payment settings.

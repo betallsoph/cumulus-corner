@@ -22,6 +22,11 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | [Phóng hình bằng MetalFX](https://developer.apple.com/documentation/metalfx/mtl4fxspatialscaler) | phóng lên 5K trong chuỗi lệnh Metal 4 | 25/12/2026 |
 | [Bài mẫu Metal 4](https://developer.apple.com/documentation/metal/drawing-a-triangle-with-metal-4) | cách đưa hình ra màn hình | 25/12/2026 |
 | [Đồng hồ của GPU](https://developer.apple.com/documentation/metal/mtl4counterheap) | đo từng khúc trong một hình | 25/12/2026 |
+| [Chụp ảnh từ camera](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput) | xin một tấm ảnh nét thay vì lấy hình của video | 25/12/2026 |
+| [Cỡ ảnh lớn nhất](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput/maxphotodimensions) | phải đặt trước khi mở camera | 25/12/2026 |
+| [iPhone làm camera cho app Mac](https://developer.apple.com/documentation/avfoundation/supporting-continuity-camera-in-your-macos-app) và [WWDC22 bài 10018](https://developer.apple.com/videos/play/wwdc2022/10018/) | tìm iPhone, ảnh 12MP | 25/12/2026 |
+| [WWDC26 bài 304](https://developer.apple.com/videos/play/wwdc2026/304/) | chụp ảnh độ nét cao; bài này nói về app iPhone | 25/12/2026 |
+| [Cần gì để iPhone làm camera cho Mac](https://support.apple.com/102546) | dây, tài khoản, khóa máy | 25/12/2026 |
 
 ## Đang đúng ở thời điểm đọc
 
@@ -34,7 +39,11 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 - **Core AI** nhận hàng lệnh Metal kiểu cũ. Chưa thấy tài liệu nói nhận hàng lệnh Metal 4.
 - **Từ M5** mỗi lõi GPU có bộ tăng tốc AI. Core ML, MPSGraph và MetalFX tự hưởng. Shader tự viết phải dùng phép tính tensor mới được. Tài liệu không nói rõ mô hình chạy trong chuỗi lệnh Metal 4 có tự hưởng không, nên phải đo.
 
+- **Chụp ảnh khác với lấy hình video.** Từ macOS 13, app Mac xin được ảnh từ iPhone tới 12MP, còn hình soi gương lớn nhất là 1920 × 1440. App xin cỡ lớn nhất camera cho, và phải xin trước khi mở camera.
+- **iPhone làm camera** cần chung tài khoản Apple với Mac và bật xác thực hai lớp. iPhone phải khóa màn hình và để yên; mở khóa hay nghe điện thoại là hình dừng. Cắm dây hay không dây đều được.
+
 ## Chưa đọc được hoặc chưa rõ
 
+- iPhone của PO cho app ảnh cỡ nào thật thì phải thử trên máy thật. Bài 304 nói ảnh 24MP và 48MP là cho app chạy trên iPhone, không thấy nhắc app Mac.
 - Gói Metal nạp lúc app đang chạy: WWDC25 có chỉ, còn trang tài liệu thì nói để Xcode dịch sẵn. Có người báo nạp không được trên diễn đàn Apple, trang đó mở không ra. Phải thử trên máy thật.
 - Chuyện app buồng mở ngầm mà không hiện cửa sổ: đang sửa bằng `ApplePersistenceIgnoreState`, không thấy trang nào của Apple ghi về khóa này. Cách Apple có ghi là [`restorationBehavior(.disabled)`](https://developer.apple.com/documentation/swiftui/scenerestorationbehavior). Lần tới đụng app buồng thì đổi qua cách đó và thử lại trên máy thật.

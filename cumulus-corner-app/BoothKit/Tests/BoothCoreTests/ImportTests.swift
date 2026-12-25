@@ -5,12 +5,19 @@ import Testing
 /// import fails here until it is added on purpose.
 struct ImportTests {
     static let allowed: [String: Set<String>] = [
-        "BoothCamera": ["AVFoundation", "CoreVideo", "QuartzCore"],
+        "BoothCamera": [
+            "AVFoundation", "CoreGraphics", "CoreVideo", "Foundation", "ImageIO", "QuartzCore",
+            "Synchronization", "UniformTypeIdentifiers",
+        ],
         "BoothCore": ["Observation"],
         "BoothDesign": ["CoreText", "SwiftUI"],
         "BoothMatte": ["CoreVideo", "Vision"],
         "BoothRender": ["CoreGraphics", "CoreVideo", "Foundation", "Metal", "MetalFX", "QuartzCore"],
-        "BoothScreens": ["BoothDesign", "BoothCore", "SwiftUI"],
+        "BoothScreens": ["BoothDesign", "BoothCore", "Observation", "SwiftUI"],
+        "BoothSheets": [
+            "BoothCore", "CoreGraphics", "Foundation", "ImageIO", "UniformTypeIdentifiers",
+        ],
+        "BoothStore": ["Foundation"],
     ]
 
     static let sources = URL(filePath: #filePath)

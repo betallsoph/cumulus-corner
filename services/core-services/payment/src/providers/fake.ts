@@ -1,27 +1,26 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { Transfer } from "../bank.ts";
+import { vietQr, type BankAccount } from "../vietqr.ts";
 import { BadReport, BadSignature, type Provider } from "./provider.ts";
+import { parseReport, sameText } from "./read.ts";
 
 export const FAKE_SIGNATURE_HEADER = "x-fake-bank-signature";
 
 export const signFake = (secret: string, body: string | Buffer) =>
   createHmac("sha256", secret).update(body).digest("hex");
 
-/** Stands in for payOS, SePay or Casso until one is chosen. Only for development and tests. */
-export function fakeProvider(secret: string): Provider {
+/** Stands in for payOS and SePay where nobody has an account. Only for development and tests. */
+export function fakeProvider(secret: string, account: BankAccount): Provider {
   return {
     name: "fake",
+    async makeQr({ code, amountVnd }) {
+      const note = `${code} Cumulus`;
+      return { payload: vietQr(account, amountVnd, note), note, providerOrder: null, providerId: null };
+    },
+    answer: (stored) => stored,
     read(headers, body) {
-      const given = Buffer.from(String(headers[FAKE_SIGNATURE_HEADER] ?? ""));
-      const expected = Buffer.from(signFake(secret, body));
-      if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new BadSignature();
-      let report: unknown;
-      try {
-        report = JSON.parse(body.toString("utf8"));
-      } catch {
-        throw new BadReport("not JSON");
-      }
-      const list = (report as { transactions?: unknown } | null)?.transactions;
+      if (!sameText(String(headers[FAKE_SIGNATURE_HEADER] ?? ""), signFake(secret, body))) throw new BadSignature();
+      const list = parseReport(body).transactions;
       if (!Array.isArray(list)) throw new BadReport("transactions must be a list");
       return list.map(readOne);
     },

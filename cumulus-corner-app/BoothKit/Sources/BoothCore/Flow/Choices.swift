@@ -3,7 +3,7 @@ public struct Choices: Equatable, Sendable {
     public var ticket = TicketEntry()
     public var frame = FrameChoice()
     public var background = BackgroundChoice()
-    public var shoot = ShotCounter()
+    public var shoot = Shooting()
     public var select = PhotoPicks()
     public var addons = AddonChoice()
     public var consent = ConsentAnswers()

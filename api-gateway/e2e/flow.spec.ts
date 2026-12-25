@@ -5,10 +5,13 @@ import {
   CLOSE_SHORT_VND,
   EXTRA_PRINT_VND,
   fakeBooth,
+  money,
   OPENING_VND,
   openShiftOnBoard,
+  REPEAT_TICKET_VND,
   tapMoneyAmount,
   TICKET_VND,
+  ticketPin,
   todayHoChiMinh,
   transferNote,
 } from "./helpers.ts";
@@ -175,5 +178,35 @@ test.describe("Gateway end-to-end", () => {
     await posContext.close();
     await staffContext.close();
     await revoked.close();
+  });
+
+  test("a used ticket code makes another round cheaper", async ({ browser }) => {
+    const env = readStackEnv();
+    const pos = await (await browser.newContext({ ...devices["iPad Pro 11 landscape"] })).newPage();
+    await pos.goto(env.posLink);
+    await buyHocSinhBank(pos);
+    if (realPayment) sendTransfer(TICKET_VND, await transferNote(pos));
+    await expect(pos.locator(".pos-done-blocks")).toBeVisible();
+    const pin = await ticketPin(pos);
+    fakeBooth(env, env.boothKey, "-redeem", pin);
+    await pos.getByRole("button", { name: /^Xong$/ }).click();
+
+    await pos.locator(".pos-idle__starts .roomio-button").first().click();
+    await pos.getByRole("button", { name: "Có mã vé cũ? Giảm 20%" }).click();
+    for (const digit of pin) await pos.locator(".pos-keypad__key", { hasText: new RegExp(`^\\s*${digit}\\s*$`) }).click();
+    const card = pos.locator(".pos-pkg-card").filter({ hasText: /Học Sinh/ });
+    await expect(card).toContainText(money(REPEAT_TICKET_VND));
+    await card.click();
+    await pos.locator(".pos-people__btn", { hasText: "2" }).click();
+    await pos.getByRole("button", { name: "Tiếp tục" }).click();
+    await expect(pos.locator(".pos-pay__amount")).toHaveText(money(REPEAT_TICKET_VND));
+    if (realPayment) sendTransfer(REPEAT_TICKET_VND, await transferNote(pos));
+    await expect(pos.locator(".pos-done-blocks")).toBeVisible();
+
+    const staff = await (await browser.newContext({ viewport: { width: 2560, height: 1440 } })).newPage();
+    await staff.goto(env.staffLink);
+    const row = staff.locator("[data-testid^=order-row-]").filter({ hasText: "Chụp lượt nữa, đã giảm 8.000đ" });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(money(REPEAT_TICKET_VND));
   });
 });

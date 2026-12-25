@@ -6,6 +6,7 @@ import XCUIAutomation
 struct WindowTests {
     @Test func bothWindowsComeBackAfterOneWasClosedAndTheAppWasKilled() {
         let app = XCUIApplication()
+        app.launchArguments = ["-fakeCamera", "YES"]
         app.launch()
         #expect(app.windows.element(boundBy: 1).waitForExistence(timeout: 10))
         app.windows.firstMatch.buttons[XCUIIdentifierCloseWindow].click()

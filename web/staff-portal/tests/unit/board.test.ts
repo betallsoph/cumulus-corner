@@ -19,7 +19,7 @@ const mockApi: StaffApi = {
     statusCalls += 1;
     return statusPayload;
   },
-  getCatalog: async () => ({ packages: [] }),
+  getCatalog: async () => ({ repeatPercentOff: 0, packages: [] }),
   listOrders: async () => [],
   getOrder: async () => {
     throw new Error("unused");

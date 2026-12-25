@@ -631,6 +631,60 @@ body.pos-kiosk {
   }
 }
 
+/* ---------- discount for another round, by old ticket code ---------- */
+.pos-people__row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.pos-people__row > .pos-repeat-open,
+.pos-people__row > .pos-repeat-applied {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pos-repeat-applied {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 12px;
+  @apply rounded-[6px] border-2 border-black bg-green-200 font-black text-black;
+  font-size: 20px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pos-pkg-card__full-price {
+  @apply font-bold text-zinc-500;
+}
+
+.pos-repeat {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.pos-repeat__side {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (orientation: portrait) {
+  .pos-repeat {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pos-repeat__side {
+    flex: 0 0 auto;
+  }
+}
+
 /* ---------- numeric keypad ---------- */
 .pos-keypad {
   display: grid;

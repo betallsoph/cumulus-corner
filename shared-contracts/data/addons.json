@@ -17,6 +17,26 @@
       },
       "priceVnd": 10000,
       "maxPerOrder": 1
+    },
+    {
+      "id": "reshoot_1",
+      "name": {
+        "vi": "Chụp lại 1 tấm",
+        "en": "Shoot 1 more photo"
+      },
+      "priceVnd": 15000,
+      "maxPerOrder": 1,
+      "shots": 1
+    },
+    {
+      "id": "reshoot_3",
+      "name": {
+        "vi": "Chụp lại 3 tấm",
+        "en": "Shoot 3 more photos"
+      },
+      "priceVnd": 20000,
+      "maxPerOrder": 1,
+      "shots": 3
     }
   ]
 }

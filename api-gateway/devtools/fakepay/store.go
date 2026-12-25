@@ -43,6 +43,8 @@ type Store struct {
 	addons   map[string]*addonRecord
 	sessions map[string]*sessionRecord
 	guards   map[string]*boothGuard
+	// repeatOrders maps an order with a used ticket to the order that took its discount last.
+	repeatOrders map[string]string
 }
 
 type pendingAutoPay struct {
@@ -109,6 +111,7 @@ func NewStore(shopCode string, autoPaySec int, settingsFile string) (*Store, err
 		addons:         make(map[string]*addonRecord),
 		sessions:       make(map[string]*sessionRecord),
 		guards:         make(map[string]*boothGuard),
+		repeatOrders:   make(map[string]string),
 	}
 	return s, nil
 }

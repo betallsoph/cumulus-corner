@@ -124,7 +124,12 @@
             <td>
               {packageName(o.packageId)} · {o.people}
             </td>
-            <td>{money(o.amountVnd)}</td>
+            <td>
+              {money(o.amountVnd)}
+              {#if o.discountVnd}
+                <div class="text-sm">{copy.discounted(money(o.discountVnd))}</div>
+              {/if}
+            </td>
             <td>{copy.paymentMethod[o.method]}</td>
             <td>{o.ticket?.queueNumber ?? "—"}</td>
             <td>

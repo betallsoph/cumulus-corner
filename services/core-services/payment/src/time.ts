@@ -9,6 +9,11 @@ export function shopDay(at: Date): string {
   return new Date(at.getTime() + OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** "2026-12-25 14:03:00", the way Vietnamese banks write a time. */
+export function shopClockText(at: Date): string {
+  return new Date(at.getTime() + OFFSET_MS).toISOString().slice(0, 19).replace("T", " ");
+}
+
 /** Start (included) and end (excluded) of a shop day, or null if the text is not a real date. */
 export function dayRange(day: string): { from: Date; to: Date } | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;

@@ -104,6 +104,8 @@ export class FlowController {
 
     const unsub = this.#api.subscribe({
       onOrder: (order: Order) => {
+        // The channel also carries earlier orders of this iPad, such as one that just expired.
+        if (order.id !== this.#state.order?.id) return;
         dispatch({ type: "orderUpdated", order });
       },
       onStatus: (status) => dispatch({ type: "statusUpdated", status }),

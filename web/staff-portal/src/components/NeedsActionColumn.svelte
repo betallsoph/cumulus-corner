@@ -161,6 +161,9 @@
                 {money(received != null ? received : o.amountVnd)}
               </div>
             {/if}
+            {#if o.discountVnd}
+              <div class="text-sm mt-1">{copy.discounted(money(o.discountVnd))}</div>
+            {/if}
             <div class="text-sm mt-1 tabular">{clockTime(o.createdAt)}</div>
             <div class="text-sm mt-1 tabular {waitClass}">
               {waitedFor(o.createdAt, nowMs)}

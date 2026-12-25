@@ -94,6 +94,8 @@ func (s *Server) handlePos(w http.ResponseWriter, r *http.Request) {
 		s.posStatus(w, r)
 	case r.Method == http.MethodPost && r.URL.Path == "/pos/orders":
 		s.posCreateOrder(w, r, shop)
+	case r.Method == http.MethodPost && r.URL.Path == "/pos/repeat-offers":
+		s.posRepeatOffer(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/pos/orders/"):
 		s.posGetOrder(w, r, strings.TrimPrefix(r.URL.Path, "/pos/orders/"))
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/cash"):
@@ -238,12 +240,42 @@ func (s *Server) posCreateOrder(w http.ResponseWriter, r *http.Request, shop str
 	deviceID := r.Header.Get("X-Device-Id")
 	rec, err := s.store.createOrder(deviceID, shop, body, method)
 	if err != nil {
-		writeError(w, 400, "invalid_request", err.Error())
+		writeRepeatError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, rec.posJSON)
 	s.store.broadcastPosOrder(deviceID, rec.posJSON)
 	s.store.broadcastStaffOrder(rec.staffJSON)
+}
+
+func (s *Server) posRepeatOffer(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Code string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !ticketCode.MatchString(body.Code) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "code must be 6 digits")
+		return
+	}
+	offer, err := s.store.repeatOffer(r.Header.Get("X-Device-Id"), body.Code)
+	if err != nil {
+		writeRepeatError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, offer)
+}
+
+// writeRepeatError answers for a discount code that was refused, or for a request that is not valid.
+func writeRepeatError(w http.ResponseWriter, err error) {
+	var tooMany *TooManyAttemptsError
+	switch {
+	case errors.As(err, &tooMany):
+		w.Header().Set("Retry-After", strconv.Itoa(tooMany.WaitSec))
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", err.Error())
+	case errors.Is(err, ErrRepeatCodeNotUsable):
+		writeError(w, http.StatusNotFound, "repeat_code_not_usable", err.Error())
+	default:
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+	}
 }
 
 func (s *Server) posGetOrder(w http.ResponseWriter, r *http.Request, id string) {
@@ -528,12 +560,19 @@ func (s *Server) boothCreateAddon(w http.ResponseWriter, r *http.Request, device
 		return
 	}
 	order, err := s.store.createAddonOrder(deviceID, body)
-	if err != nil {
-		if errors.Is(err, ErrUnknownBooth) {
-			writeError(w, 403, "unknown_booth", err.Error())
-			return
-		}
-		writeError(w, 400, "invalid_request", err.Error())
+	switch {
+	case err == nil:
+	case errors.Is(err, ErrUnknownBooth):
+		writeError(w, http.StatusForbidden, "unknown_booth", err.Error())
+		return
+	case errors.Is(err, ErrSessionNotFound):
+		writeError(w, http.StatusNotFound, "session_not_found", err.Error())
+		return
+	case errors.Is(err, ErrReshootPaid):
+		writeError(w, http.StatusConflict, "invalid_state", err.Error())
+		return
+	default:
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
 	writeJSON(w, http.StatusCreated, order)

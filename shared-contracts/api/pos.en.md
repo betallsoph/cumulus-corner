@@ -20,6 +20,8 @@ There is also a Swagger version of the same contract: `shared-contracts/api/pos.
 | 400 | `invalid_request` | Show "Chưa tạo được mã thanh toán", allow retry |
 | 401 | `unauthorized_device` | Side screen C, not-authorized sentence |
 | 404 | `order_not_found` | During recovery: clear the order id, go to Idle |
+| 404 | `repeat_code_not_usable` | The old ticket code brings no discount: say why on the code screen, back to the regular prices |
+| 429 | `too_many_attempts` | This iPad sent 5 wrong old codes in a row: ask to wait 5 minutes. Tickets at the regular price still sell |
 | 503 | `payment_offline` | When creating a QR order: switch to state 4c |
 | other, or network error | | Counts as one network failure |
 
@@ -42,7 +44,15 @@ interface Package {
   maxPeople: number | null;   // null = not decided, the page uses defaultMaxPeople
 }
 
-interface Catalog { packages: Package[] }
+interface Catalog {
+  repeatPercentOff: number;   // percent off another round the same day; 0 = no discount
+  packages: Package[];
+}
+
+interface RepeatOffer {
+  percentOff: number;
+  prices: Record<string, number>; // discounted price of each package, by package id
+}
 
 interface PosStatus {
   queue: { groupsWaiting: number; estimatedMinutes: number } | null; // null = not available
@@ -62,6 +72,7 @@ interface Order {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // already taken off amountVnd
   lang: Lang;
   zaloPhone: string | null;   // 84xxxxxxxxx
   createdAt: string;
@@ -86,6 +97,7 @@ interface CreateOrderRequest {
   zaloConsent: boolean;       // true only with a number and the box ticked
   lang: Lang;
   method: "bank" | "cash";
+  repeatCode?: string;        // 6-digit code of a ticket used today, for the discount
 }
 
 type Screen = "idle" | "package" | "info" | "payment" | "done" | "cash" | "counter" | "paused";
@@ -105,7 +117,8 @@ interface Heartbeat {
 |---|---|---|
 | `GET {API}/catalog` | | 200 `Catalog` |
 | `GET {API}/status` | | 200 `PosStatus` |
-| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` if `method = bank` while the bank is down |
+| `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts` with `Retry-After` |
+| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` if `method = bank` while the bank is down. With `repeatCode`, also the 404 and 429 of the line above |
 | `GET {API}/orders/{id}` | | 200 `Order`; 404 `order_not_found` |
 | `POST {API}/orders/{id}/cash` | | 200 `Order` (switches to `awaiting_cash`; late bank transfers still match) |
 | `POST {API}/orders/{id}/renew` | | 200 `Order` with a new `bank`; an order that already has a ticket is returned unchanged |

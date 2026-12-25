@@ -63,6 +63,7 @@ interface StaffOrder {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // already taken off amountVnd
   lang: Lang;
   zaloPhone: string | null;
   zalo: "none" | "queued" | "sent" | "failed";
@@ -164,7 +165,7 @@ interface DiscrepancyAlert {
 type AddonOrderStatus = "awaiting_cash" | "awaiting_payment" | "paid" | "cancelled";
 type AddonPrintState = "none" | "waiting_to_print";
 interface AddonLineItem {
-  id: "extra_print" | "digital_upgrade";
+  id: "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3";
   quantity: number;
   amountVnd: number;
 }
@@ -182,6 +183,7 @@ interface AddonOrder {
   paidAt: string | null;
   code?: string;
   bank?: Bank | null;
+  sessionId?: string | null;
 }
 interface CancelAddonRequest { reason: string }
 
@@ -208,8 +210,10 @@ Add-on prices and maximum extra prints per order: `shared-contracts/data/addons.
 
 The board never receives a full Zalo number; the server masks it first.
 
+- `StaffOrder.discountVnd`: taken off because this is another round the same day; `amountVnd` is what to collect, already lower.
 - `ticket.usedAt` and `usedByBooth`: when and which booth took the ticket code. Once set, the board no longer offers to show the code.
 - `AddonOrder.code` and `bank`: the add-on order code and transfer details, only when paid by QR.
+- `AddonOrder.sessionId`: the photo session the order belongs to, when the booth sent one. The items `reshoot_1` and `reshoot_3` are 1 or 3 more shots (see `booth.en.md`).
 - `UnmatchedPayment`: money that arrived but no order could take. `no_order`: the transfer note has no order code (or two different ones); `addon_wrong_amount`: the add-on code is right but the amount is not; `addon_not_waiting`: that add-on order has run out of time, is paid or is cancelled.
 - `BoothLock`: a booth that takes no ticket codes for a while after several wrong codes in a row.
 
@@ -242,7 +246,7 @@ The board never receives a full Zalo number; the server masks it first.
 | `GET {API}/events` | | Live channel, section 8.4 |
 
 - Today's lists (`/orders`, `/unmatched-payments`) also carry older items that still need staff, so nothing is lost after midnight.
-- Handling a payment: with an `orderCode` the money goes to that order and the usual rules for incoming money apply (right amount in time gives a ticket; late, wrong amount or duplicate goes to the "Cần xử lý" column). A bare number works too, for example `417` means `DL1-417`. With `orderCode` `null` only the note is recorded, for example a refund.
+- Handling a payment: with an `orderCode` the money goes to that order and the usual rules for incoming money apply (the right amount gives a ticket, also when the order is no longer kept; wrong amount, duplicate, a cancelled order or a late one from another day goes to the "Cần xử lý" column). A bare number works too, for example `417` means `DL1-417`. With `orderCode` `null` only the note is recorded, for example a refund.
 
 ## 8.4 Live channel
 

@@ -17,7 +17,15 @@ export interface Package {
 }
 
 export interface Catalog {
+  /** Percent off another round the same day; 0 turns the offer off. */
+  repeatPercentOff: number;
   packages: Package[];
+}
+
+/** What another round costs with a usable old ticket code, by package id. */
+export interface RepeatOffer {
+  percentOff: number;
+  prices: Record<string, number>;
 }
 
 export interface PosStatus {
@@ -44,6 +52,8 @@ export interface Order {
   packageId: string;
   people: number;
   amountVnd: number;
+  /** Already taken off amountVnd. */
+  discountVnd?: number;
   lang: Lang;
   zaloPhone: string | null;
   createdAt: string;
@@ -68,6 +78,8 @@ export interface CreateOrderRequest {
   zaloConsent: boolean;
   lang: Lang;
   method: "bank" | "cash";
+  /** Code of a ticket used today, for the repeat discount. */
+  repeatCode?: string;
 }
 
 export type Screen =
@@ -96,6 +108,7 @@ export interface PosApi {
   readonly mock: boolean;
   getCatalog(): Promise<Catalog>;
   getStatus(): Promise<PosStatus>;
+  repeatOffer(code: string): Promise<RepeatOffer>;
   createOrder(req: CreateOrderRequest): Promise<Order>;
   getOrder(id: string): Promise<Order>;
   payCash(id: string): Promise<Order>;

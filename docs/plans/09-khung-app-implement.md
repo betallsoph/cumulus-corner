@@ -41,7 +41,7 @@ Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, s
 **Chờ PO** chọn hiệu ứng và cho làm tiếp phần camera.
 
 - [ ] Dời hiệu ứng đã ưng qua `BoothRender/Effects/`, thêm ảnh mẫu.
-- [ ] Lấy phần camera ở nhánh riêng về thành khối `BoothCamera`.
+- [x] Lấy phần camera ở nhánh riêng về thành khối `BoothCamera`.
 - [ ] Hiệu ứng chạy trên hình soi, nằm sau công tắc.
 
 ## Lệnh chạy

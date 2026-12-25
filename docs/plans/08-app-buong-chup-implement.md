@@ -50,12 +50,29 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 **Xong khi**: PO bấm chạy trong Xcode và đi được từ nhập mã vé tới mời ra quầy.
 
+## Giai đoạn 0c. Chụp thật và ghép khung (bản đầu)
+
+Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx mục 17). Chỉ làm phần nào hướng nào cũng cần; chỗ chưa chốt thì để một con số tạm và ghi ở ô giữ chỗ.
+
+- [x] Khối `BoothCamera`: camera của Mac, iPhone, hoặc camera giả phát hình vẽ. Menu "Camera" để chọn; để tự chọn thì có iPhone là lấy iPhone.
+- [x] Chụp ảnh ở cỡ lớn nhất camera cho, đúng chiều thật. Chụp hụt thì không tính vào số kiểu.
+- [x] Màn lớn soi như gương, cắt đúng hình dạng ô ảnh của khung, nên khách thấy sao thì in ra vậy.
+- [x] Đếm ngược 5 giây (số tạm, chưa chốt).
+- [x] Camera bị ngắt thì báo trên màn lớn, 2 giây tìm lại một lần.
+- [x] Khối `BoothSheets`: ghép ảnh vào khung thành tờ 1200 × 1800, 300 dpi, có vạch cắt ngắn ở hai đầu. Màn lớn hiện chính tờ đó.
+- [x] Hai mẫu khung tạm: dải 4 ảnh in đôi, và tấm lớn một ảnh. Tệp tọa độ đang nằm trong `BoothSheets/Layouts/`; mở giai đoạn 1 thì dời qua `shared-contracts/layout/`.
+- [x] Khối `BoothStore`: mỗi lượt khách một thư mục, có ảnh gốc và tờ in. Chưa tự xóa ảnh cũ.
+- [ ] PO chụp thử bằng camera của Air và bằng iPhone, coi ảnh nào đẹp hơn, coi ảnh in có đúng khúc đã soi không.
+
+**Xong khi**: PO chụp thử trên máy mình, mở thư mục thấy ảnh gốc và tờ ghép.
+
 ## Giai đoạn 1. Hợp đồng
 
 **Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
-- [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ, thêm `reshootPriceVnd`.
-- [ ] `tickets/redeem`: trả thêm `package`. `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và món `reshoot`, giá lấy theo gói của phiên, mỗi phiên một lần. Bảng nhân viên hiện đúng tên món.
+- [ ] `packages.json` và schema: thêm `prints` gồm loại tờ (`strip-2x6`, `large-4x6`) và số tờ.
+- [x] `CreateAddonOrderRequest`: thêm `sessionId` không bắt buộc và hai món `reshoot_1`, `reshoot_3` (chụp thêm 1 hoặc 3 tấm), giá và số tấm nằm trong `addons.json`; mỗi phiên trả tiền chụp lại một lần. Bảng nhân viên hiện đúng tên món.
+- [ ] `tickets/redeem`: trả thêm `package`. Bản nháp nằm ở nhánh `booth-contract`; phần chụp lại trong nhánh đó là cách cũ, bỏ đi.
 - [ ] Sửa `booth.md`, `booth.en.md`, OpenAPI, máy chủ giả bằng Go, dịch vụ thật bằng Node.js, bài kiểm hợp đồng.
 - [ ] `shared-contracts/layout/`: schema và hai mẫu tạm (một cho dải 4 ô, một cho tấm lớn một ảnh).
 
@@ -66,7 +83,7 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 **Chờ PO chốt** các câu ở mục 14 của kế hoạch.
 
 - [ ] `SessionEngine`: nhận trạng thái, việc vừa xảy ra và giờ hiện tại; trả về trạng thái mới và danh sách việc cần làm (chụp, lưu, gọi máy chủ).
-- [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại một lượt có trả tiền.
+- [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại vài tấm có trả tiền.
 - [ ] Đồng hồ dừng khi mất iPad, chạy tiếp khi nối lại; lưu giờ còn lại chứ không lưu giờ hết hạn.
 - [ ] Đọc gói và khung từ JSON; tính ảnh nào vào ô nào, tờ nào.
 - [ ] Tin nhắn giữa Mac và iPad: lời chào có số bản, trạng thái phiên, lệnh có số riêng, ảnh nhỏ.
@@ -76,15 +93,15 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 
 ## Giai đoạn 3. Camera và hình đơn giản
 
-**Để sau.** Bản soi gương và đo độ nét đã viết thử, đang cất ở nhánh riêng.
+**Để sau.** Bản đầu của camera làm ở giai đoạn 0c; các ô chưa đánh dấu thì để sau.
 
-- [ ] `CameraSource` có hai bản: camera thật và camera giả phát ảnh mẫu.
+- [x] `CameraSource` có hai bản: camera thật và camera giả phát ảnh mẫu.
 - [ ] Ghi danh sách độ nét máy cho, chọn mức cao nhất chạy được 30 hình mỗi giây, hiện ở cửa sổ cài đặt.
-- [ ] Giành quyền Center Stage, tắt khi chụp.
+- [x] Giành quyền Center Stage, tắt khi chụp.
 - [ ] Canh camera không ra hình: 2 giây thì mở lại, ba lần thì báo.
-- [ ] Màn soi lật như gương; ảnh chụp lưu đúng chiều, lưu cả tấm gốc.
+- [x] Màn soi lật như gương; ảnh chụp lưu đúng chiều, lưu cả tấm gốc.
 - [ ] Tách nền bằng Vision, ghép nền bằng Core Image. Phần này nằm sau một khuôn chung để phần 2 thay bằng Metal 4.
-- [ ] Khung nào trễ thì bỏ, không dồn lại.
+- [x] Khung nào trễ thì bỏ, không dồn lại.
 
 **Xong khi**: PO mở app trên Air M4 thấy mình trước nền mẫu, cửa sổ cài đặt hiện số hình mỗi giây.
 

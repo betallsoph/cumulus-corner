@@ -115,6 +115,11 @@
         "packageId": { "type": "string", "minLength": 1 },
         "people": { "type": "integer", "minimum": 1 },
         "amountVnd": { "type": "integer", "minimum": 1 },
+        "discountVnd": {
+          "description": "Already taken off amountVnd. Missing or 0 means the full price.",
+          "type": "integer",
+          "minimum": 0
+        },
         "lang": { "$ref": "common.schema.json#/$defs/Lang" },
         "zaloPhone": {
           "oneOf": [{ "type": "string" }, { "type": "null" }]
@@ -530,6 +535,10 @@
             { "$ref": "pos.schema.json#/$defs/Bank" },
             { "type": "null" }
           ]
+        },
+        "sessionId": {
+          "description": "Photo session the order belongs to, when the booth sent one.",
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
         }
       },
       "required": [

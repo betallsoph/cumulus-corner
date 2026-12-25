@@ -5,6 +5,7 @@ import {
   fakeBooth,
   openShiftOnBoard,
   TICKET_VND,
+  ticketPin,
   transferNote,
 } from "./helpers.ts";
 import { readStackEnv, sendTransfer, startPayment, writeStackEnv } from "./payment.ts";
@@ -45,7 +46,7 @@ test.describe("Real payment service", () => {
     expect(code).toMatch(/^DL1-\d{3,}$/);
     sendTransfer(TICKET_VND, `NGUYEN VAN A ${note}`);
     await expect(pos.locator(".pos-done-blocks")).toBeVisible();
-    const pin = (await pos.locator(".pos-done-blocks").innerText()).match(/\d{3}\s?\d{3}/)![0].replace(/\s/g, "");
+    const pin = await ticketPin(pos);
 
     // The code opens booth 1 once. Booth 2 is refused, and the board says where the ticket went.
     const session = fakeBooth(env, env.boothKey, "-redeem", pin) as Session;

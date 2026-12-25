@@ -37,6 +37,10 @@ type boothGuard struct {
 	lockedUntil time.Time
 }
 
+func (g *boothGuard) wait(now time.Time) error {
+	return &TooManyAttemptsError{WaitSec: int(math.Ceil(g.lockedUntil.Sub(now).Seconds()))}
+}
+
 // redeemTicket trades a 6-digit code for a photo session, like the real payment service.
 func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[string]any, error) {
 	s.mu.Lock()
@@ -47,11 +51,8 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 		guard = &boothGuard{}
 		s.guards[deviceID] = guard
 	}
-	wait := func() error {
-		return &TooManyAttemptsError{WaitSec: int(math.Ceil(guard.lockedUntil.Sub(now).Seconds()))}
-	}
 	if now.Before(guard.lockedUntil) {
-		return nil, wait()
+		return nil, guard.wait(now)
 	}
 	for id, pin := range s.pins {
 		if pin != code {
@@ -93,5 +94,15 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 	go s.broadcastStaff("booth_lock", map[string]any{
 		"boothNumber": booth, "lockedUntil": guard.lockedUntil.Format(time.RFC3339),
 	})
-	return nil, wait()
+	return nil, guard.wait(now)
+}
+
+// isSessionOfLocked says whether this booth started the session.
+func (s *Store) isSessionOfLocked(deviceID, sessionID string) bool {
+	for _, session := range s.sessions {
+		if session.deviceID == deviceID && session.json["sessionId"] == sessionID {
+			return true
+		}
+	}
+	return false
 }

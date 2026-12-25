@@ -211,6 +211,19 @@ jobs:
           -project CumulusCorner.xcodeproj -scheme CumulusCorner
           -destination 'platform=macOS' -derivedDataPath build
           -resultBundlePath build/result.xcresult
+      # The two windows at a few steps, to look at without a Mac.
+      - name: take the pictures out of the result
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: cumulus-corner-app/CumulusCorner
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: booth-app-pictures
+          path: cumulus-corner-app/CumulusCorner/build/pictures
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

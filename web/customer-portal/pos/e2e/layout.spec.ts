@@ -5,6 +5,7 @@ import {
   assertIdleAndDoneTypography,
   assertKioskLayout,
   enterPhoneDigits,
+  enterRepeatCode,
   flowToPaymentBankOff,
   flowToPaymentNhomBan,
   onDoneScreen,
@@ -18,6 +19,7 @@ import {
   toggleConsent,
   VALID_PHONE,
 } from "./helpers/pos";
+import { MOCK_USED_CODE } from "../src/api/mock/scenarios.ts";
 
 test.describe("27 — iPad layout both orientations", () => {
   test("every screen: no scroll, tall buttons in viewport", async ({ page }) => {
@@ -26,6 +28,13 @@ test.describe("27 — iPad layout both orientations", () => {
     await assertIdleAndDoneTypography(page);
 
     await startVi(page);
+    await assertKioskLayout(page);
+
+    await enterRepeatCode(page, "111111");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await assertKioskLayout(page);
+    await enterPhoneDigits(page, MOCK_USED_CODE);
+    await expect(page.locator(".pos-repeat-applied")).toBeVisible();
     await assertKioskLayout(page);
 
     await selectPackageByName(page, /Nhóm Bạn/);

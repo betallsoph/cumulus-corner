@@ -50,12 +50,29 @@ The whole flow can be clicked through on the Mac. No camera, no network, no savi
 
 **Done when**: the PO presses Run in Xcode and gets from the ticket code to the counter message.
 
+## Stage 0c. Real photos and a frame (first version)
+
+Done early because a shop with one booth needs these two things first (docx section 17). Only what every direction needs; where something is undecided there is one temporary number and a note on the screen.
+
+- [x] The part `BoothCamera`: the Mac's camera, an iPhone, or a fake camera that plays drawn pictures. A "Camera" menu picks one; automatic takes an iPhone when there is one.
+- [x] Photos at the largest size the camera offers, in the true direction. A failed photo does not cost a pose.
+- [x] The big screen is a mirror in the shape of the frame's photo place, so what customers see is what gets printed.
+- [x] A countdown of 5 seconds (temporary, undecided).
+- [x] A camera that breaks off is reported on the big screen and looked for again every 2 seconds.
+- [x] The part `BoothSheets`: puts the photos into a frame as a 1200 × 1800 sheet at 300 dpi, with short cutting marks at both ends. The big screen shows that same sheet.
+- [x] Two temporary frames: a strip of 4 photos printed twice, and one large photo. Their coordinate files are in `BoothSheets/Layouts/` for now; they move to `shared-contracts/layout/` when stage 1 opens.
+- [x] The part `BoothStore`: one folder per visit with the original photos and the sheet. Old photos are not deleted yet.
+- [ ] The PO takes photos with the Air's camera and with an iPhone, says which look better, and checks that the print shows the same part as the mirror.
+
+**Done when**: the PO takes test photos on their own machine and finds the originals and the finished sheet in the folder.
+
 ## Stage 1. Contract
 
 **Waiting for the PO** to answer section 14 of the plan.
 
-- [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count, and add `reshootPriceVnd`.
-- [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId` and the item `reshoot`, priced by the session's package, once per session. The staff board shows the item's name.
+- [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count.
+- [x] `CreateAddonOrderRequest`: an optional `sessionId` and the items `reshoot_1`, `reshoot_3` (1 or 3 more shots), with price and number of shots in `addons.json`; a session pays for one reshoot. The staff board shows the item's name.
+- [ ] `tickets/redeem`: also return `package`. A draft is on the branch `booth-contract`; the reshoot part of that branch is the old idea and is dropped.
 - [ ] Update `booth.md`, `booth.en.md`, OpenAPI, the Go fake server, the real Node.js service and the contract tests.
 - [ ] `shared-contracts/layout/`: schema and two temporary templates (one for 4-slot strips, one for large sheets with one photo).
 
@@ -66,7 +83,7 @@ The whole flow can be clicked through on the Mac. No camera, no network, no savi
 **Waiting for the PO** to answer section 14 of the plan.
 
 - [ ] `SessionEngine`: takes the state, what just happened and the current time; returns the new state and a list of work to do (shoot, save, call the server).
-- [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and one paid extra round.
+- [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and a few paid extra shots.
 - [ ] The clock stops when the iPad is lost and continues when it returns; store the time left, not the end time.
 - [ ] Read packages and frames from JSON; work out which photo goes to which slot on which sheet.
 - [ ] Messages between Mac and iPad: hello with version, session state, commands with ids, thumbnails.
@@ -76,15 +93,15 @@ The whole flow can be clicked through on the Mac. No camera, no network, no savi
 
 ## Stage 3. Camera and simple picture
 
-**Later.** A first version of the mirrored picture and the format measurements is written and kept on its own branch.
+**Later.** The first version of the camera is built in stage 0c; the open boxes come later.
 
-- [ ] `CameraSource` with two versions: the real camera and a fake one playing sample pictures.
+- [x] `CameraSource` with two versions: the real camera and a fake one playing sample pictures.
 - [ ] Record the resolutions the machine offers, pick the highest that runs at 30 pictures per second, show it in the settings window.
-- [ ] Take control of Center Stage, off while shooting.
+- [x] Take control of Center Stage, off while shooting.
 - [ ] Watch for a camera that sends no picture: restart after 2 seconds, report after three failures.
-- [ ] The mirror picture is flipped; saved photos have the true direction, and the original is saved too.
+- [x] The mirror picture is flipped; saved photos have the true direction, and the original is saved too.
 - [ ] Cut the person out with Vision, add the background with Core Image. This sits behind one shared interface so part 2 can replace it with Metal 4.
-- [ ] Late frames are dropped, never queued.
+- [x] Late frames are dropped, never queued.
 
 **Done when**: the PO opens the app on the Air M4 and sees themselves in front of a sample background, and the settings window shows pictures per second.
 

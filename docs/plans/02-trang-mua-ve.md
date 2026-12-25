@@ -148,6 +148,11 @@ Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
   - Một hàng nút số 1, 2, 3... tới số tối đa, kiểu bộ chọn liền khối của roomio (`segmented-control`). Số tối đa lấy từ `maxPeople` của gói; gói chưa có số này (hiện tại cả 5 gói đều chưa có) thì dùng `defaultMaxPeople` trong config, tạm là 8.
   - Chưa chọn sẵn số nào; khách phải bấm.
   - Đổi sang gói có số tối đa nhỏ hơn số đã chọn thì bỏ chọn số người.
+- **Đã chốt** (PO, 25/12): khách đã chụp hôm nay mà mua thêm một lượt thì được **giảm 20%**. Cạnh ô chọn số người có nút "Có mã vé cũ? Giảm 20%". Bấm vào thì hiện bàn phím số, khách nhập mã 6 số của vé cũ; đủ 6 số là trang tự hỏi máy chủ. Đúng thì mọi thẻ gói hiện giá đã giảm, giá cũ gạch ngang.
+  - Vé cũ phải là vé giá thường, đã vào buồng trong hôm nay, và mỗi vé chỉ được giảm một lần. Vé đã giảm thì không giảm tiếp.
+  - Giảm xong thì làm tròn xuống hàng nghìn: 39.000đ còn 31.000đ, 79.000đ còn 63.000đ, 99.000đ còn 79.000đ, 149.000đ còn 119.000đ, 169.000đ còn 135.000đ.
+  - Khách đổi gói rồi tạo đơn mới thì đơn cũ chưa trả tiền bị hủy, để một mã không giảm cho hai đơn.
+  - Vé nhân viên bán tay ở quầy chưa có phần giảm này; khách muốn giảm thì mua trên iPad, trả tiền mặt vẫn được.
 - Nút "Tiếp tục" chỉ bấm được khi đã chọn gói và số người. Bấm khi chưa đủ thì hiện chữ nhắc "Chọn số người để tiếp tục".
 - Nút "Quay lại" về màn chờ.
 
@@ -349,6 +354,8 @@ Có thêm bản Swagger của cùng hợp đồng: `shared-contracts/api/pos.ope
 | 400 | `invalid_request` | Báo "Chưa tạo được mã thanh toán", cho thử lại |
 | 401 | `unauthorized_device` | Màn phụ C, câu iPad chưa được cấp quyền |
 | 404 | `order_not_found` | Khi khôi phục: xóa mã đơn, về màn chờ |
+| 404 | `repeat_code_not_usable` | Mã vé cũ không được giảm: báo lý do ở màn nhập mã, về lại giá thường |
+| 429 | `too_many_attempts` | iPad này nhập sai mã vé cũ 5 lần liền: báo chờ 5 phút. Mua vé giá thường vẫn được |
 | 503 | `payment_offline` | Khi tạo đơn trả QR: chuyển sang trạng thái 4c |
 | khác, hoặc lỗi mạng | | Tính là một lần lỗi mạng |
 
@@ -371,7 +378,15 @@ interface Package {
   maxPeople: number | null;   // null = chưa chốt, trang dùng defaultMaxPeople
 }
 
-interface Catalog { packages: Package[] }
+interface Catalog {
+  repeatPercentOff: number;   // chụp thêm lượt nữa trong ngày thì giảm bao nhiêu phần trăm; 0 = không giảm
+  packages: Package[];
+}
+
+interface RepeatOffer {
+  percentOff: number;
+  prices: Record<string, number>; // giá đã giảm của từng gói, theo id gói
+}
 
 interface PosStatus {
   queue: { groupsWaiting: number; estimatedMinutes: number } | null; // null = chưa tính được
@@ -391,6 +406,7 @@ interface Order {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // số tiền đã trừ sẵn trong amountVnd
   lang: Lang;
   zaloPhone: string | null;   // dạng 84xxxxxxxxx
   createdAt: string;
@@ -415,6 +431,7 @@ interface CreateOrderRequest {
   zaloConsent: boolean;       // true chỉ khi có số và khách đã tick
   lang: Lang;
   method: "bank" | "cash";
+  repeatCode?: string;        // mã 6 số của vé đã chụp hôm nay, để được giảm
 }
 
 type Screen = "idle" | "package" | "info" | "payment" | "done" | "cash" | "counter" | "paused";
@@ -434,7 +451,8 @@ interface Heartbeat {
 |---|---|---|
 | `GET {API}/catalog` | | 200 `Catalog` |
 | `GET {API}/status` | | 200 `PosStatus` |
-| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` nếu `method = bank` mà ngân hàng gián đoạn |
+| `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts`, kèm `Retry-After` |
+| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` nếu `method = bank` mà ngân hàng gián đoạn. Có `repeatCode` thì còn có 404 và 429 như dòng trên |
 | `GET {API}/orders/{id}` | | 200 `Order`; 404 `order_not_found` |
 | `POST {API}/orders/{id}/cash` | | 200 `Order` (chuyển sang `awaiting_cash`; máy chủ vẫn khớp tiền chuyển khoản tới trễ nếu có) |
 | `POST {API}/orders/{id}/renew` | | 200 `Order` với `bank` mới; đơn đã có vé thì trả đơn như cũ |
@@ -497,6 +515,8 @@ Số liệu lấy đúng bảng 6.1 docx. Chữ thành phẩm là chữ tạm vi
 ## 9. Dữ liệu giả và kịch bản thử
 
 Chưa đặt `VITE_POS_API` thì trang chạy bằng một máy chủ giả nằm ngay trong trang, làm đúng hợp đồng ở mục 8, kể cả kênh báo liền tay. Chọn kịch bản bằng `?demo=<tên>` trên địa chỉ (mặc định `demo`). Thêm `&panel=1` thì hiện bảng giả lập ở cạnh màn hình để PO tự bấm thử.
+
+Muốn thử giảm giá lượt sau thì nhập mã vé cũ `246810`, mọi kịch bản đều nhận.
 
 Mã QR giả **không phải chuỗi VietQR thật**: là chuỗi `MAU THU - KHONG CHUYEN TIEN`, và đè chữ "MÃ THỬ, KHÔNG CHUYỂN TIỀN" lên trên mã. Có ai lỡ quét bằng app ngân hàng thì app báo mã không hợp lệ.
 
@@ -570,6 +590,14 @@ Mọi câu chữ đặt trong `src/i18n.ts`, theo cách của trang gửi ảnh 
 | `pkg.selected` | Đang chọn | Selected |
 | `pkg.people` | Nhóm bạn có mấy người? | How many people? |
 | `pkg.needPeople` | Chọn số người để tiếp tục | Choose the number of people to continue |
+| `repeat.open` | Có mã vé cũ? Giảm {n}% | Have an old ticket code? {n}% off |
+| `repeat.applied` | Đã giảm {n}% nhờ mã vé cũ | {n}% off with your old ticket |
+| `repeat.title` | Nhập mã vé cũ | Enter your old ticket code |
+| `repeat.body` | Bạn vừa chụp hôm nay? Nhập mã 6 số của vé đó, lượt này giảm {n}%. Mỗi vé cũ được giảm một lần. | Took photos here today? Enter the 6-digit code of that ticket and get {n}% off this round. Each old ticket works once. |
+| `repeat.checking` | Đang kiểm tra mã | Checking your code |
+| `repeat.refused` | Mã này không được giảm. Mã phải của vé giá thường, đã chụp hôm nay và chưa dùng để giảm lần nào. | This code brings no discount. It must come from a full-price ticket used today, and it works only once. |
+| `repeat.locked` | Nhập sai nhiều lần quá. Bạn chờ 5 phút rồi thử lại, hoặc quay lại mua giá thường. | Too many wrong codes. Please try again in 5 minutes, or go back and pay the regular price. |
+| `repeat.network` | Chưa kiểm tra được mã. Bạn nhập lại giúp. | We couldn't check your code. Please enter it again. |
 | `info.title` | Nhận ảnh qua Zalo | Get your photos on Zalo |
 | `info.body` | Nhập số điện thoại có Zalo. Tiệm gửi mã vé và ảnh của bạn qua Zalo. | Enter a phone number that uses Zalo. We will send your ticket code and photos there. |
 | `info.invalid` | Số chưa đúng. Số di động Việt Nam có 10 số, bắt đầu bằng 0. | This number doesn't look right. Vietnamese mobile numbers have 10 digits and start with 0. |
@@ -584,6 +612,7 @@ Mọi câu chữ đặt trong `src/i18n.ts`, theo cách của trang gửi ảnh 
 | `pay.retry` | Thử lại | Try again |
 | `pay.summary` | {package} · {people} người | {package} · {people} people |
 | `pay.amount` | Số tiền | Amount |
+| `pay.amountDiscounted` | Số tiền, đã giảm {amount} | Amount, {amount} off |
 | `pay.note` | Nội dung chuyển khoản | Transfer note |
 | `pay.howTo` | Mở app ngân hàng, quét mã này. Số tiền và nội dung đã điền sẵn. | Open your banking app and scan this code. The amount and note are filled in for you. |
 | `pay.timeLeft` | Mã còn dùng được {t} | Code valid for {t} |
@@ -619,7 +648,7 @@ Mọi câu chữ đặt trong `src/i18n.ts`, theo cách của trang gửi ảnh 
 | `idleWarn.title` | Bạn còn đó không? | Are you still there? |
 | `idleWarn.body` | Tự về màn chờ sau {s} giây. | Returning to the start in {s} seconds. |
 | `idleWarn.stay` | Tôi vẫn đang chọn | I'm still here |
-| `mock.banner` | Đang chạy thử bằng dữ liệu giả, kịch bản: {name} | Demo data, scenario: {name} |
+| `mock.banner` | Đang chạy thử bằng dữ liệu giả, kịch bản: {name}. Mã vé cũ để thử: {code} | Demo data, scenario: {name}. Old ticket code to try: {code} |
 
 Cách viết số và giờ:
 

@@ -1,6 +1,13 @@
 {
   "shop": { "code": "DL01", "name": "Cumulus Corner Đà Lạt", "orderCodePrefix": "DL1" },
-  "bank": { "enabled": true, "account": { "bin": "970422", "accountNumber": "0000000000" } },
+  "bank": {
+    "enabled": true,
+    "account": { "bin": "970422", "accountNumber": "0000000000" },
+    "order": ["payos", "sepay"],
+    "timeoutSeconds": 4,
+    "restSeconds": 60,
+    "askSeconds": 30
+  },
   "times": {
     "qrMinutes": 10,
     "orderKeepMinutes": 30,

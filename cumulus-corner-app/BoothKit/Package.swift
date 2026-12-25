@@ -16,6 +16,8 @@ let package = Package(
         .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
         .library(name: "BoothRender", targets: ["BoothRender"]),
+        .library(name: "BoothSheets", targets: ["BoothSheets"]),
+        .library(name: "BoothStore", targets: ["BoothStore"]),
     ],
     targets: [
         // The core: no interface, camera, files, network or system clock.
@@ -35,10 +37,16 @@ let package = Package(
         .target(name: "BoothCamera"),
         // Finds the people in a picture.
         .target(name: "BoothMatte"),
+        // Puts the photos into a frame, ready to print.
+        .target(name: "BoothSheets", dependencies: ["BoothCore"], resources: [.copy("Layouts")]),
+        // The files of one visit.
+        .target(name: "BoothStore"),
         .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
+        .testTarget(name: "BoothSheetsTests", dependencies: ["BoothSheets"]),
+        .testTarget(name: "BoothStoreTests", dependencies: ["BoothStore"]),
     ],
     swiftLanguageModes: [.v6]
 )

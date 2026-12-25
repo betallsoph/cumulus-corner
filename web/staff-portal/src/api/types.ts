@@ -34,6 +34,8 @@ export interface Package {
 }
 
 export interface Catalog {
+  /** Percent off another round the same day. */
+  repeatPercentOff: number;
   packages: Package[];
 }
 
@@ -101,6 +103,8 @@ export interface StaffOrder {
   packageId: string;
   people: number;
   amountVnd: number;
+  /** Already taken off amountVnd: another round the same day. */
+  discountVnd?: number;
   lang: Lang;
   zaloPhone: string | null;
   zalo: "none" | "queued" | "sent" | "failed";
@@ -231,7 +235,7 @@ export type AddonOrderStatus =
 
 export type AddonPrintState = "none" | "waiting_to_print";
 
-export type AddonItemId = "extra_print" | "digital_upgrade";
+export type AddonItemId = "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3";
 
 export interface AddonLineItem {
   id: AddonItemId;
@@ -252,6 +256,7 @@ export interface AddonOrder {
   createdAt: string;
   paidAt: string | null;
   code?: string;
+  sessionId?: string | null;
 }
 
 export interface CancelAddonRequest {

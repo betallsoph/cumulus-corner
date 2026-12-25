@@ -17,6 +17,7 @@ import {
 } from "../../src/config.ts";
 
 const catalog: Catalog = {
+  repeatPercentOff: 20,
   packages: [
     {
       id: "hoc-sinh",

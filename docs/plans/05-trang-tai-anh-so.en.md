@@ -41,7 +41,7 @@ The first version is only the page and the API contract. The cloud backend is no
 | Where the page is hosted in the cloud, domain name | Hosted on Cloudflare (PO, 23/12), no domain name yet. The README only says what the web host must do |
 | Real VietQR and payment confirmation | Needs a bank account and a payment gateway (section 8.2), not decided |
 | Button that opens the banking app directly | Proposed for later: each bank has its own link style, needs testing on real phones |
-| Inviting customers to the iOS app | Section 14.1, after the app exists |
+| Inviting customers to the app | The PO decided on 25/12: the app is the main place to get photos, and this page stays to invite customers there. Done when the app exists. The page still lets customers download what they bought, and adds a preview of the print as a short video with an "Open in the app" button; the QR code stays the same, and phones with the app open the app directly (docx section 14.1) |
 
 ## 4. Claude's proposals (waiting for the PO)
 

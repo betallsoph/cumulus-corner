@@ -1,4 +1,4 @@
 public struct FrameChoice: Equatable, Sendable {
-    /// Position of the pressed tile; there are no real frames yet.
-    public var tile: Int?
+    /// `nil` until something is pressed; the first frame on the list counts until then.
+    public var layoutID: String?
 }

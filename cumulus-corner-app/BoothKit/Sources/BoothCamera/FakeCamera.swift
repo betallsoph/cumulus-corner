@@ -1,5 +1,10 @@
+import CoreGraphics
 import CoreVideo
+import Foundation
+import ImageIO
 import QuartzCore
+import Synchronization
+import UniformTypeIdentifiers
 
 /// Plays drawn pictures: red on the left, blue on the right, with a white bar moving across.
 /// The two halves make it easy to see whether a picture is flipped.
@@ -7,6 +12,8 @@ public final class FakeCamera: CameraSource {
     public static let format = CameraFormat(
         width: 1280, height: 720, minFramesPerSecond: 30, maxFramesPerSecond: 30,
         pixelFormat: "420v", supportsCenterStage: false)
+
+    private let photosTaken = Mutex(0)
 
     public init() {}
 
@@ -30,6 +37,17 @@ public final class FakeCamera: CameraSource {
         }
         continuation.onTermination = { _ in task.cancel() }
         return CameraFeed(format: Self.format, centerStageActive: false, frames: frames)
+    }
+
+    /// Red on the left and blue on the right like the live picture, with one white bar for the
+    /// first photo, two for the second and so on.
+    public func takePhoto() async throws -> Data {
+        let number = photosTaken.withLock { taken in
+            taken += 1
+            return taken
+        }
+        guard let photo = Self.photo(number) else { throw CameraError.photoFailed }
+        return photo
     }
 
     /// The pictures stop when the reader lets go of the stream.
@@ -76,5 +94,30 @@ public final class FakeCamera: CameraSource {
         let chromaRow = CVPixelBufferGetBytesPerRowOfPlane(buffer, 1)
         for y in 1..<format.height / 2 { memcpy(chroma + y * chromaRow, chroma, format.width) }
         return buffer
+    }
+
+    static func photo(_ number: Int) -> Data? {
+        let width = 1920
+        let height = 1080
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width / 2, height: height))
+        context.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: width / 2, y: 0, width: width / 2, height: height))
+        context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+        for bar in 0..<number {
+            context.fill(CGRect(x: 500 + bar * 60, y: 400, width: 30, height: 280))
+        }
+        let file = NSMutableData()
+        guard let image = context.makeImage(),
+            let writer = CGImageDestinationCreateWithData(
+                file, UTType.jpeg.identifier as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(writer, image, nil)
+        return CGImageDestinationFinalize(writer) ? file as Data : nil
     }
 }

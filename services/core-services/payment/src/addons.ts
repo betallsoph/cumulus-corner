@@ -1,10 +1,10 @@
 import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Queryable, type Tx } from "./db.ts";
-import { ApiError, invalidRequest, invalidState, noOpenShift, orderNotFound } from "./errors.ts";
+import { ApiError, invalidRequest, invalidState, noOpenShift, orderNotFound, sessionNotFound } from "./errors.ts";
 import { newId } from "./ids.ts";
+import { keepRequest, requireBank } from "./qr.ts";
 import { addCashEntry, lockOpenShift, queueShiftState } from "./shifts.ts";
 import { addMs, dayRange, minutes } from "./time.ts";
-import { vietQr } from "./vietqr.ts";
 
 export interface AddonRow {
   id: string;
@@ -23,10 +23,13 @@ export interface AddonRow {
   paid_at: Date | null;
   bank_qr_payload: string | null;
   bank_transfer_note: string | null;
+  session_id: string | null;
 }
 
 /** Shown on the staff board when a QR add-on runs out of time, so it is in Vietnamese. */
 const EXPIRED_REASON = "Hết giờ chờ chuyển khoản";
+/** Same place, for a reshoot the customer started over, for example to pay in cash instead. */
+const REPLACED_REASON = "Khách đặt lại đơn chụp lại";
 
 function addonJson(a: AddonRow) {
   return {
@@ -46,6 +49,7 @@ function addonJson(a: AddonRow) {
       a.bank_qr_payload && a.status === "awaiting_payment"
         ? { qrPayload: a.bank_qr_payload, transferNote: a.bank_transfer_note, expiresAt: a.expires_at.toISOString() }
         : null,
+    sessionId: a.session_id,
   };
 }
 export type AddonOrder = ReturnType<typeof addonJson>;
@@ -69,42 +73,82 @@ function queueAddon(ctx: Ctx, tx: Tx, id: string): void {
 export interface CreateAddon {
   items: { id: string; quantity: number }[];
   paymentMethod: "cash" | "qr";
+  sessionId?: string;
+}
+
+/** Locks the session, so two orders for it are written one at a time. */
+async function lockSession(ctx: Ctx, q: Queryable, deviceId: string, sessionId: string): Promise<void> {
+  const { rows } = await q.query(
+    "SELECT id FROM photo_sessions WHERE shop_code = $1 AND id = $2 AND device_id = $3 FOR UPDATE",
+    [ctx.settings.shop.code, sessionId, deviceId],
+  );
+  if (!rows[0]) throw sessionNotFound();
+}
+
+/** A session pays for one reshoot. Gives back the unpaid order for it that a new one replaces, if any. */
+async function unpaidReshoot(q: Queryable, sessionId: string): Promise<string | null> {
+  const { rows } = await q.query<{ id: string; status: AddonRow["status"] }>(
+    "SELECT id, status FROM addon_orders WHERE session_id = $1 AND is_reshoot AND status <> 'cancelled' FOR UPDATE",
+    [sessionId],
+  );
+  if (rows[0]?.status === "paid") throw invalidState("this session already has a paid reshoot");
+  return rows[0]?.id ?? null;
 }
 
 export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon): Promise<AddonOrder> {
   const booth = boothNumber(ctx, deviceId);
-  if (req.paymentMethod === "qr" && !ctx.settings.bank.enabled) {
-    throw new ApiError(503, "payment_offline", "bank payment is off");
-  }
+  if (req.paymentMethod === "qr") requireBank(ctx);
   // The same item listed twice counts together, so the limit per order cannot be stepped around.
   const wanted = new Map<string, number>();
   for (const { id, quantity } of req.items) wanted.set(id, (wanted.get(id) ?? 0) + quantity);
+  let isReshoot = false;
   const items = [...wanted].map(([id, quantity]) => {
     const item = ctx.catalog.addons.items.find((i) => i.id === id);
     if (!item) throw invalidRequest("unknown add-on");
     if (quantity > item.maxPerOrder) throw invalidRequest("too many of one add-on");
+    if (item.shots) isReshoot = true;
     return { id, quantity, amountVnd: item.priceVnd * quantity };
   });
+  if (isReshoot && items.length > 1) throw invalidRequest("a reshoot is ordered alone");
+  if (isReshoot && !req.sessionId) throw invalidRequest("a reshoot needs a session");
+  const sessionId = req.sessionId ?? null;
+  const checkSession = async (q: Queryable): Promise<string | null> => {
+    if (!sessionId) return null;
+    await lockSession(ctx, q, deviceId, sessionId);
+    return isReshoot ? unpaidReshoot(q, sessionId) : null;
+  };
+  // Asked here so no code is made for an order that cannot be; asked again inside the write, where it counts.
+  await checkSession(ctx.pool);
   const total = items.reduce((sum, i) => sum + i.amountVnd, 0);
   const now = ctx.clock();
   const id = newId("add");
+  const expiresAt = addMs(now, minutes(ctx.settings.times.addonKeepMinutes));
+  const { code: shop, orderCodePrefix } = ctx.settings.shop;
+  // As with ticket orders, the provider is asked before the write starts.
+  const number = await nextNumber(ctx.pool, shop, "addon");
+  // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.
+  const code = `${orderCodePrefix}-M${String(number).padStart(3, "0")}`;
+  const qr = req.paymentMethod === "qr" ? await ctx.qr.make(ctx, code, total, expiresAt) : null;
   const row = await withTx(ctx.pool, async (tx) => {
-    const { code: shop, orderCodePrefix } = ctx.settings.shop;
-    const number = await nextNumber(tx, shop, "addon");
-    // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.
-    const code = `${orderCodePrefix}-M${String(number).padStart(3, "0")}`;
-    const qr = req.paymentMethod === "qr";
-    const note = `${code} Cumulus`;
+    const replaced = await checkSession(tx);
+    if (replaced) {
+      await tx.query("UPDATE addon_orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1", [
+        replaced,
+        REPLACED_REASON,
+      ]);
+      queueAddon(ctx, tx, replaced);
+    }
     const { rows } = await tx.query<AddonRow>(
       `INSERT INTO addon_orders (id, shop_code, number, code, booth_number, device_id, items, total_vnd, payment_method,
-         status, created_at, expires_at, bank_qr_payload, bank_transfer_note)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+         status, created_at, expires_at, bank_qr_payload, bank_transfer_note, session_id, is_reshoot)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
       [
         id, shop, number, code, booth, deviceId, JSON.stringify(items), total, req.paymentMethod,
-        qr ? "awaiting_payment" : "awaiting_cash", now, addMs(now, minutes(ctx.settings.times.addonKeepMinutes)),
-        qr ? vietQr(ctx.settings.bank.account, total, note) : null, qr ? note : null,
+        qr ? "awaiting_payment" : "awaiting_cash", now, expiresAt, qr?.payload ?? null, qr?.note ?? null,
+        sessionId, isReshoot,
       ],
     );
+    if (qr) await keepRequest(ctx, tx, { addonId: id }, qr);
     queueAddon(ctx, tx, id);
     return rows[0]!;
   });
