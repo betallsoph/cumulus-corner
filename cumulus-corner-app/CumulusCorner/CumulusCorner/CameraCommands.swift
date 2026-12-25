@@ -1,4 +1,5 @@
 import AppKit
+import BoothCamera
 import BoothStore
 import SwiftUI
 

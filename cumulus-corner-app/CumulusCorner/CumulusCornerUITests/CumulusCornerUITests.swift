@@ -39,11 +39,12 @@ struct CumulusCornerUITests {
             #expect(title.value as? String == expected)
         }
 
-        let count = app.staticTexts["shot-count"]
         #expect(!next.isEnabled)
         for taken in 1...4 {
             app.buttons["shoot"].click()
-            #expect(count.wait(for: \.value, toEqual: "Đã chụp \(taken) / 8 kiểu", timeout: 10))
+            let count = NSPredicate(
+                format: "identifier == 'shot-count' AND value == %@", "Đã chụp \(taken) / 8 kiểu")
+            #expect(app.staticTexts.matching(count).firstMatch.waitForExistence(timeout: 10))
         }
         keepPictures("shoot")
         try expectTheMirrorIsFlipped()
