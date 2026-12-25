@@ -133,13 +133,19 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 
 ## Giai đoạn 6. Nối máy chủ
 
-**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
+Làm ngày 25/12, nằm ở khối `BoothServer`, hàng đợi trong `BoothStore` và thư mục `Shop/` của app. Những chỗ Claude tự chọn trong lúc làm được ghi là đề xuất ở mục 8 của kế hoạch.
 
-- [ ] Cửa sổ cài đặt: địa chỉ cổng API, khóa loại `booth` cất trong Keychain.
-- [ ] Đổi mã vé, hiện đủ các lỗi trong hợp đồng, đếm giây khi bị khóa.
-- [ ] Mua thêm và chụp lại, trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bỏ qua bước này.
-- [ ] Hàng đợi việc chưa gửi, gửi lại khi có mạng, không gửi trùng.
-- [ ] Chạy thử với `dev-up.sh`, cả máy chủ giả lẫn dịch vụ thật.
+- [x] `booth.json`: địa chỉ cổng API, khóa loại `booth`, số buồng, địa chỉ trang tải ảnh. Không có tệp thì app là bản chạy thử. Cửa sổ cài đặt và khóa trong Keychain làm sau.
+- [x] Đổi mã vé, hiện đủ các lỗi trong hợp đồng, đếm giây khi bị khóa. Gói, số người và ngôn ngữ lấy từ vé.
+- [x] Mã của lượt khách, buồng tự tạo; mã QR của nó nằm trên từng dải và hiện lớn ở màn cuối.
+- [x] Gửi tờ đã ghép đi in, mã lệnh in cất trên ổ cứng trước lần gửi đầu tiên.
+- [x] Mua thêm, trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bước này nói rõ và phiên đi tiếp.
+- [ ] Chụp lại. **Chờ PO**: chưa chốt chạy trong buồng ra sao.
+- [x] Giao ảnh và tờ in để đẩy lên cloud, ảnh là JPEG không kèm nơi chụp.
+- [x] Hàng đợi việc chưa gửi, gửi lại khi có mạng và sau khi mở lại app, không bao giờ in hai lần.
+- [x] Bài kiểm với máy chủ giả cho mọi mục ở trên, và một lần gọi qua đường mạng thật.
+- [ ] Chạy thử bằng tay với `dev-up.sh`, cả máy chủ giả lẫn dịch vụ thật.
+- [ ] Thử in và giao ảnh khi đã có dịch vụ in, dịch vụ nhận ảnh và hai đường trong cổng API. Trước lúc đó chúng nằm chờ trong hàng đợi.
 
 **Xong khi**: mua vé ở trang mua vé, nhập mã đó vào app, mua thêm, thấy thẻ hiện trên bảng nhân viên.
 

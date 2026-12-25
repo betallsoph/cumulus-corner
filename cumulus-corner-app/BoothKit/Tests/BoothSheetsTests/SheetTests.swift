@@ -46,7 +46,7 @@ struct SheetTests {
 
     @Test func aPhotoOutsideTheSheetIsRefused() throws {
         var layout = try #require(try SheetLayouts.all().first)
-        layout.boxes[0].x = 700
+        layout.boxes[0].x = 800
         let json = try JSONEncoder().encode(layout)
         #expect(throws: SheetError.badLayout("temporary-strip")) { try SheetLayouts.read(json) }
     }
@@ -80,10 +80,22 @@ struct SheetTests {
         context.fill(CGRect(x: 0, y: 500, width: 750, height: 500))
         let photo = try #require(context.makeImage())
         let sheet = try SheetComposer.compose(layout, photos: [photo])
-        // Red is the top left quarter of the photo.
-        #expect(try color(sheet, 200, 100)[0] > 250)
-        #expect(try color(sheet, 1600, 100)[0] < 5)
-        #expect(try color(sheet, 200, 1000)[0] < 5)
+        // Red is the top left quarter of the photo, the rest is black.
+        let box = layout.boxes[0]
+        let (left, right) = (box.x + 50, box.x + box.width - 50)
+        let (top, bottom) = (box.y + 50, box.y + box.height - 50)
+        let isRed: ([UInt8]) -> Bool = { $0[0] > 250 && $0[1] < 5 && $0[2] < 5 }
+        #expect(isRed(try color(sheet, left, top)))
+        #expect(try color(sheet, right, top)[0] < 5)
+        #expect(try color(sheet, left, bottom)[0] < 5)
+
+        // Standing up for the printer: the left edge is on top now, the top edge on the right.
+        let turned = try SheetComposer.forPrinter(sheet)
+        #expect(turned.width == 1200 && turned.height == 1800)
+        #expect(isRed(try color(turned, 1200 - top - 1, left)))
+        #expect(try color(turned, 1200 - top - 1, right)[0] < 5)
+        #expect(try color(turned, 1200 - bottom - 1, left)[0] < 5)
+        #expect(try color(turned, 5, 5) == [255, 255, 255])
     }
 
     @Test func cropsTheMiddle() {

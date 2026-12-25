@@ -14,8 +14,10 @@ struct ImportTests {
         "BoothMatte": ["CoreVideo", "Vision"],
         "BoothRender": ["CoreGraphics", "CoreVideo", "Foundation", "Metal", "MetalFX", "QuartzCore"],
         "BoothScreens": ["BoothDesign", "BoothCore", "Observation", "SwiftUI"],
+        "BoothServer": ["BoothCore", "Foundation"],
         "BoothSheets": [
-            "BoothCore", "CoreGraphics", "Foundation", "ImageIO", "UniformTypeIdentifiers",
+            "BoothCore", "CoreGraphics", "CoreImage", "Foundation", "ImageIO",
+            "UniformTypeIdentifiers",
         ],
         "BoothStore": ["Foundation"],
     ]

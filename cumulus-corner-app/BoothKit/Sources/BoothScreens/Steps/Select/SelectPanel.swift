@@ -8,16 +8,17 @@ struct SelectPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                ForEach(0..<2, id: \.self) { row in
-                    GridRow {
-                        ForEach(1..<5, id: \.self) { column in photo(row * 4 + column) }
-                    }
-                }
+            PhotoGrid(count: flow.choices.shoot.count, spacing: 16) { photo($0) }
+            Text(picked).font(Theme.bold(28))
+            if flow.choices.select.hasFailed {
+                Text(SelectText.failed(flow.language)).font(Theme.bold())
             }
-            Text(SelectText.picked(flow.choices.select.numbers.count, of: flow.photoCount))
-                .font(Theme.bold(28))
         }
+    }
+
+    private var picked: String {
+        SelectText.picked(
+            flow.choices.select.numbers.count, of: flow.photoCount, flow.language)
     }
 
     /// The number in the corner is the place on the sheet, not the number of the photo.

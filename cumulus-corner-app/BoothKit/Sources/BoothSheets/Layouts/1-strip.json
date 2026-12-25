@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "temporary-strip",
-  "version": 1,
+  "version": 2,
   "name": {
     "vi": "Viền trắng, dải 4 ảnh",
     "en": "White border, strip of 4"
@@ -9,14 +9,18 @@
   "width": 1200,
   "height": 1800,
   "boxes": [
-    {"photo": 0, "x": 40, "y": 40, "width": 520, "height": 390},
-    {"photo": 1, "x": 40, "y": 450, "width": 520, "height": 390},
-    {"photo": 2, "x": 40, "y": 860, "width": 520, "height": 390},
-    {"photo": 3, "x": 40, "y": 1270, "width": 520, "height": 390},
-    {"photo": 0, "x": 640, "y": 40, "width": 520, "height": 390},
-    {"photo": 1, "x": 640, "y": 450, "width": 520, "height": 390},
-    {"photo": 2, "x": 640, "y": 860, "width": 520, "height": 390},
-    {"photo": 3, "x": 640, "y": 1270, "width": 520, "height": 390}
+    {"photo": 0, "x": 68, "y": 40, "width": 464, "height": 348},
+    {"photo": 1, "x": 68, "y": 406, "width": 464, "height": 348},
+    {"photo": 2, "x": 68, "y": 772, "width": 464, "height": 348},
+    {"photo": 3, "x": 68, "y": 1138, "width": 464, "height": 348},
+    {"photo": 0, "x": 668, "y": 40, "width": 464, "height": 348},
+    {"photo": 1, "x": 668, "y": 406, "width": 464, "height": 348},
+    {"photo": 2, "x": 668, "y": 772, "width": 464, "height": 348},
+    {"photo": 3, "x": 668, "y": 1138, "width": 464, "height": 348}
   ],
-  "cuts": [600]
+  "cuts": [600],
+  "codes": [
+    {"x": 170, "y": 1500, "size": 260},
+    {"x": 770, "y": 1500, "size": 260}
+  ]
 }

@@ -5,7 +5,7 @@ This file is the plan for part 1 of the booth app (`cumulus-corner-app/`): from 
 Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 to 5.10, 6.1 to 6.3, 7.3, 7.6, 8.4, 13.7; existing contract `shared-contracts/api/booth.en.md`.
-- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. The other stages come later, after the PO answers section 14.
+- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. Stage 6 (the shop server, without shooting again) was built on 25/12. The other stages come later, after the PO answers section 14.
 
 **How to read this file**
 
@@ -48,8 +48,8 @@ The picture side starts simple: camera to screen, with the person cut out by App
 | Cutout, relighting and upscaling with Metal 4 | Part 2, once the flow works (5.9) |
 | AI backgrounds, characters, the pose game, AI relighting | They need the part 2 picture path; which package gets what is still open (6.3) |
 | Customers uploading a background from their phone | Comes with the cloud part: Cloudflare and Supabase (13.3) |
-| Real printing | print-worker has not been discussed (12.7). This part only leaves print files ready |
-| Uploading photos, Zalo messages, GIF, behind-the-scenes video | Nothing receives them yet (sections 9, 10). Originals and session data stay on the machine to be sent later |
+| Driving the printer | Its own part. Since 25/12 the app hands the finished sheet to the shop server ([`print.en.md`](../../shared-contracts/api/print.en.md)), and the print service does the rest |
+| Zalo messages, GIF, behind-the-scenes video | Nothing receives them yet (sections 9, 10). Since 25/12 the photos and the sheet are handed over for upload ([`media.en.md`](../../shared-contracts/api/media.en.md)) |
 | Self-update, two app slots, rollback | booth-agent is separate work (4.10) |
 | Staff controlling the booth from the counter | Needs new calls, built together with printing |
 
@@ -90,7 +90,7 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 - Part 1 has one temporary template per sheet kind, a thick white border drawn in code. The frame screen is still built in full, so added templates simply appear.
 - A template is two things in `shared-contracts/layout/`: a coordinate file (sheet size, position and number of slots, text area, QR area, safe area against edge trimming) and an overlay image with a transparent background, 1200 × 1800. Any number of slots works; the app does not fix it.
 - When the PO finishes a template, dropping the two files into the folder is enough, with no code change. Landscape or portrait is stated in the coordinate file.
-- The download QR has no real link yet, so part 1 only leaves room for it and prints no fake code.
+- The download QR stands on every strip, where the coordinate file reserves a place for it (`codes`, at least 22 mm wide, so the code itself is never under 15 mm). As long as the shop has no download page the place stays white; a fake code is never printed.
 - Part 1 backgrounds: "keep the booth backdrop" and three sample backgrounds drawn with color. Dropping the PO's landscape photos into the background folder makes them appear, with no code change.
 
 ## 6. Who holds what
@@ -114,7 +114,8 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 
 ## 7. Saving, and continuing after a crash
 
-- SwiftData holds the running session (step, time left, shots, choices) and the queue of work not sent yet.
+- SwiftData holds the running session (step, time left, shots, choices).
+- The queue of work not sent yet is a folder `to-send` inside the folder of each visit, one small file per item. Photos and what is still to be sent cannot drift apart that way (proposed, built on 25/12).
 - Photos and sheets are files in the app's own folder, one folder per session. SwiftData only stores file names.
 - After a crash the app asks "Continue the unfinished session". Time continues from the last save; the time it was closed does not count. After 30 minutes it stops asking and finishes the package prints itself.
 - At the end the app writes `session.json` next to the photos: session id, package, frame, background, which sheet uses which photo, add-on order, both consent answers. Printing and uploading will read this file later.
@@ -123,7 +124,7 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 
 ## 8. Talking to the server
 
-The app goes through the API gateway with a `booth` key, like the fake booth does today. The gateway address is typed in the settings window and the key is kept in the Keychain. Without a key the app runs in trial mode with a fake server inside the app.
+The app goes through the API gateway with a `booth` key, like the fake booth does today. The gateway address, the key, the booth number and the address of the download page are in one file, `booth.json`, in the app's own folder. Whoever sets up the booth writes it; how is in [`cumulus-corner-app/docs/README.en.md`](../../cumulus-corner-app/docs/README.en.md). Without that file the app is a try-out: any 6 digits open the booth and nothing is sent. The first idea, a settings window with the key in the Keychain, comes back when shops set up their booths themselves.
 
 Contract additions; older versions keep working:
 
@@ -131,17 +132,32 @@ Contract additions; older versions keep working:
 |---|---|---|
 | `packages.json` | `prints`: sheet kind and count | Today there is only text for people, which the app cannot read |
 | Price list of extras (done) | the items `reshoot_1` and `reshoot_3`: price and number of shots (`shots`) | The server sets the price and does not trust the booth |
-| Reply of `tickets/redeem` | `package`: minutes, poses, `prints` | Changing a package does not need an app update |
+| Reply of `tickets/redeem` | `package`: minutes, poses, `prints` | Changing a package does not need an app update. Until then the app has its own copy, and a test compares it with `packages.json` |
 | `CreateAddonOrderRequest` (done) | `sessionId`, optional; the two reshoot items require it | To know which session an extra print or extra shots belong to, and to keep it to one reshoot per session |
 
 | When | If the network is down |
 |---|---|
 | Redeeming a ticket | The shop network to the server is required. Otherwise the app asks for staff |
 | Shooting, choosing | No network needed |
-| Extras | If the call fails the step is hidden, and the session still finishes normally |
+| Extras | If the call fails the step says so and points to the counter, and the session still finishes normally |
+| Printing, digital files | They wait on the booth's disk and are sent when the network is back, also after a restart. Customers do not wait for it |
 
 - Wrong code, booth locked after 5 wrong codes: shown as the contract says, with a countdown of the seconds to wait.
 - Ticket codes are never logged.
+
+**How it was built on 25/12.** Everything in this list is a proposal; the PO has not decided it.
+
+- A `booth.json` with a mistake in it lets nobody in, so nobody shoots for free by accident. The menu "Máy chủ" names the field that is wrong, never what is in it.
+- The package on the ticket decides the paper and the number of poses. Only frames on that paper are shown. A package without a limit stops at 40 photos, because all of them stay in memory until the visit ends.
+- A package with several sheets prints the same sheet that many times. Choosing a frame and photos for every sheet comes later.
+- The button at the choosing step says "Chọn xong, in ảnh" (done, print them) and is final: the sheet goes to the printer while the customer walks on. Customers also cannot go back from the frame to the ticket code, or from the last screen.
+- Every print has an id that is made once and kept on disk before the first try. Sending it again never prints twice.
+- One extra print is one 4x6 sheet, the same as the package sheet. The digital upgrade is only for sale when the package does not have it and the shop has a download page.
+- Customers may walk on while an order is unpaid. The app keeps asking for 12 hours; when the money arrives the print goes out, also when other customers are in the booth.
+- Photos are sent as JPEG, upright, without the place where they were taken. The visit is closed when the customers reach the last screen, or up to 30 minutes later while the digital upgrade is not paid. If the money comes after that, the photos have to be opened from the shop's side.
+- What the server refuses (400, 409, 413) is set aside and stays on disk. The menu "Máy chủ" shows how many, and sends them again. Everything else is tried again after 1, 2, 5 and then every 10 seconds.
+
+**Still waiting for others:** the print service, the service that takes the digital files, and their two routes in the gateway. Until they are there the prints and photos stay in the booth's outbox and go out later by themselves. Shooting again is in the contract, but how it runs in the booth is not decided, so the app does not offer it.
 
 ## 9. Camera
 
@@ -198,6 +214,8 @@ Discussed one at a time in this order. A decided question moves to section 2 and
 2. **The clock**: does choosing a frame count as shooting time, do add-ons and the two consent questions count as selecting time (section 4).
 3. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
 4. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
+5. **Packages with several sheets**: may the customer choose another frame and other photos for each sheet, or is it the same sheet several times (section 8).
+6. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
 
 Decided on 23/12: many templates, designed by the PO; shooting again is allowed for an extra charge below the ticket price; prints have the true direction.
 

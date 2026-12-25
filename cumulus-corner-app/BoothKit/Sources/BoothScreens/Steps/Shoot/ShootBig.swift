@@ -13,7 +13,7 @@ struct ShootBig: View {
             .aspectRatio(flow.layout?.photoShape ?? 4.0 / 3, contentMode: .fit)
             .overlay {
                 if pictures.hasCameraProblem {
-                    message(ShootText.cameraProblem, size: 36)
+                    message(ShootText.cameraProblem(flow.language), size: 36)
                 } else if case .counting(let seconds) = flow.choices.shoot.phase {
                     message("\(seconds)", size: 160)
                         .accessibilityIdentifier("countdown")

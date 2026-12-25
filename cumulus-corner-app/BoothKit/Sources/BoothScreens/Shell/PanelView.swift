@@ -14,32 +14,29 @@ public struct PanelView: View {
         self.pictures = pictures
     }
 
+    private var language: Language { flow.language }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(StepCatalog.title(flow.step))
-                .font(Theme.bold(40))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("title")
+            header
             HStack(alignment: .top, spacing: 24) {
                 StepCatalog.panel(flow, pictures).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 VStack(spacing: 16) {
-                    ForEach(StepCatalog.notes(flow.step), id: \.body) { PlaceholderNote($0) }
+                    ForEach(StepCatalog.notes(flow), id: \.body) { PlaceholderNote($0) }
                 }
                 .frame(width: 340)
             }
             HStack(spacing: 16) {
                 if !flow.isFirst {
-                    Button(CommonText.back) { flow.goBack() }
+                    Button(CommonText.back(language)) { flow.goBack() }
                         .buttonStyle(BoothButtonStyle(fill: .white))
                         .disabled(!flow.canGoBack)
                         .accessibilityIdentifier("back")
                 }
-                Button(flow.isLast ? CommonText.restart : CommonText.next) {
-                    flow.goForward()
-                }
-                .buttonStyle(BoothButtonStyle())
-                .disabled(!flow.canContinue)
-                .accessibilityIdentifier("next")
+                Button(nextName) { flow.goForward() }
+                    .buttonStyle(BoothButtonStyle())
+                    .disabled(!flow.canContinue)
+                    .accessibilityIdentifier("next")
             }
         }
         .font(Theme.text())
@@ -47,5 +44,32 @@ public struct PanelView: View {
         .padding(28)
         .frame(width: Self.size.width, height: Self.size.height)
         .background(.white)
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 24) {
+            Text(StepCatalog.title(flow.step, language))
+                .font(Theme.bold(40))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("title")
+            if let ticket = flow.ticket {
+                Spacer(minLength: 0)
+                Text(CommonText.visit(ticket.package.name, people: ticket.people, language))
+                    .foregroundStyle(Theme.zinc500)
+                    .fixedSize()
+                    .accessibilityIdentifier("visit")
+            }
+        }
+    }
+
+    private var nextName: String {
+        if flow.isLast { return CommonText.restart(language) }
+        switch flow.nextPress {
+        case .checkTicket where flow.choices.ticket.check == .noAnswer:
+            return CommonText.tryAgain(language)
+        case .printSheet: return SelectText.print(language)
+        case .order: return AddonsText.order(language)
+        case .checkTicket, .goOn: return CommonText.next(language)
+        }
     }
 }

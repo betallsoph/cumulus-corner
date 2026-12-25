@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
         .library(name: "BoothRender", targets: ["BoothRender"]),
+        .library(name: "BoothServer", targets: ["BoothServer"]),
         .library(name: "BoothSheets", targets: ["BoothSheets"]),
         .library(name: "BoothStore", targets: ["BoothStore"]),
     ],
@@ -39,12 +40,15 @@ let package = Package(
         .target(name: "BoothMatte"),
         // Puts the photos into a frame, ready to print.
         .target(name: "BoothSheets", dependencies: ["BoothCore"], resources: [.copy("Layouts")]),
-        // The files of one visit.
+        // The files of one visit, and what is still to be sent.
         .target(name: "BoothStore"),
+        // Calls the shop server: tickets, extras, prints, digital files.
+        .target(name: "BoothServer", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
+        .testTarget(name: "BoothServerTests", dependencies: ["BoothServer"]),
         .testTarget(name: "BoothSheetsTests", dependencies: ["BoothSheets"]),
         .testTarget(name: "BoothStoreTests", dependencies: ["BoothStore"]),
     ],

@@ -8,11 +8,11 @@ struct FramePanel: View {
     var body: some View {
         Grid(horizontalSpacing: 16, verticalSpacing: 16) {
             GridRow {
-                ForEach(flow.layouts.prefix(2)) { tile($0) }
+                ForEach(flow.frames.prefix(2)) { tile($0) }
             }
             GridRow {
-                EmptyTile(name: FrameText.frameLater, height: 200)
-                EmptyTile(name: FrameText.frameLater, height: 200)
+                EmptyTile(name: FrameText.frameLater(flow.language), height: 200)
+                EmptyTile(name: FrameText.frameLater(flow.language), height: 200)
             }
         }
     }
@@ -22,7 +22,7 @@ struct FramePanel: View {
         return Button { flow.chooseFrame(layout) } label: {
             VStack(spacing: 12) {
                 EmptySheet(layout: layout).frame(height: 180)
-                Text(layout.name.vi)
+                Text(flow.language.pick(layout.name.vi, layout.name.en))
             }
             .frame(maxWidth: .infinity, minHeight: 260)
         }

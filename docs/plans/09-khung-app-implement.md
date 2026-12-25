@@ -44,6 +44,15 @@ Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, s
 - [x] Lấy phần camera ở nhánh riêng về thành khối `BoothCamera`.
 - [ ] Hiệu ứng chạy trên hình soi, nằm sau công tắc.
 
+## Giai đoạn 4. Máy chủ của tiệm
+
+Làm ngày 25/12; nó làm những gì thì xem giai đoạn 6 của [`08-app-buong-chup-implement.md`](08-app-buong-chup-implement.md).
+
+- [x] Khối `BoothServer`: tệp cài đặt, một chỗ gọi mạng, mỗi việc một cửa, mọi lỗi nằm trong một danh sách.
+- [x] Hàng đợi trong `BoothStore`: mỗi việc một tệp nhỏ, nằm trong thư mục của lượt khách.
+- [x] Thư mục `Shop/` trong app nối hai khối đó; khối này không biết khối kia.
+- [x] `ImportTests` kiểm khối mới được dùng những gì.
+
 ## Lệnh chạy
 
 ```

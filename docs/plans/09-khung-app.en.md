@@ -30,6 +30,8 @@ cumulus-corner-app/
 │   ├── CumulusCorner.xcodeproj
 │   ├── CumulusCorner/                 app on the booth's Mac
 │   │   ├── CumulusCornerApp.swift     starts the app, two windows, connects the parts
+│   │   ├── Studio.swift               connects camera, sheet and files to the flow
+│   │   ├── Shop/                      connects the shop server to the flow, empties the outbox
 │   │   └── Assets.xcassets
 │   ├── CumulusPanel/                  iPad app (later)
 │   ├── CumulusCornerTests/            checks the identifier and camera permission
@@ -41,7 +43,7 @@ cumulus-corner-app/
 │   │   ├── BoothCore/                 rules of a session: no pictures, no network, no files
 │   │   │   ├── Flow/                  step names, the order list, going forward and back
 │   │   │   ├── Steps/                 one folder per step: what the customer chose, that step's rules
-│   │   │   ├── Booth/                 booth number, language
+│   │   │   ├── Booth/                 booth number, language, packages, try-out or shop
 │   │   │   ├── Settings/              numbers and switches (later)
 │   │   │   └── Messages/              messages between Mac and iPad (later)
 │   │   ├── BoothDesign/               fonts, colors, buttons, placeholders; knows nothing about sessions
@@ -64,9 +66,9 @@ cumulus-corner-app/
 │   │   │   ├── Effects/               approved effects, one folder each
 │   │   │   └── Looks/                 color looks: several effects in a row (later)
 │   │   ├── BoothCamera/               real camera (the Mac's or an iPhone) and a fake one
-│   │   ├── BoothSheets/               composes the print from photos and a frame
-│   │   ├── BoothStore/                photo files of every visit; saved session and queue (later)
-│   │   ├── BoothServer/               calls the shop gateway (later)
+│   │   ├── BoothSheets/               composes the print from photos and a frame, draws the QR code
+│   │   ├── BoothStore/                files of every visit and its outbox; saved session (later)
+│   │   ├── BoothServer/               calls the shop gateway: tickets, extras, prints, digital files
 │   │   └── BoothLink/                 connects the Mac and the iPad (later)
 │   └── Tests/                         one test folder per part, same name
 │
@@ -95,6 +97,8 @@ Arrows go one way, top to bottom. No circles.
 
 A part with a real and a fake version (camera, server, iPad) has both behind the same door. Only the file that starts the app picks one.
 
+`BoothServer` and `BoothStore` do not know each other. The outbox says what is still to be sent, the server part says how, and `Shop/Sender.swift` in the app takes from one and gives to the other.
+
 ## 4. Where to go to change what
 
 | To | Go to |
@@ -107,6 +111,8 @@ A part with a real and a fake version (camera, server, iPad) has both behind the
 | Bring a liked effect into the booth | move that folder to `BoothRender/Effects/` |
 | Add a frame, background, package, price | data files in `shared-contracts/`, no code |
 | Change timing rules or number of poses | `BoothCore/` |
+| Change a call to the shop server | `BoothServer/`, one file per contract |
+| Change when something is sent or sent again | `Shop/Sender.swift` in the app |
 
 ## 5. What an effect is made of
 
