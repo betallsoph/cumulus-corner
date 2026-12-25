@@ -86,7 +86,7 @@
           "oneOf": [{ "$ref": "#/$defs/DownloadZip" }, { "type": "null" }]
         },
         "unlock": {
-          "description": "Unlock price; only when locked (e.g. 10000 VND in mock).",
+          "description": "Unlock price; only when locked and it can be bought on the page (e.g. 10000 VND in mock).",
           "oneOf": [{ "$ref": "#/$defs/DownloadUnlockOffer" }, { "type": "null" }]
         }
       },

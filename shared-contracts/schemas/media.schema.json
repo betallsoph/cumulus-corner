@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "media.schema.json",
+  "$defs": {
+    "VisitCode": {
+      "description": "16 random bytes made by the booth, base64url without padding.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22}$"
+    },
+    "Lang": { "type": "string", "enum": ["vi", "en"] },
+    "FileName": {
+      "description": "Kind and number, counted from 1.",
+      "type": "string",
+      "pattern": "^(sheet-[1-9][0-9]?\\.png|photo-[1-9][0-9]?\\.jpg|gif-[1-9][0-9]?\\.gif|video-[1-9][0-9]?\\.mp4)$"
+    },
+    "FileBytes": {
+      "description": "At most 200 MB.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 209715200
+    },
+    "VisitInfo": {
+      "description": "What the booth says about a visit.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "description": "From the ticket; null when the booth ran without the server.",
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "packageId": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "digitalIncluded": {
+          "description": "false: the customer sees watermarked previews until they buy.",
+          "type": "boolean"
+        },
+        "lang": { "$ref": "#/$defs/Lang" },
+        "shotAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "packageId", "digitalIncluded", "lang", "shotAt"],
+      "additionalProperties": false
+    },
+    "VisitFile": {
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/FileName" },
+        "bytes": { "$ref": "#/$defs/FileBytes" }
+      },
+      "required": ["name", "bytes"],
+      "additionalProperties": false
+    },
+    "VisitState": {
+      "description": "How far a visit is on the shop server.",
+      "type": "object",
+      "properties": {
+        "code": { "$ref": "#/$defs/VisitCode" },
+        "state": {
+          "type": "string",
+          "enum": ["receiving", "waiting_to_upload", "uploading", "uploaded", "failed"]
+        },
+        "files": { "type": "array", "items": { "$ref": "#/$defs/VisitFile" } }
+      },
+      "required": ["code", "state", "files"],
+      "additionalProperties": false
+    },
+    "CompleteVisitRequest": {
+      "description": "Every file the customer gets.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/VisitFile" }
+        }
+      },
+      "required": ["files"],
+      "additionalProperties": false
+    },
+    "CloudVisit": {
+      "description": "What the shop tells the cloud about a visit.",
+      "type": "object",
+      "properties": {
+        "boothNumber": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "lang": { "$ref": "#/$defs/Lang" },
+        "shotAt": { "type": "string", "format": "date-time" },
+        "digitalIncluded": {
+          "description": "true opens the visit; false never closes it again.",
+          "type": "boolean"
+        }
+      },
+      "required": ["boothNumber", "lang", "shotAt", "digitalIncluded"],
+      "additionalProperties": false
+    },
+    "CloudVisitState": {
+      "type": "object",
+      "properties": {
+        "status": { "$ref": "download.schema.json#/$defs/DownloadStatus" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["status", "expiresAt"],
+      "additionalProperties": false
+    },
+    "ObjectSize": {
+      "type": "object",
+      "properties": { "bytes": { "type": "integer", "minimum": 1 } },
+      "required": ["bytes"],
+      "additionalProperties": false
+    },
+    "CloudFile": {
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/FileName" },
+        "kind": { "$ref": "download.schema.json#/$defs/DownloadFileKind" },
+        "contentType": {
+          "type": "string",
+          "enum": ["image/png", "image/jpeg", "image/gif", "video/mp4"]
+        },
+        "width": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "bytes": { "$ref": "#/$defs/FileBytes" },
+        "thumb": {
+          "description": "JPEG, long side 640.",
+          "$ref": "#/$defs/ObjectSize"
+        },
+        "preview": {
+          "description": "JPEG with a watermark, long side 1280, shown while locked.",
+          "$ref": "#/$defs/ObjectSize"
+        }
+      },
+      "required": ["name", "kind", "contentType", "width", "height", "bytes", "thumb", "preview"],
+      "additionalProperties": false
+    },
+    "UploadRequest": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/CloudFile" }
+        },
+        "zip": {
+          "description": "All originals in one archive, not compressed.",
+          "$ref": "#/$defs/ObjectSize"
+        }
+      },
+      "required": ["files", "zip"],
+      "additionalProperties": false
+    },
+    "UploadLink": {
+      "description": "Where one object goes. Send every header given here.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "url", "headers", "expiresAt"],
+      "additionalProperties": false
+    },
+    "UploadLinks": {
+      "description": "Links for the objects still missing; empty when everything is there.",
+      "type": "object",
+      "properties": {
+        "uploads": { "type": "array", "items": { "$ref": "#/$defs/UploadLink" } }
+      },
+      "required": ["uploads"],
+      "additionalProperties": false
+    }
+  }
+}

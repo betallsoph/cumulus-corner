@@ -3,7 +3,7 @@ info:
   title: Cumulus Corner — Photo download page API
   description: |
     Contract for the customer download page (`https://<host>/s/<code>`).
-    Cloud backend and download page are not built yet. Human-readable spec:
+    Backend: `infrastructure/cloudflare/download-api/`. Human-readable spec:
     `shared-contracts/api/download.en.md`. Data types are JSON Schema under
     `shared-contracts/schemas/download.schema.json`. File bytes are served via
     signed URLs in `DownloadSession` and `DownloadZip` (object storage), not this API.
@@ -54,6 +54,8 @@ paths:
           description: Session is not locked
         "429":
           description: Too many attempts
+        "503":
+          description: not_available, buying on the page is not open
 
   /download-sessions/{code}/unlock/{paymentId}:
     get:
@@ -73,6 +75,8 @@ paths:
           description: Unknown code or payment id
         "429":
           description: Too many attempts
+        "503":
+          description: not_available, buying on the page is not open
 
 components:
   parameters:
