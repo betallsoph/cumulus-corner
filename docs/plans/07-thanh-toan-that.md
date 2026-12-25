@@ -41,7 +41,7 @@ Dịch vụ thật làm bốn việc mà bản giả chưa làm:
 
 | Việc | Vì sao chưa |
 |---|---|
-| Nối với payOS (chính) và SePay (dự phòng), PO chốt 23/12 | Cần tài khoản của PO ở hai bên và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm cho nhiều bên và một ngân hàng giả để thử |
+| Nối với payOS (chính) và SePay (dự phòng), PO chốt 23/12 | Cần tài khoản của PO ở hai bên và chốt tiền về tài khoản nào (8.2). Phần này làm sẵn chỗ cắm cho nhiều bên và một ngân hàng giả để thử. Đã làm tiếp ở [kế hoạch 11](11-noi-payos-sepay.md) |
 | Gửi mã vé qua Zalo | Phần zalo-zns chưa làm (mục 9) |
 | Lệnh in thật | Phần print-worker chưa bàn (12.7). Đơn mua thêm chỉ ghi "chờ in" như bây giờ |
 | Đẩy dữ liệu lên cloud | Làm khi dựng phần cloud: Cloudflare và Supabase (PO chốt 23/12) |

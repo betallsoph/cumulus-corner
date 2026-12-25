@@ -9,6 +9,7 @@ import pg from "pg";
 import { pino } from "pino";
 import { createApp, loggerOptions, type App } from "../src/app.ts";
 import { FAKE_SIGNATURE_HEADER, signFake } from "../src/providers/fake.ts";
+import type { Provider } from "../src/providers/provider.ts";
 import { makeSettings, type SettingsPatch } from "../src/settings.ts";
 import { minutes } from "../src/time.ts";
 
@@ -78,7 +79,8 @@ export interface World {
   sql<T extends pg.QueryResultRow>(text: string, values?: unknown[]): Promise<T[]>;
 }
 
-export async function startWorld(t: TestContext, patch: SettingsPatch = {}): Promise<World> {
+/** Without `providers` the fake bank takes the payments. */
+export async function startWorld(t: TestContext, patch: SettingsPatch = {}, providers?: Provider[]): Promise<World> {
   const { url: databaseUrl, drop } = await freshDatabase();
   const settings = makeSettings({ boothDevices: { [BOOTH_1]: 1, [BOOTH_2]: 2 }, ...patch });
   let nowMs = Date.parse(START);
@@ -89,7 +91,7 @@ export async function startWorld(t: TestContext, patch: SettingsPatch = {}): Pro
       databaseUrl,
       clock: () => new Date(nowMs),
       log: pino({ ...loggerOptions, level: "debug" }, { write: (line: string) => void log.push(line) }),
-      fakeBankSecret: FAKE_SECRET,
+      ...(providers ? { providers } : { fakeBankSecret: FAKE_SECRET }),
       autoSweep: false,
     });
   let app = await start();

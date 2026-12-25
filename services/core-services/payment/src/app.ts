@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { pino, type LoggerOptions } from "pino";
+import { askProviders } from "./ask.ts";
 import { Backup } from "./backup.ts";
 import { loadCatalog } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
@@ -10,9 +11,10 @@ import { buildWebhooks } from "./http/webhooks.ts";
 import { Live } from "./live.ts";
 import { fakeProvider } from "./providers/fake.ts";
 import type { Provider } from "./providers/provider.ts";
+import { QrDesk } from "./qr.ts";
 import type { Settings } from "./settings.ts";
-import { startSweeper, sweepOnce } from "./sweeper.ts";
-import type { Clock } from "./time.ts";
+import { startLoop, sweepOnce } from "./sweeper.ts";
+import { seconds, type Clock } from "./time.ts";
 
 export interface AppOptions {
   settings: Settings;
@@ -21,7 +23,9 @@ export interface AppOptions {
   log?: FastifyBaseLogger;
   /** Turns the fake bank on. Never set this in a real shop. */
   fakeBankSecret?: string | undefined;
-  /** Tests run the sweeper by hand together with their own clock. */
+  /** Real payment providers, the one to try first at the front. */
+  providers?: Provider[];
+  /** Tests run the sweeper and the questions to the providers by hand together with their own clock. */
   autoSweep?: boolean;
 }
 
@@ -31,6 +35,7 @@ export interface App {
   ctx: Ctx;
   backup: Backup;
   sweep(): Promise<void>;
+  ask(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -59,30 +64,37 @@ export async function createApp(options: AppOptions): Promise<App> {
     await pool.end();
     throw err;
   }
+  const providers = options.fakeBankSecret
+    ? [fakeProvider(options.fakeBankSecret, settings.bank.account)]
+    : (options.providers ?? []);
   const ctx: Ctx = {
     settings,
     catalog: loadCatalog(settings),
     pool,
     clock,
     live: new Live((err) => log.error({ err }, "could not tell the pages about a change")),
+    qr: new QrDesk(providers),
     log,
   };
   const watch = new DeviceWatch(ctx);
   const backup = new Backup(settings, databaseUrl, clock, log);
-  const providers: Provider[] = options.fakeBankSecret ? [fakeProvider(options.fakeBankSecret)] : [];
   const api = buildApi({ ctx, watch, backup, log });
-  const webhooks = buildWebhooks(ctx, providers, log);
-  const stopSweeper = options.autoSweep === false ? async () => {} : startSweeper(ctx, watch);
+  const webhooks = buildWebhooks(ctx, log);
+  const loops = options.autoSweep === false ? [] : [
+    startLoop(ctx, "sweeper", () => sweepOnce(ctx, watch)),
+    startLoop(ctx, "asking the payment providers", () => askProviders(ctx), seconds(5)),
+  ];
   return {
     api,
     webhooks,
     ctx,
     backup,
     sweep: () => sweepOnce(ctx, watch),
+    ask: () => askProviders(ctx),
     async close() {
       await webhooks.close();
       await api.close();
-      await stopSweeper();
+      await Promise.all(loops.map((stop) => stop()));
       await ctx.live.idle();
       await backup.idle();
       await pool.end();

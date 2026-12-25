@@ -2,10 +2,10 @@ import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Queryable, type Tx } from "./db.ts";
 import { ApiError, invalidRequest, invalidState, noOpenShift, orderNotFound } from "./errors.ts";
 import { newId } from "./ids.ts";
+import { keepRequest, requireBank } from "./qr.ts";
 import { addCashEntry, lockOpenShift, queueShiftState } from "./shifts.ts";
 import { issueTicket, type TicketRow } from "./tickets.ts";
 import { addMs, dayRange, minutes, shopDay } from "./time.ts";
-import { vietQr } from "./vietqr.ts";
 
 export type OrderStatus =
   | "awaiting_payment" | "awaiting_cash" | "paid" | "paid_late"
@@ -195,24 +195,14 @@ async function hasTicket(tx: Tx, orderId: string): Promise<boolean> {
 }
 
 /** "DL1-007": the shop part keeps codes unique across a chain. */
-async function nextOrderCode(ctx: Ctx, tx: Tx): Promise<{ number: number; code: string }> {
+async function nextOrderCode(ctx: Ctx, tx: Queryable): Promise<{ number: number; code: string }> {
   const { code: shopCode, orderCodePrefix } = ctx.settings.shop;
   const number = await nextNumber(tx, shopCode, "order");
   return { number, code: `${orderCodePrefix}-${String(number).padStart(3, "0")}` };
 }
 
-function newBank(ctx: Ctx, code: string, amountVnd: number) {
-  const note = `${code} Cumulus`;
-  return {
-    qr: vietQr(ctx.settings.bank.account, amountVnd, note),
-    note,
-    expiresAt: addMs(ctx.clock(), minutes(ctx.settings.times.qrMinutes)),
-  };
-}
-
-function requireBank(ctx: Ctx): void {
-  if (!ctx.settings.bank.enabled) throw new ApiError(503, "payment_offline", "bank payment is off");
-}
+/** The iPad stops showing a code long before the order stops waiting. */
+const qrExpiry = (ctx: Ctx) => addMs(ctx.clock(), minutes(ctx.settings.times.qrMinutes));
 
 function findPackage(ctx: Ctx, packageId: string, people: number) {
   const pkg = ctx.catalog.packages.packages.find((p) => p.id === packageId);
@@ -237,10 +227,13 @@ export async function createOrder(ctx: Ctx, deviceId: string, req: CreateOrder):
   // Without consent the number is not kept at all.
   const phone = req.zaloConsent ? req.zaloPhone : null;
   const id = newId("ord");
+  const cash = req.method === "cash";
+  const expiresAt = addMs(now, minutes(ctx.settings.times.orderKeepMinutes));
+  // The provider is asked before the write starts, so a slow one never holds the database. When
+  // none of them works the number is lost, which leaves a gap and nothing else.
+  const { number, code } = await nextOrderCode(ctx, ctx.pool);
+  const qr = cash ? null : await ctx.qr.make(ctx, code, pkg.priceVnd, expiresAt);
   await withTx(ctx.pool, async (tx) => {
-    const { number, code } = await nextOrderCode(ctx, tx);
-    const bank = req.method === "bank" ? newBank(ctx, code, pkg.priceVnd) : null;
-    const cash = req.method === "cash";
     await tx.query(
       `INSERT INTO orders (id, shop_code, number, code, source, device_id, status, method, package_id, people,
          amount_vnd, lang, zalo_phone, zalo_consent_at, created_at, expires_at,
@@ -249,12 +242,12 @@ export async function createOrder(ctx: Ctx, deviceId: string, req: CreateOrder):
       [
         id, ctx.settings.shop.code, number, code, deviceId,
         cash ? "awaiting_cash" : "awaiting_payment", req.method, pkg.id, req.people,
-        pkg.priceVnd, req.lang, phone, phone ? now : null, now,
-        addMs(now, minutes(ctx.settings.times.orderKeepMinutes)),
-        bank?.qr ?? null, bank?.note ?? null, bank?.expiresAt ?? null,
+        pkg.priceVnd, req.lang, phone, phone ? now : null, now, expiresAt,
+        qr?.payload ?? null, qr?.note ?? null, qr ? qrExpiry(ctx) : null,
         cash, cash ? "awaiting_cash" : null,
       ],
     );
+    if (qr) await keepRequest(ctx, tx, { orderId: id }, qr);
     await addHistory(ctx, tx, id, "created");
     queueOrder(ctx, tx, id);
   });
@@ -300,16 +293,22 @@ export function switchToCash(ctx: Ctx, deviceId: string, id: string): Promise<Po
 }
 
 /** New QR code for the same order. An order that already took money is returned unchanged. */
-export function renewOrder(ctx: Ctx, deviceId: string, id: string): Promise<PosOrder> {
+export async function renewOrder(ctx: Ctx, deviceId: string, id: string): Promise<PosOrder> {
+  const before = await viewOrder(ctx.pool, ctx.settings.shop.code, id);
+  if (!before || before.device_id !== deviceId) throw orderNotFound();
+  if (!canStillPay(before)) return posJson(before);
+  requireBank(ctx);
+  const expiresAt = addMs(ctx.clock(), minutes(ctx.settings.times.orderKeepMinutes));
+  const qr = await ctx.qr.make(ctx, before.code, before.amount_vnd, expiresAt);
   return changeOwnOrder(ctx, deviceId, id, async (tx, order) => {
+    // Money may have come in while the new code was made.
     if (!canStillPay(order)) return;
-    requireBank(ctx);
-    const bank = newBank(ctx, order.code, order.amount_vnd);
     await tx.query(
       `UPDATE orders SET method = 'bank', expires_at = $2, bank_qr_payload = $3, bank_transfer_note = $4,
          bank_expires_at = $5 WHERE id = $1`,
-      [id, addMs(ctx.clock(), minutes(ctx.settings.times.orderKeepMinutes)), bank.qr, bank.note, bank.expiresAt],
+      [id, expiresAt, qr.payload, qr.note, qrExpiry(ctx)],
     );
+    await keepRequest(ctx, tx, { orderId: id }, qr);
     await setStatus(tx, id, "awaiting_payment", null);
     queueOrder(ctx, tx, id);
   });

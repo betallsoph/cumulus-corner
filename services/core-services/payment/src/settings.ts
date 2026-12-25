@@ -11,8 +11,22 @@ export interface Settings {
     /** Shop part of every order code, so codes stay unique across a chain: "DL1" gives "DL1-417". */
     orderCodePrefix: string;
   };
-  /** Turns the QR payment way on or off. The fake bank only works when FAKE_BANK_SECRET is set. */
-  bank: { enabled: boolean; account: BankAccount };
+  bank: {
+    /** Turns the QR payment way on or off. */
+    enabled: boolean;
+    /** The account SePay watches. payOS puts its own account into the code. */
+    account: BankAccount;
+    /** Which provider is tried first. Only the ones with keys in the environment take part. */
+    order: string[];
+    /** How long a provider may take to make a QR code. The iPad gives up after 8 seconds in all. */
+    timeoutSeconds: number;
+    /** A provider that failed is skipped this long. */
+    restSeconds: number;
+    /** How often to ask about a code that brought no money yet. */
+    askSeconds: number;
+    /** payOS wants a web address for browsers. Nobody opens it from the iPad. */
+    returnUrl: string;
+  };
   times: {
     qrMinutes: number;
     orderKeepMinutes: number;
@@ -42,7 +56,15 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   shop: { code: "DL01", name: "Cumulus Corner Đà Lạt", orderCodePrefix: "DL1" },
-  bank: { enabled: true, account: { bin: "970422", accountNumber: "0000000000" } },
+  bank: {
+    enabled: true,
+    account: { bin: "970422", accountNumber: "0000000000" },
+    order: ["payos", "sepay"],
+    timeoutSeconds: 4,
+    restSeconds: 60,
+    askSeconds: 30,
+    returnUrl: "https://payos.vn/",
+  },
   times: {
     qrMinutes: 10,
     orderKeepMinutes: 30,
@@ -112,10 +134,17 @@ function validate(s: Settings): void {
     ["defaultMaxPeople", s.defaultMaxPeople],
     ["discrepancyThresholdVnd", s.discrepancyThresholdVnd],
     ["backup.keepDays", s.backup.keepDays],
+    ["bank.timeoutSeconds", s.bank.timeoutSeconds],
+    ["bank.restSeconds", s.bank.restSeconds],
+    ["bank.askSeconds", s.bank.askSeconds],
   ];
   for (const [name, value] of positive) {
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) fail(`${name} must be a positive number`);
   }
+  if (!Array.isArray(s.bank.order) || [...s.bank.order].sort().join() !== "payos,sepay") {
+    fail('bank.order must name "payos" and "sepay" once each');
+  }
+  if (!URL.canParse(s.bank.returnUrl)) fail("bank.returnUrl must be a web address");
   if (!Array.isArray(s.reportRecipients) || s.reportRecipients.length === 0) fail("reportRecipients must not be empty");
   for (const [id, n] of Object.entries(s.boothDevices)) {
     if (!Number.isInteger(n) || n < 1) fail(`boothDevices["${id}"] must be a booth number from 1`);
