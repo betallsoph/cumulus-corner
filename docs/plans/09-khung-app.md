@@ -188,8 +188,32 @@ Luật giữ khung khỏi mục dần:
 3. **Không thêm thư viện của người ngoài** nếu Apple đã có sẵn. Buộc phải thêm thì gói trong đúng một khối và ghi lý do.
 4. **Mỗi năm một đợt nâng**, sau khi macOS và Xcode mới ra được vài tháng: làm trên nhánh riêng, chạy hết bài kiểm, lên một buồng trước. Không để dồn nhiều năm.
 5. **Mỗi quý một buổi dọn**: công tắc đã bật ổn, ghi chú `PATCH(`, hiệu ứng không ai xài, code không ai gọi. GitHub nhắc khi có ghi chú `PATCH(` quá 90 ngày; chỉ nhắc, không chặn.
-6. **Không dựng sẵn cho thứ chưa ai cần.** Chỉ chừa chỗ, tới lúc cần mới viết. Đồ dựng thừa cũng là thứ phải nuôi mười năm.
+6. **Không dựng sẵn cho thứ chưa ai cần.** Chỉ chừa chỗ, tới lúc cần mới viết. Đồ dựng thừa cũng là thứ phải nuôi mười năm. Riêng tính năng nặng ở mục 11 thì PO đã chọn làm trước rồi khóa lại.
 
-## 11. Câu hỏi cho PO
+## 11. Một app cho mọi máy: máy yếu thì khóa bớt
+
+PO chốt 26/12: app làm cho đủ tính năng, trên Mac mini thì khóa bớt, sau này có M5 Max thì mở ra. Cách làm bên dưới là đề xuất của Claude.
+
+- Chỉ có **một app, một bản dựng**. Không có "bản mini" với "bản Max".
+- Tính năng nào khóa được thì có một mã bằng chữ, ví dụ `character-live`, `relight`. Tệp cấu hình của buồng liệt kê mã nào đang mở. Đổi máy là đổi tệp này, không sửa code.
+- Khách thấy một tính năng khi đủ cả hai: **gói có bán** và **buồng có mở**. Trang mua vé cũng nhìn vào đó, để không bán thứ buồng không làm được.
+- Khóa thì phải mất hẳn: không nạp mô hình vào bộ nhớ, không hiện nút mờ cho khách thấy tiếc.
+- Mở một tính năng trên một loại máy khi đã đo trên đúng loại máy đó: soi gương vẫn đủ 30 hình một giây, và khách không phải chờ lâu hơn mức PO chấp nhận.
+- Mỗi mô hình AI đứng sau một cửa, như `Matte` đang làm cho tách nền. Mấy tháng sau có mô hình tốt hơn thì thay đúng một khối.
+- GitHub dựng và kiểm cả tính năng đang khóa, để nó không mục trong lúc chờ.
+
+| Tính năng | Mac mini M4 | M5 Max |
+|---|---|---|
+| Soi gương đổi nền, khớp màu, viền sáng, bóng | mở (đã đo trên Air M4, bằng hình vẽ) | mở |
+| Nền tự chụp, ảnh khách gửi, khung, da mịn | mở | mở |
+| Nhân vật làm sẵn, trò khớp dáng | mở, đo lại khi làm xong | mở |
+| GIF, video tua nhanh | mở, đo lại khi làm xong | mở |
+| Nền AI vẽ sẵn lúc vắng khách | mở, đo lại khi làm xong | mở |
+| Đánh sáng theo độ sâu lúc soi | chưa biết, phải đo | mở |
+| Nền AI vẽ ngay trước mặt khách | khóa | mở |
+| Nhân vật AI tạo tại chỗ | khóa | mở |
+| AI đánh sáng lại sau khi chụp | khóa | mở |
+
+## 12. Câu hỏi cho PO
 
 1. Hiệu ứng đầu tiên mày muốn thử là gì (màu phim, da mịn, ánh nắng, hay gì khác)?

@@ -188,8 +188,32 @@ Rules that keep the frame from rotting:
 3. **No outside library** when Apple already has one. If one is unavoidable, wrap it in exactly one part and write down why.
 4. **One upgrade round a year**, a few months after the new macOS and Xcode: on its own branch, all tests, one booth first. Never let several years pile up.
 5. **One clean-up session a quarter**: switches that have settled, `PATCH(` notes, effects nobody uses, code nobody calls. GitHub reminds when a `PATCH(` note is older than 90 days; it only reminds, it does not block.
-6. **Do not build ahead for what nobody needs yet.** Leave a place, write it when needed. Things built too early also have to be fed for ten years.
+6. **Do not build ahead for what nobody needs yet.** Leave a place, write it when needed. Things built too early also have to be fed for ten years. The heavy features in section 11 are the exception: the PO chose to build them first and lock them.
 
-## 11. Question for the PO
+## 11. One app for every machine: weaker ones lock some features
+
+Decided by the PO on 26/12: the app gets every feature, a Mac mini has some of them locked, and an M5 Max opens them later. How to do it, below, is Claude's proposal.
+
+- There is **one app and one build**. No "mini version" and "Max version".
+- Every feature that can be locked has an id in words, for example `character-live`, `relight`. The booth's config file lists the open ones. Changing the machine means changing this file, not the code.
+- A customer sees a feature when both are true: **the package sells it** and **the booth has it open**. The ticket page looks at this too, so it never sells what the booth cannot do.
+- Locked means gone: no model loaded into memory, no greyed-out button that makes customers feel they miss something.
+- A feature is opened on a kind of machine only after measuring on that kind: the mirror still shows 30 pictures per second, and customers do not wait longer than the PO accepts.
+- Every AI model stands behind a door, as `Matte` does for background removal. When a better model comes out in a few months, exactly one part is replaced.
+- GitHub builds and tests locked features too, so they do not rot while they wait.
+
+| Feature | Mac mini M4 | M5 Max |
+|---|---|---|
+| Mirror with a new background, color match, rim light, shadow | open (measured on the Air M4 with drawn pictures) | open |
+| Our own backgrounds, the customer's photo, frames, smooth skin | open | open |
+| Ready-made characters, pose game | open, measure when built | open |
+| GIF, time-lapse video | open, measure when built | open |
+| AI backgrounds drawn ahead while the shop is quiet | open, measure when built | open |
+| Lighting by depth in the mirror | not known yet, must be measured | open |
+| AI background drawn in front of the customer | locked | open |
+| AI character made on the spot | locked | open |
+| AI relighting after the shot | locked | open |
+
+## 12. Question for the PO
 
 1. Which effect do you want to try first (film colors, smooth skin, sunlight, something else)?
