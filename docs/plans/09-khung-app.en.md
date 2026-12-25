@@ -162,7 +162,6 @@ Measured on the MacBook Air M4 on 25/12: about 0.24 seconds from saving a file t
 | Putting effects on the booth's mirror | Needs the camera; the PO looks at ShaderLab first |
 | Looks (effects in a row), switches | When the first effect is approved |
 | AI background removal in Metal 4 | Its own part (docx 5.9) |
-| When the app is opened in the background it shows no window | Must be fixed before booth-agent opens the app; opened normally it shows both windows |
 | List of changes per version | Together with booth-agent, when versions start going to booths |
 
 ## 10. Living for ten years
