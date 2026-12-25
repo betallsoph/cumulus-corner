@@ -37,3 +37,4 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 ## Chưa đọc được hoặc chưa rõ
 
 - Gói Metal nạp lúc app đang chạy: WWDC25 có chỉ, còn trang tài liệu thì nói để Xcode dịch sẵn. Có người báo nạp không được trên diễn đàn Apple, trang đó mở không ra. Phải thử trên máy thật.
+- Chuyện app buồng mở ngầm mà không hiện cửa sổ: đang sửa bằng `ApplePersistenceIgnoreState`, không thấy trang nào của Apple ghi về khóa này. Cách Apple có ghi là [`restorationBehavior(.disabled)`](https://developer.apple.com/documentation/swiftui/scenerestorationbehavior). Lần tới đụng app buồng thì đổi qua cách đó và thử lại trên máy thật.

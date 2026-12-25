@@ -37,3 +37,4 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 ## Not read or not clear
 
 - Loading a Metal package while the app runs: WWDC25 shows it, while the documentation page says Xcode compiles it beforehand. Someone reported on Apple's forum that loading fails; that page could not be opened. It must be tried on a real Mac.
+- The booth app opening in the background without its windows: fixed for now with `ApplePersistenceIgnoreState`, a key no Apple page was found for. The way Apple documents is [`restorationBehavior(.disabled)`](https://developer.apple.com/documentation/swiftui/scenerestorationbehavior). Next time the booth app is touched, switch to it and try again on a real Mac.
