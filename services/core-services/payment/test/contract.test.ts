@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createApp, type App } from "../src/app.ts";
 import { makeSettings } from "../src/settings.ts";
-import { assertShape, BOOTH_1, freshDatabase, orderRequest, POS, STAFF } from "./helpers.ts";
+import { assertShape, BOOTH_1, FAKE_SECRET, freshDatabase, orderRequest, POS, STAFF } from "./helpers.ts";
 
 let base = process.env.CONTRACT_BASE_URL ?? "";
 let app: App | undefined;
@@ -25,6 +25,7 @@ before(async () => {
     settings: makeSettings({ boothDevices: { [BOOTH_1]: 1 } }),
     databaseUrl: db.url,
     log: pino({ level: "silent" }),
+    fakeBankSecret: FAKE_SECRET,
   });
   base = await app.api.listen({ host: "127.0.0.1", port: 0 });
 });

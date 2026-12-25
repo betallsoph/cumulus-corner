@@ -2,9 +2,9 @@ import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Queryable, type Tx } from "./db.ts";
 import { ApiError, invalidRequest, invalidState, noOpenShift, orderNotFound } from "./errors.ts";
 import { newId } from "./ids.ts";
+import { keepRequest, requireBank } from "./qr.ts";
 import { addCashEntry, lockOpenShift, queueShiftState } from "./shifts.ts";
 import { addMs, dayRange, minutes } from "./time.ts";
-import { vietQr } from "./vietqr.ts";
 
 export interface AddonRow {
   id: string;
@@ -73,9 +73,7 @@ export interface CreateAddon {
 
 export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon): Promise<AddonOrder> {
   const booth = boothNumber(ctx, deviceId);
-  if (req.paymentMethod === "qr" && !ctx.settings.bank.enabled) {
-    throw new ApiError(503, "payment_offline", "bank payment is off");
-  }
+  if (req.paymentMethod === "qr") requireBank(ctx);
   // The same item listed twice counts together, so the limit per order cannot be stepped around.
   const wanted = new Map<string, number>();
   for (const { id, quantity } of req.items) wanted.set(id, (wanted.get(id) ?? 0) + quantity);
@@ -88,23 +86,24 @@ export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon):
   const total = items.reduce((sum, i) => sum + i.amountVnd, 0);
   const now = ctx.clock();
   const id = newId("add");
+  const expiresAt = addMs(now, minutes(ctx.settings.times.addonKeepMinutes));
+  const { code: shop, orderCodePrefix } = ctx.settings.shop;
+  // As with ticket orders, the provider is asked before the write starts.
+  const number = await nextNumber(ctx.pool, shop, "addon");
+  // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.
+  const code = `${orderCodePrefix}-M${String(number).padStart(3, "0")}`;
+  const qr = req.paymentMethod === "qr" ? await ctx.qr.make(ctx, code, total, expiresAt) : null;
   const row = await withTx(ctx.pool, async (tx) => {
-    const { code: shop, orderCodePrefix } = ctx.settings.shop;
-    const number = await nextNumber(tx, shop, "addon");
-    // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.
-    const code = `${orderCodePrefix}-M${String(number).padStart(3, "0")}`;
-    const qr = req.paymentMethod === "qr";
-    const note = `${code} Cumulus`;
     const { rows } = await tx.query<AddonRow>(
       `INSERT INTO addon_orders (id, shop_code, number, code, booth_number, device_id, items, total_vnd, payment_method,
          status, created_at, expires_at, bank_qr_payload, bank_transfer_note)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
       [
         id, shop, number, code, booth, deviceId, JSON.stringify(items), total, req.paymentMethod,
-        qr ? "awaiting_payment" : "awaiting_cash", now, addMs(now, minutes(ctx.settings.times.addonKeepMinutes)),
-        qr ? vietQr(ctx.settings.bank.account, total, note) : null, qr ? note : null,
+        qr ? "awaiting_payment" : "awaiting_cash", now, expiresAt, qr?.payload ?? null, qr?.note ?? null,
       ],
     );
+    if (qr) await keepRequest(ctx, tx, { addonId: id }, qr);
     queueAddon(ctx, tx, id);
     return rows[0]!;
   });

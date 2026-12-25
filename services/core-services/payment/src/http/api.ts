@@ -86,7 +86,7 @@ export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance 
 
   const status = () => ({
     queue: null,
-    paymentOnline: ctx.settings.bank.enabled,
+    paymentOnline: ctx.settings.bank.enabled && ctx.qr.isOpen,
     serverTime: ctx.clock().toISOString(),
   });
   const staffStatus = () => ({ ...status(), shop: { code: ctx.settings.shop.code, name: ctx.settings.shop.name } });

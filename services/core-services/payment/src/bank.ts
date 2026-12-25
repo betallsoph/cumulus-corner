@@ -5,7 +5,7 @@ import { ApiError, invalidRequest, invalidState, orderNotFound } from "./errors.
 import { newId } from "./ids.ts";
 import { addHistory, queueOrder, setStatus, type OrderRow } from "./orders.ts";
 import { issueTicket } from "./tickets.ts";
-import { dayRange, shopDay } from "./time.ts";
+import { dayRange, minutes, shopDay } from "./time.ts";
 
 /** One incoming transfer, already checked and translated by a provider adapter. */
 export interface Transfer {
@@ -14,6 +14,14 @@ export interface Transfer {
   amountVnd: number;
   note: string;
   paidAt: Date;
+  /** The number we gave the provider for this code. Safer than the note, which banks rewrite. */
+  providerOrder?: number | null;
+  /** The shop account the money went to. */
+  accountNumber?: string | null;
+  /** The bank's own number for this transfer. */
+  bankRef?: string | null;
+  /** Set when one provider can tell about the same money in two ways with different ids. */
+  channel?: string;
 }
 
 type UnmatchedReason = "no_order" | "addon_wrong_amount" | "addon_not_waiting";
@@ -71,6 +79,18 @@ export function codesInNote(prefix: string, note: string): { addon: boolean; num
   return [...found.values()];
 }
 
+/** The order a QR code was made for. */
+async function lockRequested(ctx: Ctx, tx: Tx, provider: string, providerOrder: number): Promise<Target | null> {
+  const { rows } = await tx.query<{ order_id: string | null; addon_order_id: string | null }>(
+    "SELECT order_id, addon_order_id FROM payment_requests WHERE shop_code = $1 AND provider = $2 AND provider_order = $3",
+    [ctx.settings.shop.code, provider, providerOrder],
+  );
+  if (!rows[0]) return null;
+  const { order_id: order, addon_order_id: addon } = rows[0];
+  const found = await tx.query(`SELECT * FROM ${order ? "orders" : "addon_orders"} WHERE id = $1 FOR UPDATE`, [order ?? addon]);
+  return { kind: order ? "order" : "addon", row: found.rows[0] } as Target;
+}
+
 /** Finds the one order a text points at. Two different orders in one note is a job for staff. */
 async function lockTarget(ctx: Ctx, tx: Tx, text: string): Promise<Target | null> {
   const { code: shop, orderCodePrefix } = ctx.settings.shop;
@@ -98,15 +118,39 @@ export async function receiveTransfers(ctx: Ctx, provider: string, transfers: Tr
 async function receiveOne(ctx: Ctx, tx: Tx, provider: string, t: Transfer): Promise<boolean> {
   const now = ctx.clock();
   const id = newId("trf");
+  const account = t.accountNumber?.replace(/\s/g, "") || null;
+  // Two reports of the same money at the same moment must see each other, so they take turns.
+  if (account) await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, $2))", [account, t.amountVnd]);
   // Stored as "no order" first, then moved to its order below in the same write.
   const { rowCount } = await tx.query(
-    `INSERT INTO bank_transfers (id, shop_code, provider, provider_ref, amount_vnd, note, paid_at, received_at, unmatched_reason)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'no_order') ON CONFLICT (provider, provider_ref) DO NOTHING`,
-    [id, ctx.settings.shop.code, provider, t.ref, t.amountVnd, t.note, t.paidAt, now],
+    `INSERT INTO bank_transfers (id, shop_code, provider, provider_ref, amount_vnd, note, paid_at, received_at,
+       unmatched_reason, channel, account_number, bank_ref)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'no_order', $9, $10, $11) ON CONFLICT (provider, provider_ref) DO NOTHING`,
+    [
+      id, ctx.settings.shop.code, provider, t.ref, t.amountVnd, t.note, t.paidAt, now,
+      t.channel ?? provider, account, t.bankRef ?? null,
+    ],
   );
   if (rowCount === 0) return false;
 
-  const target = await lockTarget(ctx, tx, t.note);
+  const target =
+    (t.providerOrder ? await lockRequested(ctx, tx, provider, t.providerOrder) : null) ??
+    (await lockTarget(ctx, tx, t.note));
+  const twin = account ? await findTwin(tx, id, target) : null;
+  if (twin) {
+    const known = twin.unmatched_reason !== "no_order" || twin.resolved_at !== null || !target;
+    if (known) {
+      await tx.query("UPDATE bank_transfers SET same_as = $2, unmatched_reason = NULL WHERE id = $1", [id, twin.id]);
+      ctx.log.info({ provider, ref: t.ref }, "this money was already reported another way");
+      return false;
+    }
+    // The first report did not say which order, this one does: it takes over and the card closes.
+    await tx.query("UPDATE bank_transfers SET same_as = $2 WHERE same_as = $1", [twin.id, id]);
+    await tx.query("UPDATE bank_transfers SET same_as = $2, resolved_at = $3, resolve_note = $4 WHERE id = $1", [
+      twin.id, id, now, `${TAKEN_OVER} ${target.row.code}`,
+    ]);
+    queueUnmatched(ctx, tx, twin.id);
+  }
   const paidAt = t.paidAt < now ? t.paidAt : now;
   if (target?.kind === "order") {
     await tx.query("UPDATE bank_transfers SET order_id = $2, unmatched_reason = NULL WHERE id = $1", [id, target.row.id]);
@@ -131,6 +175,41 @@ async function receiveOne(ctx: Ctx, tx: Tx, provider: string, t: Transfer): Prom
   }
   queueUnmatched(ctx, tx, id);
   return true;
+}
+
+/** Shown on the staff board, so it is in Vietnamese. */
+const TAKEN_OVER = "Bên thanh toán kia đã báo khoản này cho đơn";
+const TWIN_MINUTES = 10;
+
+interface Twin {
+  id: string;
+  unmatched_reason: UnmatchedReason | null;
+  resolved_at: Date | null;
+}
+
+/**
+ * payOS and SePay may watch the same account, and SePay tells in two ways, so one transfer can be
+ * reported more than once with different ids. It is the same money when account and amount agree and
+ * either the bank's number agrees, or the order does and the times are close. Each report pairs with
+ * one other at most, so a customer who really pays twice still shows up as paid twice.
+ */
+async function findTwin(tx: Tx, id: string, target: Target | null): Promise<Twin | null> {
+  const { rows } = await tx.query<Twin>(
+    `SELECT old.id, old.unmatched_reason, old.resolved_at
+       FROM bank_transfers new JOIN bank_transfers old
+         ON old.shop_code = new.shop_code AND old.account_number = new.account_number
+        AND old.amount_vnd = new.amount_vnd AND old.channel <> new.channel AND old.same_as IS NULL
+      WHERE new.id = $1
+        AND NOT EXISTS (SELECT 1 FROM bank_transfers m WHERE m.same_as = old.id AND m.channel = new.channel)
+        AND (old.bank_ref = new.bank_ref
+          OR ((old.order_id = $2 OR old.addon_order_id = $2 OR old.suggested_code = $3)
+              AND abs(extract(epoch FROM old.paid_at - new.paid_at)) <= $4))
+      ORDER BY (old.bank_ref = new.bank_ref) DESC NULLS LAST, abs(extract(epoch FROM old.paid_at - new.paid_at))
+      LIMIT 1
+      FOR UPDATE OF old`,
+    [id, target?.row.id ?? null, target?.row.code ?? null, minutes(TWIN_MINUTES) / 1000],
+  );
+  return rows[0] ?? null;
 }
 
 function addonProblem(addon: AddonRow, amountVnd: number, paidAt: Date): UnmatchedReason | null {

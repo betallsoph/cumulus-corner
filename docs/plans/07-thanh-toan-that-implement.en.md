@@ -68,6 +68,7 @@ cd api-gateway/e2e && npm run e2e && DATABASE_URL=... npm run e2e:real
 ## Left to do before it runs in the shop
 
 - [ ] Try it on a Mac with Docker Desktop or OrbStack (while writing it only ran on Linux with an installed PostgreSQL; `compose.yaml` only had its syntax checked).
-- [ ] Connect a real provider: one file in `src/providers/`, the tunnel pointing only at port 7002. Needs the business license and the PO's decision on the receiving account.
+- [x] Write the payOS and SePay connection and try it against fakes: [`11-noi-payos-sepay-implement.en.md`](11-noi-payos-sepay-implement.en.md).
+- [ ] Try payOS and SePay with real accounts. payOS lets a person sign up with an ID card, no business license needed yet (docx 8.2). The PO decides on the receiving account.
 - [ ] Package it for the shop server: start again by itself after a power cut, backups on another disk.
 - [ ] First week with customers: compare the bank statement with the board at the end of every day.
