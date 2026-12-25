@@ -1,0 +1,53 @@
+import Foundation
+
+/// The outbox is a folder `to-send` inside every visit, with one small file per item. Nothing
+/// has to be kept in step with another place, and after a crash the files say what is left.
+extension SessionFolder {
+    private static let format = 1
+
+    private struct File<Item: OutboxItem>: Codable {
+        var format: Int
+        var item: Item
+    }
+
+    private var toSend: URL { url.appending(path: "to-send", directoryHint: .isDirectory) }
+    private var sent: URL { url.appending(path: "sent", directoryHint: .isDirectory) }
+
+    private func name<Item: OutboxItem>(_ item: Item) -> String { "\(Item.kind)-\(item.id).json" }
+
+    /// Call it before the first try to send. An item with the same id is replaced.
+    public func keep<Item: OutboxItem>(_ item: Item) throws {
+        try FileManager.default.createDirectory(at: toSend, withIntermediateDirectories: true)
+        let file = try JSONEncoder().encode(File(format: Self.format, item: item))
+        try file.write(to: toSend.appending(path: name(item)), options: .atomic)
+    }
+
+    /// The server has it, or nobody wants it any more. The file moves to `sent`, so staff can
+    /// still find a job id.
+    public func finish<Item: OutboxItem>(_ item: Item) throws {
+        try FileManager.default.createDirectory(at: sent, withIntermediateDirectories: true)
+        let target = sent.appending(path: name(item))
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.moveItem(at: toSend.appending(path: name(item)), to: target)
+    }
+
+    /// A file of a newer app, or a broken one, is left alone.
+    public func waiting<Item: OutboxItem>(_ type: Item.Type) -> [Item] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: toSend.path)) ?? []
+        return names.sorted().filter { $0.hasPrefix("\(Item.kind)-") && $0.hasSuffix(".json") }
+            .compactMap { name in
+                guard let data = try? Data(contentsOf: toSend.appending(path: name)),
+                    let file = try? JSONDecoder().decode(File<Item>.self, from: data),
+                    file.format == Self.format
+                else { return nil }
+                return file.item
+            }
+    }
+
+    /// Every visit in the folder, oldest first.
+    public static func all(in root: URL = root) -> [SessionFolder] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        return names.sorted().filter { !$0.hasPrefix(".") }
+            .map { SessionFolder(url: root.appending(path: $0, directoryHint: .isDirectory)) }
+    }
+}
