@@ -75,6 +75,69 @@ struct DraftTests {
         #expect(model.values == [0.4])
     }
 
+    @Test func aSliderOfAnotherEffectIsHarmless() throws {
+        let model = LabModel(drafts: Drafts.folder)
+        model.choose(EffectFiles(folder: Drafts.folder.appending(path: "Grade")))
+        let fade = try #require(model.info?.sliders.last)
+        model.setValue(0.3, of: fade)
+        #expect(model.value(of: fade) == 0.3)
+        model.choose(EffectFiles(folder: Drafts.folder.appending(path: "Grain")))
+        #expect(model.value(of: fade) == fade.default)
+        let values = model.values
+        model.setValue(0.2, of: fade)
+        #expect(model.values == values)
+    }
+
+    @Test func aFileProblemStaysWhileSlidersMoveAndPhotosChange() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = try Drafts.create("Thử", in: folder)
+        let good = try String(contentsOf: files.shader, encoding: .utf8)
+        let model = LabModel(drafts: folder)
+        let light = try #require(model.info?.sliders.first)
+
+        try "nonsense".write(to: files.shader, atomically: true, encoding: .utf8)
+        model.filesChanged()
+        let problem = try #require(model.problem)
+        let count = model.pictureCount
+        model.setValue(0.5, of: light)
+        model.showTestPicture()
+        #expect(model.pictureCount == count + 2)
+        #expect(model.problem == problem)
+
+        // A photo problem is shown next to it and goes away with the next picture.
+        model.openPhoto(files.info)
+        #expect(model.problem == problem + "\n" + LabText.badPhoto)
+        model.setValue(0.6, of: light)
+        #expect(model.problem == problem)
+
+        try good.write(to: files.shader, atomically: true, encoding: .utf8)
+        model.filesChanged()
+        #expect(model.problem == nil)
+    }
+
+    @Test func anEffectThatDoesNotLoadShowsTheOriginalAndNoTime() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let good = try Drafts.create("Good", in: folder)
+        let broken = try Drafts.create("Broken", in: folder)
+        try "nonsense".write(to: broken.shader, atomically: true, encoding: .utf8)
+        let model = LabModel(drafts: folder)
+        model.choose(good)
+        #expect(model.shown != nil)
+        #expect(model.gpuMilliseconds != nil)
+
+        model.choose(broken)
+        #expect(model.problem != nil)
+        #expect(model.shown == nil)
+        #expect(model.gpuMilliseconds == nil)
+        #expect(model.original != nil)
+
+        model.choose(good)
+        #expect(model.problem == nil)
+        #expect(model.shown != nil)
+    }
+
     @Test func aPhotoHeldSidewaysIsTurned() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

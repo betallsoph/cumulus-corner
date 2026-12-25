@@ -14,7 +14,10 @@ final class LabModel {
     private(set) var original: CGImage?
     private(set) var shown: CGImage?
     private(set) var gpuMilliseconds: Double?
-    private(set) var problem: String?
+    /// What is wrong with the current effect's files. It stays until they load.
+    private(set) var fileProblem: String?
+    /// What went wrong with a photo, a new effect or the GPU. The next picture clears it.
+    private(set) var otherProblem: String?
     /// Counts new pictures; tests and `--measure` wait for it.
     private(set) var pictureCount = 0
 
@@ -31,11 +34,16 @@ final class LabModel {
             engine = try Engine()
             try use(TestPicture.draw())
         } catch {
-            problem = LabText.explain(error)
+            otherProblem = LabText.explain(error)
             return
         }
         filesChanged()
         watcher = FolderWatcher(drafts) { [weak self] in self?.filesChanged() }
+    }
+
+    var problem: String? {
+        let all = [fileProblem, otherProblem].compactMap(\.self)
+        return all.isEmpty ? nil : all.joined(separator: "\n")
     }
 
     func choose(_ files: EffectFiles?) {
@@ -45,6 +53,10 @@ final class LabModel {
         info = nil
         values = []
         loadedText = []
+        fileProblem = nil
+        // The picture and the time belong to the effect before this one.
+        shown = nil
+        gpuMilliseconds = nil
         reload()
     }
 
@@ -63,8 +75,14 @@ final class LabModel {
         }
     }
 
-    func setValue(_ value: Float, at index: Int) {
-        guard values.indices.contains(index) else { return }
+    /// SwiftUI may still ask for a slider of the effect before this one, so it is looked up by
+    /// its id, never by position.
+    func value(of slider: EffectInfo.Slider) -> Float {
+        position(of: slider).map { values[$0] } ?? slider.default
+    }
+
+    func setValue(_ value: Float, of slider: EffectInfo.Slider) {
+        guard let index = position(of: slider) else { return }
         values[index] = value
         draw()
     }
@@ -85,7 +103,7 @@ final class LabModel {
         guard let reader = CGImageSourceCreateWithURL(file as CFURL, nil),
             let image = CGImageSourceCreateThumbnailAtIndex(reader, 0, options as CFDictionary)
         else {
-            problem = LabText.badPhoto
+            otherProblem = LabText.badPhoto
             return
         }
         show(image)
@@ -101,8 +119,12 @@ final class LabModel {
             filesChanged()
             choose(files)
         } catch {
-            problem = LabText.explain(error)
+            otherProblem = LabText.explain(error)
         }
+    }
+
+    private func position(of slider: EffectInfo.Slider) -> Int? {
+        info?.sliders.firstIndex { $0.id == slider.id }
     }
 
     private func show(_ image: CGImage) {
@@ -110,7 +132,7 @@ final class LabModel {
             try use(image)
             draw()
         } catch {
-            problem = LabText.explain(error)
+            otherProblem = LabText.explain(error)
         }
     }
 
@@ -122,7 +144,14 @@ final class LabModel {
     private func reload() {
         guard let engine, let current else { return }
         do {
-            let text = [try Data(contentsOf: current.shader), try Data(contentsOf: current.info)]
+            let text: [Data]
+            do {
+                text = [try Data(contentsOf: current.shader), try Data(contentsOf: current.info)]
+            } catch {
+                // Read again next time, even when the same text comes back.
+                loadedText = []
+                throw error
+            }
             guard text != loadedText else { return }
             loadedText = text
             let new = try engine.load(current)
@@ -134,9 +163,10 @@ final class LabModel {
             }
             effect = new
             info = new.info
+            fileProblem = nil
             draw()
         } catch {
-            problem = LabText.explain(error)
+            fileProblem = LabText.explain(error)
         }
     }
 
@@ -146,10 +176,10 @@ final class LabModel {
             let result = try engine.run(effect, on: source, values: values)
             shown = try result.picture.image()
             gpuMilliseconds = result.gpuMilliseconds
-            problem = nil
+            otherProblem = nil
             pictureCount += 1
         } catch {
-            problem = LabText.explain(error)
+            otherProblem = LabText.explain(error)
         }
     }
 }

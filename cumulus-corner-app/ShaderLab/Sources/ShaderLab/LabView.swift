@@ -91,17 +91,17 @@ struct LabView: View {
     private var sliders: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(LabText.sliders).font(.headline)
-            ForEach(Array((model.info?.sliders ?? []).enumerated()), id: \.element.id) { index, slider in
+            ForEach(model.info?.sliders ?? []) { slider in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(slider.name.vi)
                         Spacer()
-                        Text(model.values[index].formatted(.number.precision(.fractionLength(2))))
+                        Text(model.value(of: slider).formatted(.number.precision(.fractionLength(2))))
                             .monospacedDigit()
                     }
                     Slider(
                         value: Binding(
-                            get: { model.values[index] }, set: { model.setValue($0, at: index) }),
+                            get: { model.value(of: slider) }, set: { model.setValue($0, of: slider) }),
                         in: slider.min...slider.max)
                 }
             }
