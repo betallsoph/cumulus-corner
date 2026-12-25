@@ -5,7 +5,7 @@ Tệp này là kế hoạch phần 1 của app buồng chụp (`cumulus-corner-a
 Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 tới 5.10, 6.1 tới 6.3, 7.3, 7.6, 8.4, 13.7; hợp đồng đang có `shared-contracts/api/booth.md`.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Các giai đoạn khác để sau, chờ PO chốt mục 14.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Giai đoạn 6 (nối máy chủ, chưa có chụp lại) làm ngày 25/12. Các giai đoạn khác để sau, chờ PO chốt mục 14.
 
 **Cách đọc tệp này**
 
@@ -48,8 +48,8 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 | Tách nền, đánh sáng, phóng hình bằng Metal 4 | Phần 2, sau khi luồng chạy được (5.9) |
 | Nền AI, nhân vật, trò khớp dáng, AI đánh sáng lại | Cần đường hình của phần 2; gói nào có món nào còn chưa chốt (6.3) |
 | Khách tải ảnh nền từ điện thoại | Làm khi dựng phần cloud: Cloudflare và Supabase (13.3) |
-| In thật | Phần print-worker chưa bàn (12.7). Phần này chỉ để sẵn tệp in |
-| Đẩy ảnh lên cloud, gửi Zalo, GIF, video hậu trường | Chưa có chỗ nhận (mục 9, 10). Ảnh gốc và thông tin phiên giữ trên máy để gửi sau |
+| Điều khiển máy in | Là một phần riêng. Từ 25/12 app giao tờ đã ghép cho máy chủ của tiệm ([`print.md`](../../shared-contracts/api/print.md)), phần còn lại là của dịch vụ in |
+| Gửi Zalo, GIF, video hậu trường | Chưa có chỗ nhận (mục 9, 10). Từ 25/12 ảnh và tờ in được giao cho máy chủ để đẩy lên cloud ([`media.md`](../../shared-contracts/api/media.md)) |
 | Tự cập nhật app, giữ hai bản, lùi bản | booth-agent làm riêng (4.10) |
 | Nhân viên điều khiển buồng từ quầy | Cần thêm đường gọi mới, làm cùng phần in |
 
@@ -90,7 +90,7 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - Phần 1 có một mẫu tạm cho mỗi loại tờ, viền trắng dày, vẽ bằng code. Màn chọn khung vẫn làm đủ, để thêm mẫu là hiện ra.
 - Một mẫu khung gồm hai thứ trong `shared-contracts/layout/`: tệp tọa độ (cỡ tờ, vị trí và số ô, chỗ để chữ, chỗ để mã QR, vùng an toàn để khỏi bị xén mép) và tệp hình phủ lên trên, nền trong suốt, 1200 × 1800. Mẫu mấy ô cũng được, app không cố định số ô.
 - PO thiết kế xong một mẫu thì bỏ hai tệp vào thư mục là có, không phải sửa code. Nằm ngang hay đứng ghi trong tệp tọa độ.
-- Mã QR tải ảnh chưa có link thật nên phần 1 chỉ chừa chỗ, không in mã giả.
+- Mã QR tải ảnh nằm trên từng dải, đúng chỗ tệp tọa độ đã chừa (`codes`, rộng từ 22 mm, để riêng phần mã không bao giờ dưới 15 mm). Tiệm chưa có trang tải ảnh thì chỗ đó để trắng, không bao giờ in mã giả.
 - Nền của phần 1: "giữ nguyên phông buồng" và ba nền mẫu vẽ bằng màu. Ảnh phong cảnh của PO bỏ vào thư mục nền là hiện lên, không phải sửa code.
 
 ## 6. Ai giữ cái gì
@@ -114,7 +114,8 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 
 ## 7. Lưu trên máy và chạy tiếp khi tắt ngang
 
-- SwiftData giữ phiên đang chụp (bước, giờ còn lại, các tấm đã chụp, lựa chọn) và hàng đợi các việc chưa gửi được.
+- SwiftData giữ phiên đang chụp (bước, giờ còn lại, các tấm đã chụp, lựa chọn).
+- Hàng đợi các việc chưa gửi được là thư mục `to-send` nằm trong thư mục của từng lượt khách, mỗi việc một tệp nhỏ. Nhờ vậy ảnh và việc còn phải gửi không bao giờ lệch nhau (đề xuất, đã làm ngày 25/12).
 - Ảnh và tờ in là tệp trong thư mục riêng của app, mỗi phiên một thư mục. SwiftData chỉ ghi tên tệp.
 - App tắt ngang thì mở lên hỏi "Tiếp tục phiên đang dở". Giờ tính tiếp từ lần lưu gần nhất, không trừ khoảng bị tắt. Quá 30 phút thì không hỏi nữa, tự hoàn tất phần trong gói.
 - Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên cloud sau này đọc tệp này.
@@ -123,7 +124,7 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 
 ## 8. Nói chuyện với máy chủ
 
-App đi qua cổng API bằng khóa loại `booth`, như buồng giả đang làm. Địa chỉ cổng nhập ở cửa sổ cài đặt, khóa cất trong Keychain. Không có khóa thì app chạy ở chế độ thử, dùng máy chủ giả nằm sẵn trong app.
+App đi qua cổng API bằng khóa loại `booth`, như buồng giả đang làm. Địa chỉ cổng, khóa, số buồng và địa chỉ trang tải ảnh nằm chung trong một tệp `booth.json`, ở thư mục riêng của app. Người dựng buồng viết tệp này; cách làm ở [`cumulus-corner-app/docs/README.md`](../../cumulus-corner-app/docs/README.md). Không có tệp thì app là bản chạy thử: gõ 6 số nào cũng vào được và không gửi gì đi. Ý ban đầu là cửa sổ cài đặt và khóa cất trong Keychain; chừng nào các tiệm tự dựng buồng thì làm lại cách đó.
 
 Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 
@@ -131,17 +132,32 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 |---|---|---|
 | `packages.json` | `prints`: loại tờ và số tờ | Bây giờ chỉ có câu chữ cho khách đọc, máy không hiểu được |
 | Bảng giá món mua thêm (đã có) | hai món `reshoot_1` và `reshoot_3`: giá và số tấm (`shots`) | Máy chủ tính tiền, không tin giá từ buồng |
-| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints` | Đổi gói thì không phải cập nhật app |
+| Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints` | Đổi gói thì không phải cập nhật app. Trong lúc chờ, app giữ một bản riêng, có bài kiểm so với `packages.json` |
 | `CreateAddonOrderRequest` (đã có) | `sessionId`, không bắt buộc; hai món chụp lại thì phải có | Để biết in thêm hay chụp lại cho phiên nào, và giữ mỗi phiên chụp lại một lần |
 
 | Lúc nào | Mất mạng thì sao |
 |---|---|
 | Đổi mã vé | Phải có mạng nội bộ tới máy chủ. Không được thì báo gọi nhân viên |
 | Đang chụp, chọn ảnh | Không cần mạng |
-| Mua thêm | Không gọi được thì ẩn bước này, phiên vẫn xong bình thường |
+| Mua thêm | Không gọi được thì bước này báo khách hỏi ở quầy, phiên vẫn xong bình thường |
+| In, ảnh số | Nằm chờ trên ổ cứng của buồng, có mạng lại thì gửi, kể cả sau khi mở lại app. Khách không phải đợi |
 
 - Mã sai, khóa buồng sau 5 lần sai: hiện đúng lời của hợp đồng, có đếm số giây phải chờ.
 - Mã vé không được ghi vào nhật ký.
+
+**Cách làm ngày 25/12.** Mọi thứ trong danh sách này là đề xuất, PO chưa chốt.
+
+- Tệp `booth.json` viết sai thì không ai vào được, để không có ai lỡ chụp miễn phí. Menu "Máy chủ" nói sai ở mục nào, không bao giờ hiện nội dung bên trong.
+- Gói trên vé quyết định loại giấy và số kiểu. Chỉ hiện những khung hợp loại giấy đó. Gói không giới hạn thì dừng ở 40 tấm, vì tấm nào cũng nằm trong bộ nhớ tới hết lượt.
+- Gói có nhiều tờ thì in cùng một tờ bấy nhiêu lần. Chọn khung và ảnh riêng cho từng tờ làm sau.
+- Nút ở bước chọn ảnh ghi "Chọn xong, in ảnh" và bấm là xong hẳn: tờ in đi tới máy in trong lúc khách đi tiếp. Khách cũng không quay lại được từ màn chọn khung về màn nhập mã, hay từ màn cuối.
+- Lệnh in nào cũng có một mã, tạo đúng một lần và cất trên ổ cứng trước lần gửi đầu tiên. Gửi lại bao nhiêu lần cũng chỉ in một lần.
+- In thêm một tấm là một tờ 4x6 giống tờ trong gói. Ảnh số chỉ bán khi gói chưa có và tiệm đã có trang tải ảnh.
+- Đơn chưa trả tiền thì khách vẫn đi tiếp được. App hỏi thăm đơn đó trong 12 giờ; tiền về là in, kể cả khi trong buồng đã là khách khác.
+- Ảnh gửi đi là JPEG, đúng chiều, không kèm nơi chụp. Lượt khách được khép lại khi khách tới màn cuối, hoặc trễ nhất 30 phút sau đó nếu còn chờ tiền ảnh số. Tiền về trễ hơn nữa (tới 12 tiếng) thì app báo lại cho máy chủ, ảnh số vẫn mở.
+- Việc nào máy chủ từ chối (400, 409, 413) thì để riêng và vẫn nằm trên ổ cứng. Menu "Máy chủ" cho biết có mấy việc và cho gửi lại. Mọi lỗi khác thì thử lại sau 1, 2, 5 rồi cứ 10 giây một lần.
+
+**Còn chờ phần khác:** dịch vụ in, dịch vụ nhận ảnh số, và hai đường của chúng trong cổng API. Trong lúc chưa có, ảnh in và ảnh số nằm chờ trong buồng rồi tự đi sau. Chụp lại đã có trong hợp đồng, nhưng cách chạy trong buồng chưa chốt nên app chưa bán.
 
 ## 9. Camera
 
@@ -198,6 +214,8 @@ Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó 
 2. **Đồng hồ**: chọn khung có tính vào giờ chụp không, mua thêm và hai câu hỏi đồng ý có tính vào giờ chọn không (mục 4).
 3. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
 4. **Tắt ngang giữa phiên**: có hỏi tiếp tục phiên dở không, trong bao lâu; giữ ảnh trên máy bao nhiêu ngày (mục 7).
+5. **Gói có nhiều tờ**: khách được chọn khung và ảnh khác nhau cho từng tờ, hay in cùng một tờ nhiều lần (mục 8).
+6. **Hủy đơn mua thêm**: khách đổi ý thì đơn chưa trả tiền vẫn nằm trên bảng nhân viên tới khi nhân viên hủy. Có cho buồng tự hủy không (mục 8).
 
 Đã chốt ngày 23/12: nhiều mẫu khung do PO thiết kế; có chụp lại, trả thêm tiền, rẻ hơn giá vé; ảnh in đúng chiều thật.
 

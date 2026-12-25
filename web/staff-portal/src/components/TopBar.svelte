@@ -9,11 +9,10 @@
     status: StaffStatus | null;
     connected: boolean;
     lastUpdateIso: string | null;
-    hasOpenShift: boolean;
     onManual: () => void;
   }
 
-  let { status, connected, lastUpdateIso, hasOpenShift, onManual }: Props = $props();
+  let { status, connected, lastUpdateIso, onManual }: Props = $props();
 
   let tick = $state(0);
 
@@ -59,19 +58,13 @@
   >
     {conn}
   </div>
-  {#if hasOpenShift}
-    <button
-      type="button"
-      class="roomio-button"
-      style="margin-left: auto"
-      data-testid="manual-ticket-btn"
-      onclick={onManual}
-    >
-      {copy.manualTicket}
-    </button>
-  {:else}
-    <span class="staff-no-shift-msg" style="margin-left: auto" data-testid="manual-no-shift">
-      {copy.noOpenShiftCash}
-    </span>
-  {/if}
+  <button
+    type="button"
+    class="roomio-button"
+    style="margin-left: auto"
+    data-testid="manual-ticket-btn"
+    onclick={onManual}
+  >
+    {copy.manualTicket}
+  </button>
 </header>

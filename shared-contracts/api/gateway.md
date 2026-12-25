@@ -19,8 +19,10 @@ Payment thật và dịch vụ khác nằm sau gateway; trang chỉ biết base 
 | Loại | Được gọi đường dẫn bắt đầu bằng |
 |---|---|
 | `pos-ipad` | `/api/payment/pos/` |
-| `staff-pc` | `/api/payment/staff/` |
-| `booth` | `/api/payment/booth/` |
+| `staff-pc` | `/api/payment/staff/`, `/api/print/staff/` |
+| `booth` | `/api/payment/booth/`, `/api/print/booth/`, `/api/media/booth/` |
+
+Gateway cắt bỏ `/api/payment`, `/api/print` hoặc `/api/media` rồi gửi phần còn lại tới dịch vụ đó. Hợp đồng của các dịch vụ phía sau: [`booth.md`](booth.md), [`print.md`](print.md), [`media.md`](media.md).
 
 Thiết bị lạ, thiếu khóa, hoặc khóa bị thu hồi → lỗi gateway `unauthorized_device`. Thiết bị hợp lệ nhưng sai tiền tố → `forbidden_route`.
 
@@ -49,9 +51,11 @@ Dịch vụ upstream không được tin danh tính thiết bị từ trình duy
 | Mỗi thiết bị đã biết | giới hạn lưu lượng API theo máy |
 | Mỗi địa chỉ client không có khóa hợp lệ | làm chậm đoán khóa |
 | Mỗi thiết bị trên `POST .../reveal-pin` | giới hạn chặt hơn chống dò PIN |
-| Kích thước body request | từ chối body vượt cấu hình |
+| Kích thước body request | từ chối body vượt cấu hình: 1 MB, riêng `/api/print/` là 20 MB và `/api/media/` là 200 MB |
 
-Khi vượt giới hạn: HTTP 429, mã `rate_limited`, và `Retry-After` (giây).
+Khi gọi quá nhanh: HTTP 429, mã `rate_limited`, và `Retry-After` (giây). Khi body quá lớn: HTTP 413, `request_too_large`.
+
+Mỗi route có thể có giới hạn body riêng và thời gian chờ trả lời riêng (`/api/media/`: 120 giây, còn lại: 10 giây). Gateway chuyển body đi từng phần, không giữ cả tấm ảnh hay video trong bộ nhớ. Thời gian chờ trả lời chỉ tính từ lúc đã gửi hết body cho dịch vụ, nên gửi file chậm không bị coi là dịch vụ chậm.
 
 ## Lỗi do gateway tạo
 
@@ -83,4 +87,8 @@ Khi gateway cũng phục vụ trang build sẵn, các trang đó không cần CO
 
 ## Kênh live (SSE)
 
-`GET .../events` dưới route payment được proxy không giới hạn thời gian phản hồi; ghi được flush ngay. Gateway không chèn ping; dịch vụ payment làm (xem hợp đồng pos và staff).
+`GET .../events` dưới mọi route (payment và print đều có) được proxy không giới hạn thời gian phản hồi; ghi được flush ngay. Gateway không chèn ping; dịch vụ phía sau làm (xem hợp đồng pos, staff và print).
+
+## Gateway ghi gì vào log (đề xuất)
+
+Mỗi lượt gọi một dòng: phương thức, đường dẫn, mã trả lời, thời gian, id thiết bị, id request. Không bao giờ ghi khóa thiết bị. Dưới `/api/media/`, đường dẫn có mã lượt chụp, là thứ mở được ảnh của khách, nên chỉ ghi 4 ký tự đầu.

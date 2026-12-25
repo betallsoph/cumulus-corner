@@ -12,7 +12,7 @@ OpenAPI: `shared-contracts/api/print.openapi.yaml`. Kiểu dữ liệu: `shared-
 
 - Địa chỉ gốc cho buồng: cổng của tiệm cộng `/api/print/booth`. Cho bảng nhân viên: cổng của tiệm cộng `/api/print/staff`.
 - Mọi lời gọi gửi kèm `Authorization: Device <khóa>`, cổng lo kiểm. Số buồng lấy từ mã thiết bị theo thiết lập của `print-worker`, buồng **không** tự gửi lên.
-- **Mỗi lệnh chỉ in một lần.** Buồng tự tạo mã lệnh (UUID) trước lần gửi đầu và giữ nguyên mã đó. Gửi lại cùng một mã thì không in thêm lần nữa.
+- **Mỗi lệnh chỉ in một lần.** Buồng tự tạo mã lệnh (UUID) trước lần gửi đầu và giữ nguyên mã đó. Gửi lại cùng một mã thì không in thêm lần nữa. Câu trả lời ghi mã bằng chữ thường.
 
 | HTTP | `code` | Khi nào |
 |---|---|---|
@@ -47,7 +47,7 @@ interface PrintJob {
   startedAt: string | null;
   finishedAt: string | null;
   reprintOf: string | null;      // lệnh đầu, khi kind là "reprint"
-  note: string | null;           // vì sao nhân viên in lại hoặc hủy
+  note: string | null;           // vì sao nhân viên in lại hoặc hủy; lúc kẹt có thể ghi nhân viên cần coi gì
 }
 
 interface PrinterStatus {
@@ -59,11 +59,14 @@ interface PrinterStatus {
   trayCapacity: number;
   paperLow: boolean;
   inks: { name: string; percent: number | null }[];
-  waitingJobs: number;
+  waitingJobs: number;           // cả tiệm chung một hàng, nên máy in nào cũng hiện cùng một số
 }
 ```
 
 - `waiting`: đã nhận và cất rồi, chưa giao cho máy in nào. `printing`: máy in đang giữ. `stuck`: cần nhân viên; nhân viên xử xong máy in thì chính lệnh đó tự chạy tiếp, chuyển về `printing` rồi `done`.
+- `too_slow`: một tờ in lâu hơn mức đặt trong thiết lập (60 giây). Mỗi tờ trong lệnh có 60 giây riêng.
+- `unknown` kèm `note`: không ai biết chắc tờ giấy đã ra chưa (ví dụ cúp điện ngay lúc đang in). `print-worker` không bao giờ tự in lại tờ đó. Nhân viên coi khay giấy ra: chưa có thì gọi `retry`, có rồi thì gọi `cancel`.
+- Không máy in nào in được suốt 60 giây thì lệnh đang đợi cũng chuyển qua `stuck`, với `printerId: null`. Máy in chạy lại thì các lệnh đó tự chạy tiếp.
 - L8050 có thể không báo được trong khay còn mấy tờ, nên `sheetsLeft` là số đếm: đầy khi nhân viên bấm "đã nạp giấy", mỗi tờ in ra thì trừ một. `paperLow` bật ở mức đặt trong thiết lập (mặc định còn 2 trên 20 tờ).
 
 ## 3. Đường gọi của buồng
@@ -82,14 +85,16 @@ interface PrinterStatus {
 | Lời gọi | Gửi | Trả về |
 |---|---|---|
 | `GET {API}/jobs?day=YYYY-MM-DD` | | 200 `{ jobs: PrintJob[] }`, mới nhất trước; danh sách hôm nay có cả lệnh cũ chưa xong |
-| `POST {API}/jobs/{id}/retry` | | 200 `PrintJob`; chỉ khi đang `stuck`; máy in làm mất lệnh thì giao lại; 409 |
+| `POST {API}/jobs/{id}/retry` | | 200 `PrintJob`; chỉ khi đang `stuck`; máy in làm mất lệnh thì giao lại, máy in còn giữ lệnh thì không đổi gì; 409 |
 | `POST {API}/jobs/{id}/reprint` | `{ copies: number, note: string }` | 201 một `PrintJob` mới có `kind: "reprint"`; 409 nếu lệnh đầu chưa `done` hay `stuck`; 410 |
 | `POST {API}/jobs/{id}/cancel` | `{ note: string }` | 200 `PrintJob`; 409 nếu đã `done` hoặc `cancelled` |
 | `GET {API}/printers` | | 200 `{ printers: PrinterStatus[] }` |
 | `POST {API}/printers/{id}/paper-loaded` | `{ sheets: number }` | 200 `PrinterStatus` |
 | `GET {API}/events` | | kênh báo liền tay ở dưới |
 
-Kênh báo liền tay theo đúng luật của hợp đồng bảng nhân viên (`: ping` mỗi 15 giây, nối lại sau 1, 2, 5, 10 giây):
+- `note` dài từ 1 tới 300 ký tự. `copies` từ 1 tới 12. `sheets` là số tờ đang có trong khay, từ 1 tới `trayCapacity`.
+
+Kênh báo liền tay theo đúng luật của hợp đồng bảng nhân viên (`: ping` mỗi 15 giây, nối lại sau 1, 2, 5, 10 giây). Bảng vừa nối vào thì máy chủ gửi trước một tin `printer` cho mỗi máy in:
 
 ```
 event: print_job

@@ -1,0 +1,16 @@
+{
+  "$schema": "../download-api/node_modules/wrangler/config-schema.json",
+  // Serves web/download-portal/dist. No code of its own: files only, and index.html for every /s/<code>.
+  "name": "cumulus-download-page",
+  "compatibility_date": "2026-12-16",
+  // When the shop has a domain, fill this in and take workers_dev out:
+  // "routes": [{ "pattern": "photos.example.com", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../../web/download-portal/dist",
+    "not_found_handling": "single-page-application"
+  },
+  // Request logs would hold the customer's code.
+  "observability": { "enabled": false }
+}

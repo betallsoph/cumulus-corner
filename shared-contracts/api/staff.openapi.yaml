@@ -219,10 +219,42 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /repeat-offers:
+    post:
+      operationId: staffRepeatOffer
+      summary: Prices of another round the same day, by the code of a used ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/pos.schema.json#/$defs/RepeatOfferRequest"
+      responses:
+        "200":
+          description: RepeatOffer
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/RepeatOffer"
+        "404":
+          description: repeat_code_not_usable
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: too_many_attempts, with Retry-After
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
   /tickets:
     post:
       operationId: createManualTicket
-      summary: Create manual cash ticket
+      summary: Sell a ticket by hand, for cash or by bank transfer
       requestBody:
         required: true
         content:
@@ -231,13 +263,31 @@ paths:
               $ref: "../schemas/staff.schema.json#/$defs/ManualTicketRequest"
       responses:
         "201":
-          description: New order and handover
+          description: New order; the handover is null for a transfer, whose money is still to come
           content:
             application/json:
               schema:
-                $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
+                $ref: "../schemas/staff.schema.json#/$defs/ManualTicketResponse"
+        "404":
+          description: repeat_code_not_usable
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
         "409":
-          description: no_open_shift
+          description: no_open_shift (cash only)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: too_many_attempts, with Retry-After
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "503":
+          description: payment_offline (transfer only)
           content:
             application/json:
               schema:

@@ -6,7 +6,9 @@ Vietnamese version: [`README.md`](README.md). The two versions match section by 
 
 **Part 2** — shifts and cash reconciliation; add-on orders from booths (extra prints, digital files and video upgrade): open and close shift, cash tied to the open shift, add-on cards in needs-action, red banner when the difference hits the report threshold.
 
-Runs on mock data until `VITE_STAFF_API` points at api-gateway.
+**Printing**: the printers in the shop, a card for every stuck print job, and today's print jobs to reprint one.
+
+Runs on mock data until `VITE_STAFF_API` points at api-gateway. `VITE_PRINT_API` is the address of the print service, for example `/api/print/staff`. With both empty the printers are mock ones too; with only `VITE_STAFF_API` set the board shows no printing.
 
 Staff-facing copy is in `src/copy.ts` (Vietnamese). Temporary numbers are in `src/config.ts` (including `addonWaitingWarnMin`: minutes before an awaiting-collection add-on card changes reminder color).
 
@@ -34,6 +36,20 @@ Through the gateway: run `api-gateway/scripts/dev-up.sh`, open the staff board l
 
 The difference report threshold (default 10,000 VND) and recipient list live in fake payment settings (`discrepancyThresholdVnd`, `reportRecipients`); they are not hard-coded in the board.
 
+## Tickets sold by hand
+
+- **Create manual ticket** asks for the package, the number of people and how the customer pays. Cash needs an open shift; transfer does not.
+- Transfer: a large QR code for the customer, with amount, account and transfer note. When the money is in, the ticket code shows by itself. Closing the window keeps the order: select it in the list and tap **Show QR code**, or **Cancel**.
+- An old ticket code of the same day lowers the price by 20 percent, once for each old ticket. In the mock the old code is `246810`.
+- Mock: the customer pays after 10 seconds. The mock QR code has a wrong checksum on purpose, so no bank app takes it.
+
+## Printing
+
+- The right column shows each printer: state, sheets left, low paper, inks if known, waiting jobs. **Paper loaded** asks how many sheets are in the tray.
+- A stuck job is a card at the top of the needs-action column: what is wrong, what to do, and **Try again**, **Reprint** (reason, 1 to 12 copies), **Cancel print** (reason). Once the printer is fixed the job goes on by itself.
+- **Today's prints** opens the list of the day.
+- If the print service does not answer, a red line says so, what was known stays on screen, and the rest of the board keeps working.
+
 ## Add-on orders from booths
 
 - The booth creates orders (extra print 15,000 VND each, digital files and video upgrade 10,000 VND, 1 more shot 15,000 VND or 3 more shots 20,000 VND — from `shared-contracts/data/addons.json` on the server).
@@ -57,6 +73,18 @@ The difference report threshold (default 10,000 VND) and recipient list live in 
 | `zalo-fail` | Zalo send failures on some rows |
 | `unauthorized` | Device not authorized (401) |
 
+## Mock printers (`?print=`, together with `?demo=`)
+
+| Code | Situation |
+|---|---|
+| `ok` | Printer ready, 14 of 20 sheets (default) |
+| `low` | 2 sheets left |
+| `busy` | One job printing, one waiting |
+| `paper-empty`, `paper-jam`, `cover-open`, `ink-empty`, `printer-offline`, `too-slow`, `unknown` | One job stuck for this reason |
+| `all-stuck` | A stuck job for every reason, to read all the cards |
+| `down` | The print service does not answer |
+| `none` | A shop without printers |
+
 ## Simulation panel (`&panel=1`)
 
 Same part 1 buttons (orders, iPad, bank, stream, …). Additional buttons:
@@ -65,16 +93,20 @@ Same part 1 buttons (orders, iPad, bank, stream, …). Additional buttons:
 |---|---|
 | Add cash add-on order | One booth order awaiting cash collection |
 | Add QR add-on order | Order awaiting QR payment (mock auto-pays after a few seconds) |
+| Vé tay: tiền về đủ, Vé tay: tiền về thiếu | The newest hand-sold transfer gets the right amount, or too little |
+| Máy in: (9 buttons), Phần in bật/tắt | Add a print job, stop the printer for one reason, make it work again, print service off or on |
 
-You must **open a shift** on the board (or via API) before collecting cash or creating manual tickets.
+You must **open a shift** on the board (or via API) before collecting cash or creating manual tickets for cash.
 
 ## API contract
 
-Staff: [`shared-contracts/api/staff.en.md`](../../../shared-contracts/api/staff.en.md), OpenAPI [`staff.openapi.yaml`](../../../shared-contracts/api/staff.openapi.yaml), schemas in [`shared-contracts/schemas/staff.schema.json`](../../../shared-contracts/schemas/staff.schema.json) — adds `shift`, `addons`, `alerts`, and live events `shift`, `addon`, `alert`.
+Staff: [`shared-contracts/api/staff.en.md`](../../shared-contracts/api/staff.en.md), OpenAPI [`staff.openapi.yaml`](../../shared-contracts/api/staff.openapi.yaml), schemas in [`shared-contracts/schemas/staff.schema.json`](../../shared-contracts/schemas/staff.schema.json) — adds `shift`, `addons`, `alerts`, and live events `shift`, `addon`, `alert`.
 
-Booth (create add-ons through the gateway): [`shared-contracts/api/booth.en.md`](../../../shared-contracts/api/booth.en.md), [`booth.openapi.yaml`](../../../shared-contracts/api/booth.openapi.yaml).
+Printing: [`shared-contracts/api/print.en.md`](../../shared-contracts/api/print.en.md), section 4.
 
-Add-on prices: [`shared-contracts/data/addons.json`](../../../shared-contracts/data/addons.json).
+Booth (create add-ons through the gateway): [`shared-contracts/api/booth.en.md`](../../shared-contracts/api/booth.en.md), [`booth.openapi.yaml`](../../shared-contracts/api/booth.openapi.yaml).
+
+Add-on prices: [`shared-contracts/data/addons.json`](../../shared-contracts/data/addons.json).
 
 ## Keyboard shortcuts
 
@@ -88,13 +120,14 @@ Add-on prices: [`shared-contracts/data/addons.json`](../../../shared-contracts/d
 
 ## Size budget (production build)
 
-Run `npm run size` with `VITE_STAFF_API=/api/payment/staff`. Caps: 120 KB JS, 20 KB CSS gzip. Re-run on your branch after part 2 for current numbers.
+`npm run size` builds with `VITE_STAFF_API=/api/payment/staff` and `VITE_PRINT_API=/api/print/staff`, and also checks that no mock data is in the build. Caps: 120 KB JS, 20 KB CSS gzip. On 26/12: 68.7 KB JS and 7.6 KB CSS.
 
 ## Library versions (`package.json`)
 
 | Package | Version |
 |---|---|
 | svelte | 5.61.1 |
+| qrcode-generator | ^2.0.4 |
 | @sveltejs/kit | ^3.5.3 |
 | vite | ^8.4.0 |
 | typescript | ~6.0.3 |
@@ -104,6 +137,6 @@ Run `npm run size` with `VITE_STAFF_API=/api/payment/staff`. Caps: 120 KB JS, 20
 
 ## Plan reference
 
-Part 1: [`docs/plans/03-bang-nhan-vien.en.md`](../../../docs/plans/03-bang-nhan-vien.en.md) sections 12–13; ticket page alignment in [`docs/plans/02-trang-mua-ve.en.md`](../../../docs/plans/02-trang-mua-ve.en.md) section 12.
+Part 1: [`docs/plans/03-bang-nhan-vien.en.md`](../../docs/plans/03-bang-nhan-vien.en.md) sections 12–13; ticket page alignment in [`docs/plans/02-trang-mua-ve.en.md`](../../docs/plans/02-trang-mua-ve.en.md) section 12.
 
-Part 2: [`docs/plans/06-bang-nhan-vien-phan-2.en.md`](../../../docs/plans/06-bang-nhan-vien-phan-2.en.md).
+Part 2: [`docs/plans/06-bang-nhan-vien-phan-2.en.md`](../../docs/plans/06-bang-nhan-vien-phan-2.en.md).

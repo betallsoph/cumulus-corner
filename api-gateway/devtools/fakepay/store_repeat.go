@@ -91,6 +91,7 @@ func (s *Store) holdRepeatDiscountLocked(usedOrderID, orderID string) {
 		rec.staffJSON["status"] = "cancelled"
 		rec.staffJSON["needsAction"] = false
 		rec.staffJSON["needsActionReason"] = nil
+		rec.staffJSON["bank"] = nil
 		history, _ := rec.staffJSON["history"].([]any)
 		rec.staffJSON["history"] = append(history, map[string]any{
 			"at": s.now().Format(time.RFC3339), "action": "cancelled", "note": "Khách đặt lại đơn giảm giá", "by": nil,

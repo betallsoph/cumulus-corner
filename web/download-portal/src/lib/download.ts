@@ -40,6 +40,8 @@ const state = {
   payment: null as UnlockPayment | null,
   paymentStatus: null as "pending" | "paid" | "expired" | null,
   unlockBusy: false,
+  /** The server said that nothing can be bought here. */
+  unlockClosed: false,
   copiedKey: null as string | null,
   processingTimer: null as ReturnType<typeof setInterval> | null,
   unlockTimer: null as ReturnType<typeof setInterval> | null,
@@ -105,14 +107,15 @@ function renderExpiredBody() {
 function renderLockedBanner() {
   const banner = el("locked-banner");
   const s = state.session;
-  if (!s?.unlock) {
+  if (s?.status !== "locked") {
     banner.hidden = true;
     return;
   }
   banner.hidden = false;
-  banner.textContent = tr("lockedBanner", {
-    amount: formatVnd(s.unlock.amount, state.lang),
-  });
+  banner.textContent =
+    s.unlock && !state.unlockClosed
+      ? tr("lockedBanner", { amount: formatVnd(s.unlock.amount, state.lang) })
+      : tr("unlockClosed");
 }
 
 function renderGrid() {
@@ -166,6 +169,7 @@ function renderUnlockBtn() {
   const btn = el<HTMLButtonElement>("unlock-btn");
   btn.disabled = state.unlockBusy;
   const amount = state.session?.unlock?.amount;
+  btn.hidden = amount == null || state.unlockClosed;
   if (amount == null) return;
   btn.textContent = tr("unlock", { amount: formatVnd(amount, state.lang) });
 }
@@ -177,7 +181,8 @@ function openFullView(file: DownloadFile) {
   const media = el("overlay-media");
   media.replaceChildren();
   let mediaEl: HTMLElement;
-  if (file.kind === "video") {
+  // Until the customer buys, a video is only a watermarked picture of it.
+  if (file.contentType.startsWith("video/")) {
     const video = document.createElement("video");
     video.src = file.url;
     video.controls = true;
@@ -304,7 +309,10 @@ async function openUnlockSheet() {
   } catch (e) {
     const kind = readDownloadApiErrorKind(e);
     if (kind === "too-many") showScreen("too-many");
-    else if (kind !== "conflict") showScreen("network");
+    else if (kind === "unavailable") {
+      state.unlockClosed = true;
+      renderLockedBanner();
+    } else if (kind !== "conflict") showScreen("network");
   } finally {
     state.unlockBusy = false;
     renderUnlockBtn();
@@ -414,7 +422,8 @@ export function startDownloadPage() {
   wireCopyButtons();
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && state.screen === "processing") void loadSession();
+    // Back from another app or from the counter: the photos may be open by now.
+    if (!document.hidden && (state.screen === "processing" || state.screen === "locked")) void loadSession();
     syncTimers();
   });
 

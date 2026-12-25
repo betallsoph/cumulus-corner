@@ -2,16 +2,19 @@
   import { copy } from "../copy.ts";
   import { noteMaxLength } from "../config.ts";
   import { ApiError } from "../api/errors.ts";
+  import { errorText } from "../errorText.ts";
 
   interface Props {
     open: boolean;
     title: string;
     needsNote: boolean;
+    /** Words for errors when the question is not about an order. */
+    errors?: Record<string, string>;
     onConfirm: (note: string | null) => Promise<void>;
     onClose: () => void;
   }
 
-  let { open, title, needsNote, onConfirm, onClose }: Props = $props();
+  let { open, title, needsNote, errors, onConfirm, onClose }: Props = $props();
 
   let note = $state("");
   let error = $state<string | null>(null);
@@ -25,13 +28,11 @@
       await onConfirm(needsNote ? note.trim() : null);
       onClose();
     } catch (e) {
-      if (e instanceof ApiError) {
-        if (e.kind === "conflict") error = copy.errorConflict;
-        else if (e.kind === "invalid") error = e.message || copy.errorInvalid;
-        else if (e.kind === "notFound") error = copy.errorNotFound;
-        else if (e.kind === "unauthorized") error = copy.unauthorized;
-        else error = copy.errorRetry;
-      } else error = copy.errorRetry;
+      // The payment service says in Vietnamese what is wrong with a request.
+      error =
+        e instanceof ApiError && e.kind === "invalid" && e.message
+          ? e.message
+          : errorText(e, errors);
     } finally {
       busy = false;
     }

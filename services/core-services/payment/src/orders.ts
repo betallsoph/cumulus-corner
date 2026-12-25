@@ -1,8 +1,9 @@
+import type { Package } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Queryable, type Tx } from "./db.ts";
 import { ApiError, invalidRequest, invalidState, noOpenShift, orderNotFound } from "./errors.ts";
 import { newId } from "./ids.ts";
-import { keepRequest, requireBank } from "./qr.ts";
+import { keepRequest, requireBank, type IssuedQr } from "./qr.ts";
 import { checkRepeatCode, repeatPrice, takeRepeatDiscount } from "./repeat.ts";
 import { addCashEntry, lockOpenShift, queueShiftState } from "./shifts.ts";
 import { issueTicket, type TicketRow } from "./tickets.ts";
@@ -74,6 +75,15 @@ async function viewOrder(q: Queryable, shopCode: string, id: string): Promise<Or
 
 const iso = (text: string) => new Date(text).toISOString();
 
+const bankJson = (o: OrderRow) =>
+  o.bank_qr_payload
+    ? {
+        qrPayload: o.bank_qr_payload,
+        transferNote: o.bank_transfer_note,
+        expiresAt: o.bank_expires_at!.toISOString(),
+      }
+    : null;
+
 /** What the ticket page sees. The PIN is here because the customer reads it on the iPad. */
 function posJson(o: OrderView) {
   const t = o.ticket;
@@ -90,13 +100,7 @@ function posJson(o: OrderView) {
     zaloPhone: o.zalo_phone,
     createdAt: o.created_at.toISOString(),
     expiresAt: o.expires_at.toISOString(),
-    bank: o.bank_qr_payload
-      ? {
-          qrPayload: o.bank_qr_payload,
-          transferNote: o.bank_transfer_note,
-          expiresAt: o.bank_expires_at!.toISOString(),
-        }
-      : null,
+    bank: bankJson(o),
     // The code is erased after use or expiry, and a ticket without its code is no use on the iPad.
     ticket: t?.pin
       ? { queueNumber: t.queueNumber, pin: t.pin, issuedAt: iso(t.issuedAt), expiresAt: iso(t.expiresAt) }
@@ -131,6 +135,8 @@ function staffJson(o: OrderView) {
     zalo: o.zalo,
     createdAt: o.created_at.toISOString(),
     expiresAt: o.expires_at.toISOString(),
+    // The customer of a hand-sold order scans it on the staff screen, and only while it waits for the money.
+    bank: o.source === "manual" && o.status === "awaiting_payment" ? bankJson(o) : null,
     payments: o.payments.map((p) => ({ ...p, at: iso(p.at) })),
     ticket: t
       ? {
@@ -215,6 +221,48 @@ function findPackage(ctx: Ctx, packageId: string, people: number) {
   return pkg;
 }
 
+interface NewOrder {
+  id: string;
+  number: number;
+  code: string;
+  source: OrderRow["source"];
+  deviceId: string | null;
+  status: "awaiting_payment" | "awaiting_cash" | "paid";
+  method: "bank" | "cash";
+  pkg: Package;
+  people: number;
+  amountVnd: number;
+  lang: Lang;
+  /** Only with the customer's consent. */
+  phone: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+  qr: IssuedQr | null;
+  repeatCode?: string;
+  note: string | null;
+  by: string | null;
+}
+
+async function insertOrder(ctx: Ctx, tx: Tx, o: NewOrder): Promise<void> {
+  const waitsForCash = o.status === "awaiting_cash";
+  await tx.query(
+    `INSERT INTO orders (id, shop_code, number, code, source, device_id, status, method, package_id, people,
+       amount_vnd, lang, zalo_phone, zalo_consent_at, created_at, expires_at,
+       bank_qr_payload, bank_transfer_note, bank_expires_at, needs_action, needs_action_reason, discount_vnd)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
+    [
+      o.id, ctx.settings.shop.code, o.number, o.code, o.source, o.deviceId, o.status, o.method, o.pkg.id, o.people,
+      o.amountVnd, o.lang, o.phone, o.phone ? o.createdAt : null, o.createdAt, o.expiresAt,
+      o.qr?.payload ?? null, o.qr?.note ?? null, o.qr ? qrExpiry(ctx) : null,
+      waitsForCash, waitsForCash ? "awaiting_cash" : null, o.pkg.priceVnd - o.amountVnd,
+    ],
+  );
+  if (o.repeatCode) await takeRepeatDiscount(ctx, tx, o.repeatCode, o.id);
+  if (o.qr) await keepRequest(ctx, tx, { orderId: o.id }, o.qr);
+  await addHistory(ctx, tx, o.id, "created", o.note, o.by);
+  queueOrder(ctx, tx, o.id);
+}
+
 export interface CreateOrder {
   packageId: string;
   people: number;
@@ -230,36 +278,24 @@ export async function createOrder(ctx: Ctx, deviceId: string, req: CreateOrder):
   if (req.method === "bank") requireBank(ctx);
   const pkg = findPackage(ctx, req.packageId, req.people);
   if (req.repeatCode) await checkRepeatCode(ctx, deviceId, req.repeatCode);
-  const amount = req.repeatCode ? repeatPrice(ctx, pkg) : pkg.priceVnd;
-  const now = ctx.clock();
-  // Without consent the number is not kept at all.
-  const phone = req.zaloConsent ? req.zaloPhone : null;
+  const amountVnd = req.repeatCode ? repeatPrice(ctx, pkg) : pkg.priceVnd;
+  const createdAt = ctx.clock();
+  const expiresAt = addMs(createdAt, minutes(ctx.settings.times.orderKeepMinutes));
   const id = newId("ord");
   const cash = req.method === "cash";
-  const expiresAt = addMs(now, minutes(ctx.settings.times.orderKeepMinutes));
   // The provider is asked before the write starts, so a slow one never holds the database. When
   // none of them works the number is lost, which leaves a gap and nothing else.
   const { number, code } = await nextOrderCode(ctx, ctx.pool);
-  const qr = cash ? null : await ctx.qr.make(ctx, code, amount, expiresAt);
-  await withTx(ctx.pool, async (tx) => {
-    await tx.query(
-      `INSERT INTO orders (id, shop_code, number, code, source, device_id, status, method, package_id, people,
-         amount_vnd, lang, zalo_phone, zalo_consent_at, created_at, expires_at,
-         bank_qr_payload, bank_transfer_note, bank_expires_at, needs_action, needs_action_reason, discount_vnd)
-       VALUES ($1, $2, $3, $4, 'ipad', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
-      [
-        id, ctx.settings.shop.code, number, code, deviceId,
-        cash ? "awaiting_cash" : "awaiting_payment", req.method, pkg.id, req.people,
-        amount, req.lang, phone, phone ? now : null, now, expiresAt,
-        qr?.payload ?? null, qr?.note ?? null, qr ? qrExpiry(ctx) : null,
-        cash, cash ? "awaiting_cash" : null, pkg.priceVnd - amount,
-      ],
-    );
-    if (req.repeatCode) await takeRepeatDiscount(ctx, tx, req.repeatCode, id);
-    if (qr) await keepRequest(ctx, tx, { orderId: id }, qr);
-    await addHistory(ctx, tx, id, "created");
-    queueOrder(ctx, tx, id);
-  });
+  const qr = cash ? null : await ctx.qr.make(ctx, code, amountVnd, expiresAt);
+  await withTx(ctx.pool, (tx) =>
+    insertOrder(ctx, tx, {
+      id, number, code, source: "ipad", deviceId, status: cash ? "awaiting_cash" : "awaiting_payment",
+      method: req.method, pkg, people: req.people, amountVnd, lang: req.lang,
+      // Without consent the number is not kept at all.
+      phone: req.zaloConsent ? req.zaloPhone : null,
+      createdAt, expiresAt, qr, repeatCode: req.repeatCode, note: null, by: null,
+    }),
+  );
   return posJson((await viewOrder(ctx.pool, ctx.settings.shop.code, id))!);
 }
 
@@ -452,35 +488,61 @@ export function revealPin(ctx: Ctx, id: string): Promise<Handover> {
   });
 }
 
-/** Ticket sold at the counter while the iPad is out of use. Always cash. */
+export interface ManualTicket {
+  packageId: string;
+  people: number;
+  note: string | null;
+  /** Missing means cash. */
+  method?: "cash" | "bank";
+  repeatCode?: string;
+}
+
+/**
+ * Ticket sold at the counter. Cash is in the drawer already, so the ticket comes at once. A transfer
+ * waits like an order from an iPad, and the money rules issue its ticket.
+ */
 export async function manualTicket(
   ctx: Ctx,
-  req: { packageId: string; people: number; note: string | null },
-): Promise<OrderHandover> {
+  deviceId: string,
+  req: ManualTicket,
+): Promise<{ order: StaffOrder; handover: Handover | null }> {
+  const method = req.method ?? "cash";
+  if (method === "bank") requireBank(ctx);
   const pkg = findPackage(ctx, req.packageId, req.people);
-  const now = ctx.clock();
+  if (req.repeatCode) await checkRepeatCode(ctx, deviceId, req.repeatCode);
   const id = newId("ord");
-  const given = await withTx(ctx.pool, async (tx) => {
+  const createdAt = ctx.clock();
+  const order = {
+    id, source: "manual", deviceId: null, method, pkg, people: req.people,
+    amountVnd: req.repeatCode ? repeatPrice(ctx, pkg) : pkg.priceVnd,
+    lang: "vi", phone: null, createdAt,
+    expiresAt: addMs(createdAt, minutes(ctx.settings.times.orderKeepMinutes)),
+    repeatCode: req.repeatCode, note: req.note, by: STAFF,
+  } as const;
+  const given = method === "bank" ? await waitForTransfer(ctx, order) : await sellForCash(ctx, order);
+  return { order: await getStaffOrder(ctx, id), handover: given };
+}
+
+type HandSold = Omit<NewOrder, "number" | "code" | "status" | "qr">;
+
+async function waitForTransfer(ctx: Ctx, order: HandSold): Promise<null> {
+  const { number, code } = await nextOrderCode(ctx, ctx.pool);
+  const qr = await ctx.qr.make(ctx, code, order.amountVnd, order.expiresAt);
+  await withTx(ctx.pool, (tx) => insertOrder(ctx, tx, { ...order, number, code, status: "awaiting_payment", qr }));
+  return null;
+}
+
+function sellForCash(ctx: Ctx, order: HandSold): Promise<Handover> {
+  return withTx(ctx.pool, async (tx) => {
     const shift = await lockOpenShift(ctx, tx);
     if (!shift) throw noOpenShift();
     const { number, code } = await nextOrderCode(ctx, tx);
-    await tx.query(
-      `INSERT INTO orders (id, shop_code, number, code, source, status, method, package_id, people, amount_vnd,
-         lang, created_at, expires_at)
-       VALUES ($1, $2, $3, $4, 'manual', 'paid', 'cash', $5, $6, $7, 'vi', $8, $9)`,
-      [
-        id, ctx.settings.shop.code, number, code, pkg.id, req.people, pkg.priceVnd, now,
-        addMs(now, minutes(ctx.settings.times.orderKeepMinutes)),
-      ],
-    );
-    await addHistory(ctx, tx, id, "created", req.note, STAFF);
-    await addCashEntry(ctx, tx, shift.id, pkg.priceVnd, "manual_ticket", id);
-    const ticket = await issueTicket(ctx, tx, id);
-    queueOrder(ctx, tx, id);
+    await insertOrder(ctx, tx, { ...order, number, code, status: "paid", qr: null });
+    await addCashEntry(ctx, tx, shift.id, order.amountVnd, "manual_ticket", order.id);
+    const ticket = await issueTicket(ctx, tx, order.id);
     queueShiftState(ctx, tx);
-    return handover({ id, code }, ticket);
+    return handover({ id: order.id, code }, ticket);
   });
-  return { order: await getStaffOrder(ctx, id), handover: given };
 }
 
 /** Closes orders nobody paid for in time. Money that arrives later still finds them. */

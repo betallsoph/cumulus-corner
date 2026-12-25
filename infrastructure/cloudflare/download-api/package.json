@@ -1,0 +1,29 @@
+{
+  "name": "@cumulus-corner/download-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "migrate": "node scripts/migrate.ts",
+    "shop-key": "node scripts/shop-key.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=2 \"test/*.test.ts\"",
+    "test:contract": "node --test test/ingest-contract.test.ts",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.177.0"
+  }
+}

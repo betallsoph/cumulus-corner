@@ -47,8 +47,8 @@ The booth app does not exist yet, so part 2 adds a **fake booth** (a command run
 
 - **Proposal**: each shop has one cash drawer, so each shop has **one open shift** at a time.
 - **Open shift**: the staff member enters the shift person's name and the counted drawer amount. If the previous shift has a counted closing amount, the system compares it with this opening amount: a difference at or above the threshold is reported as a "difference between shifts", a smaller one is recorded. That is how you know which shift the money went missing in.
-- **During the shift**: collected cash counts toward the open shift **at the moment of the tap**, covering: cash ticket orders the staff marks "Collected", manual tickets (manual tickets are always cash), cash add-on orders the staff marks "Collected". Each amount records time, amount and shift id.
-- **Proposal**: with no open shift, the staff cannot mark cash as collected and cannot create manual tickets; the server returns 409 `no_open_shift` and the board shows "Open a shift before collecting cash". That way no cash amount falls outside a shift.
+- **During the shift**: collected cash counts toward the open shift **at the moment of the tap**, covering: cash ticket orders the staff marks "Collected", manual tickets paid in cash (since 26/12 a manual ticket can also be paid by transfer, section 12), cash add-on orders the staff marks "Collected". Each amount records time, amount and shift id.
+- **Proposal**: with no open shift, the staff cannot mark cash as collected and cannot create manual tickets for cash; the server returns 409 `no_open_shift` and the board shows "Open a shift before collecting cash". That way no cash amount falls outside a shift.
 - **Close shift**: the board shows expected cash = opening amount + cash collected in the shift, with the list of every amount so the staff can recount. The staff member enters the counted amount and an optional note. Difference = counted − expected.
   - Difference 0: matched.
   - Non-zero but under the threshold: recorded as a "small difference", not reported.
@@ -130,3 +130,36 @@ Run `api-gateway/scripts/dev-up.sh`, open the staff board, tap "Open shift" and 
 2. Where do real difference reports go: Zalo of the manager and owner, or the area manager app once it exists?
 3. Should a difference between shifts (previous closing count differs from next opening count) be reported as this version proposes?
 4. Customers paying add-ons by code at the booth: same payment gateway as tickets (8.2)?
+
+## 12. Added on 26/12: hand-sold tickets by transfer, and print cards
+
+The first shop has no iPad at the door. Staff sell every ticket on this board, and customers pay cash or scan a transfer code at the counter. The board also shows the printers, following [`print.en.md`](../../shared-contracts/api/print.en.md).
+
+### Hand-sold tickets by transfer
+
+- "Create manual ticket" asks how the customer pays. **Cash** works as before and needs an open shift. **Transfer** needs no shift, because no cash moves: the server makes an order that waits for money, through the same payment providers and money rules as an iPad order (payOS first, SePay as the fallback).
+- The window shows a large QR code with the amount, the account and the transfer note. When the money is in, the ticket code appears by itself.
+- Closing the window loses nothing. The order stays in the list; "Show QR code" opens it again while it is unpaid, and "Cancel" ends it.
+- The 20 percent discount for another round the same day also works here: staff type the old ticket code. The server already had the rule for the iPad, so this was a small field and one new staff route, `POST /repeat-offers`.
+
+**Proposal**, for the PO to confirm:
+
+- Cash is chosen when the window opens.
+- To change a transfer to cash, staff cancel the order and sell again.
+- The QR code stays usable as long as the order is kept, 30 minutes, as on the iPad.
+- Five wrong old codes in a row close the discount box for 5 minutes, the same rule as on the iPad. Tickets at the normal price can still be sold.
+
+### Print cards
+
+- The right column shows each printer: its state, what is wrong, sheets left of the tray, low paper, the inks whose level the printer tells, and how many jobs wait. "Paper loaded" asks how many sheets are in the tray now, with a full tray filled in.
+- Every stuck job is a card in "Needs action" with what to do in plain words, for each reason in the contract: no paper, paper jam, open cover, no ink, printer not connected, too slow, unknown error. Buttons: try again, reprint (reason and 1 to 12 copies) and cancel (reason). The card also shows the note that the print service may send, for example when nobody can know whether a sheet came out.
+- "Today's prints" lists the jobs of the day, to reprint a finished one.
+- Printing has its own address, `VITE_PRINT_API`. If the print service does not answer, one red line says so and the rest of the board keeps working. A board with a real payment address and no print address shows no printing at all, never mock printers.
+
+**Proposal**, for the PO to confirm:
+
+- Stuck jobs stand above the orders in "Needs action", because a stopped printer keeps every booth waiting.
+- A reprint starts at 1 copy, not at the number of the first job.
+- Reprinting a stuck job does not cancel it: the window says that the old one will still print unless it is cancelled.
+
+The gateway lets the staff computer call `/api/print/staff/`, and `api-gateway/scripts/build-dist.sh` builds the board with that address. A reprint request has no id of its own, so sending it again after a broken line may print twice; the board tells staff to look at today's list first. The contract could give a reprint an id, like a job from a booth.

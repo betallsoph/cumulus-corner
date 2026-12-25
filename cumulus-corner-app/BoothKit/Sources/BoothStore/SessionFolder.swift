@@ -30,9 +30,55 @@ public struct SessionFolder: Equatable, Sendable {
         try save(file, as: "photo-\(number).\(isJPEG ? "jpg" : "heic")")
     }
 
+    /// The finished sheet, as customers see it.
+    public static let sheet = "sheet-1.png"
+    /// The same sheet standing up, only there when the sheet itself lies on its side.
+    public static let printerSheet = "sheet-1-printer.png"
+
     /// Replaces the sheet of an earlier choice.
     public func saveSheet(_ file: Data) throws {
-        try save(file, as: "sheet-1.png")
+        try save(file, as: Self.sheet)
+    }
+
+    public func savePrinterSheet(_ file: Data) throws {
+        try save(file, as: Self.printerSheet)
+    }
+
+    /// Name of the picture the printer gets.
+    public var sheetForPrinter: String {
+        has(Self.printerSheet) ? Self.printerSheet : Self.sheet
+    }
+
+    /// The photos as the camera gave them, in the order they were taken.
+    public func photos() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url.path)
+            .compactMap { name in Self.number(ofPhoto: name).map { (name, $0) } }
+            .sorted { $0.1 < $1.1 }
+            .map(\.0)
+    }
+
+    /// 12 for `photo-12.heic`.
+    public static func number(ofPhoto name: String) -> Int? {
+        guard name.hasPrefix("photo-"), let dot = name.lastIndex(of: ".") else { return nil }
+        return Int(name[..<dot].dropFirst("photo-".count))
+    }
+
+    /// Copies for the customers to download, made once and kept next to the originals.
+    public func saveDigital(_ file: Data, as name: String) throws {
+        try FileManager.default.createDirectory(
+            at: url.appending(path: "digital", directoryHint: .isDirectory),
+            withIntermediateDirectories: true)
+        try save(file, as: Self.digital(name))
+    }
+
+    public static func digital(_ name: String) -> String { "digital/\(name)" }
+
+    public func has(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: url.appending(path: name).path)
+    }
+
+    public func read(_ name: String) throws -> Data {
+        try Data(contentsOf: url.appending(path: name))
     }
 
     private func save(_ file: Data, as name: String) throws {

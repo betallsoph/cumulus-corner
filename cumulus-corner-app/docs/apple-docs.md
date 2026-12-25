@@ -8,6 +8,13 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 
 | Trang | Để biết | Đọc lần cuối |
 |---|---|---|
+| [App Transport Security](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity) và [mạng nội bộ](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) | lúc nào được dùng địa chỉ `http` thường | 25/12/2026 |
+| [Quyền dùng mạng nội bộ, TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) | lúc nào macOS hỏi trước khi app gọi máy chủ của tiệm | 25/12/2026 |
+| [Gọi mạng](https://developer.apple.com/documentation/foundation/urlsessionconfiguration/ephemeral), [các header](https://developer.apple.com/documentation/foundation/nsurlrequest) và [câu trả lời giả cho bài kiểm](https://developer.apple.com/documentation/foundation/urlprotocol) | không giữ gì trên ổ cứng, header nào hệ thống giữ riêng | 25/12/2026 |
+| [Vẽ mã QR](https://developer.apple.com/documentation/coreimage/cifilter-swift.class/qrcodegenerator()) và [đọc mã QR](https://developer.apple.com/documentation/vision/detectbarcodesrequest) | bốn mức tự sửa lỗi, cách đọc mới bằng Swift | 25/12/2026 |
+| [Mở và xoay ảnh](https://developer.apple.com/documentation/imageio/kcgimagesourcecreatethumbnailfromimagealways) | ra JPEG đủ cỡ và đúng chiều | 25/12/2026 |
+| [Số ngẫu nhiên an toàn](https://developer.apple.com/documentation/swift/systemrandomnumbergenerator) | để tạo mã của lượt khách | 25/12/2026 |
+| [Các mục cài đặt của Xcode](https://developer.apple.com/documentation/xcode/build-settings-reference) | thêm tệp `Info.plist` bên cạnh phần Xcode tự tạo | 25/12/2026 |
 | [Ghi chú phát hành macOS](https://developer.apple.com/documentation/macos-release-notes) | lỗi đã sửa, lỗi còn đó, thứ sắp bỏ | 25/12/2026: 27, 27.2, 27.3 |
 | [Ghi chú phát hành Xcode](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes) | trình dịch shader, công cụ đo | 25/12/2026: 27, 27.2 |
 | [Sách ngôn ngữ shader](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf) | mục 1.3 ghi có gì mới | 25/12/2026, bản 4.1 ngày 4/6/2026 |
@@ -41,6 +48,11 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 
 - **Chụp ảnh khác với lấy hình video.** Từ macOS 13, app Mac xin được ảnh từ iPhone tới 12MP, còn hình soi gương lớn nhất là 1920 × 1440. App xin cỡ lớn nhất camera cho, và phải xin trước khi mở camera.
 - **iPhone làm camera** cần chung tài khoản Apple với Mac và bật xác thực hai lớp. iPhone phải khóa màn hình và để yên; mở khóa hay nghe điện thoại là hình dừng. Cắm dây hay không dây đều được.
+
+- **Địa chỉ `http` thường trong tiệm** cần mục `NSAllowsLocalNetworking`: từ macOS 14, thiếu mục này thì hệ thống chặn luôn cả số như `192.168.1.10`. Địa chỉ ngoài internet vẫn phải là `https`. Xcode không có mục cài đặt cho khóa này nên nó nằm trong `CumulusCorner-Info.plist`; các mục khác vẫn để Xcode tự tạo.
+- **Từ macOS 15, máy hỏi một lần** trước khi app gọi máy khác trong mạng nội bộ. Gọi lúc chưa trả lời thì có thể bị hụt, nên app chỉ việc thử lại. Gọi vào chính máy đó thì không hỏi.
+- **Apple giữ riêng header `Authorization`** và nói có thể bỏ qua cái app đặt vào. Cổng API cần header này, nên `NetworkTests` gọi thật một lần rồi coi bên kia nhận được gì. Bữa nào bài đó hỏng thì hợp đồng phải đổi qua header khác.
+- **Cách đọc QR cũ là `CIDetector`** đã được thay bằng Vision. App chỉ vẽ mã; Vision đọc lại trong bài kiểm.
 
 ## Chưa đọc được hoặc chưa rõ
 

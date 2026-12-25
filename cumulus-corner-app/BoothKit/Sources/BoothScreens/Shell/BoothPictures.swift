@@ -8,11 +8,28 @@ public final class BoothPictures {
     public var photos: [CGImage] = []
     /// The sheet as it will be printed.
     public var sheet: CGImage?
+    /// The QR code of the bank transfer for the extras.
+    public var payCode: CGImage?
+    /// The QR code to the digital photos, the same as on the print.
+    public var downloadCode: CGImage?
     public var hasCameraProblem = false
 
     public init() {}
 
     func photo(_ number: Int) -> CGImage? {
         photos.indices.contains(number - 1) ? photos[number - 1] : nil
+    }
+}
+
+/// A QR code with a black border, as large as its place allows.
+struct CodeView: View {
+    let code: CGImage
+
+    var body: some View {
+        Image(decorative: code, scale: 1)
+            .resizable()
+            .interpolation(.none)
+            .scaledToFit()
+            .border(.black, width: 2)
     }
 }

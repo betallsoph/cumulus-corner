@@ -47,8 +47,8 @@ App buồng chưa có, nên phần 2 có thêm một **máy buồng giả** (l�
 
 - **Đề xuất**: mỗi tiệm có một két, nên mỗi tiệm chỉ có **một ca đang mở** cùng lúc.
 - **Mở ca**: nhân viên nhập tên người trực ca và số tiền đếm được trong két. Nếu ca trước có số đếm cuối ca, hệ thống so với số đầu ca này: lệch từ ngưỡng trở lên thì báo "lệch giữa hai ca", lệch nhỏ hơn thì ghi lại. Có vậy mới biết tiền hụt ở ca nào.
-- **Trong ca**: tiền mặt thu được tính vào ca đang mở **ngay lúc bấm**, gồm: đơn vé trả tiền mặt nhân viên bấm "Đã thu", vé tay (vé tay luôn là tiền mặt), đơn mua thêm trả tiền mặt nhân viên bấm "Đã thu". Mỗi khoản ghi lại giờ, số tiền, mã ca.
-- **Đề xuất**: chưa mở ca thì không bấm được "Đã thu" tiền mặt và không tạo được vé tay; máy chủ trả 409 `no_open_shift`, bảng hiện "Mở ca trước khi thu tiền mặt". Như vậy không khoản tiền mặt nào nằm ngoài ca.
+- **Trong ca**: tiền mặt thu được tính vào ca đang mở **ngay lúc bấm**, gồm: đơn vé trả tiền mặt nhân viên bấm "Đã thu", vé tay trả tiền mặt (từ 26/12 vé tay còn trả được bằng chuyển khoản, mục 12), đơn mua thêm trả tiền mặt nhân viên bấm "Đã thu". Mỗi khoản ghi lại giờ, số tiền, mã ca.
+- **Đề xuất**: chưa mở ca thì không bấm được "Đã thu" tiền mặt và không tạo được vé tay trả tiền mặt; máy chủ trả 409 `no_open_shift`, bảng hiện "Mở ca trước khi thu tiền mặt". Như vậy không khoản tiền mặt nào nằm ngoài ca.
 - **Đóng ca**: bảng hiện tiền phải có = số đầu ca + tiền mặt thu trong ca, kèm danh sách từng khoản để nhân viên đếm lại. Nhân viên nhập số đếm được và ghi chú nếu có. Lệch = số đếm được − tiền phải có.
   - Lệch bằng 0: khớp.
   - Lệch khác 0 nhưng nhỏ hơn ngưỡng: ghi lại là "lệch nhỏ", không báo.
@@ -130,3 +130,36 @@ Chạy `api-gateway/scripts/dev-up.sh`, mở bảng nhân viên, bấm "Mở ca"
 2. Báo lệch thật gửi qua đâu: Zalo của quản lý và chủ tiệm, hay app quản lý khu vực khi có?
 3. Lệch giữa hai ca (số đếm cuối ca trước khác số đếm đầu ca sau) có cần báo như bản này đề xuất không?
 4. Khách trả đơn mua thêm bằng mã trên máy buồng: dùng chung cổng thanh toán với vé (8.2)?
+
+## 12. Thêm ngày 26/12: vé tay trả bằng chuyển khoản, và thẻ máy in
+
+Tiệm đầu tiên không có iPad ở cửa. Nhân viên bán mọi vé trên bảng này, khách trả tiền mặt hoặc quét mã chuyển khoản ở quầy. Bảng cũng cho thấy máy in, theo hợp đồng [`print.md`](../../shared-contracts/api/print.md).
+
+### Vé tay trả bằng chuyển khoản
+
+- "Tạo vé tay" hỏi khách trả bằng gì. **Tiền mặt** như trước và cần mở ca. **Chuyển khoản** không cần ca, vì không có tiền mặt nào vào két: máy chủ tạo đơn chờ tiền, đi qua đúng các cổng thanh toán và luật tiền của đơn iPad (payOS trước, SePay dự phòng).
+- Hộp hiện mã QR lớn, kèm số tiền, tài khoản và nội dung chuyển khoản. Tiền về thì mã vé tự hiện ra.
+- Đóng hộp không mất gì. Đơn vẫn nằm trong danh sách; "Hiện mã QR" mở lại khi đơn chưa trả, "Hủy" thì bỏ đơn.
+- Giảm 20% cho lượt chụp nữa trong ngày cũng dùng được ở đây: nhân viên gõ mã vé cũ. Máy chủ đã có luật này cho iPad, nên chỉ thêm một ô nhỏ và một đường gọi mới cho nhân viên, `POST /repeat-offers`.
+
+**Đề xuất**, chờ PO xác nhận:
+
+- Mở hộp ra thì đang chọn sẵn tiền mặt.
+- Muốn đổi từ chuyển khoản sang tiền mặt thì hủy đơn rồi bán lại.
+- Mã QR dùng được suốt thời gian giữ đơn là 30 phút, như trên iPad.
+- Gõ sai mã vé cũ năm lần liền thì ô giảm giá khóa 5 phút, cùng luật với iPad. Vé giá thường vẫn bán được.
+
+### Thẻ máy in
+
+- Cột phải hiện từng máy in: trạng thái, đang bị gì, còn bao nhiêu tờ trong khay, sắp hết giấy, những màu mực mà máy in có báo mức, và mấy lệnh đang chờ. "Đã nạp giấy" hỏi trong khay đang có mấy tờ, điền sẵn số đầy khay.
+- Mỗi lệnh in bị dừng là một thẻ ở cột "Cần xử lý", ghi việc cần làm bằng lời dễ hiểu, cho từng lý do trong hợp đồng: hết giấy, kẹt giấy, nắp mở, hết mực, máy in mất kết nối, in lâu quá, lỗi lạ. Nút: thử lại, in lại (có lý do, 1 tới 12 bản) và hủy in (có lý do). Thẻ hiện cả ghi chú mà máy chủ in gửi kèm, ví dụ khi không chắc tờ giấy đã ra chưa.
+- "Danh sách in hôm nay" liệt kê các lệnh in trong ngày, để in lại lệnh đã xong.
+- Phần in có địa chỉ riêng là `VITE_PRINT_API`. Máy chủ in không trả lời thì có một dòng đỏ báo, phần còn lại của bảng vẫn chạy. Bảng có địa chỉ thanh toán thật mà không có địa chỉ in thì không hiện phần in, không bao giờ hiện máy in giả.
+
+**Đề xuất**, chờ PO xác nhận:
+
+- Lệnh in bị dừng đứng trên các đơn ở cột "Cần xử lý", vì máy in dừng thì mọi buồng đều phải chờ.
+- In lại chọn sẵn 1 bản, không theo số bản của lệnh đầu.
+- In lại một lệnh đang bị dừng không hủy lệnh đó: hộp có ghi rằng lệnh cũ vẫn sẽ in nếu không hủy.
+
+Cổng đã cho máy nhân viên gọi `/api/print/staff/`, và `api-gateway/scripts/build-dist.sh` dựng bảng với đúng địa chỉ đó. Lệnh in lại không có mã riêng, nên gửi lại sau khi rớt mạng có thể in hai lần; bảng nhắc nhân viên xem danh sách hôm nay trước. Hợp đồng có thể thêm mã cho lệnh in lại, như lệnh in gửi từ buồng.

@@ -8,8 +8,10 @@ import UniformTypeIdentifiers
 /// what the printer gets.
 public enum SheetComposer {
     /// Every photo fills its place and loses the same amount on both sides, like the mirror.
-    /// Places without a photo stay gray.
-    public static func compose(_ layout: SheetLayout, photos: [CGImage]) throws -> CGImage {
+    /// Places without a photo stay gray, and places for the QR code stay white without one.
+    public static func compose(
+        _ layout: SheetLayout, photos: [CGImage], code: QRCode? = nil
+    ) throws -> CGImage {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
             let context = CGContext(
                 data: nil, width: layout.width, height: layout.height, bitsPerComponent: 8,
@@ -36,6 +38,16 @@ public enum SheetComposer {
             }
         }
 
+        if let code {
+            for place in layout.codes ?? [] {
+                code.draw(
+                    in: context,
+                    place: CGRect(
+                        x: place.x, y: layout.height - place.y - place.size, width: place.size,
+                        height: place.size))
+            }
+        }
+
         // A short mark at both ends of every cut; a whole line would show if the cut is off.
         context.setFillColor(gray(0.6))
         for cut in layout.cuts {
@@ -45,6 +57,24 @@ public enum SheetComposer {
         }
         guard let sheet = context.makeImage() else { throw SheetError.cannotDraw }
         return sheet
+    }
+
+    /// The printer takes sheets standing up. One lying on its side is turned by a quarter, without
+    /// touching a pixel.
+    public static func forPrinter(_ sheet: CGImage) throws -> CGImage {
+        guard sheet.width > sheet.height else { return sheet }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: sheet.height, height: sheet.width, bitsPerComponent: 8,
+                bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { throw SheetError.cannotDraw }
+        context.interpolationQuality = .none
+        // The left edge of the sheet becomes the top.
+        context.concatenate(
+            CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: CGFloat(sheet.width)))
+        context.draw(sheet, in: CGRect(x: 0, y: 0, width: sheet.width, height: sheet.height))
+        guard let turned = context.makeImage() else { throw SheetError.cannotDraw }
+        return turned
     }
 
     private static func gray(_ value: CGFloat) -> CGColor {

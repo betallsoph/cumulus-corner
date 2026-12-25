@@ -19,10 +19,14 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change how people are cut out | `BoothKit/Sources/BoothMatte/` |
 | Change the measuring window | `ShaderLab/Sources/ShaderLab/Mirror/` |
 | Change the camera, real or fake, or how photos are taken | `BoothKit/Sources/BoothCamera/` |
-| Add a frame | drop a `.json` file into `BoothKit/Sources/BoothSheets/Layouts/` |
+| Add a frame | drop a `.json` file into `BoothKit/Sources/BoothSheets/Layouts/`. `codes` is where the QR code goes |
 | Change how photos are put into a frame | `BoothKit/Sources/BoothSheets/SheetComposer.swift` |
-| Change where photos are kept and their names | `BoothKit/Sources/BoothStore/` |
-| Change the countdown or the number of poses | `BoothKit/Sources/BoothCore/Steps/Shoot/Shooting.swift` |
+| Change where photos are kept, their names, or what the outbox keeps | `BoothKit/Sources/BoothStore/` |
+| Change a call to the shop server | `BoothKit/Sources/BoothServer/`: `Tickets`, `Extras`, `Prints`, `Media` |
+| Change when something is sent or sent again | `CumulusCorner/CumulusCorner/Shop/Sender.swift` |
+| Change how ticket and extras are connected to the flow | `CumulusCorner/CumulusCorner/Shop/ShopLink.swift` |
+| Change what a package means in the booth | `BoothKit/Sources/BoothCore/Booth/PhotoPackage.swift`, after `shared-contracts/data/packages.json` |
+| Change the countdown | `BoothKit/Sources/BoothCore/Steps/Shoot/Shooting.swift` |
 | Change how camera, frame and files are connected to the flow | `CumulusCorner/CumulusCorner/Studio.swift` |
 | Change the windows or menu of the Mac app | `CumulusCorner/CumulusCorner/CumulusCornerApp.swift` |
 | See which part may call which | `BoothKit/Package.swift` |
@@ -46,6 +50,34 @@ Every folder in `BoothScreens/Steps/` has three files: `<Step>Panel.swift` is th
 5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original photos and `sheet-1.png` at 1200 × 1800.
 
 To run without opening a camera, add `-fakeCamera YES` under Arguments in the scheme in Xcode. Test photos are not deleted by themselves; delete them by hand in that folder.
+
+## Trying it against the server on one Mac
+
+Without the file `booth.json` the app is a try-out: any 6 digits open the booth and nothing is sent. With the file it talks to the shop server. Everything can run on the same Mac.
+
+1. In Terminal, from the top folder of the repo, run `./api-gateway/scripts/dev-up.sh`. It needs Go 1.27, Node 22.12 or newer, and `npm ci` run once in `web/customer-portal/pos` and in `web/staff-portal`. It prints the links of the ticket page and the staff board, and two commands of a fake booth. The text after `CUMULUS_BOOTH_DEVICE_KEY=`, without the quotes, is the key of the booth. It is a new one every time.
+2. Make the file `booth.json` in `~/Library/Containers/com.theCumulusBrand.CumulusCorner/Data/Library/Application Support/`. That folder is there once the app was opened.
+
+```json
+{
+  "format": 1,
+  "gateway": "http://127.0.0.1:8080",
+  "deviceKey": "the key from step 1",
+  "booth": 1,
+  "downloadPage": "https://example.com"
+}
+```
+
+3. Open the app again. The menu "Máy chủ" says "Gọi máy chủ 127.0.0.1". A mistake in the file is named there, and nobody gets in until it is right.
+4. Open a shift on the staff board, buy a ticket on the ticket page and collect the money on the staff board. The 6-digit code on the ticket opens the booth once.
+5. At the extras step an order shows up on the staff board. With the fake payment server a QR order is paid by itself after 8 seconds.
+6. The menu "Máy chủ" counts what is not sent yet. The prints and the photos stay there for now: the print service, the service for the digital files and their routes in the gateway are separate work. The app tries again every few seconds and sends them once those are there.
+
+- `downloadPage` may be left out. Then there is no QR code on the print and on the last screen, and the digital upgrade is not for sale.
+- To try the app without the server again, add `-tryOut YES` under Arguments in the scheme, or take the file away.
+- For a gateway on another machine, write its address, for example `http://192.168.1.10:8080`. The first time macOS asks whether the app may reach the local network; allow it.
+- The key opens the shop server, so never put `booth.json` into git, a chat or a picture of the screen.
+- What is still to be sent is in the folder `to-send` of every visit; what the server has moves to `sent`.
 
 ## Opening ShaderLab
 

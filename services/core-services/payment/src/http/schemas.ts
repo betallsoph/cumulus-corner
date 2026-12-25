@@ -32,11 +32,16 @@ export const heartbeat = object({
   at: { type: "string", maxLength: 64 },
 });
 export const note = object({ note: text(200) });
-export const manualTicket = object({
-  packageId: text(100),
-  people: { type: "integer", minimum: 1 },
-  note: nullable({ type: "string", maxLength: 200 }),
-});
+export const manualTicket = object(
+  {
+    packageId: text(100),
+    people: { type: "integer", minimum: 1 },
+    note: nullable({ type: "string", maxLength: 200 }),
+    method: { enum: ["cash", "bank"] },
+    repeatCode: ticketCode,
+  },
+  ["packageId", "people", "note"],
+);
 export const openShift = object({ staffName: text(100), openingAmountVnd: vnd });
 export const closeShift = object({ countedAmountVnd: vnd, note: nullable({ type: "string", maxLength: 500 }) });
 export const cancelAddon = object({ reason: text(200) });

@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run size"
   },
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "svelte": "5.61.1"
   },
   "devDependencies": {

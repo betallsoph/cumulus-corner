@@ -13,6 +13,9 @@
   } from "../api/types.ts";
   import { addonWaitingWarnMin, waitingWarnMin } from "../config.ts";
   import { now } from "../clock.ts";
+  import type { PrinterStatus, PrintJob } from "../api/print.ts";
+  import { stuckJobs } from "../print.ts";
+  import PrintJobCard from "./PrintJobCard.svelte";
   import { activeBoothLocks, unmatchedOpen, unmatchedReasonText } from "../unmatched.ts";
 
   type NeedsItem = { id: string; since: string } & (
@@ -26,6 +29,8 @@
     addons: AddonOrder[];
     unmatchedPayments: UnmatchedPayment[];
     boothLocks: BoothLock[];
+    printJobs: PrintJob[];
+    printers: PrinterStatus[];
     catalog: Catalog | null;
     selectedId: string | null;
     hasOpenShift: boolean;
@@ -36,6 +41,9 @@
     ) => void;
     onAddonAction: (addon: AddonOrder, action: "confirm" | "cancel") => void;
     onPayment: (payment: UnmatchedPayment) => void;
+    onPrintRetry: (job: PrintJob) => Promise<PrintJob>;
+    onReprint: (job: PrintJob) => void;
+    onPrintCancel: (job: PrintJob) => void;
   }
 
   let {
@@ -43,6 +51,8 @@
     addons,
     unmatchedPayments,
     boothLocks,
+    printJobs,
+    printers,
     catalog,
     selectedId,
     hasOpenShift,
@@ -50,6 +60,9 @@
     onMainAction,
     onAddonAction,
     onPayment,
+    onPrintRetry,
+    onReprint,
+    onPrintCancel,
   }: Props = $props();
 
   const orderList = $derived(needsActionSort(orders));
@@ -64,6 +77,7 @@
   });
 
   const paymentList = $derived(unmatchedOpen(unmatchedPayments));
+  const stuck = $derived(stuckJobs(printJobs));
   const locks = $derived(activeBoothLocks(boothLocks, nowMs));
 
   const list = $derived.by((): NeedsItem[] => {
@@ -115,7 +129,18 @@
         <div class="text-sm mt-1">{copy.boothLockDetail(clockTime(lock.lockedUntil))}</div>
       </div>
     {/each}
-    {#if list.length === 0 && locks.length === 0}
+    <!-- Above the orders: a stopped printer keeps every booth waiting, not one customer. -->
+    {#each stuck as job (job.id)}
+      <PrintJobCard
+        {job}
+        {printers}
+        {nowMs}
+        onRetry={onPrintRetry}
+        {onReprint}
+        onCancel={onPrintCancel}
+      />
+    {/each}
+    {#if list.length === 0 && locks.length === 0 && stuck.length === 0}
       <p>{copy.needsActionEmpty}</p>
     {:else}
       {#each list as item (item.id)}

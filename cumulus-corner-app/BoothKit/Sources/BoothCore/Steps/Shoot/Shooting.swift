@@ -11,6 +11,11 @@ public struct Shooting: Equatable, Sendable {
     public static let samplePoses = 8
     /// Not decided yet.
     public static let countdownSeconds = 5
+    /// Also for a package without a limit: every photo stays in memory until the visit ends.
+    public static let mostPhotos = 40
+
+    /// How many the package allows. `nil`: no number to show.
+    public let poses: Int?
 
     public private(set) var phase = Phase.ready
     /// Photos taken so far. They are numbered from 1.
@@ -18,10 +23,12 @@ public struct Shooting: Equatable, Sendable {
     /// The last press gave no photo. It does not cost a pose.
     public private(set) var hasFailed = false
 
-    public init() {}
+    public init(poses: Int? = Shooting.samplePoses) {
+        self.poses = poses
+    }
 
     public var isBusy: Bool { phase != .ready }
-    public var canPress: Bool { !isBusy && count < Self.samplePoses }
+    public var canPress: Bool { !isBusy && count < poses ?? Self.mostPhotos }
 
     public mutating func press(countdown seconds: Int = Shooting.countdownSeconds) {
         guard canPress else { return }

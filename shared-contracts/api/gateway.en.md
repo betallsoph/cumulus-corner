@@ -19,8 +19,10 @@ Real payment and other services sit behind the gateway; pages only know their AP
 | Kind | May call paths starting with |
 |---|---|
 | `pos-ipad` | `/api/payment/pos/` |
-| `staff-pc` | `/api/payment/staff/` |
-| `booth` | `/api/payment/booth/` |
+| `staff-pc` | `/api/payment/staff/`, `/api/print/staff/` |
+| `booth` | `/api/payment/booth/`, `/api/print/booth/`, `/api/media/booth/` |
+
+The gateway cuts off `/api/payment`, `/api/print` or `/api/media` and sends the rest to that service. The contracts behind them: [`booth.en.md`](booth.en.md), [`print.en.md`](print.en.md), [`media.en.md`](media.en.md).
 
 Unknown device, missing key, or revoked key → gateway error `unauthorized_device`. Known device on a disallowed prefix → `forbidden_route`.
 
@@ -49,9 +51,11 @@ Upstream services must not trust device identity from the browser; only these ga
 | Per known device | cap steady API traffic per machine |
 | Per client address without a valid key | slow down key guessing |
 | Per device on `POST .../reveal-pin` | stricter cap against PIN fishing |
-| Request body size | reject bodies over the configured maximum |
+| Request body size | reject bodies over the configured maximum: 1 MB, but 20 MB under `/api/print/` and 200 MB under `/api/media/` |
 
-When limited: HTTP 429, error code `rate_limited`, and `Retry-After` seconds.
+When a rate limit is passed: HTTP 429, error code `rate_limited`, and `Retry-After` seconds. A body that is too big: HTTP 413, `request_too_large`.
+
+A route may have its own body limit and its own time to wait for the answer (`/api/media/`: 120 seconds, all others: 10 seconds). The gateway passes a body on piece by piece and never keeps a whole picture or video in memory. The wait for the answer starts when the whole body has gone to the service, so a slow upload is not a slow service.
 
 ## Gateway-generated errors
 
@@ -83,4 +87,8 @@ When the gateway also serves the built pages, those pages need no CORS. Addition
 
 ## Live channel (SSE)
 
-`GET .../events` under payment routes is proxied without a response timeout; writes are flushed immediately. The gateway does not inject pings; the payment service does (see the pos and staff contracts).
+`GET .../events` under any route (payment and print have one) is proxied without a response timeout; writes are flushed immediately. The gateway does not inject pings; the service behind it does (see the pos, staff and print contracts).
+
+## What the gateway writes in its log (proposed)
+
+One line per call: method, path, status, time, device id, request id. Never the device key. Under `/api/media/` the path holds the visit code, which opens a customer's photos, so only its first 4 characters are written.

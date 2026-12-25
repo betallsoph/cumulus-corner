@@ -11,6 +11,7 @@
     resolve: copy.action.resolve,
     cancel: copy.action.cancel,
     revealPin: copy.action.revealPin,
+    showQr: copy.action.showQr,
   };
 
   interface Props {
@@ -37,7 +38,18 @@
 
 {#if order}
   <div class="roomio-card staff-detail" data-testid="order-detail">
-    <h3 class="font-medium text-lg">{copy.detailTitle}</h3>
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-medium text-lg mr-auto">{copy.detailTitle}</h3>
+      {#each actions as a (a)}
+        {#if a === "confirmCash" && !hasOpenShift}
+          <p class="staff-no-shift-msg">{copy.noOpenShiftCash}</p>
+        {:else}
+          <button type="button" class="roomio-button-white" onclick={() => onAction(order, a)}>
+            {actionLabel[a]}
+          </button>
+        {/if}
+      {/each}
+    </div>
     <dl class="grid grid-cols-2 gap-2 text-sm mt-2">
       <dt>{copy.detailCode}</dt>
       <dd>{order.code}</dd>
@@ -100,22 +112,5 @@
         {/each}
       </ul>
     </div>
-    {#if actions.length > 0}
-      <div class="mt-3 flex flex-wrap gap-2">
-        {#each actions as a (a)}
-          {#if a === "confirmCash" && !hasOpenShift}
-            <p class="staff-no-shift-msg">{copy.noOpenShiftCash}</p>
-          {:else}
-            <button
-              type="button"
-              class="roomio-button-white"
-              onclick={() => onAction(order, a)}
-            >
-              {actionLabel[a]}
-            </button>
-          {/if}
-        {/each}
-      </div>
-    {/if}
   </div>
 {/if}

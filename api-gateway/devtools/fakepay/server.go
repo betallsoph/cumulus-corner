@@ -95,7 +95,7 @@ func (s *Server) handlePos(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && r.URL.Path == "/pos/orders":
 		s.posCreateOrder(w, r, shop)
 	case r.Method == http.MethodPost && r.URL.Path == "/pos/repeat-offers":
-		s.posRepeatOffer(w, r)
+		s.repeatOffer(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/pos/orders/"):
 		s.posGetOrder(w, r, strings.TrimPrefix(r.URL.Path, "/pos/orders/"))
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/cash"):
@@ -136,6 +136,8 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.staffGetOrder(w, r, id)
+	case r.Method == http.MethodPost && r.URL.Path == "/staff/repeat-offers":
+		s.repeatOffer(w, r)
 	case r.Method == http.MethodPost && r.URL.Path == "/staff/tickets":
 		s.staffManualTicket(w, r)
 	case r.Method == http.MethodGet && r.URL.Path == "/staff/shift":
@@ -248,7 +250,7 @@ func (s *Server) posCreateOrder(w http.ResponseWriter, r *http.Request, shop str
 	s.store.broadcastStaffOrder(rec.staffJSON)
 }
 
-func (s *Server) posRepeatOffer(w http.ResponseWriter, r *http.Request) {
+func (s *Server) repeatOffer(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Code string `json:"code"`
 	}
@@ -407,13 +409,31 @@ func (s *Server) staffManualTicket(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "invalid_request", "bad json")
 		return
 	}
-	handover, order, err := s.store.createManualTicket(body)
-	if err != nil {
-		if errors.Is(err, ErrNoOpenShift) {
-			writeError(w, 409, "no_open_shift", err.Error())
+	method := "cash"
+	if asked, sent := body["method"]; sent {
+		method, _ = asked.(string)
+	}
+	if method != "cash" && method != "bank" {
+		writeError(w, 400, "invalid_request", "method must be cash or bank")
+		return
+	}
+	if code, sent := body["repeatCode"]; sent {
+		if text, _ := code.(string); !ticketCode.MatchString(text) {
+			writeError(w, 400, "invalid_request", "repeatCode must be 6 digits")
 			return
 		}
-		writeError(w, 400, "invalid_request", err.Error())
+	}
+	if method == "bank" && !s.store.bankOnline {
+		writeError(w, 503, "payment_offline", "bank offline")
+		return
+	}
+	handover, order, err := s.store.createManualTicket(r.Header.Get("X-Device-Id"), method, body)
+	if errors.Is(err, ErrNoOpenShift) {
+		writeError(w, 409, "no_open_shift", err.Error())
+		return
+	}
+	if err != nil {
+		writeRepeatError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"order": order, "handover": handover})
