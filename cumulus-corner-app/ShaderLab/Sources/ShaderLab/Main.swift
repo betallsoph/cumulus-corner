@@ -6,6 +6,16 @@ enum Main {
     static func main() throws {
         if CommandLine.arguments.contains("--measure") {
             try Measure.printAll()
+            Task {
+                do {
+                    try await Measure.printMirror()
+                    exit(0)
+                } catch {
+                    print(error)
+                    exit(1)
+                }
+            }
+            dispatchMain()
         } else {
             LabApp.main()
         }
@@ -14,6 +24,7 @@ enum Main {
 
 struct LabApp: App {
     @State private var model = LabModel(drafts: Drafts.folder)
+    @State private var mirror = MirrorModel()
 
     init() {
         // Started from the terminal there is no app bundle, so ask for a normal window.
@@ -26,5 +37,9 @@ struct LabApp: App {
             LabView(model: model)
         }
         .defaultSize(width: 1180, height: 720)
+        Window(LabText.mirror, id: "mirror") {
+            MirrorView(model: mirror)
+        }
+        .defaultSize(width: 1360, height: 760)
     }
 }

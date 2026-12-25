@@ -15,6 +15,9 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change colors, fonts, buttons everywhere | `BoothKit/Sources/BoothDesign/` |
 | Try an effect | `ShaderLab/Drafts/<Name>/` |
 | Change how shaders run on the GPU | `BoothKit/Sources/BoothRender/` |
+| Change how people sit in the scene: edge, shadow, light, color match | `BoothKit/Sources/BoothRender/Live/Live.metal` |
+| Change how people are cut out | `BoothKit/Sources/BoothMatte/` |
+| Change the measuring window | `ShaderLab/Sources/ShaderLab/Mirror/` |
 | Change the camera, real or fake, or how photos are taken | `BoothKit/Sources/BoothCamera/` |
 | Add a frame | drop a `.json` file into `BoothKit/Sources/BoothSheets/Layouts/` |
 | Change how photos are put into a frame | `BoothKit/Sources/BoothSheets/SheetComposer.swift` |
@@ -62,6 +65,23 @@ To use Xcode: close the `CumulusCorner` project first, because Xcode does not op
 
 Shaders are compiled while the app runs, so the separate Metal Toolchain download is not needed.
 
+## The mirror and measuring
+
+To measure, start it with this command, because a release build runs closer to the real app:
+
+```bash
+swift run -c release ShaderLab
+```
+
+1. Click "Soi gương" (mirror) in the left column, then "Mở camera" (open the camera). The first time macOS asks for the camera; allow it.
+2. Stand in front of the Mac and look at hair, hands and glasses. Change the cut-out level and move the sliders to compare.
+3. Click "Đo 2 phút" (measure 2 minutes) for every level. For the level you choose, click "Đo 20 phút" (20 minutes).
+4. "Mở thư mục kết quả" (open the results folder) has a `.md` file to read and a `.csv` file with one line per second.
+
+- Camera pictures are not saved and not sent anywhere. Results hold only numbers, and the results folder does not go into git.
+- With the camera "Hình vẽ" (drawn pictures) it runs without anyone in front of the Mac.
+- "Mở ảnh làm cảnh" (open a photo as the scene) replaces the drawn scene with a real photo.
+
 ## Running the tests
 
 The core and the part that runs shaders:
@@ -82,7 +102,7 @@ The real app, including the test that clicks from the first screen to the last. 
 cd cumulus-corner-app/CumulusCorner && xcodebuild test -project CumulusCorner.xcodeproj -scheme CumulusCorner -destination 'platform=macOS'
 ```
 
-Measure the GPU and the time from saving a file to the new picture:
+Measure the GPU, the time from saving a file to the new picture, and try the mirror with drawn pictures:
 
 ```bash
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure

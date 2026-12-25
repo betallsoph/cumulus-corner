@@ -3,8 +3,9 @@ import AppKit
 /// The picture effects are tried on, drawn in code: a scene with two people, skin tones,
 /// color ramps and text. No real photo is kept in the repository.
 enum TestPicture {
-    /// 1800 x 1200 is the size of a 4x6 print.
-    static func draw(width: Int = 1800, height: Int = 1200) -> CGImage {
+    /// 1800 x 1200 is the size of a 4x6 print. `onlyScene` leaves out the people, ramps and text,
+    /// for the mirror.
+    static func draw(width: Int = 1800, height: Int = 1200, onlyScene: Bool = false) -> CGImage {
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -19,6 +20,7 @@ enum TestPicture {
         hill(0x7C9DB0, top: 760, wave: 80, length: 330)
         hill(0x4F7F73, top: 620, wave: 60, length: 250)
         hill(0x2F5D45, top: 470, wave: 40, length: 410)
+        if onlyScene { return context.makeImage()! }
         person(x: 740, top: 900, shirt: 0xD9534F, hair: 0x2B1D16, skin: 0xEDBE9A)
         person(x: 1050, top: 840, shirt: 0xF2C14E, hair: 0x4A2C1D, skin: 0xA8714B)
 

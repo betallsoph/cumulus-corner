@@ -2,8 +2,9 @@ import CoreGraphics
 import Foundation
 import Metal
 
-/// A picture on the GPU: linear Display P3, 16-bit floats.
-public struct Picture {
+/// A picture on the GPU: linear Display P3, 16-bit floats. Nobody writes into it once it is
+/// handed out, so any thread may read it.
+public struct Picture: @unchecked Sendable {
     static let format = MTLPixelFormat.rgba16Float
     static let colorSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
     private static let layout =
@@ -15,9 +16,10 @@ public struct Picture {
     public var width: Int { texture.width }
     public var height: Int { texture.height }
 
-    init(width: Int, height: Int, device: any MTLDevice) throws {
+    /// With `levels`, the GPU can fill in smaller and smaller copies of the picture.
+    init(width: Int, height: Int, levels: Bool = false, device: any MTLDevice) throws {
         let description = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Self.format, width: width, height: height, mipmapped: false)
+            pixelFormat: Self.format, width: width, height: height, mipmapped: levels)
         description.usage = [.shaderRead, .shaderWrite]
         description.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: description) else {
@@ -27,8 +29,8 @@ public struct Picture {
     }
 
     /// Converts from whatever color profile the image carries.
-    init(_ image: CGImage, device: any MTLDevice) throws {
-        try self.init(width: image.width, height: image.height, device: device)
+    init(_ image: CGImage, levels: Bool = false, device: any MTLDevice) throws {
+        try self.init(width: image.width, height: image.height, levels: levels, device: device)
         guard
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 16,

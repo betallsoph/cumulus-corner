@@ -88,9 +88,10 @@ Arrows go one way, top to bottom. No circles.
 | `BoothDesign` | nothing | sessions, prices |
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, network, Metal. The live picture is handed in from outside |
 | `BoothRender` | nothing | interface, sessions |
+| `BoothMatte` | nothing | interface, camera, drawing. A picture goes in, the people come out |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` later also `BoothRender` | each other |
 | Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
-| `ShaderLab` | `BoothRender` | the booth app |
+| `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte` | the booth app |
 
 A part with a real and a fake version (camera, server, iPad) has both behind the same door. Only the file that starts the app picks one.
 

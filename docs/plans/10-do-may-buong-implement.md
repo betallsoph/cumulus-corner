@@ -14,13 +14,13 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 
 ## Giai đoạn 1. Viết code (làm trên cloud, máy Mac của GitHub dựng thử)
 
-- [ ] Ghi rõ bản ngôn ngữ shader (4.1) trong khối chạy shader.
-- [ ] Dời phần camera từ nhánh đang cất vào khối `BoothCamera`.
-- [ ] Khối `BoothMatte` với một cửa chung và bản Vision ba mức.
-- [ ] Khúc ghép trong `BoothRender`: cảnh nền, bóng, người, viền sáng, khớp màu.
-- [ ] Phóng lên 5120 × 2880 bằng MetalFX.
-- [ ] ShaderLab có thêm màn "Soi gương": camera, chọn mức Vision, thanh kéo, nút "Đo 2 phút" và "Đo 20 phút" ghi tệp số theo mục 5 của kế hoạch.
-- [ ] Bài kiểm dùng camera giả phát ảnh vẽ, không cần người đứng trước máy.
+- [x] Ghi rõ bản ngôn ngữ shader (4.1) trong khối chạy shader.
+- [x] Dời phần camera từ nhánh đang cất vào khối `BoothCamera`.
+- [x] Khối `BoothMatte` với một cửa chung và bản Vision ba mức.
+- [x] Khúc ghép trong `BoothRender`: cảnh nền, bóng, người, viền sáng, khớp màu.
+- [x] Phóng lên 5120 × 2880 bằng MetalFX.
+- [x] ShaderLab có thêm màn "Soi gương": camera, chọn mức Vision, thanh kéo, nút "Đo 2 phút" và "Đo 20 phút" ghi tệp số theo mục 5 của kế hoạch.
+- [x] Bài kiểm dùng camera giả phát ảnh vẽ, không cần người đứng trước máy.
 
 **Xong khi**: GitHub chạy xanh. Máy Mac của GitHub không có GPU chạy Metal 4 nên chưa kiểm được hình ra đúng hay chưa.
 

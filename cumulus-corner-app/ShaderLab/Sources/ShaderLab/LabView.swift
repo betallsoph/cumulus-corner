@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 struct LabView: View {
     let model: LabModel
+    @Environment(\.openWindow) private var openWindow
     @State private var showsOriginal = false
     @State private var picksPhoto = false
     @State private var asksName = false
@@ -49,7 +50,9 @@ struct LabView: View {
                 model.clearOtherProblem()
                 asksName = true
             }
-            .padding([.bottom, .horizontal])
+            .padding(.horizontal)
+            Button(LabText.mirror) { openWindow(id: "mirror") }
+                .padding([.bottom, .horizontal])
         }
     }
 

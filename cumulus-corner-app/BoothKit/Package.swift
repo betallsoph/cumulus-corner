@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "BoothCamera", targets: ["BoothCamera"]),
         .library(name: "BoothCore", targets: ["BoothCore"]),
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
+        .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
         .library(name: "BoothRender", targets: ["BoothRender"]),
         .library(name: "BoothSheets", targets: ["BoothSheets"]),
@@ -31,15 +32,18 @@ let package = Package(
         ),
         // The Metal 4 picture path. Shaders are compiled from their text while running, so they are
         // copied as plain files and nobody needs the separate Metal Toolchain download.
-        .target(name: "BoothRender", resources: [.copy("Shared")]),
+        .target(name: "BoothRender", resources: [.copy("Shared"), .copy("Live/Live.metal")]),
         // The camera, real and fake.
         .target(name: "BoothCamera"),
+        // Finds the people in a picture.
+        .target(name: "BoothMatte"),
         // Puts the photos into a frame, ready to print.
         .target(name: "BoothSheets", dependencies: ["BoothCore"], resources: [.copy("Layouts")]),
         // The files of one visit.
         .target(name: "BoothStore"),
         .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
+        .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
         .testTarget(name: "BoothSheetsTests", dependencies: ["BoothSheets"]),
         .testTarget(name: "BoothStoreTests", dependencies: ["BoothStore"]),
