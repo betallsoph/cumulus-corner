@@ -5,6 +5,7 @@ public enum SheetError: Error, Equatable {
     case unknownFormat(Int)
     case badLayout(String)
     case cannotDraw
+    case cannotRead
 }
 
 /// The frames that come with the app, one `.json` file each in `Layouts`. The two there now are

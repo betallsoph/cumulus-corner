@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "temporary-large",
-  "version": 1,
+  "version": 2,
   "name": {
     "vi": "Viền trắng, 1 ảnh lớn",
     "en": "White border, 1 large photo"
@@ -9,7 +9,10 @@
   "width": 1800,
   "height": 1200,
   "boxes": [
-    {"photo": 0, "x": 150, "y": 60, "width": 1500, "height": 1000}
+    {"photo": 0, "x": 270, "y": 40, "width": 1260, "height": 840}
   ],
-  "cuts": []
+  "cuts": [],
+  "codes": [
+    {"x": 1270, "y": 900, "size": 260}
+  ]
 }
