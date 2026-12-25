@@ -8,22 +8,33 @@ import (
 	"time"
 )
 
-func (s *Store) createOrder(deviceID, shop string, req map[string]any, method string) (*orderRecord, error) {
-	pkgID, _ := req["packageId"].(string)
+func (s *Store) packagePrice(pkgID string) (int, error) {
 	cat, err := s.Catalog()
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	pkgs, _ := cat["packages"].([]any)
-	var price float64
 	for _, p := range pkgs {
 		m, _ := p.(map[string]any)
-		if m["id"] == pkgID {
-			price, _ = m["priceVnd"].(float64)
+		if price, _ := m["priceVnd"].(float64); m["id"] == pkgID && price > 0 {
+			return int(price), nil
 		}
 	}
-	if price == 0 {
-		return nil, errors.New("unknown package")
+	return 0, errors.New("unknown package")
+}
+
+func mockBank(code string, now time.Time) map[string]any {
+	return map[string]any{
+		"qrPayload": "MOCK", "transferNote": code + " Cumulus",
+		"expiresAt": now.Add(10 * time.Minute).Format(time.RFC3339),
+	}
+}
+
+func (s *Store) createOrder(deviceID, shop string, req map[string]any, method string) (*orderRecord, error) {
+	pkgID, _ := req["packageId"].(string)
+	price, err := s.packagePrice(pkgID)
+	if err != nil {
+		return nil, err
 	}
 	percentOff, err := s.repeatPercentOff()
 	if err != nil {
@@ -32,7 +43,7 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 	now := s.now()
 	id := fmt.Sprintf("ord-%d", now.UnixNano())
 	s.mu.Lock()
-	amount := int(price)
+	amount := price
 	if repeatCode, _ := req["repeatCode"].(string); repeatCode != "" {
 		used, err := s.checkRepeatCodeLocked(deviceID, repeatCode)
 		if err != nil {
@@ -52,24 +63,21 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 	lang, _ := req["lang"].(string)
 	pos := map[string]any{
 		"id": id, "code": code, "status": status, "method": method,
-		"packageId": pkgID, "people": int(people), "amountVnd": amount, "discountVnd": int(price) - amount,
+		"packageId": pkgID, "people": int(people), "amountVnd": amount, "discountVnd": price - amount,
 		"lang": lang, "zaloPhone": req["zaloPhone"],
 		"createdAt": now.Format(time.RFC3339), "expiresAt": expires.Format(time.RFC3339),
 		"bank": nil, "ticket": nil,
 	}
 	if method == "bank" {
-		pos["bank"] = map[string]any{
-			"qrPayload": "MOCK", "transferNote": code + " Cumulus",
-			"expiresAt": now.Add(10 * time.Minute).Format(time.RFC3339),
-		}
+		pos["bank"] = mockBank(code, now)
 	}
 	staff := map[string]any{
 		"id": id, "code": code, "shopCode": shop, "source": "ipad", "deviceId": deviceID,
 		"status": status, "method": method, "packageId": pkgID, "people": int(people),
-		"amountVnd": amount, "discountVnd": int(price) - amount,
+		"amountVnd": amount, "discountVnd": price - amount,
 		"lang": lang, "zaloPhone": req["zaloPhone"], "zalo": "none",
 		"createdAt": now.Format(time.RFC3339), "expiresAt": expires.Format(time.RFC3339),
-		"payments": []any{}, "ticket": nil,
+		"bank": nil, "payments": []any{}, "ticket": nil,
 		"needsAction": status == "awaiting_cash", "needsActionReason": nil,
 		"history": []any{map[string]any{"at": now.Format(time.RFC3339), "action": "created", "note": nil, "by": nil}},
 	}
@@ -101,7 +109,7 @@ func (s *Store) scheduleAutoPay(id string) {
 	if !ok || rec.posJSON["status"] != "awaiting_payment" {
 		return
 	}
-	s.issueTicketLocked(rec)
+	_ = s.payByTransferLocked(rec)
 }
 
 func (s *Store) runDueAutoPays() {
@@ -137,10 +145,22 @@ func (s *Store) runDueAutoPays() {
 				s.mu.Unlock()
 				continue
 			}
-			_ = s.issueTicketLocked(rec)
+			_ = s.payByTransferLocked(rec)
 		}
 		s.mu.Unlock()
 	}
+}
+
+// payByTransferLocked does what a bank report of the right amount does in the real service.
+func (s *Store) payByTransferLocked(rec *orderRecord) error {
+	at := s.now().Format(time.RFC3339)
+	rec.staffJSON["payments"] = []any{map[string]any{"amountVnd": rec.staffJSON["amountVnd"], "at": at, "ref": "AUTO"}}
+	history, _ := rec.staffJSON["history"].([]any)
+	for _, action := range []string{"payment", "ticket_issued"} {
+		history = append(history, map[string]any{"at": at, "action": action, "note": nil, "by": nil})
+	}
+	rec.staffJSON["history"] = history
+	return s.issueTicketLocked(rec)
 }
 
 func (s *Store) issueTicketLocked(rec *orderRecord) error {
@@ -164,10 +184,9 @@ func (s *Store) issueTicketLocked(rec *orderRecord) error {
 	rec.staffJSON["ticket"] = ticketStaff
 	rec.staffJSON["needsAction"] = false
 	rec.staffJSON["needsActionReason"] = nil
-	payments := []any{map[string]any{"amountVnd": rec.posJSON["amountVnd"], "at": now.Format(time.RFC3339), "ref": "AUTO"}}
-	rec.staffJSON["payments"] = payments
-	go s.broadcastPosOrder(rec.deviceID, rec.posJSON)
-	go s.broadcastStaffOrder(rec.staffJSON)
+	rec.staffJSON["bank"] = nil
+	go s.broadcastPosOrder(rec.deviceID, cloneMap(rec.posJSON))
+	go s.broadcastStaffOrder(cloneMap(rec.staffJSON))
 	return nil
 }
 
@@ -221,10 +240,7 @@ func (s *Store) renewOrder(id string) (*orderRecord, error) {
 	now := s.now()
 	rec.posJSON["status"] = "awaiting_payment"
 	rec.posJSON["method"] = "bank"
-	rec.posJSON["bank"] = map[string]any{
-		"qrPayload": "MOCK", "transferNote": rec.posJSON["code"].(string) + " Cumulus",
-		"expiresAt": now.Add(10 * time.Minute).Format(time.RFC3339),
-	}
+	rec.posJSON["bank"] = mockBank(rec.posJSON["code"].(string), now)
 	rec.staffJSON["status"] = "awaiting_payment"
 	rec.staffJSON["method"] = "bank"
 	orderID := rec.posJSON["id"].(string)
@@ -646,81 +662,94 @@ func (s *Store) cancelOrder(id, note string) (map[string]any, error) {
 	if st == "expired" || st == "cancelled" {
 		return nil, errors.New("conflict")
 	}
+	rec.posJSON["status"] = "cancelled"
 	rec.staffJSON["status"] = "cancelled"
 	rec.staffJSON["needsAction"] = false
 	rec.staffJSON["needsActionReason"] = nil
+	rec.staffJSON["bank"] = nil
 	rec.staffJSON["history"] = append(rec.staffJSON["history"].([]any), map[string]any{
 		"at": s.now().Format(time.RFC3339), "action": "cancelled", "note": note, "by": "staff-board",
 	})
 	out := cloneMap(rec.staffJSON)
+	go s.broadcastPosOrder(rec.deviceID, cloneMap(rec.posJSON))
 	go s.broadcastStaffOrder(out)
 	return out, nil
 }
 
-func (s *Store) createManualTicket(body map[string]any) (map[string]any, map[string]any, error) {
+// createManualTicket sells a ticket at the counter. Cash brings the ticket at once and needs an open
+// shift. A transfer waits for the money like an iPad order, and there is no handover yet.
+func (s *Store) createManualTicket(deviceID, method string, body map[string]any) (handover, order map[string]any, err error) {
 	pkgID, _ := body["packageId"].(string)
-	note, _ := body["note"].(string)
 	people, _ := body["people"].(float64)
-	cat, err := s.Catalog()
+	price, err := s.packagePrice(pkgID)
 	if err != nil {
 		return nil, nil, err
 	}
-	pkgs, _ := cat["packages"].([]any)
-	var price float64
-	for _, p := range pkgs {
-		m, _ := p.(map[string]any)
-		if m["id"] == pkgID {
-			price, _ = m["priceVnd"].(float64)
-		}
-	}
-	if price == 0 {
-		return nil, nil, errors.New("unknown package")
+	percentOff, err := s.repeatPercentOff()
+	if err != nil {
+		return nil, nil, err
 	}
 	now := s.now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	sh, err := s.requireOpenShiftLocked()
-	if err != nil {
-		return nil, nil, err
-	}
-	if sh.status != "open" {
-		return nil, nil, ErrNoOpenShift
-	}
-	shiftID := sh.id
 	id := fmt.Sprintf("manual-%d", len(s.orders)+1)
+	amount := price
+	used := ""
+	if repeatCode, _ := body["repeatCode"].(string); repeatCode != "" {
+		if used, err = s.checkRepeatCodeLocked(deviceID, repeatCode); err != nil {
+			return nil, nil, err
+		}
+		amount = repeatPrice(price, percentOff)
+	}
+	var sh *shiftRecord
+	if method == "cash" {
+		if sh, err = s.requireOpenShiftLocked(); err != nil {
+			return nil, nil, err
+		}
+	}
+	if used != "" {
+		s.holdRepeatDiscountLocked(used, id)
+	}
 	code := s.nextCodeLocked()
-	staff := map[string]any{
-		"id": id, "code": code, "shopCode": s.ShopCode, "source": "manual", "deviceId": nil,
-		"status": "paid", "method": "cash", "packageId": pkgID, "people": int(people),
-		"amountVnd": int(price), "lang": "vi", "zaloPhone": nil, "zalo": "none",
-		"createdAt": now.Format(time.RFC3339), "expiresAt": now.Add(30 * time.Minute).Format(time.RFC3339),
-		"payments": []any{}, "ticket": nil,
-		"needsAction": false, "needsActionReason": nil,
-		"history": []any{map[string]any{"at": now.Format(time.RFC3339), "action": "created", "note": note, "by": "staff-board"}},
+	var bank any
+	status := "paid"
+	if method == "bank" {
+		bank = mockBank(code, now)
+		status = "awaiting_payment"
 	}
-	pos := map[string]any{
-		"id": id, "code": code, "status": "paid", "method": "cash",
-		"packageId": pkgID, "people": int(people), "amountVnd": int(price),
-		"lang": "vi", "zaloPhone": nil,
-		"createdAt": now.Format(time.RFC3339), "expiresAt": now.Add(30 * time.Minute).Format(time.RFC3339),
-		"bank": nil, "ticket": nil,
+	created, expires := now.Format(time.RFC3339), now.Add(30*time.Minute).Format(time.RFC3339)
+	rec := &orderRecord{
+		staffJSON: map[string]any{
+			"id": id, "code": code, "shopCode": s.ShopCode, "source": "manual", "deviceId": nil,
+			"status": status, "method": method, "packageId": pkgID, "people": int(people),
+			"amountVnd": amount, "discountVnd": price - amount, "lang": "vi", "zaloPhone": nil, "zalo": "none",
+			"createdAt": created, "expiresAt": expires,
+			"bank": bank, "payments": []any{}, "ticket": nil,
+			"needsAction": false, "needsActionReason": nil,
+			"history": []any{map[string]any{"at": created, "action": "created", "note": body["note"], "by": "staff-board"}},
+		},
+		posJSON: map[string]any{
+			"id": id, "code": code, "status": status, "method": method,
+			"packageId": pkgID, "people": int(people), "amountVnd": amount, "discountVnd": price - amount,
+			"lang": "vi", "zaloPhone": nil, "createdAt": created, "expiresAt": expires, "bank": bank, "ticket": nil,
+		},
 	}
-	rec := &orderRecord{posJSON: pos, staffJSON: staff, deviceID: ""}
 	s.orders[id] = rec
-	if cur := s.openShiftLocked(); cur == nil || cur.id != shiftID || cur.status != "open" {
-		return nil, nil, ErrNoOpenShift
+	if method == "bank" {
+		order = cloneMap(rec.staffJSON)
+		go s.broadcastStaffOrder(order)
+		go s.scheduleAutoPay(id)
+		return nil, order, nil
 	}
-	s.addCashEntryLocked(sh, int(price), "manual_ticket", id)
+	s.addCashEntryLocked(sh, amount, "manual_ticket", id)
 	if err := s.issueTicketLocked(rec); err != nil {
 		return nil, nil, err
 	}
-	handover := map[string]any{
-		"orderId": id, "code": code, "queueNumber": pos["ticket"].(map[string]any)["queueNumber"],
-		"pin": pos["ticket"].(map[string]any)["pin"], "expiresAt": pos["ticket"].(map[string]any)["expiresAt"],
-	}
-	order := cloneMap(rec.staffJSON)
-	go s.broadcastStaffOrder(order)
-	return handover, order, nil
+	ticket := rec.posJSON["ticket"].(map[string]any)
+	return map[string]any{
+		"orderId": id, "code": code, "queueNumber": ticket["queueNumber"],
+		"pin": ticket["pin"], "expiresAt": ticket["expiresAt"],
+	}, cloneMap(rec.staffJSON), nil
 }
 
 func (s *Store) logsSafe() bool {

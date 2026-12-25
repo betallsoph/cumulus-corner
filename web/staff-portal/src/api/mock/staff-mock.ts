@@ -12,6 +12,7 @@ import type {
 } from "../types.ts";
 import { ApiError } from "../errors.ts";
 import { mockDeviceOfflineSec } from "../../config.ts";
+import { createMockRepeat, mockTransferPaidMs, mockVietQr } from "./hand-sold.ts";
 import { buildScenarioSeed } from "./seed.ts";
 import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
 
@@ -22,6 +23,7 @@ const SHOP = { code: "DL01", name: "Cumulus Corner Đà Lạt" };
 const REPORT_RECIPIENTS = ["Area Manager (sample)", "Shop Owner (sample)"];
 const PIN_TTL_MS = 45 * 60 * 1000;
 const ORDER_TTL_MS = 30 * 60 * 1000;
+const QR_TTL_MS = 10 * 60 * 1000;
 const MOCK_BOOTH_LOCK_MS = 5 * 60 * 1000;
 const MOCK_SSE_PING_MS = 5000;
 const MOCK_SSE_DRAIN_MS = 50;
@@ -55,7 +57,8 @@ function recomputeNeeds(o: StaffOrder): StaffOrder {
     needsAction = true;
     needsActionReason = "duplicate";
   }
-  return { ...o, needsAction, needsActionReason };
+  const bank = o.status === "awaiting_payment" ? (o.bank ?? null) : null;
+  return { ...o, bank, needsAction, needsActionReason };
 }
 
 export function createMockStaffApi(options: MockOptions = {}): StaffApi {
@@ -311,6 +314,58 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       expiresAt,
     };
     return { order: recomputeNeeds(order), handover };
+  };
+
+  /** The server's rules for money that reaches an order. */
+  const receive = (order: StaffOrder, money: { amountVnd: number; at: string; ref: string }) => {
+    const at = new Date(nowFn()).toISOString();
+    const paid = {
+      ...order,
+      payments: [...order.payments, money],
+      history: [...order.history, { at, action: "payment" as const, note: null, by: null }],
+    };
+    if (order.ticket) putOrder({ ...paid, status: "duplicate", needsAction: true });
+    else if (money.amountVnd !== order.amountVnd) putOrder({ ...paid, status: "wrong_amount" });
+    else if (order.status === "expired" || order.status === "cancelled") {
+      putOrder({ ...paid, status: "paid_late" });
+    } else putOrder(buildTicket({ ...paid, status: "paid" }, nowFn()).order);
+  };
+
+  let discountHolder: string | null = null;
+  const repeat = createMockRepeat(cat, nowFn, () => {
+    const holder = discountHolder ? orders.get(discountHolder) : undefined;
+    return holder != null && !["awaiting_payment", "expired", "cancelled"].includes(holder.status);
+  });
+  /** The discount moves to the new order, so an earlier unpaid one is cancelled. */
+  const holdDiscount = (orderId: string) => {
+    const earlier = discountHolder ? orders.get(discountHolder) : undefined;
+    discountHolder = orderId;
+    if (!earlier || earlier.status === "cancelled") return;
+    const at = new Date(nowFn()).toISOString();
+    const note = "Khách đặt lại đơn giảm giá";
+    putOrder({
+      ...earlier,
+      status: "cancelled",
+      history: [...earlier.history, { at, action: "cancelled", note, by: null }],
+    });
+  };
+
+  const waitForTransfer = (id: string) => {
+    schedule(mockTransferPaidMs, () => {
+      const o = orders.get(id);
+      if (!o?.bank || !bankOnline || !hubUp()) return;
+      receive(o, { amountVnd: o.amountVnd, at: new Date(nowFn()).toISOString(), ref: `MOCK-${o.code}` });
+    });
+    schedule(ORDER_TTL_MS, () => {
+      const o = orders.get(id);
+      if (o?.status !== "awaiting_payment") return;
+      const at = new Date(nowFn()).toISOString();
+      putOrder({
+        ...o,
+        status: "expired",
+        history: [...o.history, { at, action: "expired", note: null, by: null }],
+      });
+    });
   };
 
   const hubUp = () => {
@@ -593,30 +648,53 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
         expiresAt: o.ticket.expiresAt,
       };
     },
+    async repeatOffer(code: string) {
+      guardAuth();
+      guardHub();
+      return repeat.offer(code);
+    },
     async createManualTicket(body: ManualTicketRequest) {
       guardAuth();
       guardHub();
-      shiftAddon.ensureOpenShiftForCash();
+      const method = body.method ?? "cash";
+      if (method === "bank" && !bankOnline) {
+        throw new ApiError("network", undefined, "payment_offline");
+      }
       const pkg = cat.packages.find((p) => p.id === body.packageId);
       if (!pkg) throw new ApiError("invalid");
+      if (body.repeatCode) repeat.check(body.repeatCode);
+      if (method === "cash") shiftAddon.ensureOpenShiftForCash();
       const created = nowFn();
-      const id = `manual-${created}`;
+      const id = `manual-${codeSeq}`;
+      if (body.repeatCode) holdDiscount(id);
+      const amountVnd = body.repeatCode ? repeat.price(pkg.priceVnd) : pkg.priceVnd;
+      const code = nextCode();
+      const transferNote = `${code} Cumulus`;
       const o: StaffOrder = recomputeNeeds({
         id,
-        code: nextCode(),
+        code,
         shopCode: SHOP.code,
         source: "manual",
         deviceId: null,
-        status: "paid",
-        method: "cash",
+        status: method === "bank" ? "awaiting_payment" : "paid",
+        method,
         packageId: pkg.id,
         people: body.people,
-        amountVnd: pkg.priceVnd,
+        amountVnd,
+        discountVnd: pkg.priceVnd - amountVnd,
         lang: "vi",
         zaloPhone: null,
         zalo: "none",
         createdAt: new Date(created).toISOString(),
         expiresAt: new Date(created + ORDER_TTL_MS).toISOString(),
+        bank:
+          method === "bank"
+            ? {
+                qrPayload: mockVietQr(amountVnd, transferNote),
+                transferNote,
+                expiresAt: new Date(created + QR_TTL_MS).toISOString(),
+              }
+            : null,
         payments: [],
         ticket: null,
         needsAction: false,
@@ -625,9 +703,14 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
           { at: new Date(created).toISOString(), action: "created", note: body.note, by: "staff-board" },
         ],
       });
+      if (method === "bank") {
+        putOrder(o);
+        waitForTransfer(id);
+        return { order: o, handover: null };
+      }
       const issued = buildTicket(o, created);
       putOrder(issued.order);
-      shiftAddon.recordManualCash(o.id, pkg.priceVnd);
+      shiftAddon.recordManualCash(o.id, amountVnd);
       return issued;
     },
     async getShift() {
@@ -687,18 +770,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       const wanted = body.orderCode?.trim().toUpperCase() ?? null;
       const order = [...orders.values()].find((o) => o.code === wanted);
       if (wanted && !order) throw new ApiError("notFound");
-      if (order) {
-        const paid = {
-          ...order,
-          payments: [...order.payments, { amountVnd: p.amountVnd, at: p.at, ref: p.ref }],
-          history: [...order.history, { at, action: "payment" as const, note: null, by: null }],
-        };
-        if (order.ticket) putOrder({ ...paid, status: "duplicate", needsAction: true });
-        else if (p.amountVnd !== order.amountVnd) putOrder({ ...paid, status: "wrong_amount" });
-        else if (order.status === "expired" || order.status === "cancelled") {
-          putOrder({ ...paid, status: "paid_late" });
-        } else putOrder(buildTicket({ ...paid, status: "paid" }, nowFn()).order);
-      }
+      if (order) receive(order, { amountVnd: p.amountVnd, at: p.at, ref: p.ref });
       const done = {
         ...p,
         resolvedAt: at,
@@ -960,6 +1032,13 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
             history: [{ at: new Date(created).toISOString(), action: "created", note: null, by: null }],
           }),
         );
+      },
+      /** Money for the newest hand-sold transfer that still waits, right or 10.000đ short. */
+      payTransfer(short = "") {
+        const o = [...orders.values()].filter((x) => x.bank).at(-1);
+        if (!o) return;
+        const amountVnd = short ? o.amountVnd - 10_000 : o.amountVnd;
+        receive(o, { amountVnd, at: new Date(nowFn()).toISOString(), ref: `PNL-${o.code}-${o.payments.length}` });
       },
       setDeviceOffline(deviceId = "door-1") {
         const d = devices.get(deviceId);

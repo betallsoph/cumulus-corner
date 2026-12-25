@@ -92,6 +92,13 @@ export type NeedsActionReason =
   | "duplicate"
   | null;
 
+/** What a customer scans to pay by transfer. */
+export interface Bank {
+  qrPayload: string;
+  transferNote: string;
+  expiresAt: string;
+}
+
 export interface StaffOrder {
   id: string;
   code: string;
@@ -110,6 +117,8 @@ export interface StaffOrder {
   zalo: "none" | "queued" | "sent" | "failed";
   createdAt: string;
   expiresAt: string;
+  /** Only for a hand-sold transfer still waiting for the money. */
+  bank?: Bank | null;
   payments: Payment[];
   ticket: StaffTicket | null;
   needsAction: boolean;
@@ -146,6 +155,22 @@ export interface ManualTicketRequest {
   packageId: string;
   people: number;
   note: string | null;
+  /** Missing means cash. */
+  method?: "cash" | "bank";
+  /** 6-digit code of a ticket used today, for the discount. */
+  repeatCode?: string;
+}
+
+export interface ManualTicketResponse {
+  order: StaffOrder;
+  /** Null for a transfer: there is no ticket before the money. */
+  handover: Handover | null;
+}
+
+/** Prices for another round the same day, by package id. */
+export interface RepeatOffer {
+  percentOff: number;
+  prices: Record<string, number>;
 }
 
 export interface ErrorBody {
@@ -317,7 +342,8 @@ export interface StaffApi {
   resolve(id: string, body: NoteRequest): Promise<StaffOrder>;
   cancel(id: string, body: NoteRequest): Promise<StaffOrder>;
   revealPin(id: string): Promise<Handover>;
-  createManualTicket(body: ManualTicketRequest): Promise<OrderHandoverResponse>;
+  repeatOffer(code: string): Promise<RepeatOffer>;
+  createManualTicket(body: ManualTicketRequest): Promise<ManualTicketResponse>;
   listDevices(): Promise<DeviceStatus[]>;
   resetDevice(id: string): Promise<void>;
   getShift(): Promise<ShiftState>;

@@ -108,6 +108,50 @@ jobs:
           cd services/core-services/payment
           CONTRACT_BASE_URL=http://127.0.0.1:7001 npm run test:fake
 
+  print-worker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: services/core-services/print-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/core-services/print-worker/go.mod
+          cache-dependency-path: services/core-services/print-worker/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: CUPS for the test with a real print server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cups
+      - name: go test
+        env:
+          # Without this the test would be left out when CUPS is missing.
+          REQUIRE_CUPS: "1"
+        run: go test -race -count=1 ./...
+
   gateway-e2e:
     runs-on: ubuntu-latest
     strategy:
@@ -229,4 +273,63 @@ jobs:
         with:
           name: booth-app-result
           path: cumulus-corner-app/CumulusCorner/build/result.xcresult
+          if-no-files-found: ignore
+
+  # Digital files, from the booth to the customer's phone: the shop side, the cloud side, then both together.
+  photos-to-cloud:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: ffmpeg and unzip
+        run: |
+          (command -v ffmpeg && command -v unzip) || (sudo apt-get update && sudo apt-get install -y ffmpeg unzip)
+          ffmpeg -version | head -1
+      - name: npm ci
+        run: |
+          for dir in infrastructure/cloudflare/download-api services/media-offload-services/cloud-uploader \
+            services/media-offload-services/cloud-uploader/e2e web/download-portal; do
+            (cd "$dir" && npm ci)
+          done
+      - name: cloud uploader, types and tests
+        working-directory: services/media-offload-services/cloud-uploader
+        run: npm run check
+      - name: download API in Cloudflare's runtime, types and tests
+        working-directory: infrastructure/cloudflare/download-api
+        run: npm run check
+      - name: the same contract test against the fake cloud
+        run: |
+          cd services/media-offload-services/cloud-uploader
+          node test/fake-cloud.ts 24090 > /tmp/fake-cloud.log &
+          for _ in $(seq 50); do grep -q "fake cloud at" /tmp/fake-cloud.log && break; sleep 0.2; done
+          cd ../../../infrastructure/cloudflare/download-api
+          CONTRACT_BASE_URL=http://127.0.0.1:24090 CONTRACT_SHOP_KEY="ccs_$(printf 'k%.0s' $(seq 43))" npm run test:contract
+      - name: Install Playwright (chromium)
+        working-directory: services/media-offload-services/cloud-uploader/e2e
+        run: npx playwright install --with-deps chromium
+      - name: from the booth to the phone
+        working-directory: services/media-offload-services/cloud-uploader/e2e
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-photos-to-cloud
+          path: services/media-offload-services/cloud-uploader/e2e/test-results/
           if-no-files-found: ignore

@@ -55,6 +55,9 @@
           "product-name": "BoothScreens",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "BoothServer",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "BoothSheets",
           "build-phase": { "build-phase": "frameworks" },
         }, {
@@ -77,6 +80,7 @@
         "ENABLE_RESOURCE_ACCESS_CAMERA": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "CumulusCorner-Info.plist",
         "INFOPLIST_KEY_NSCameraUsageDescription": "Buồng chụp dùng camera để soi gương và chụp ảnh cho khách. The booth uses the camera as a mirror and to take customers' photos.",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
         "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "Buồng chụp nối với iPad trong buồng và máy chủ của tiệm. The booth connects to the iPad inside it and to the shop server.",

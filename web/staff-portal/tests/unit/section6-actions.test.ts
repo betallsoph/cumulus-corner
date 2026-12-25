@@ -125,7 +125,7 @@ describe("plan section 6 — each action moves the order", () => {
     expect(res.order.status).toBe("paid");
     expect(res.order.amountVnd).toBe(pkg.priceVnd);
     expect(res.order.ticket).toBeTruthy();
-    expect(res.handover.pin).toMatch(/^\d{6}$/);
+    expect(res.handover?.pin).toMatch(/^\d{6}$/);
     expect(res.order.history.some((h) => h.action === "created" && h.note === "khách quầy")).toBe(
       true,
     );

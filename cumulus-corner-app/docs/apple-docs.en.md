@@ -8,6 +8,13 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 
 | Page | Tells us | Last read |
 |---|---|---|
+| [App Transport Security](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity) and [local networking](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) | when a plain `http` address is allowed | 25/12/2026 |
+| [Local network privacy, TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) | when macOS asks before the app reaches the shop server | 25/12/2026 |
+| [Network calls](https://developer.apple.com/documentation/foundation/urlsessionconfiguration/ephemeral), [their headers](https://developer.apple.com/documentation/foundation/nsurlrequest) and [answers made up for tests](https://developer.apple.com/documentation/foundation/urlprotocol) | nothing kept on disk, which headers the system keeps for itself | 25/12/2026 |
+| [Drawing a QR code](https://developer.apple.com/documentation/coreimage/cifilter-swift.class/qrcodegenerator()) and [reading one](https://developer.apple.com/documentation/vision/detectbarcodesrequest) | the four levels of repair, the new Swift way to read | 25/12/2026 |
+| [Opening and turning a photo](https://developer.apple.com/documentation/imageio/kcgimagesourcecreatethumbnailfromimagealways) | a full size JPEG that stands upright | 25/12/2026 |
+| [Secure random numbers](https://developer.apple.com/documentation/swift/systemrandomnumbergenerator) | for the code of a visit | 25/12/2026 |
+| [Xcode build settings](https://developer.apple.com/documentation/xcode/build-settings-reference) | an `Info.plist` file next to the generated one | 25/12/2026 |
 | [macOS release notes](https://developer.apple.com/documentation/macos-release-notes) | fixed bugs, open bugs, things going away | 25/12/2026: 27, 27.2, 27.3 |
 | [Xcode release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes) | shader compiler, measuring tools | 25/12/2026: 27, 27.2 |
 | [Shader language book](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf) | section 1.3 lists what is new | 25/12/2026, version 4.1 of 4/6/2026 |
@@ -50,6 +57,11 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 - **The built-in edge filter** (`MPSImageGuidedFilter`) only takes the older Metal command buffer, so this step is our own, in `Live.metal`.
 - **An argument table of Metal 4** is read at the moment a command is written, so one table serves many steps in a row. When a step reads what the one before it wrote, we must place the barrier ourselves.
 - **32-bit pictures** can be read and written on every M chip, but smooth reading is not certain on M1 and M2, so we only read single pixels.
+
+- **A plain `http` address in the shop** needs the key `NSAllowsLocalNetworking`: since macOS 14 the system also blocks numbers like `192.168.1.10` without it. Addresses on the internet still need `https`. Xcode has no build setting for this key, so it is in `CumulusCorner-Info.plist`; everything else is still generated.
+- **macOS 15 and later ask once** before an app reaches other machines in the local network. A call made before the answer can fail, so the app simply tries again. Calls to the same Mac are not asked about.
+- **Apple keeps the header `Authorization` for itself** and says it may ignore what an app sets. The gateway needs it, so `NetworkTests` sends one real call and looks at what arrives. If that test fails one day, the contract needs another header.
+- **The old QR reader `CIDetector`** is replaced by Vision. The app only draws codes; Vision reads them back in the tests.
 
 ## Not read or not clear
 

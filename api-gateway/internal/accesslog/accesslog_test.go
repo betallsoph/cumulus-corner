@@ -64,3 +64,25 @@ func TestAccessLogDeviceFields(t *testing.T) {
 		t.Fatalf("device fields missing: %s", line)
 	}
 }
+
+func TestVisitCodeIsNotLogged(t *testing.T) {
+	const code = "Zm9vYmFyYmF6cXV4MTIzNA"
+	for path, want := range map[string]string{
+		"/api/media/booth/sessions/" + code + "/files/photo-1.jpg": "/api/media/booth/sessions/Zm9v.../files/photo-1.jpg",
+		"/api/media/booth/sessions/" + code:                        "/api/media/booth/sessions/Zm9v...",
+		"/api/print/booth/jobs/0b7a3c1e":                           "/api/print/booth/jobs/0b7a3c1e",
+	} {
+		if got := hideVisitCode(path); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+	defer slog.SetDefault(old)
+	Middleware(http.NotFoundHandler()).ServeHTTP(httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodPut, "/api/media/booth/sessions/"+code, nil))
+	if strings.Contains(buf.String(), code) || !strings.Contains(buf.String(), "Zm9v...") {
+		t.Errorf("got %s", buf.String())
+	}
+}

@@ -2,11 +2,18 @@
 # Starts everything on one machine and prints the links to open.
 #   ./scripts/dev-up.sh                 fake payment server, nothing is kept after it stops
 #   PAYMENT=real ./scripts/dev-up.sh    real payment service with PostgreSQL and a fake bank
+#   PRINT=fake ./scripts/dev-up.sh      also the print service with PostgreSQL and a fake printer
 set -euo pipefail
 
 PAYMENT="${PAYMENT:-fake}"
 if [[ "$PAYMENT" != fake && "$PAYMENT" != real ]]; then
   echo "PAYMENT must be fake or real" >&2
+  exit 2
+fi
+
+PRINT="${PRINT:-off}"
+if [[ "$PRINT" != off && "$PRINT" != fake ]]; then
+  echo "PRINT must be off or fake" >&2
   exit 2
 fi
 
@@ -17,6 +24,7 @@ FP="$DIST/fake-payment"
 FB="$DIST/fake-booth"
 CFG="$DIST/dev-config.json"
 PAY="$(cd "$AG/../services/core-services/payment" && pwd)"
+PW="$(cd "$AG/../services/core-services/print-worker" && pwd)"
 
 if [[ "$PAYMENT" == real ]]; then
   if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)'; then
@@ -24,19 +32,24 @@ if [[ "$PAYMENT" == real ]]; then
     exit 1
   fi
   if [[ ! -d "$PAY/node_modules" ]]; then (cd "$PAY" && npm ci); fi
-  if [[ -z "${DATABASE_URL:-}" ]]; then
-    docker compose -f "$PAY/compose.yaml" up -d --wait
-    DATABASE_URL="postgres://postgres:cumulus-dev@127.0.0.1:5433/cumulus"
-  fi
+fi
+if [[ ("$PAYMENT" == real || "$PRINT" == fake) && -z "${DATABASE_URL:-}" ]]; then
+  docker compose -f "$PAY/compose.yaml" up -d --wait
+  DATABASE_URL="postgres://postgres:cumulus-dev@127.0.0.1:5433/cumulus"
 fi
 
 "$AG/scripts/build-dist.sh"
+if [[ "$PRINT" == fake ]]; then
+  (cd "$PW" && go build -o "$DIST/" ./cmd/print-worker ./cmd/fake-printer)
+fi
 
 cd "$DIST"
 
 cleanup() {
-  if [[ -n "${FPID:-}" ]]; then kill "$FPID" 2>/dev/null || true; fi
-  if [[ -n "${GWID:-}" ]]; then kill "$GWID" 2>/dev/null || true; fi
+  local pid
+  for pid in "${FPID:-}" "${GWID:-}" "${PWID:-}" "${PRID:-}"; do
+    if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
+  done
 }
 trap cleanup EXIT INT TERM
 
@@ -85,14 +98,37 @@ EOF
   FPID=$!
 fi
 
-for _ in $(seq 50); do
-  if curl -fs -o /dev/null http://127.0.0.1:7001/healthz; then break; fi
-  if ! kill -0 "$FPID" 2>/dev/null; then
-    echo "The payment server stopped, see the message above" >&2
-    exit 1
-  fi
-  sleep 0.2
-done
+wait_for() {
+  local name=$1 url=$2 pid=$3
+  for _ in $(seq 50); do
+    if curl -fs -o /dev/null "$url"; then return; fi
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "The $name stopped, see the message above" >&2
+      exit 1
+    fi
+    sleep 0.2
+  done
+}
+wait_for "payment server" http://127.0.0.1:7001/healthz "$FPID"
+
+if [[ "$PRINT" == fake ]]; then
+  "$DIST/fake-printer" -sample "$DIST/sample.png"
+  "$DIST/fake-printer" -listen 127.0.0.1:6310 -dir "$DIST/printed" -paper 20 -seconds 12 &
+  PRID=$!
+  cat >"$DIST/print-settings.json" <<EOF
+{
+  "listen": "127.0.0.1:7004",
+  "boothDevices": { "$BOOTH_ID": 1 },
+  "pictureDir": "pictures",
+  "printers": [
+    { "id": "fake-1", "name": "Máy in giả", "address": "ipp://127.0.0.1:6310/ipp/print", "trayCapacity": 20, "paperLowAt": 2 }
+  ]
+}
+EOF
+  DATABASE_URL="$DATABASE_URL" "$DIST/print-worker" -settings "$DIST/print-settings.json" &
+  PWID=$!
+  wait_for "print service" http://127.0.0.1:7004/healthz "$PWID"
+fi
 
 "$GW" serve -config "$CFG" &
 GWID=$!
@@ -116,6 +152,16 @@ if [[ "$PAYMENT" == real ]]; then
   echo "  (cd '$PAY' && FAKE_BANK_SECRET='$FAKE_BANK_SECRET' npm run fake-bank -- --amount 39000 --note 'DL1-001 Cumulus')"
   echo ""
 fi
-echo "Payment ($PAYMENT) PID $FPID, gateway PID $GWID (Ctrl+C stops both)"
+if [[ "$PRINT" == fake ]]; then
+  echo "Print a sample picture, the sheet appears in $DIST/printed after 12 seconds:"
+  echo "  curl -X PUT -H 'Authorization: Device $BOOTH_KEY' -H 'Content-Type: image/png' --data-binary '@$DIST/sample.png' \"$GATEWAY_URL/api/print/booth/jobs/\$(uuidgen)?copies=1&kind=package\""
+  echo "Jam the fake printer (also: cover ink paused offline slow), and an empty fault to fix it:"
+  echo "  curl -X POST 'http://127.0.0.1:6310/fake?fault=jam'"
+  echo "What staff see:"
+  echo "  curl -H 'Authorization: Device $STAFF_KEY' $GATEWAY_URL/api/print/staff/printers"
+  echo ""
+  echo "Print service PID $PWID, fake printer PID $PRID"
+fi
+echo "Payment ($PAYMENT) PID $FPID, gateway PID $GWID (Ctrl+C stops everything)"
 
 wait

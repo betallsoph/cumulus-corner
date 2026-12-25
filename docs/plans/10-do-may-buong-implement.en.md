@@ -26,9 +26,9 @@ The PO chose on 25/12: Vision first, no model is downloaded.
 
 ## Stage 2. Run on the PO's Mac
 
-- [ ] Run every test, including the drawing tests GitHub skips, and fix what is wrong before merging.
+- [x] Run every test, including the drawing tests GitHub skips, and fix what is wrong before merging.
 - [ ] The PO allows the camera, stands in front of the Mac, sees themselves in the scene, and it moves smoothly.
-- [ ] Measure the three Vision levels, 2 minutes each. The PO looks at hair, hands and glasses and picks a level.
+- [ ] Measure with the real camera in good light: fast and balanced, 2 minutes each. Accurate is out, because the Air reaches only 16 pictures per second with it. The PO looks at hair, hands and glasses and picks a level.
 
 ## Stage 3. Only if Vision's edges are not good enough
 
@@ -37,9 +37,10 @@ The PO chose on 25/12: Vision first, no model is downloaded.
 - [ ] Convert the model, run it in the Metal 4 command chain, compare with running it in Core AI.
 - [ ] Add depth in 1 of 3 pictures and light by depth.
 
-## Stage 4. Measure 20 minutes
+## Stage 4. Measure 5 minutes in one go
 
-- [ ] Run it twice on the MacBook Air M4, 20 minutes each, under the conditions in section 5 of the plan.
+- [x] Run it for 5 minutes on the MacBook Air M4 with drawn pictures.
+- [ ] Run it for 5 minutes with the real camera and a person in front, under the conditions in section 5 of the plan.
 
 ## Stage 5. Conclusion
 

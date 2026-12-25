@@ -29,8 +29,20 @@ struct TicketPanel: View {
             }
             .buttonStyle(BoothButtonStyle(fill: .white))
             .frame(width: 434)
+            VStack(spacing: 6) {
+                ForEach(message, id: \.self) { Text($0) }
+            }
+            .font(Theme.bold())
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ticket-message")
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var message: [String] {
+        flow.mode == .brokenSettings
+            ? TicketText.closed : TicketText.message(flow.choices.ticket.check)
     }
 
     private func key(_ digit: Int) -> some View {

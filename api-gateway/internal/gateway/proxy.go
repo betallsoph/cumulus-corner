@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net"
@@ -21,9 +22,16 @@ type proxySet struct {
 	prefix   string
 	strip    bool
 	upstream *url.URL
+	maxBody  int64
 }
 
 var transportCache sync.Map
+
+// Routes to one service may wait for different times, so the times are part of the key.
+type transportKey struct {
+	base              string
+	connect, response time.Duration
+}
 
 type serviceTransports struct {
 	normal *http.Transport
@@ -31,14 +39,15 @@ type serviceTransports struct {
 }
 
 func transportsForService(base string, connect, response time.Duration) *serviceTransports {
-	if v, ok := transportCache.Load(base); ok {
+	key := transportKey{base, connect, response}
+	if v, ok := transportCache.Load(key); ok {
 		return v.(*serviceTransports)
 	}
 	pair := &serviceTransports{
 		normal: newHTTPTransport(connect, response, false),
 		live:   newHTTPTransport(connect, response, true),
 	}
-	actual, _ := transportCache.LoadOrStore(base, pair)
+	actual, _ := transportCache.LoadOrStore(key, pair)
 	return actual.(*serviceTransports)
 }
 
@@ -60,8 +69,9 @@ func newHTTPTransport(connect, response time.Duration, live bool) *http.Transpor
 func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 	out := make(map[string]*proxySet)
 	connect := time.Duration(cfg.Timeouts.ConnectSec) * time.Second
-	response := time.Duration(cfg.Timeouts.ResponseSec) * time.Second
 	for _, route := range cfg.Routes {
+		// The wait starts after the whole body went out, so a slow upload does not count.
+		response := time.Duration(cmp.Or(route.ResponseSec, cfg.Timeouts.ResponseSec)) * time.Second
 		raw := cfg.Services[route.Upstream]
 		target, err := url.Parse(raw)
 		if err != nil {
@@ -108,6 +118,7 @@ func buildProxies(cfg *config.Config) (map[string]*proxySet, error) {
 			prefix:   route.Prefix,
 			strip:    route.StripPrefix,
 			upstream: target,
+			maxBody:  cmp.Or(route.MaxBodyBytes, cfg.Limits.MaxBodyBytes),
 		}
 	}
 	return out, nil

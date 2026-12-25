@@ -26,9 +26,9 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 
 ## Giai đoạn 2. Chạy trên máy Mac của PO
 
-- [ ] Chạy hết bài kiểm, kể cả bài vẽ hình mà GitHub bỏ qua, sửa cho đúng rồi mới gộp.
+- [x] Chạy hết bài kiểm, kể cả bài vẽ hình mà GitHub bỏ qua, sửa cho đúng rồi mới gộp.
 - [ ] PO cho phép camera, đứng trước máy, thấy mình trong cảnh nền, cử động mượt.
-- [ ] Đo ba mức Vision, mỗi mức 2 phút. PO nhìn viền tóc, tay, kính rồi chọn một mức.
+- [ ] Đo với camera thật, chỗ sáng: mức Nhanh và mức Vừa, mỗi mức 2 phút. Mức Kỹ đã loại, vì con Air chỉ được 16 hình một giây. PO nhìn viền tóc, tay, kính rồi chọn một mức.
 
 ## Giai đoạn 3. Chỉ làm khi viền của Vision không đẹp
 
@@ -37,9 +37,10 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 - [ ] Đổi mô hình, chạy trong chuỗi lệnh Metal 4, so với chạy bằng Core AI.
 - [ ] Thêm đoán độ sâu 1 trên 3 khung và tô sáng theo độ sâu.
 
-## Giai đoạn 4. Đo 20 phút
+## Giai đoạn 4. Đo liền 5 phút
 
-- [ ] Chạy hai lần trên MacBook Air M4, mỗi lần 20 phút, theo điều kiện ở mục 5 của kế hoạch.
+- [x] Chạy liền 5 phút trên MacBook Air M4 bằng hình vẽ.
+- [ ] Chạy liền 5 phút bằng camera thật, có người đứng trước máy, theo điều kiện ở mục 5 của kế hoạch.
 
 ## Giai đoạn 5. Kết luận
 

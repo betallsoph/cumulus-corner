@@ -33,6 +33,7 @@ struct CumulusCornerApp: App {
             }
             .task(id: flow.choices.shoot.isBusy) { await studio.shoot() }
             .task(id: studio.sheetNeed) { await studio.drawSheet() }
+            .modifier(ShopTasks(studio: studio))
         }
         .defaultSize(width: 640, height: 360)
         .defaultPosition(.topLeading)
@@ -52,6 +53,7 @@ struct CumulusCornerApp: App {
                 }
             }
             CameraCommands(studio: studio)
+            ShopCommands(studio: studio)
         }
     }
 }

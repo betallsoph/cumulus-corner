@@ -6,7 +6,7 @@ Phiên bản đề xuất, chốt khi làm api-gateway và payment
 
 Hợp đồng này là **đề xuất**; đặt trong `shared-contracts` như hợp đồng trang mua vé. Lời gọi thật đi qua api-gateway tới payment; bảng chỉ biết một địa chỉ gốc.
 
-OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/staff.schema.json`. Dùng lại `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `ErrorBody` từ `pos.schema.json`, `Lang` từ `common.schema.json`, và `Catalog` từ `package.schema.json`.
+OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-contracts/schemas/staff.schema.json`. Dùng lại `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `RepeatOffer`, `ErrorBody` từ `pos.schema.json`, `Lang` từ `common.schema.json`, và `Catalog` từ `package.schema.json`.
 
 ## 8.1 Chung
 
@@ -20,14 +20,17 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 401 | `unauthorized_device` | Che cả bảng bằng dòng "Máy này chưa được cấp quyền. Báo quản lý." |
 | 404 | `order_not_found` | Báo "Không tìm thấy đơn", tải lại danh sách |
 | 404 | `payment_not_found` | Khoản tiền không còn trong danh sách, tải lại |
+| 404 | `repeat_code_not_usable` | Mã vé cũ không được giảm: báo lý do dưới ô nhập mã, giữ giá thường |
 | 409 | `invalid_state` | Đơn vừa đổi ở chỗ khác: báo "Đơn vừa thay đổi, xem lại rồi bấm lại", tải lại đơn đó |
 | 409 | `shift_already_open` | Báo lỗi trong hộp mở ca, không đóng hộp |
 | 409 | `no_open_shift` | Báo "Mở ca trước khi thu tiền mặt"; không gọi máy chủ cho thu tiền cho đến khi có ca mở |
+| 429 | `too_many_attempts` | Nhập sai mã vé cũ nhiều lần quá: báo chờ 5 phút hoặc bán giá thường |
+| 503 | `payment_offline` | Lúc này không tạo được mã QR: báo bán bằng tiền mặt, không đóng hộp |
 | khác, hoặc lỗi mạng | | Báo "Chưa làm được, thử lại", không đổi gì trên bảng |
 
 ## 8.2 Kiểu dữ liệu
 
-Dùng lại `Lang`, `Text`, `Package`, `Catalog`, `PosStatus`, `OrderStatus`, `Screen` của hợp đồng trang mua vé.
+Dùng lại `Lang`, `Text`, `Package`, `Catalog`, `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `RepeatOffer` của hợp đồng trang mua vé.
 
 ```ts
 interface StaffStatus extends PosStatus {
@@ -69,6 +72,7 @@ interface StaffOrder {
   zalo: "none" | "queued" | "sent" | "failed";
   createdAt: string;
   expiresAt: string;
+  bank?: Bank | null;         // chỉ có ở đơn bán tay bằng chuyển khoản đang chờ tiền
   payments: Payment[];
   ticket: {
     queueNumber: string;
@@ -104,7 +108,17 @@ interface DeviceStatus {
 }
 
 interface NoteRequest { note: string }
-interface ManualTicketRequest { packageId: string; people: number; note: string | null }
+interface ManualTicketRequest {
+  packageId: string;
+  people: number;
+  note: string | null;
+  method?: "cash" | "bank";   // thiếu = tiền mặt
+  repeatCode?: string;        // mã 6 số của vé đã chụp hôm nay, để được giảm
+}
+interface ManualTicketResponse {
+  order: StaffOrder;
+  handover: Handover | null;  // null khi chuyển khoản: tiền chưa về thì chưa có vé
+}
 
 type ShiftStatus = "open" | "closed";
 interface Shift {
@@ -211,6 +225,7 @@ Bảng giá add-on và số in thêm tối đa mỗi đơn: `shared-contracts/da
 Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa sẵn.
 
 - `StaffOrder.discountVnd`: khách chụp lượt nữa trong ngày nên được giảm chừng này; `amountVnd` là số phải thu, đã trừ rồi.
+- `StaffOrder.bank`: thứ khách quét tại quầy. Chỉ có khi `source = manual`, `method = bank` và đơn đang `awaiting_payment`; còn lại là `null` hoặc không có, vì mã QR của đơn iPad nằm trên iPad. Nó đi kèm mọi danh sách và mọi tin `order`, nên tải lại trang vẫn mở lại được mã QR.
 - `ticket.usedAt` và `usedByBooth`: lúc nào, buồng nào đã nhận mã vé. Có rồi thì bảng không còn nút hiện mã.
 - `AddonOrder.code` và `bank`: mã đơn mua thêm và thông tin chuyển khoản, chỉ có khi trả bằng quét mã.
 - `AddonOrder.sessionId`: phiên chụp mà đơn thuộc về, có khi buồng gửi kèm. Món `reshoot_1` và `reshoot_3` là chụp thêm 1 hoặc 3 tấm (xem `booth.md`).
@@ -230,7 +245,8 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 nếu không có gì để xử lý |
 | `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 nếu đơn đã có vé |
 | `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 nếu chưa có vé, hoặc mã đã hết hạn hay đã dùng |
-| `POST {API}/tickets` | `ManualTicketRequest` | 201 `{ order, handover }`; 409 `no_open_shift` |
+| `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts`, kèm `Retry-After` |
+| `POST {API}/tickets` | `ManualTicketRequest` | 201 `ManualTicketResponse`. Tiền mặt: 409 `no_open_shift`. Chuyển khoản: 503 `payment_offline`. Có `repeatCode` thì còn có 404 và 429 như dòng trên |
 | `GET {API}/shift` | | 200 `ShiftState` |
 | `POST {API}/shift/open` | `OpenShiftRequest` | 201 `Shift`; 409 `shift_already_open` |
 | `POST {API}/shift/close` | `CloseShiftRequest` | 200 `ShiftCloseResult`; 409 `no_open_shift` |
@@ -246,6 +262,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `GET {API}/events` | | Kênh liền tay, mục 8.4 |
 
 - Danh sách của hôm nay (`/orders`, `/unmatched-payments`) có kèm cả mục cũ còn chờ nhân viên xử lý, để qua nửa đêm không bị sót.
+- Bán tay: tiền mặt đã nằm trong két nên có vé ngay, và phải có ca đang mở. Chuyển khoản không đụng tới két nên không cần ca: đơn chờ tiền (`awaiting_payment`) với cùng kiểu mã chuyển khoản, mã QR và giờ giữ như đơn iPad, rồi luật tiền về bình thường tự cấp vé. Tin `order` lúc đó có vé, và `reveal-pin` cho mã để đưa khách.
 - `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền thì cấp vé, kể cả khi đơn đã hết giờ giữ; sai số, trùng, đơn đã hủy hay đơn của ngày khác đã hết giờ giữ thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
 
 ## 8.4 Kênh liền tay

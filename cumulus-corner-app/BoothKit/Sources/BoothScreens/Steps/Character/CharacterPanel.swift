@@ -1,11 +1,14 @@
+import BoothCore
 import BoothDesign
 import SwiftUI
 
 struct CharacterPanel: View {
+    let flow: FlowModel
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            row(CharacterText.characters)
-            row(CharacterText.poses).padding(.top, 12)
+            row(CharacterText.characters(flow.language))
+            row(CharacterText.poses(flow.language)).padding(.top, 12)
         }
     }
 

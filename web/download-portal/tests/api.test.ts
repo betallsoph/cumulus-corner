@@ -11,6 +11,7 @@ describe("mapDownloadApiStatus", () => {
     [404, "not-found"],
     [409, "conflict"],
     [429, "too-many"],
+    [503, "unavailable"],
     [500, "network"],
     [418, "network"],
   ] as const)("HTTP %i maps to %s", (status, kind) => {

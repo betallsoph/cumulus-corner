@@ -44,6 +44,15 @@ Customers and the PO see no difference. The existing code moves to its right pla
 - [x] Bring the camera part from its own branch in as `BoothCamera`.
 - [ ] The effect runs on the mirror picture, behind a switch.
 
+## Stage 4. The shop server
+
+Built on 25/12; what it does is stage 6 of [`08-app-buong-chup-implement.en.md`](08-app-buong-chup-implement.en.md).
+
+- [x] Part `BoothServer`: settings file, one client, one door per need, all errors in one list.
+- [x] Outbox in `BoothStore`: one small file per item, inside the folder of the visit.
+- [x] Folder `Shop/` in the app connects the two; neither knows the other.
+- [x] `ImportTests` checks what the new part may use.
+
 ## Commands
 
 ```

@@ -16,7 +16,7 @@ const UNLOCK_AMOUNT = 10_000;
 const PROCESSING_MS = 8_000;
 const AUTO_PAY_MS = 5_000;
 
-const KNOWN = new Set(["ready", "processing", "locked", "expired", "toomany", "offline"]);
+const KNOWN = new Set(["ready", "processing", "locked", "expired", "toomany", "offline", "counter", "closing"]);
 
 let offlineSessionFailed = false;
 
@@ -117,6 +117,14 @@ function sampleFiles(host, port, lockedPreview) {
   ];
 }
 
+/** What the cloud really sends while a visit is locked: one picture per file, also for GIF and video. */
+function lockedStills(host, port) {
+  return sampleFiles(host, port, true).map((file) => {
+    const url = fixtureUrl(host, port, "photo-b.jpg", true);
+    return { ...file, url, thumbUrl: url, bytes: fixtureBytes("photo-b.jpg", true), contentType: "image/jpeg" };
+  });
+}
+
 function readySession(host, port) {
   const files = sampleFiles(host, port, false);
   const zipBytes = files.reduce((n, f) => n + f.bytes, 0) + 200;
@@ -189,15 +197,16 @@ function getSession(code, host, port, res) {
       unlock: null,
     });
   }
-  if (code === "locked") {
+  // "counter": nothing can be bought on the page. "closing": that changes while the page is open.
+  if (code === "locked" || code === "counter" || code === "closing") {
     return json(res, 200, {
       status: "locked",
       ...sessionTimes(),
       boothNumber: 3,
       lang: "vi",
-      files: sampleFiles(host, port, true),
+      files: code === "counter" ? lockedStills(host, port) : sampleFiles(host, port, true),
       zip: null,
-      unlock: { amount: UNLOCK_AMOUNT, currency: "VND" },
+      unlock: code === "counter" ? null : { amount: UNLOCK_AMOUNT, currency: "VND" },
     });
   }
   empty(res, 404);
@@ -205,6 +214,7 @@ function getSession(code, host, port, res) {
 
 function startUnlock(code, host, port, res) {
   if (!assertRouteCode(code, res)) return;
+  if (code === "counter" || code === "closing") return empty(res, 503);
   if (code !== "locked" || unlockedCodes.has(code)) return empty(res, 409);
   const paymentId = `pay-${Math.random().toString(36).slice(2, 11)}`;
   const createdAt = Date.now();

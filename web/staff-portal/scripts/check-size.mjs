@@ -11,7 +11,9 @@ const viteBin = join(staffRoot, "node_modules/vite/bin/vite.js");
 const LIMIT_JS = 120 * 1024;
 const LIMIT_CSS = 20 * 1024;
 const PROD_API = "/api/payment/staff";
-const MOCK_BANNER = "Đang chạy thử bằng dữ liệu giả";
+const PROD_PRINT_API = "/api/print/staff";
+// The mock servers must not reach a real shop: their banner, and what only the print mock sets.
+const MOCK_MARKS = ["Đang chạy thử bằng dữ liệu giả", "__printMock"];
 
 function kb(bytes) {
   return (bytes / 1024).toFixed(1);
@@ -51,15 +53,16 @@ await rm(outDir, { recursive: true, force: true });
 
 execSync(`"${process.execPath}" "${viteBin}" build`, {
   cwd: staffRoot,
-  env: { ...process.env, VITE_STAFF_API: PROD_API },
+  env: { ...process.env, VITE_STAFF_API: PROD_API, VITE_PRINT_API: PROD_PRINT_API },
   stdio: "inherit",
 });
 
 const allFiles = await walkFiles(outDir);
 for (const file of allFiles) {
   const buf = await readFile(file);
-  if (buf.includes(MOCK_BANNER)) {
-    console.error(`Production build contains mock banner in ${file.slice(outDir.length + 1)}`);
+  const mark = MOCK_MARKS.find((text) => buf.includes(text));
+  if (mark) {
+    console.error(`Production build contains mock data ("${mark}") in ${file.slice(outDir.length + 1)}`);
     process.exit(1);
   }
 }
@@ -77,7 +80,7 @@ for (const ref of css) {
 }
 
 console.log(
-  `Initial bundle (gzip, VITE_STAFF_API=${PROD_API}): JS ${kb(jsGzip)} KB, CSS ${kb(cssGzip)} KB`,
+  `Initial bundle (gzip, VITE_STAFF_API=${PROD_API}, VITE_PRINT_API=${PROD_PRINT_API}): JS ${kb(jsGzip)} KB, CSS ${kb(cssGzip)} KB`,
 );
 
 let failed = false;

@@ -30,6 +30,8 @@ cumulus-corner-app/
 │   ├── CumulusCorner.xcodeproj
 │   ├── CumulusCorner/                 app trên máy Mac của buồng
 │   │   ├── CumulusCornerApp.swift     mở app, hai cửa sổ, nối các khối lại
+│   │   ├── Studio.swift               nối camera, tờ in và tệp vào luồng
+│   │   ├── Shop/                      nối máy chủ của tiệm vào luồng, gửi hết hàng đợi
 │   │   └── Assets.xcassets
 │   ├── CumulusPanel/                  app iPad (sau)
 │   ├── CumulusCornerTests/            kiểm mã định danh, quyền camera
@@ -41,7 +43,7 @@ cumulus-corner-app/
 │   │   ├── BoothCore/                 luật của một phiên: không hình, không mạng, không tệp
 │   │   │   ├── Flow/                  tên các bước, danh sách thứ tự, tới lui
 │   │   │   ├── Steps/                 mỗi bước một thư mục: khách đã chọn gì, luật của bước đó
-│   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ
+│   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ, các gói, chạy thử hay chạy thật
 │   │   │   ├── Settings/              con số và công tắc (sau)
 │   │   │   └── Messages/              tin nhắn giữa Mac và iPad (sau)
 │   │   ├── BoothDesign/               phông, màu, nút, ô giữ chỗ; không biết gì về phiên chụp
@@ -64,9 +66,9 @@ cumulus-corner-app/
 │   │   │   ├── Effects/               hiệu ứng đã duyệt, mỗi cái một thư mục
 │   │   │   └── Looks/                 bộ màu: nhiều hiệu ứng nối nhau (sau)
 │   │   ├── BoothCamera/               camera thật (của Mac hay iPhone) và camera giả
-│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung
-│   │   ├── BoothStore/                tệp ảnh của từng lượt; lưu phiên và hàng đợi (sau)
-│   │   ├── BoothServer/               gọi gateway của tiệm (sau)
+│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung, vẽ mã QR
+│   │   ├── BoothStore/                tệp của từng lượt và hàng đợi của lượt đó; lưu phiên (sau)
+│   │   ├── BoothServer/               gọi gateway của tiệm: vé, mua thêm, in, ảnh số
 │   │   └── BoothLink/                 nối máy Mac với iPad (sau)
 │   └── Tests/                         mỗi khối một thư mục bài kiểm, cùng tên
 │
@@ -95,6 +97,8 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 
 Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai bản đứng sau cùng một cửa. Chỉ có tệp mở app được chọn bản nào.
 
+`BoothServer` và `BoothStore` không biết nhau. Hàng đợi nói còn phải gửi gì, khối máy chủ biết gửi cách nào, còn `Shop/Sender.swift` trong app lấy bên này giao bên kia.
+
 ## 4. Muốn làm gì thì vô đâu
 
 | Muốn | Vô đâu |
@@ -107,6 +111,8 @@ Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai
 | Đưa hiệu ứng đã ưng vào buồng | dời thư mục đó qua `BoothRender/Effects/` |
 | Thêm khung ảnh, nền, gói, giá | tệp dữ liệu trong `shared-contracts/`, không đụng code |
 | Đổi luật thời gian, số kiểu | `BoothCore/` |
+| Sửa một lần gọi máy chủ của tiệm | `BoothServer/`, mỗi hợp đồng một tệp |
+| Đổi lúc nào gửi, lúc nào gửi lại | `Shop/Sender.swift` trong app |
 
 ## 5. Một hiệu ứng gồm những gì
 
@@ -188,8 +194,32 @@ Luật giữ khung khỏi mục dần:
 3. **Không thêm thư viện của người ngoài** nếu Apple đã có sẵn. Buộc phải thêm thì gói trong đúng một khối và ghi lý do.
 4. **Mỗi năm một đợt nâng**, sau khi macOS và Xcode mới ra được vài tháng: làm trên nhánh riêng, chạy hết bài kiểm, lên một buồng trước. Không để dồn nhiều năm.
 5. **Mỗi quý một buổi dọn**: công tắc đã bật ổn, ghi chú `PATCH(`, hiệu ứng không ai xài, code không ai gọi. GitHub nhắc khi có ghi chú `PATCH(` quá 90 ngày; chỉ nhắc, không chặn.
-6. **Không dựng sẵn cho thứ chưa ai cần.** Chỉ chừa chỗ, tới lúc cần mới viết. Đồ dựng thừa cũng là thứ phải nuôi mười năm.
+6. **Không dựng sẵn cho thứ chưa ai cần.** Chỉ chừa chỗ, tới lúc cần mới viết. Đồ dựng thừa cũng là thứ phải nuôi mười năm. Riêng tính năng nặng ở mục 11 thì PO đã chọn làm trước rồi khóa lại.
 
-## 11. Câu hỏi cho PO
+## 11. Một app cho mọi máy: máy yếu thì khóa bớt
+
+PO chốt 26/12: app làm cho đủ tính năng, trên Mac mini thì khóa bớt, sau này có M5 Max thì mở ra. Cách làm bên dưới là đề xuất của Claude.
+
+- Chỉ có **một app, một bản dựng**. Không có "bản mini" với "bản Max".
+- Tính năng nào khóa được thì có một mã bằng chữ, ví dụ `character-live`, `relight`. Tệp cấu hình của buồng liệt kê mã nào đang mở. Đổi máy là đổi tệp này, không sửa code.
+- Khách thấy một tính năng khi đủ cả hai: **gói có bán** và **buồng có mở**. Trang mua vé cũng nhìn vào đó, để không bán thứ buồng không làm được.
+- Khóa thì phải mất hẳn: không nạp mô hình vào bộ nhớ, không hiện nút mờ cho khách thấy tiếc.
+- Mở một tính năng trên một loại máy khi đã đo trên đúng loại máy đó: soi gương vẫn đủ 30 hình một giây, và khách không phải chờ lâu hơn mức PO chấp nhận.
+- Mỗi mô hình AI đứng sau một cửa, như `Matte` đang làm cho tách nền. Mấy tháng sau có mô hình tốt hơn thì thay đúng một khối.
+- GitHub dựng và kiểm cả tính năng đang khóa, để nó không mục trong lúc chờ.
+
+| Tính năng | Mac mini M4 | M5 Max |
+|---|---|---|
+| Soi gương đổi nền, khớp màu, viền sáng, bóng | mở (đã đo trên Air M4, bằng hình vẽ) | mở |
+| Nền tự chụp, ảnh khách gửi, khung, da mịn | mở | mở |
+| Nhân vật làm sẵn, trò khớp dáng | mở, đo lại khi làm xong | mở |
+| GIF, video tua nhanh | mở, đo lại khi làm xong | mở |
+| Nền AI vẽ sẵn lúc vắng khách | mở, đo lại khi làm xong | mở |
+| Đánh sáng theo độ sâu lúc soi | chưa biết, phải đo | mở |
+| Nền AI vẽ ngay trước mặt khách | khóa | mở |
+| Nhân vật AI tạo tại chỗ | khóa | mở |
+| AI đánh sáng lại sau khi chụp | khóa | mở |
+
+## 12. Câu hỏi cho PO
 
 1. Hiệu ứng đầu tiên mày muốn thử là gì (màu phim, da mịn, ánh nắng, hay gì khác)?
