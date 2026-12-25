@@ -4,7 +4,7 @@ Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục
 
 Dịch vụ giữ đơn mua vé, tiền về, vé, ca làm và đơn mua thêm của một tiệm. Mọi thứ nằm trong PostgreSQL nên tắt máy bật lại vẫn còn. Nó trả lời đúng ba hợp đồng `pos`, `staff`, `booth` trong `shared-contracts/api/`, y như máy chủ giả `api-gateway/devtools/fakepay/`.
 
-Node.js 22.18 trở lên, chạy thẳng TypeScript, không cần dựng. Kế hoạch và lý do: `docs/plans/07-thanh-toan-that.md`; phần payOS và SePay: `docs/plans/11-noi-payos-sepay.md`.
+Node.js 22.18 trở lên, chạy thẳng TypeScript, không cần dựng. Kế hoạch và lý do: `docs/plans/07-thanh-toan-that.md`; phần payOS và SePay: `docs/plans/11-noi-payos-sepay.md`; hai checklist: `docs/plans/16-checklist-mo-dong-cua.md`.
 
 ## Chạy thử cả tiệm trên một máy
 

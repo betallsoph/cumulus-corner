@@ -4,7 +4,7 @@ Vietnamese version: [`README.md`](README.md). The two versions match section by 
 
 The service that keeps one shop's ticket orders, incoming money, tickets, shifts and add-on orders. Everything is in PostgreSQL, so it is still there after a restart. It answers the three contracts `pos`, `staff` and `booth` in `shared-contracts/api/`, exactly like the fake server `api-gateway/devtools/fakepay/`.
 
-Node.js 22.18 or newer runs the TypeScript directly, there is no build step. Plan and reasons: `docs/plans/07-thanh-toan-that.en.md`; payOS and SePay: `docs/plans/11-noi-payos-sepay.en.md`.
+Node.js 22.18 or newer runs the TypeScript directly, there is no build step. Plan and reasons: `docs/plans/07-thanh-toan-that.en.md`; payOS and SePay: `docs/plans/11-noi-payos-sepay.en.md`; the two checklists: `docs/plans/16-checklist-mo-dong-cua.en.md`.
 
 ## Try the whole shop on one machine
 

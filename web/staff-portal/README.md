@@ -164,3 +164,5 @@ Giá mua thêm: [`shared-contracts/data/addons.json`](../../shared-contracts/dat
 Phần 1: [`docs/plans/03-bang-nhan-vien.md`](../../docs/plans/03-bang-nhan-vien.md) mục 12–13; khớp trang mua vé trong [`docs/plans/02-trang-mua-ve.md`](../../docs/plans/02-trang-mua-ve.md) mục 12.
 
 Phần 2: [`docs/plans/06-bang-nhan-vien-phan-2.md`](../../docs/plans/06-bang-nhan-vien-phan-2.md).
+
+Checklist mở cửa và đóng cửa: [`docs/plans/16-checklist-mo-dong-cua.md`](../../docs/plans/16-checklist-mo-dong-cua.md).

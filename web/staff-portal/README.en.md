@@ -164,3 +164,5 @@ Add-on prices: [`shared-contracts/data/addons.json`](../../shared-contracts/data
 Part 1: [`docs/plans/03-bang-nhan-vien.en.md`](../../docs/plans/03-bang-nhan-vien.en.md) sections 12–13; ticket page alignment in [`docs/plans/02-trang-mua-ve.en.md`](../../docs/plans/02-trang-mua-ve.en.md) section 12.
 
 Part 2: [`docs/plans/06-bang-nhan-vien-phan-2.en.md`](../../docs/plans/06-bang-nhan-vien-phan-2.en.md).
+
+Opening and closing checklists: [`docs/plans/16-checklist-mo-dong-cua.en.md`](../../docs/plans/16-checklist-mo-dong-cua.en.md).
