@@ -24,6 +24,7 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | [The GPU clock](https://developer.apple.com/documentation/metal/mtl4counterheap) | timing every stage of one picture | 25/12/2026 |
 | [Taking photos](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput) | asking for a sharp photo instead of a video picture | 25/12/2026 |
 | [The largest photo size](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput/maxphotodimensions) | must be set before the camera starts | 25/12/2026 |
+| [How much a photo is squeezed](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/init(format:)) | ask for little compression, because the photo is printed | 25/12/2026 |
 | [An iPhone as the camera of a Mac app](https://developer.apple.com/documentation/avfoundation/supporting-continuity-camera-in-your-macos-app) and [WWDC22 session 10018](https://developer.apple.com/videos/play/wwdc2022/10018/) | finding the iPhone, 12MP photos | 25/12/2026 |
 | [WWDC26 session 304](https://developer.apple.com/videos/play/wwdc2026/304/) | high resolution photos; this session is about iPhone apps | 25/12/2026 |
 | [What an iPhone needs to be a Mac's camera](https://support.apple.com/102546) | cable, account, locked screen | 25/12/2026 |

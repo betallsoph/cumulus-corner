@@ -111,5 +111,7 @@ struct SheetTests {
         let small = try #require(PhotoReader.read(file, longestSide: 200))
         #expect(small.width == 200 && small.height == 100)
         #expect(PhotoReader.read(Data([1, 2, 3]), longestSide: 200) == nil)
+        #expect(PhotoReader.size(of: file) == CGSize(width: 1000, height: 500))
+        #expect(PhotoReader.size(of: Data([1, 2, 3])) == nil)
     }
 }

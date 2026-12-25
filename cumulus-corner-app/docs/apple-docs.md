@@ -24,6 +24,7 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | [Đồng hồ của GPU](https://developer.apple.com/documentation/metal/mtl4counterheap) | đo từng khúc trong một hình | 25/12/2026 |
 | [Chụp ảnh từ camera](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput) | xin một tấm ảnh nét thay vì lấy hình của video | 25/12/2026 |
 | [Cỡ ảnh lớn nhất](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput/maxphotodimensions) | phải đặt trước khi mở camera | 25/12/2026 |
+| [Độ nén của ảnh chụp](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/init(format:)) | xin nén ít, vì ảnh này để in | 25/12/2026 |
 | [iPhone làm camera cho app Mac](https://developer.apple.com/documentation/avfoundation/supporting-continuity-camera-in-your-macos-app) và [WWDC22 bài 10018](https://developer.apple.com/videos/play/wwdc2022/10018/) | tìm iPhone, ảnh 12MP | 25/12/2026 |
 | [WWDC26 bài 304](https://developer.apple.com/videos/play/wwdc2026/304/) | chụp ảnh độ nét cao; bài này nói về app iPhone | 25/12/2026 |
 | [Cần gì để iPhone làm camera cho Mac](https://support.apple.com/102546) | dây, tài khoản, khóa máy | 25/12/2026 |

@@ -137,10 +137,13 @@ public final class RealCamera: NSObject, CameraSource, @unchecked Sendable {
             photoOutput.connection(with: .video)?.isActive == true
         else { return reply.resume(throwing: CameraError.photoFailed) }
 
-        let settings =
-            photoOutput.availablePhotoCodecTypes.contains(.hevc)
-            ? AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
-            : AVCapturePhotoSettings()
+        // Little compression, because the photo is printed. 1.0 would mean lossless, far bigger.
+        let codec: AVVideoCodecType =
+            photoOutput.availablePhotoCodecTypes.contains(.hevc) ? .hevc : .jpeg
+        let settings = AVCapturePhotoSettings(format: [
+            AVVideoCodecKey: codec,
+            AVVideoCompressionPropertiesKey: [AVVideoQualityKey: 0.95],
+        ])
         let size = photoOutput.maxPhotoDimensions
         if size.width > 0, size.height > 0 { settings.maxPhotoDimensions = size }
         settings.photoQualityPrioritization = .quality
