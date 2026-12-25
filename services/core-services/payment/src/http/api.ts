@@ -160,10 +160,11 @@ export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance 
       orders.cancelOrder(ctx, req.params.id, req.body.note),
     );
     r.post<Id>("/orders/:id/reveal-pin", (req) => orders.revealPin(ctx, req.params.id));
-    r.post<{ Body: Parameters<typeof orders.manualTicket>[1] }>(
-      "/tickets",
-      body(schemas.manualTicket),
-      async (req, reply) => reply.code(201).send(await orders.manualTicket(ctx, req.body)),
+    r.post<{ Body: { code: string } }>("/repeat-offers", body(schemas.repeatOffer), (req) =>
+      repeatOffer(ctx, deviceId(req), req.body.code),
+    );
+    r.post<{ Body: orders.ManualTicket }>("/tickets", body(schemas.manualTicket), async (req, reply) =>
+      reply.code(201).send(await orders.manualTicket(ctx, deviceId(req), req.body)),
     );
     r.get("/shift", () => shifts.shiftState(ctx));
     r.post<{ Body: { staffName: string; openingAmountVnd: number } }>(

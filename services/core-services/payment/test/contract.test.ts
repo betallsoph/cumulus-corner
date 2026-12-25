@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createApp, type App } from "../src/app.ts";
+import { FAKE_SIGNATURE_HEADER, signFake } from "../src/providers/fake.ts";
 import { makeSettings } from "../src/settings.ts";
 import { assertShape, BOOTH_1, FAKE_SECRET, freshDatabase, orderRequest, POS, STAFF } from "./helpers.ts";
 
@@ -77,8 +78,8 @@ async function listen(device: string, url: string) {
     }
   })().catch(() => {});
   return {
-    async wait(event: string, match: (data: any) => boolean = () => true) {
-      const until = Date.now() + 5_000;
+    async wait(event: string, match: (data: any) => boolean = () => true, waitMs = 5_000) {
+      const until = Date.now() + waitMs;
       while (Date.now() < until) {
         const hit = events.find((e) => e.event === event && match(e.data));
         if (hit) return hit.data;
@@ -91,6 +92,21 @@ async function listen(device: string, url: string) {
       await reading;
     },
   };
+}
+
+/** The money comes in. The fake server pays its own transfers after a few seconds. */
+async function transfer(order: { code: string; amountVnd: number }) {
+  if (!app) return;
+  const payload = JSON.stringify({
+    transactions: [{ id: `T-${order.code}`, amountVnd: order.amountVnd, note: order.code, at: new Date().toISOString() }],
+  });
+  const res = await app.webhooks.inject({
+    method: "POST",
+    url: "/webhooks/fake",
+    headers: { "content-type": "application/json", [FAKE_SIGNATURE_HEADER]: signFake(FAKE_SECRET, payload) },
+    payload,
+  });
+  assert.equal(res.statusCode, 200);
 }
 
 test("health, catalog and status", async () => {
@@ -160,7 +176,9 @@ test("cash order from the iPad to the closed drawer", async () => {
 
   const manual = await staff("POST", "/tickets", { packageId: "cap-doi", people: 2, note: null });
   assert.equal(manual.status, 201);
-  assertShape("staff.OrderHandoverResponse", manual.body);
+  assertShape("staff.ManualTicketResponse", manual.body);
+  assert.deepEqual([manual.body.order.method, manual.body.order.payments], ["cash", []]);
+  assertShape("staff.Handover", manual.body.handover);
   await expectError(staff("POST", "/tickets", { packageId: "nope", people: 2, note: null }), 400, "invalid_request");
 
   const list = (await staff("GET", "/orders")).body;
@@ -195,6 +213,53 @@ test("staff cancel an order, the customer leaves another", async () => {
   const renewed = await pos("POST", `/orders/${other.id}/renew`);
   assertShape("pos.Order", renewed.body);
   assert.equal(renewed.body.status, "awaiting_payment");
+});
+
+test("staff sell a ticket by transfer, without a shift", async () => {
+  const sell = (over: object = {}) =>
+    staff("POST", "/tickets", { packageId: "cap-doi", people: 2, note: "khách ở quầy", method: "bank", ...over });
+  const board = await listen(STAFF, "/staff/events");
+  await expectError(sell({ method: "cash" }), 409, "no_open_shift");
+  await expectError(sell({ method: "card" }), 400, "invalid_request");
+  await expectError(sell({ repeatCode: "12" }), 400, "invalid_request");
+  await expectError(sell({ repeatCode: "000000" }), 404, "repeat_code_not_usable");
+  await expectError(staff("POST", "/repeat-offers", { code: "000000" }), 404, "repeat_code_not_usable");
+
+  const sold = await sell();
+  assert.equal(sold.status, 201);
+  assertShape("staff.ManualTicketResponse", sold.body);
+  assert.equal(sold.body.handover, null);
+  const { order } = sold.body;
+  assert.deepEqual(
+    [order.source, order.method, order.status, order.needsAction, order.history[0].note],
+    ["manual", "bank", "awaiting_payment", false, "khách ở quầy"],
+  );
+  assert.match(order.bank.transferNote, new RegExp(order.code));
+  await expectError(staff("POST", `/orders/${order.id}/reveal-pin`), 409, "invalid_state");
+  const listed = (await staff("GET", "/orders")).body.orders.find((o: any) => o.id === order.id);
+  assert.deepEqual(listed.bank, order.bank);
+
+  const other = (await sell()).body.order;
+  const cancelled = await staff("POST", `/orders/${other.id}/cancel`, { note: "khách đổi ý" });
+  assertShape("staff.StaffOrder", cancelled.body);
+  assert.deepEqual([cancelled.body.status, cancelled.body.bank], ["cancelled", null]);
+
+  await transfer(order);
+  const paid = await board.wait("order", (o) => o.id === order.id && o.ticket, 15_000);
+  assertShape("staff.StaffOrder", paid);
+  assert.deepEqual([paid.status, paid.bank, paid.payments[0].amountVnd], ["paid", null, 79_000]);
+  assert.deepEqual(paid.history.map((h: any) => h.action), ["created", "payment", "ticket_issued"]);
+  const revealed = await staff("POST", `/orders/${order.id}/reveal-pin`);
+  assertShape("staff.Handover", revealed.body);
+
+  // The code of a used ticket makes the next one cheaper, sold by hand too.
+  assert.equal((await booth("POST", "/tickets/redeem", { code: revealed.body.pin })).status, 200);
+  const offer = await staff("POST", "/repeat-offers", { code: revealed.body.pin });
+  assertShape("pos.RepeatOffer", offer.body);
+  const cheap = (await sell({ repeatCode: revealed.body.pin })).body.order;
+  assert.deepEqual([cheap.amountVnd, cheap.discountVnd], [offer.body.prices["cap-doi"], 79_000 - cheap.amountVnd]);
+  await staff("POST", `/orders/${cheap.id}/cancel`, { note: "khách đổi ý" });
+  await board.stop();
 });
 
 test("add-on order from the booth", async () => {
