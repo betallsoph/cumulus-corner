@@ -7,11 +7,10 @@ nonisolated final class Recorder: Sendable {
     private let recording = Mutex(Recording())
 
     /// Forgets everything so far. `keepsAll` for a measuring run.
-    func restart(keepsAll: Bool, cameraRate: Double) {
+    func restart(keepsAll: Bool) {
         recording.withLock {
             $0 = Recording()
             $0.keepsAll = keepsAll
-            $0.cameraRate = cameraRate
         }
     }
 

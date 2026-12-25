@@ -17,13 +17,15 @@ public final class FakeCamera: CameraSource {
             of: CameraFrame.self, bufferingPolicy: .bufferingNewest(1))
         let task = Task.detached {
             var index = 0
+            let start = ContinuousClock.now
             while !Task.isCancelled {
                 if let picture = Self.picture(index) {
                     continuation.yield(
                         CameraFrame(pixelBuffer: picture, time: CACurrentMediaTime()))
                 }
                 index += 1
-                try? await Task.sleep(for: .seconds(1.0 / 30))
+                // Counted from the start, so the time for drawing does not slow the camera down.
+                try? await Task.sleep(until: start + .seconds(Double(index) / 30))
             }
         }
         continuation.onTermination = { _ in task.cancel() }

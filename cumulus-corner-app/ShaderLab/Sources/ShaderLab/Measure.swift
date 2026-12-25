@@ -7,7 +7,7 @@ import Foundation
 /// it takes from saving a file to the new picture, and a first look at the mirror with the fake
 /// camera. The real numbers of the mirror come from its window.
 enum Measure {
-    static func printAll() async throws {
+    static func printAll() throws {
         let engine = try Engine()
         for (width, height) in [(1552, 1552), (5120, 2880)] {
             let source = try engine.picture(TestPicture.draw(width: width, height: height))
@@ -21,6 +21,9 @@ enum Measure {
         }
         let times = try saveTimes().sorted()
         print("save to new picture: \(format(times[times.count / 2])) ms, slowest \(format(times.last!)) ms")
+    }
+
+    static func printMirror() async throws {
         for level in VisionMatte.Level.allCases { try await printMirror(level) }
     }
 
@@ -28,16 +31,16 @@ enum Measure {
         let path = try LivePath(scene: TestPicture.draw(width: 2700, height: 1800, onlyScene: true))
         try await path.setEffects(EffectFiles.all(in: Drafts.folder).map { ($0, nil) })
         let recorder = Recorder()
-        recorder.restart(keepsAll: true, cameraRate: 30)
+        recorder.restart(keepsAll: true)
         let loop = MirrorLoop(
             matte: VisionMatte(level), path: path, screen: nil, recorder: recorder, look: { LiveLook() })
         let feed = try await FakeCamera().start()
         let running = Task { try await loop.run(feed.frames) }
         try await Task.sleep(for: .seconds(12))
         running.cancel()
-        try await running.value
+        let outcome = await running.result
         // The first two seconds are for warming up.
-        guard let numbers = recorder.all.numbers(from: 2, to: 10) else { return }
+        guard let numbers = recorder.all.numbers(from: 2, to: 10) else { return try outcome.get() }
         print("mirror, fake camera, Vision \(level.rawValue): \(LabText.line(numbers))")
         for stage in LiveStage.allCases {
             let time = numbers.stages[stage.rawValue]

@@ -1,3 +1,4 @@
+import BoothCamera
 import BoothRender
 import Foundation
 
@@ -48,7 +49,6 @@ nonisolated struct Recording: Sendable {
 
     /// Without this, only the last seconds are kept.
     var keepsAll = false
-    var cameraRate = 30.0
 
     private(set) var shots: [Shot] = []
     private var shown: [Double: Double] = [:]
@@ -79,10 +79,8 @@ nonisolated struct Recording: Sendable {
 
     /// The numbers between two moments, in seconds since the first picture.
     func numbers(from: Double, to: Double) -> Numbers? {
-        guard let start, to > from else { return nil }
-        let first = shots.firstIndex { $0.time - start >= from } ?? shots.endIndex
-        let last = shots[first...].firstIndex { $0.time - start >= to } ?? shots.endIndex
-        let part = shots[first..<last]
+        guard to > from else { return nil }
+        let part = shots[firstShot(at: from)..<firstShot(at: to)]
         guard let matte = Spread(part.map(\.matte)),
             let gpu = Spread(part.map { $0.stages.reduce(0, +) })
         else { return nil }
@@ -91,7 +89,7 @@ nonisolated struct Recording: Sendable {
         var dropped = 0
         for index in part.indices where index > shots.startIndex {
             let gap = shots[index].time - shots[index - 1].time
-            dropped += max(0, Int((gap * cameraRate).rounded()) - 1)
+            dropped += max(0, Int((gap * CameraFormat.wantedFramesPerSecond).rounded()) - 1)
         }
         let seconds = states.filter { Double($0.key) >= from.rounded(.down) && Double($0.key) < to }
         return Numbers(
@@ -104,6 +102,17 @@ nonisolated struct Recording: Sendable {
             state: MachineState(
                 heat: seconds.values.map(\.heat).max() ?? 0,
                 memoryMegabytes: seconds.values.map(\.memoryMegabytes).max() ?? 0))
+    }
+
+    /// The first picture at or after a moment. Pictures are in order, so half of what is left
+    /// drops out with every look.
+    private func firstShot(at seconds: Double) -> Int {
+        var (low, high) = (shots.startIndex, shots.endIndex)
+        while low < high {
+            let middle = (low + high) / 2
+            if shots[middle].time - (start ?? 0) < seconds { low = middle + 1 } else { high = middle }
+        }
+        return low
     }
 
     /// The last full second.

@@ -58,7 +58,9 @@ struct RecordingTests {
     @Test func oneLinePerSecond() {
         let lines = recording(seconds: 5, missing: Set(60..<90)).csv().split(separator: "\n")
         #expect(lines.count == 6)
-        #expect(Set(lines.filter { !$0.hasPrefix("2,") }.map { $0.split(separator: ",").count }) == [15])
+        // Eleven numbers and one for every GPU stage, in the head and in every line.
+        let counts = Set(lines.filter { !$0.hasPrefix("2,") }.map { $0.split(separator: ",").count })
+        #expect(counts == [11 + LiveStage.allCases.count])
         #expect(lines[3] == "2,0")
     }
 

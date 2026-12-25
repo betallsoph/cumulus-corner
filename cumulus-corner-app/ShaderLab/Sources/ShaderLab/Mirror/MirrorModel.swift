@@ -67,8 +67,8 @@ final class MirrorModel {
 
     /// Runs for `seconds`, then saves the numbers. Stopping earlier saves what there is.
     func measure(seconds: Double) {
-        guard isRunning, measuring == nil, let cameraFormat else { return }
-        recorder.restart(keepsAll: true, cameraRate: cameraFormat.maxFramesPerSecond.rounded())
+        guard isRunning, measuring == nil else { return }
+        recorder.restart(keepsAll: true)
         result = nil
         measuring = seconds
         secondsLeft = Int(seconds)
@@ -112,17 +112,16 @@ final class MirrorModel {
             try await path.setEffects(EffectFiles.all(in: Drafts.folder).map { ($0, nil) })
             let feed = try await source.start()
             cameraFormat = feed.format
-            recorder.restart(keepsAll: false, cameraRate: 30)
+            recorder.restart(keepsAll: false)
             let clock = Task { await everySecond() }
             defer { clock.cancel() }
             let loop = MirrorLoop(
                 matte: VisionMatte(level), path: path, screen: screen, recorder: recorder,
                 look: { [sharedLook] in sharedLook.value.withLock { $0 } })
             try await loop.run(feed.frames)
-        } catch is CancellationError {
-            // Stopped on purpose.
         } catch {
-            problem = LabText.explain(error)
+            // Stopping on purpose may end in an error too.
+            if !Task.isCancelled { problem = LabText.explain(error) }
         }
         await source.stop()
     }
@@ -143,7 +142,7 @@ final class MirrorModel {
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
         let recording = recorder.all
-        recorder.restart(keepsAll: false, cameraRate: recording.cameraRate)
+        recorder.restart(keepsAll: false)
         guard recording.length >= 1 else { return }
 
         let size = screen.layer.drawableSize

@@ -14,7 +14,7 @@ struct MatteTests {
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         for plane in 0..<2 {
             memset(
-                try #require(CVPixelBufferGetBaseAddressOfPlane(buffer, plane)), 128,
+                CVPixelBufferGetBaseAddressOfPlane(buffer, plane), 128,
                 CVPixelBufferGetBytesPerRowOfPlane(buffer, plane)
                     * CVPixelBufferGetHeightOfPlane(buffer, plane))
         }

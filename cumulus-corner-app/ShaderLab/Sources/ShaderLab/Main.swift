@@ -3,9 +3,19 @@ import SwiftUI
 
 @main
 enum Main {
-    static func main() async throws {
+    static func main() throws {
         if CommandLine.arguments.contains("--measure") {
-            try await Measure.printAll()
+            try Measure.printAll()
+            Task {
+                do {
+                    try await Measure.printMirror()
+                    exit(0)
+                } catch {
+                    print(error)
+                    exit(1)
+                }
+            }
+            dispatchMain()
         } else {
             LabApp.main()
         }
