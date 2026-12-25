@@ -15,6 +15,13 @@ public struct SheetLayout: Codable, Equatable, Identifiable, Sendable {
         public var height: Int
     }
 
+    /// A square for the QR code, its white edge included.
+    public struct CodePlace: Codable, Equatable, Sendable {
+        public var x: Int
+        public var y: Int
+        public var size: Int
+    }
+
     /// The file format this app reads.
     public static let format = 1
 
@@ -28,6 +35,9 @@ public struct SheetLayout: Codable, Equatable, Identifiable, Sendable {
     public var boxes: [Box]
     /// Where staff cut the sheet, counted from the left edge.
     public var cuts: [Int]
+    /// Where the QR code to the digital photos goes, once on every strip. Files made before there
+    /// was one do not have it.
+    public var codes: [CodePlace]?
 
     /// How many different photos the customer picks.
     public var photoCount: Int { Set(boxes.map(\.photo)).count }
@@ -39,6 +49,41 @@ public struct SheetLayout: Codable, Equatable, Identifiable, Sendable {
         return Double(box.width) / Double(box.height)
     }
 
+    /// Cut into strips after printing.
+    public var isStrip: Bool { !cuts.isEmpty }
+
+    /// 22 mm, so the code itself is never under 15 mm wide.
+    static let smallestCode = 260
+    /// 3 mm that a printer or a cut may take away.
+    static let unsafeEdge = 35
+
+    /// Every code is whole and alone after cutting: away from the edges, the cuts and the photos,
+    /// and one on every strip.
+    private var hasUsableCodes: Bool {
+        guard let codes, !codes.isEmpty else { return true }
+        let edges = [0] + cuts.sorted() + [width]
+        let onEachStrip = zip(edges, edges.dropFirst()).map { left, right in
+            codes.filter { isInside($0, from: left, to: right) }.count
+        }
+        return codes.allSatisfy(isClearOfPhotos)
+            && onEachStrip.allSatisfy { $0 == 1 } && codes.count == onEachStrip.count
+    }
+
+    private func isInside(_ code: CodePlace, from left: Int, to right: Int) -> Bool {
+        let edge = Self.unsafeEdge
+        let fitsAcross = code.x >= left + edge && code.x + code.size <= right - edge
+        let fitsDown = code.y >= edge && code.y + code.size <= height - edge
+        return fitsAcross && fitsDown && code.size >= Self.smallestCode
+    }
+
+    private func isClearOfPhotos(_ code: CodePlace) -> Bool {
+        boxes.allSatisfy { box in
+            let isBeside = box.x + box.width <= code.x || code.x + code.size <= box.x
+            let isAboveOrBelow = box.y + box.height <= code.y || code.y + code.size <= box.y
+            return isBeside || isAboveOrBelow
+        }
+    }
+
     /// A 4x6 sheet, every photo inside it, and photo numbers without a gap.
     public var isUsable: Bool {
         let isSheet = [width, height].sorted() == [1200, 1800]
@@ -48,6 +93,6 @@ public struct SheetLayout: Codable, Equatable, Identifiable, Sendable {
                 && $0.x + $0.width <= width && $0.y + $0.height <= height
         }
         return isSheet && fits && !boxes.isEmpty && numbers == Set(0..<numbers.count)
-            && cuts.allSatisfy { $0 > 0 && $0 < width }
+            && cuts.allSatisfy { $0 > 0 && $0 < width } && hasUsableCodes
     }
 }

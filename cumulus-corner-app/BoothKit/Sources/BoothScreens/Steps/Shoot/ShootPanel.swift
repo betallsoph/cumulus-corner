@@ -11,26 +11,24 @@ struct ShootPanel: View {
     var body: some View {
         VStack(spacing: 24) {
             Button { flow.pressShoot() } label: {
-                Text(ShootText.shoot).font(Theme.bold(48)).frame(maxWidth: .infinity, minHeight: 200)
+                Text(ShootText.shoot(flow.language)).font(Theme.bold(48)).frame(maxWidth: .infinity, minHeight: 200)
             }
             .buttonStyle(BoothButtonStyle())
             .disabled(!shoot.canPress || pictures.hasCameraProblem)
             .accessibilityIdentifier("shoot")
 
-            Text(shoot.hasFailed ? ShootText.failed : ShootText.shotCount(shoot.count))
+            Text(shoot.hasFailed ? ShootText.failed(flow.language) : shotCount)
                 .font(Theme.bold(28))
                 .accessibilityIdentifier("shot-count")
-            if shoot.count < flow.photoCount { Text(ShootText.atLeast(flow.photoCount)) }
+            if shoot.count < flow.photoCount { Text(ShootText.atLeast(flow.photoCount, flow.language)) }
 
-            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                ForEach(0..<2, id: \.self) { row in
-                    GridRow {
-                        ForEach(1..<5, id: \.self) { column in
-                            PhotoTile(photo: pictures.photo(row * 4 + column)).frame(height: 96)
-                        }
-                    }
-                }
+            PhotoGrid(count: shoot.count, spacing: 12) { number in
+                PhotoTile(photo: pictures.photo(number)).frame(height: 96)
             }
         }
+    }
+
+    private var shotCount: String {
+        ShootText.shotCount(shoot.count, of: shoot.poses, flow.language)
     }
 }
