@@ -131,6 +131,15 @@ test("both reports arriving at the same moment still count once", async (t) => {
     const seen = await staffOrder(w, order.id);
     assert.deepEqual([seen.status, seen.payments.length], ["paid", 1]);
   }
+  // The same when only the bank's number links them: no card may stay open.
+  for (let i = 0; i < 10; i++) {
+    await buy(w);
+    await Promise.all([
+      deliver(w, sepay.pay(w, HOC_SINH, "CUSTOMER THANH TOAN", `B${i}`)),
+      deliver(w, payos.pay(w, payos.links.at(-1)!, `B${i}`)),
+    ]);
+  }
+  assert.deepEqual((await unmatched(w)).filter((p: any) => !p.resolvedAt), []);
 });
 
 test("a customer who really pays twice is still seen, with both providers reporting", async (t) => {
@@ -139,9 +148,15 @@ test("a customer who really pays twice is still seen, with both providers report
   const link = payos.links[0]!;
   const first = [payos.pay(w, link, "P1"), sepay.pay(w, HOC_SINH, "DL1001", "S1")];
   const second = [payos.pay(w, link, "P2"), sepay.pay(w, HOC_SINH, "DL1001", "S2")];
-  for (const report of [first[0]!, second[1]!, first[1]!, second[0]!]) await deliver(w, report);
+  const payments = [];
+  for (const report of [first[0]!, first[1]!, second[1]!, second[0]!]) {
+    assert.equal((await deliver(w, report)).status, 200);
+    payments.push((await staffOrder(w, order.id)).payments.length);
+  }
+  // The second payment shows as soon as one side reports it.
+  assert.deepEqual(payments, [1, 1, 2, 2]);
   const seen = await staffOrder(w, order.id);
-  assert.deepEqual([seen.status, seen.needsActionReason, seen.payments.length], ["duplicate", "duplicate", 2]);
+  assert.deepEqual([seen.status, seen.needsActionReason], ["duplicate", "duplicate"]);
 });
 
 test("SePay cannot tell the order but payOS can: the open card closes by itself", async (t) => {
