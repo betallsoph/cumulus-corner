@@ -146,6 +146,7 @@ Measured on the MacBook Air M4 on 25/12: about 0.24 seconds from saving a file t
 7. **Split a file that grows past about 300 lines.**
 8. **Never change** the app identifier and the signing account.
 9. When something breaks, write a test for it before patching.
+10. **Before touching shaders, the camera or AI models, read Apple's latest documentation** (the PO's rule of 25/12, because Apple keeps changing it). Write down which page, which day and what it changed for us in `cumulus-corner-app/docs/apple-docs.en.md`.
 
 ## 8. Tests
 

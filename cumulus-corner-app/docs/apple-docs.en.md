@@ -1,0 +1,33 @@
+# The Apple documentation we follow
+
+Bản tiếng Việt: [`apple-docs.md`](apple-docs.md). The two versions match section by section; when one changes, change the other in the same commit.
+
+Apple keeps changing things, so read these pages again before touching shaders, the camera or AI models. Afterwards update the date in the last column, and write what changed in the list below. If an Apple page opens without text, add `.md` to the end of its address.
+
+## Pages to read
+
+| Page | Tells us | Last read |
+|---|---|---|
+| [macOS release notes](https://developer.apple.com/documentation/macos-release-notes) | fixed bugs, open bugs, things going away | 25/12/2026: 27, 27.2, 27.3 |
+| [Xcode release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes) | shader compiler, measuring tools | 25/12/2026: 27, 27.2 |
+| [Shader language book](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf) | section 1.3 lists what is new | 25/12/2026, version 4.1 of 4/6/2026 |
+| [AI models in Metal](https://developer.apple.com/documentation/metal/machine-learning-passes) | background removal inside the drawing chain | 25/12/2026 |
+| [Sample that runs a model](https://developer.apple.com/documentation/metal/running-a-machine-learning-model-on-the-gpu-timeline) | the steps in code | 25/12/2026 |
+| [AI math inside a shader](https://developer.apple.com/documentation/metal/running-inline-ml-operations-in-a-shader-with-metal-4) | small networks for light and color matching | 25/12/2026 |
+| [Core AI](https://developer.apple.com/documentation/coreai) | the new way to run models | 25/12/2026 |
+| [WWDC26 session 359](https://developer.apple.com/videos/play/wwdc2026/359/) | real-time drawing with AI | 25/12/2026 |
+| [WWDC26 session 330](https://developer.apple.com/videos/play/wwdc2026/330/) | writing our own AI math for the GPU | 25/12/2026 |
+| [Tech Talk 111432](https://developer.apple.com/videos/play/tech-talks/111432/) | the AI accelerators of M5 | 25/12/2026 |
+
+## True at the time of reading
+
+- **The shader language is at 4.1**, together with macOS 27. New: reading several pixels at once, safe reads past the edge, more number types for AI models.
+- **Our shader engine does not state the version yet** and uses the system's default. It must, or a new Xcode may change how shaders are compiled.
+- **macOS 27 fixed** a bug where reading at a picture's edge gave zero. Older systems still have it.
+- **An AI model in the Metal 4 command chain** must be a Core ML package of the `mlprogram` kind, converted with `metal-package-builder`. The system chooses between GPU and Neural Engine.
+- **Core AI** takes the older Metal command queue. No document was found that says it takes the Metal 4 queue.
+- **Since M5** every GPU core has an AI accelerator. Core ML, MPSGraph and MetalFX use it by themselves. Our own shaders only use it through tensor operations. The documentation does not say whether a model in the Metal 4 command chain uses it by itself, so it must be measured.
+
+## Not read or not clear
+
+- Loading a Metal package while the app runs: WWDC25 shows it, while the documentation page says Xcode compiles it beforehand. Someone reported on Apple's forum that loading fails; that page could not be opened. It must be tried on a real Mac.

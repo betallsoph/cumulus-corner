@@ -2,7 +2,7 @@
 
 English version: [`README.en.md`](README.en.md). Hai bản khớp nhau từng mục; sửa bản này thì sửa luôn bản kia trong cùng một lần commit.
 
-Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khung-app.md).
+Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khung-app.md). Sắp đụng tới shader, camera hay mô hình AI thì đọc [`apple-docs.md`](apple-docs.md) trước.
 
 ## Muốn làm gì thì vào đâu
 

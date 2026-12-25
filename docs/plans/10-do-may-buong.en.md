@@ -1,0 +1,128 @@
+# Plan: Measure which machine a booth needs
+
+This file says how to measure on the MacBook Air M4 how strong a booth's machine must be, before money is spent. The work steps are in [`10-do-may-buong-implement.en.md`](10-do-may-buong-implement.en.md).
+
+Vietnamese version: [`10-do-may-buong.md`](10-do-may-buong.md). The two versions match section by section; whenever one changes, change the other in the same commit.
+
+- Source: `docs/cumulus-plan-context-global.docx`, sections 3.4 (which work runs on which block), 3.10 (the Air as test machine), 5.9 (Metal 4).
+- Status: **this whole file is Claude's proposal, waiting for the PO's yes.** At noon on 25/12 the PO asked whether we already know which machine is needed. Answer: no. Only three color effects were measured, the lightest part.
+
+---
+
+## 1. The question to answer
+
+A booth's machine carries two very different kinds of work, so they are measured apart:
+
+| Kind of work | When it runs | What decides |
+|---|---|---|
+| **A. The customer's mirror** | all the time, 30 pictures a second, the whole session | does each picture fit in 33 milliseconds, does it heat up and slow down |
+| **B. Heavy AI after the shot** (characters, relighting) | once at a time, with the camera off | how many seconds the customer waits |
+
+By the estimate in docx section 3.4, a Mac mini M6 can carry part A; part B is the reason for an M5 Max. Part A is measured first, because without it there is no booth. Part B comes later (section 7).
+
+## 2. What to measure with
+
+Continue ShaderLab, no third app. ShaderLab gets:
+
+- **The camera as a source**, next to the test picture and the PO's photos.
+- **Background removal and compositing**: the PO stands in front of the Mac and sees themselves in a scene, like a mirror. Sliders adjust the edge, color match and light. This is where it stops looking like a photo editor and starts looking like our booth.
+- **A "Đo 20 phút" (measure 20 minutes) button**: runs in one go and writes a table of numbers.
+
+Camera pictures are not saved and not sent anywhere. The result file holds only numbers.
+
+## 3. What one picture goes through
+
+1. Camera at 1552 × 1552, 30 pictures a second, straight to the GPU.
+2. Separate people from the background, every picture.
+3. Estimate depth, 1 in 3 pictures.
+4. Composite: scene, shadow, people, rim light, color match, light by depth.
+5. Color grade, film grain, dark corners (the three effects we have).
+6. Scale to 5120 × 2880, the size of a Studio Display. The Air's screen is smaller, so this is drawn to memory and scaled down to show.
+
+## 4. Background removal models
+
+Apple's Vision is a closed box, used as the yardstick. Anything else must allow business use.
+
+| Model | License | Good at | Bad at |
+|---|---|---|---|
+| **Vision** (built into macOS) | free to use | nothing to prepare, runs on the Neural Engine | closed box, cannot go into the Metal 4 command chain |
+| **MODNet** | Apache 2.0, models and code | small, made for portraits | looks at each picture alone, so edges may flicker |
+| **Robust Video Matting** | GPL 3.0 | made for video, remembers the picture before, so edges are calm; also returns clean people colors; has a Core ML version | giving the app to others (franchise) means giving the app's code too |
+| **BackgroundMattingV2** | MIT | compares with one photo of the empty booth, fits a booth with a fixed backdrop and lights | the camera must stay perfectly still, heavier |
+| MatAnyone 2 | S-Lab license, unclear for business use | very clean edges | needs the person marked in the first picture, the official version runs offline. Dropped |
+| BiRefNet, portrait version | MIT | sharp down to single hairs | too heavy for every picture. Kept in mind for printing |
+
+**Proposal: measure three**: Vision as the yardstick, MODNet, Robust Video Matting. Robust Video Matting is measured only to learn how calm the edge can be; using it for real needs the PO's decision on the license. BackgroundMattingV2 is tried later if the edges of the three are not good enough.
+
+Depth: Depth Anything V2 small, Apache 2.0, with a Core ML version from Apple (24.6 ms on M3 Max, 32.8 ms on M1 Max, on the Neural Engine).
+
+There are two ways to run a model, and both are measured:
+
+- **Inside the Metal 4 command chain** (as the docx has it): convert the Core ML model to a Metal package and run it between the drawing stages, without waiting for the CPU. Apple states that the system **chooses by itself** between GPU and Neural Engine for each model; no setting to choose it was found.
+- **Core AI**, new in macOS 27: lets us choose where a model runs and has its own inspection tools. But it takes the older Metal command queue (`MTLCommandQueue`), and no document was found that says it takes the Metal 4 queue, so joining it to our chain may cost one extra wait.
+
+## 5. Which numbers
+
+One line per second, summarised at minutes 1, 5, 10 and 20:
+
+- Pictures per second, dropped pictures.
+- Milliseconds of each stage in section 3, the middle value and the slowest in 100 pictures.
+- Delay from the camera's shot to the picture on screen. Above 100 milliseconds a mirror feels sluggish.
+- Whether the model ran on the GPU or the Neural Engine, because the system chooses. Seen with Metal System Trace in Instruments.
+- The heat level macOS reports (nominal, fair, serious, critical).
+- Memory in use.
+
+Each background removal model runs once for 2 minutes to compare. Only the chosen one runs the full 20 minutes. Hair, hands and glasses are judged by the PO's eyes.
+
+Conditions: on the charger, other apps closed, full screen brightness, on a hard table, room temperature written down. Run twice; if the two differ a lot, run a third time.
+
+## 6. What the numbers decide
+
+| The Air M4 on part A | Means |
+|---|---|
+| A steady 30 for all 20 minutes | The mirror is no reason to buy a big machine. An M5 Max is certainly more than enough, a Mac mini M6 very likely enough too. Choose by part B |
+| 30 at first, then drops with heat | Expected of an Air, which has no fan; the Mac mini and Mac Studio have one. Use the numbers from before it got hot |
+| Below 30 from the start | Find the stage that eats most, make it lighter, measure again. Only when nothing helps think of a bigger machine |
+
+Going from the Air to another machine is only an estimate, and **one factor must not be used for everything**. Since M5, every GPU core has an AI accelerator that M4 lacks: Apple says M5 Pro and M5 Max have over 4 times the AI power of the same M4 class, but only about 20 percent more for drawing. So drawing stages and AI stages are converted separately. A stage that ran on the Neural Engine is converted separately too.
+
+Before buying for the whole shop, this same measurement must run on a real machine of that model, for example a borrowed one, or by buying one first.
+
+## 7. Part B later, and why
+
+Which models make characters and relight photos is not decided, and "does the cheap package get AI relighting" is still open (docx 1.6). Once decided: run it once on the Air, count the seconds, and divide as in docx section 3.10.
+
+## 8. Which part of the app frame
+
+As in [`09-khung-app.en.md`](09-khung-app.en.md):
+
+- `BoothCamera`: brought back from its parked branch, because now it is needed.
+- `BoothMatte`, a new part: background removal and depth. All models stand behind one door, so changing the model touches nothing else. Vision and Core ML live only in this part.
+- `BoothRender`: gains the compositing stage. The booth app will reuse it as it is.
+- Model files do not go into git, they are too big. The repo only holds each file's name, source, license and checksum.
+
+## 9. Not in this part
+
+The booth app is not touched, nothing is printed, no photo is saved, no AI character.
+
+## 10. Questions for the PO
+
+1. May this measurement be built?
+2. May three models be downloaded: MODNet, Robust Video Matting, Depth Anything V2 small? All from the authors' or Apple's official pages.
+3. A scene to test with: do you have a landscape photo of Đà Lạt you took yourself, at least 3000 pixels wide? If not, a drawn scene will do for now.
+
+## 11. What Apple's documentation, read on 25/12, changes in this plan
+
+Page by page in [`apple-docs.en.md`](../../cumulus-corner-app/docs/apple-docs.en.md).
+
+| Apple says | We do |
+|---|---|
+| The shader language is at version 4.1 with macOS 27 | State the version in the shader engine, so a new Xcode does not change how shaders are compiled |
+| Version 4.1 reads several pixels at once and can read past the edge safely | Use it for soft edges and shadows, the two stages that read the most pixels |
+| macOS 27 fixes a bug where reading at a picture's edge gave black | Keep macOS 27 as the lowest version, as it is now |
+| WWDC26 shows a small color matching network running inside the drawing chain | Noted for matching people to the scene. Measure the plain version first |
+| Xcode can look inside a model layer by layer | Used when a converted model gives wrong results |
+
+## 12. Sources
+
+Read on 25/12/2026: [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), [BackgroundMattingV2](https://github.com/PeterL1n/BackgroundMattingV2), [MODNet](https://github.com/ZHKKKe/MODNet), [MatAnyone 2](https://github.com/pq-yang/MatAnyone2), [BiRefNet portrait](https://huggingface.co/ZhengPeng7/BiRefNet-portrait), [Apple's Core ML version of Depth Anything V2](https://huggingface.co/apple/coreml-depth-anything-v2-small), [running a model in the Metal 4 command chain](https://developer.apple.com/documentation/metal/running-a-machine-learning-model-on-the-gpu-timeline), [Core AI](https://developer.apple.com/documentation/coreai). Read each LICENSE file again when downloading.

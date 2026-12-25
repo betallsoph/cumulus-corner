@@ -146,6 +146,7 @@ Mở bằng Terminal (`swift run ShaderLab`) hoặc mở riêng `ShaderLab/Packa
 7. **Một tệp quá khoảng 300 dòng thì tách.**
 8. **Không đổi** mã định danh của app và tài khoản ký.
 9. Hư chỗ nào thì viết một bài kiểm cho chỗ đó trước khi vá.
+10. **Đụng tới shader, camera hay mô hình AI thì đọc tài liệu mới nhất của Apple trước** (PO dặn 25/12, vì Apple đổi liên tục). Đọc trang nào, ngày nào, đổi gì trong cách làm thì ghi vào `cumulus-corner-app/docs/apple-docs.md`.
 
 ## 8. Bài kiểm
 

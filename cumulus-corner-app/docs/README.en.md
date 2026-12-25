@@ -2,7 +2,7 @@
 
 Vietnamese version: [`README.md`](README.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
-Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-khung-app.en.md).
+Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-khung-app.en.md). Before touching shaders, the camera or AI models, read [`apple-docs.en.md`](apple-docs.en.md) first.
 
 ## Where to go to change what
 

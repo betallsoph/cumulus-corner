@@ -1,0 +1,128 @@
+# Kế hoạch: Đo coi buồng cần máy nào
+
+Tệp này nói cách đo trên MacBook Air M4 để biết máy của buồng phải mạnh cỡ nào, trước khi bỏ tiền mua. Các bước làm nằm ở [`10-do-may-buong-implement.md`](10-do-may-buong-implement.md).
+
+Bản tiếng Anh: [`10-do-may-buong.en.md`](10-do-may-buong.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
+
+- Gốc: `docs/cumulus-plan-context-global.docx`, mục 3.4 (việc nào chạy ở khối nào), 3.10 (Air làm máy thử), 5.9 (Metal 4).
+- Tình trạng: **cả tệp này là đề xuất của Claude, chờ PO gật.** Trưa 25/12 PO hỏi đã đo được cần máy nào chưa. Trả lời: chưa. Mới đo ba hiệu ứng màu, là phần nhẹ nhất.
+
+---
+
+## 1. Câu hỏi cần trả lời
+
+Máy của buồng gánh hai loại việc khác hẳn nhau, nên phải đo riêng:
+
+| Loại việc | Khi nào chạy | Cái gì quyết định |
+|---|---|---|
+| **A. Khách soi màn** | liền tay, 30 hình mỗi giây, suốt phiên | có kịp 33 mili giây mỗi hình không, có nóng rồi chậm lại không |
+| **B. AI nặng sau khi chụp** (tạo nhân vật, đánh sáng lại) | từng lần, lúc camera đã tắt | khách phải chờ mấy giây |
+
+Theo ước tính trong docx mục 3.4, phần A thì Mac mini M6 cũng kham được; phần B mới là lý do mua M5 Max. Phần A đo trước, vì không có nó thì không có buồng. Phần B để sau (mục 7).
+
+## 2. Đo bằng cái gì
+
+Làm tiếp ShaderLab, không đẻ thêm app thứ ba. ShaderLab có thêm:
+
+- **Nguồn hình là camera**, bên cạnh ảnh thử và ảnh của PO.
+- **Tách nền và ghép cảnh**: PO đứng trước máy, thấy mình trong một cảnh nền, soi như gương. Kéo thanh để chỉnh viền, khớp màu, đánh sáng. Đây là lúc nó hết giống app chỉnh ảnh mà giống buồng của mình.
+- **Nút "Đo 20 phút"**: chạy một mạch rồi ghi ra một bảng số.
+
+Hình từ camera không được lưu, không gửi đi đâu. Tệp kết quả chỉ có số.
+
+## 3. Một khung hình đi qua những gì
+
+1. Camera 1552 × 1552, 30 hình mỗi giây, đi thẳng vào GPU.
+2. Tách người khỏi nền, mọi khung.
+3. Đoán độ sâu, 1 trên 3 khung.
+4. Ghép: cảnh nền, bóng, người, viền sáng, khớp màu, tô sáng theo độ sâu.
+5. Màu phim, hạt phim, tối góc (ba hiệu ứng đã có).
+6. Phóng lên 5120 × 2880, bằng cỡ màn Studio Display. Màn của Air nhỏ hơn nên phần này vẽ vào bộ nhớ rồi mới thu lại để hiện.
+
+## 4. Mô hình tách nền
+
+Vision của Apple là hộp kín, dùng làm mốc so. Còn lại phải là mô hình được phép dùng để kinh doanh.
+
+| Mô hình | Giấy phép | Hợp ở đâu | Dở ở đâu |
+|---|---|---|---|
+| **Vision** (có sẵn trong macOS) | dùng thoải mái | không phải làm gì, chạy trên Neural Engine | hộp kín, không đưa vào chuỗi lệnh Metal 4 được |
+| **MODNet** | Apache 2.0, cả mô hình lẫn code | gọn, làm riêng cho chân dung | xem từng khung riêng lẻ nên viền có thể chớp |
+| **Robust Video Matting** | GPL 3.0 | làm cho video, nhớ khung trước nên viền êm; trả luôn màu người đã sạch nền; có sẵn bản Core ML | đưa app cho người khác (nhượng quyền) thì phải đưa kèm code của app |
+| **BackgroundMattingV2** | MIT | chụp sẵn một tấm buồng trống rồi so, hợp với buồng có phông và đèn cố định | camera phải đứng yên tuyệt đối, nặng hơn |
+| MatAnyone 2 | giấy phép S-Lab, chưa rõ có cho kinh doanh | viền rất đẹp | cần chỉ sẵn người ở khung đầu, bản chính thức chạy ngoại tuyến. Bỏ |
+| BiRefNet bản chân dung | MIT | nét tới sợi tóc | quá nặng để chạy mỗi khung. Để dành cho lúc in |
+
+**Đề xuất đo ba cái**: Vision làm mốc, MODNet, Robust Video Matting. Robust Video Matting chỉ đo để biết viền êm tới đâu; muốn dùng thật thì PO phải quyết vụ giấy phép. BackgroundMattingV2 thử sau nếu ba cái kia viền chưa đẹp.
+
+Đoán độ sâu: Depth Anything V2 bản nhỏ, giấy phép Apache 2.0, Apple có sẵn bản Core ML (24,6 ms trên M3 Max, 32,8 ms trên M1 Max, chạy bằng Neural Engine).
+
+Có hai đường để chạy mô hình, đo cả hai:
+
+- **Trong chuỗi lệnh Metal 4** (như docx đang ghi): đổi mô hình Core ML sang gói Metal, chạy xen giữa các khúc vẽ, không phải chờ CPU. Apple ghi rõ hệ thống **tự chọn** GPU hay Neural Engine cho từng mô hình, chưa thấy chỗ nào cho mình chọn.
+- **Core AI**, bộ công cụ mới của macOS 27: chọn được chạy ở đâu, có công cụ soi riêng. Nhưng nó nhận hàng lệnh Metal kiểu cũ (`MTLCommandQueue`), chưa thấy tài liệu nói nhận hàng lệnh Metal 4, nên ghép vô chuỗi có thể tốn thêm một nhịp chờ.
+
+## 5. Đo những số nào
+
+Ghi mỗi giây một dòng, tóm tắt ở phút 1, 5, 10, 20:
+
+- Số hình mỗi giây, số hình bị rớt.
+- Mili giây của từng khúc ở mục 3, lấy mức giữa và mức chậm nhất trong 100 hình.
+- Trễ từ lúc camera chụp tới lúc hình lên màn. Trên 100 mili giây là soi gương thấy ì.
+- Mô hình chạy ở GPU hay Neural Engine, vì hệ thống tự chọn. Coi bằng Metal System Trace trong Instruments.
+- Mức nóng macOS báo (bình thường, hơi nóng, nóng, quá nóng).
+- Bộ nhớ đang dùng.
+
+Mỗi mô hình tách nền chạy một lượt 2 phút để so. Cái được chọn mới chạy đủ 20 phút. Viền tóc, tay, kính thì PO nhìn bằng mắt.
+
+Điều kiện: cắm sạc, tắt app khác, màn sáng tối đa, để máy trên bàn cứng, ghi nhiệt độ phòng. Chạy hai lần, khác nhau nhiều thì chạy lần ba.
+
+## 6. Ra số rồi thì quyết ra sao
+
+| Air M4 chạy phần A | Nghĩa là |
+|---|---|
+| Đủ 30 hình suốt 20 phút, không chậm lại | Phần soi màn không phải lý do để mua máy to. M5 Max chắc chắn dư, Mac mini M6 nhiều khả năng cũng đủ. Chọn máy theo phần B |
+| Đủ lúc đầu, nóng lên rồi tụt | Air không có quạt nên dễ bị vậy; Mac mini và Mac Studio có quạt. Lấy số lúc máy còn mát để tính |
+| Dưới 30 ngay từ đầu | Coi khúc nào ăn nhiều nhất, làm nhẹ khúc đó rồi đo lại. Làm hết cách vẫn đuối mới tính máy to hơn |
+
+Quy từ Air qua máy khác chỉ là ước, và **không được lấy một con số chia cho tất cả**. Từ đời M5, mỗi lõi GPU có thêm bộ tăng tốc AI mà M4 không có: Apple nói M5 Pro và M5 Max mạnh hơn đời M4 cùng hạng trên 4 lần ở phần AI, còn vẽ hình chỉ hơn khoảng 20 phần trăm. Nên phải quy riêng khúc vẽ và khúc AI. Khúc nào chạy bằng Neural Engine cũng quy riêng.
+
+Trước khi mua cho cả tiệm phải chạy đúng bản đo này trên một máy thật cùng đời, ví dụ mượn, hoặc mua một máy trước.
+
+## 7. Phần B để sau, và vì sao
+
+Tạo nhân vật và đánh sáng lại bằng AI chưa chốt dùng mô hình nào, và câu "gói rẻ có đánh sáng lại bằng AI không" còn mở (docx 1.6). Chốt xong mới đo: chạy một lần trên Air, đếm giây, rồi chia theo mục 3.10 của docx.
+
+## 8. Khối nào trong khung app
+
+Theo [`09-khung-app.md`](09-khung-app.md):
+
+- `BoothCamera`: lấy lại từ nhánh đang cất, vì tới lúc dùng.
+- `BoothMatte`, khối mới: tách nền và đoán độ sâu. Mọi mô hình đứng sau cùng một cửa nên đổi mô hình không đụng chỗ khác. Vision và Core ML chỉ nằm trong khối này.
+- `BoothRender`: thêm khúc ghép. App buồng sau này dùng lại y nguyên.
+- Tệp mô hình không bỏ vào git vì nặng. Trong repo chỉ có tên, nguồn, giấy phép và mã kiểm tra của tệp.
+
+## 9. Không làm trong phần này
+
+Không đụng app buồng, không in, không lưu ảnh, không nhân vật AI.
+
+## 10. Câu hỏi cho PO
+
+1. Cho làm bản đo này không?
+2. Cho tải ba mô hình về không: MODNet, Robust Video Matting, Depth Anything V2 bản nhỏ? Đều lấy từ trang chính thức của tác giả hoặc của Apple.
+3. Cảnh nền để thử: mày có tấm hình Đà Lạt nào tự chụp, khổ ngang, từ 3000 điểm ảnh trở lên không? Chưa có thì tao vẽ tạm một cảnh.
+
+## 11. Tài liệu Apple đọc ngày 25/12 làm đổi gì trong kế hoạch
+
+Chi tiết từng trang ở [`apple-docs.md`](../../cumulus-corner-app/docs/apple-docs.md).
+
+| Apple nói | Mình làm |
+|---|---|
+| Ngôn ngữ shader lên bản 4.1 cùng macOS 27 | Ghi rõ số bản trong khối chạy shader, để Xcode lên đời không tự đổi cách dịch |
+| Bản 4.1 đọc được nhiều điểm ảnh một lần, đọc sát mép không bị lố | Xài cho khúc làm mềm viền và bóng đổ, là hai khúc đọc nhiều điểm nhất |
+| macOS 27 sửa lỗi đọc sát mép ảnh ra màu đen | Giữ mức thấp nhất là macOS 27 như đang có |
+| WWDC26 chỉ cách chạy một mạng nhỏ khớp màu ngay trong chuỗi vẽ | Ghi lại cho khúc khớp màu người với nền. Đo bản thường trước |
+| Có công cụ soi từng lớp của mô hình ngay trong Xcode | Dùng khi mô hình đổi xong mà ra kết quả sai |
+
+## 12. Nguồn
+
+Đọc ngày 25/12/2026: [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), [BackgroundMattingV2](https://github.com/PeterL1n/BackgroundMattingV2), [MODNet](https://github.com/ZHKKKe/MODNet), [MatAnyone 2](https://github.com/pq-yang/MatAnyone2), [BiRefNet bản chân dung](https://huggingface.co/ZhengPeng7/BiRefNet-portrait), [Depth Anything V2 bản Core ML của Apple](https://huggingface.co/apple/coreml-depth-anything-v2-small), [chạy mô hình trong chuỗi lệnh Metal 4](https://developer.apple.com/documentation/metal/running-a-machine-learning-model-on-the-gpu-timeline), [Core AI](https://developer.apple.com/documentation/coreai). Giấy phép phải đọc lại tệp LICENSE đi kèm lúc tải về.
