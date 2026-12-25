@@ -26,9 +26,10 @@ export async function readOutbox(ctx: Ctx, cloud: Cloud | null, before: string |
          FROM media.visits WHERE uploaded_at IS NULL`,
       [before],
     ),
+    // The newest by the booth's own clock: after a cut an older visit may arrive last.
     ctx.pool.query<{ booth_number: number; session_id: string | null; completed_at: Date }>(
       `SELECT DISTINCT ON (booth_number) booth_number, session_id, completed_at
-         FROM media.visits WHERE completed_at IS NOT NULL ORDER BY booth_number, completed_at DESC`,
+         FROM media.visits WHERE completed_at IS NOT NULL ORDER BY booth_number, shot_at DESC, completed_at DESC`,
     ),
   ]);
   return {

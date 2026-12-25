@@ -75,7 +75,7 @@
         "failed": { "type": "integer", "minimum": 0 },
         "receiving": { "type": "integer", "minimum": 0 },
         "booths": {
-          "description": "The last visit each booth has sent completely.",
+          "description": "The newest visit by shotAt that each booth has sent completely.",
           "type": "array",
           "items": {
             "type": "object",

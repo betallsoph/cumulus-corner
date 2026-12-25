@@ -37,6 +37,13 @@ test("the outbox counts what is left and names the last finished visit of each b
   await w.until("both visits are in the cloud", async () => (await outbox(w)).waiting === 0);
 });
 
+test("a visit that arrives late does not hide a newer one of the same booth", async (t) => {
+  const w = await startWorld(t);
+  await shoot(w, { sessionId: "ses_new", shotAt: "2026-12-26T12:00:00Z" });
+  await shoot(w, { sessionId: "ses_old", shotAt: "2026-12-26T11:00:00Z" });
+  assert.deepEqual((await outbox(w)).booths.map((b: any) => b.sessionId), ["ses_new"]);
+});
+
 test("a visit the cloud refuses is told apart from one that only waits", async (t) => {
   const w = await startWorld(t);
   const code = newCode();

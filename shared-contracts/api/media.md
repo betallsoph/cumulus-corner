@@ -69,7 +69,7 @@ interface MediaOutbox {
 - `cloud`: mỗi lần được hỏi, `cloud-uploader` hỏi thử cloud một câu rồi mới trả lời, chờ nhiều nhất 2 giây. `not_connected` là chưa có địa chỉ cloud trong thiết lập. `lastCloudAnswerAt` là lần cuối cloud trả lời, tính từ lúc dịch vụ khởi động.
 - `waiting`: số lần chụp buồng đã gửi đủ mà chưa lên cloud xong; có `before` thì chỉ đếm những lần xong trước giờ đó. `failed` là trong số đó có bao nhiêu lần đang bị cloud từ chối.
 - `receiving`: số lần chụp trong 24 giờ qua mà buồng còn đang gửi dở.
-- `booths`: lần chụp gần nhất mà mỗi buồng đã gửi đủ. Buồng gửi đủ khi khách đã tới màn cuối, nên nhìn đây là biết khách của vé nào đã chụp xong.
+- `booths`: trong những lần chụp mà mỗi buồng đã gửi đủ, lấy lần mới nhất theo `shotAt`. Lần chụp cũ tới trễ không chiếm chỗ của nó. Buồng gửi đủ khi khách đã tới màn cuối, nên nhìn đây là biết khách của vé nào đã chụp xong.
 
 ## 3. Máy chủ của tiệm gửi cloud
 

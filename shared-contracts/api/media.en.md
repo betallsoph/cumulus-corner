@@ -69,7 +69,7 @@ interface MediaOutbox {
 - `cloud`: each time it is asked, `cloud-uploader` asks the cloud one question first and waits 2 seconds at most. `not_connected` means there is no cloud address in the settings. `lastCloudAnswerAt` is the last time the cloud answered since the service started.
 - `waiting`: visits a booth sent completely that are not all in the cloud yet; with `before`, only those completed before that time. `failed` is how many of them the cloud is refusing.
 - `receiving`: visits of the last 24 hours that a booth is still sending.
-- `booths`: the last visit each booth has sent completely. A booth completes a visit when the customers reach the last screen, so this tells which ticket is done with its photos.
+- `booths`: of the visits each booth has sent completely, the newest one by `shotAt`. An older visit that arrives late does not take its place. A booth completes a visit when the customers reach the last screen, so this tells which ticket is done with its photos.
 
 ## 3. Shop server to cloud
 
