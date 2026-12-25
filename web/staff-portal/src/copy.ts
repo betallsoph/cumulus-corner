@@ -95,6 +95,7 @@ export const copy = {
   detailStatus: "Trạng thái",
   detailPackage: "Gói",
   detailAmount: "Số tiền",
+  discounted: (amount: string) => `Chụp lượt nữa, đã giảm ${amount}`,
   detailPayment: "Thanh toán",
   detailSource: "Nguồn",
   detailCreated: "Tạo lúc",

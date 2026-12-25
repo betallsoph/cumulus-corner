@@ -11,7 +11,13 @@ export const OPENING_VND = 500_000;
 export const EXTRA_PRINT_VND = 15_000;
 /** The Student package: a ticket costs the package price, not a price per person. */
 export const TICKET_VND = 39_000;
+/** The same package at 20% off, in whole thousands. */
+export const REPEAT_TICKET_VND = 31_000;
 export const CLOSE_SHORT_VND = 20_000;
+
+export function money(vnd: number): string {
+  return `${vnd.toLocaleString("vi-VN")}đ`;
+}
 
 export function todayHoChiMinh(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
@@ -65,6 +71,12 @@ export async function transferNote(pos: Page): Promise<string> {
   return pos.locator(".pos-pay__side .pos-muted", { hasText: "Nội dung chuyển khoản" })
     .locator("+ p")
     .innerText();
+}
+
+/** The ticket code on the last screen of the ticket page. */
+export async function ticketPin(pos: Page): Promise<string> {
+  const text = await pos.locator(".pos-done-blocks").innerText();
+  return text.match(/\d{3}\s?\d{3}/)![0].replace(/\s/g, "");
 }
 
 /** Runs the fake booth command and returns the server's answer. Throws when the server refuses. */

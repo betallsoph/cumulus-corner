@@ -191,6 +191,12 @@ export function buildScenarioSeed(
     return { orders, pins, nextCode: code, nextQueue: queue };
   }
 
+  const repeatRound = (id: string) => {
+    const full = price(id);
+    const amountVnd = Math.floor((full * (100 - catalog.repeatPercentOff)) / 100 / 1000) * 1000;
+    return { amountVnd, discountVnd: full - amountVnd };
+  };
+
   type DemoRow = {
     pkgId: string;
     status: StaffOrder["status"];
@@ -232,7 +238,11 @@ export function buildScenarioSeed(
     { pkgId: "hoc-sinh", status: "expired", partial: { expiresAt: iso(nowMs - 60_000) } },
     { pkgId: "nhom-ban", status: "cancelled" },
     { pkgId: "cap-doi", status: "awaiting_payment" },
-    { pkgId: "hoc-sinh", status: "awaiting_cash", partial: { method: "cash" } },
+    {
+      pkgId: "hoc-sinh",
+      status: "awaiting_cash",
+      partial: { method: "cash", ...repeatRound("hoc-sinh") },
+    },
     { pkgId: "vip-dem", status: "paid", pin: "555666" },
     {
       pkgId: "nhom-ban",

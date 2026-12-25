@@ -63,6 +63,7 @@ interface StaffOrder {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // đã trừ sẵn trong amountVnd
   lang: Lang;
   zaloPhone: string | null;
   zalo: "none" | "queued" | "sent" | "failed";
@@ -209,6 +210,7 @@ Bảng giá add-on và số in thêm tối đa mỗi đơn: `shared-contracts/da
 
 Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa sẵn.
 
+- `StaffOrder.discountVnd`: khách chụp lượt nữa trong ngày nên được giảm chừng này; `amountVnd` là số phải thu, đã trừ rồi.
 - `ticket.usedAt` và `usedByBooth`: lúc nào, buồng nào đã nhận mã vé. Có rồi thì bảng không còn nút hiện mã.
 - `AddonOrder.code` và `bank`: mã đơn mua thêm và thông tin chuyển khoản, chỉ có khi trả bằng quét mã.
 - `AddonOrder.sessionId`: phiên chụp mà đơn thuộc về, có khi buồng gửi kèm. Món `reshoot_1` và `reshoot_3` là chụp thêm 1 hoặc 3 tấm (xem `booth.md`).

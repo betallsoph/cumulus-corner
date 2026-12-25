@@ -78,7 +78,9 @@ Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đan
 - Buồng rớt mạng đúng lúc đổi mã thì gửi lại được: cùng một buồng gửi lại cùng mã trong 2 phút thì nhận lại đúng phiên cũ.
 - Mã sai, mã hết hạn, mã đã dùng đều trả lời giống nhau để người dò mã không biết mình gần trúng. Nhân viên mở chi tiết đơn thì thấy vé đã vào chụp chưa, lúc mấy giờ, ở buồng nào.
 - Một buồng nhập sai 5 lần liền thì khóa 5 phút, và hiện một thẻ trên bảng nhân viên.
-- Mã vé không được ghi vào nhật ký. Vé hết hạn, hoặc dùng xong quá 2 phút (hết lúc được gửi lại), thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử.
+- Mã vé không được ghi vào nhật ký. Vé hết hạn, hoặc dùng xong quá 2 phút (hết lúc được gửi lại), thì xóa mã khỏi cơ sở dữ liệu, chỉ giữ lịch sử. Riêng mã của vé giá thường đã chụp thì chép qua một cột khác, giữ tới hết ngày để khách dùng mã đó mua lượt nữa rẻ hơn; mã ở cột này không mở được buồng.
+- **Giảm 20% cho lượt nữa trong ngày** (PO chốt 25/12): máy chủ tự tính giá, không tin giá từ iPad. Mỗi vé cũ giữ tên đơn đang được giảm; tạo đơn mới bằng cùng mã thì đơn trước chưa trả tiền bị hủy. Đơn trước đã trả tiền thì mã hết dùng được. Tiền về cho đơn đã hủy thì nhân viên xử lý như mọi đơn hủy. Phần trăm giảm nằm ở `repeatPercentOff` trong bảng giá gói, để 0 là tắt.
+- iPad nhập sai mã vé cũ 5 lần liền thì ô giảm giá trên iPad đó khóa 5 phút, bán vé giá thường vẫn chạy.
 - Số thứ tự đếm lại từ A001 mỗi ngày.
 
 ## 6. Hợp đồng API

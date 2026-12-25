@@ -7,6 +7,8 @@ export type ApiErrorKind =
   | "unauthorized"
   | "notFound"
   | "paymentOffline"
+  | "repeatCodeNotUsable"
+  | "tooManyAttempts"
   | "network";
 
 export class ApiError extends Error {
@@ -22,7 +24,13 @@ export class ApiError extends Error {
 export async function apiErrorFromResponse(res: Response): Promise<ApiError> {
   if (res.status === 400) return new ApiError("invalid");
   if (res.status === 401) return new ApiError("unauthorized");
-  if (res.status === 404) return new ApiError("notFound");
+  if (res.status === 404) {
+    const body = (await res.json().catch(() => null)) as ErrorBody | null;
+    return new ApiError(
+      body?.error?.code === "repeat_code_not_usable" ? "repeatCodeNotUsable" : "notFound",
+    );
+  }
+  if (res.status === 429) return new ApiError("tooManyAttempts");
   if (res.status === 503) {
     const body = (await res.json().catch(() => null)) as ErrorBody | null;
     if (body?.error?.code === "payment_offline") {

@@ -1,4 +1,4 @@
-import type { Catalog, Lang, Order, Package, PosStatus } from "../api/types.ts";
+import type { Catalog, Lang, Order, Package, PosStatus, RepeatOffer } from "../api/types.ts";
 import {
   cashReturnSec,
   counterReturnSec,
@@ -17,6 +17,8 @@ import { readCurrentOrderId } from "../storage.ts";
 /** Ticket / cash restore window — plan §6.3 */
 const TICKET_RECOVERY_MS = 30_000;
 const CASH_RECOVERY_MS = 30_000;
+
+const TICKET_CODE_LENGTH = 6;
 
 export type ScreenKind =
   | "idle"
@@ -40,6 +42,15 @@ export type PaymentPhase =
 export type CounterReason = "wrong_amount" | "paid_late" | "cancelled";
 export type PausedReason = "hub" | "unauthorized";
 
+export type RepeatError = "refused" | "locked" | "network";
+
+/** Typing an old ticket code, on top of the package screen. */
+export interface RepeatEntry {
+  digits: string;
+  checking: boolean;
+  error: RepeatError | null;
+}
+
 export interface FlowState {
   screen: ScreenKind;
   paymentPhase: PaymentPhase | null;
@@ -50,6 +61,8 @@ export interface FlowState {
   status: PosStatus | null;
   selectedPackageId: string | null;
   people: number | null;
+  repeatEntry: RepeatEntry | null;
+  repeatOffer: (RepeatOffer & { code: string }) | null;
   phoneDigits: string;
   zaloConsent: boolean;
   order: Order | null;
@@ -77,6 +90,13 @@ export type FlowEvent =
   | { type: "setLang"; lang: Lang }
   | { type: "selectPackage"; packageId: string }
   | { type: "selectPeople"; n: number }
+  | { type: "repeatOpen" }
+  | { type: "repeatClose" }
+  | { type: "repeatDigit"; d: string }
+  | { type: "repeatDelete" }
+  | { type: "repeatClear" }
+  | { type: "repeatOffered"; code: string; offer: RepeatOffer }
+  | { type: "repeatRefused"; code: string; error: RepeatError }
   | { type: "continue" }
   | { type: "back" }
   | { type: "phoneDigit"; d: string }
@@ -120,6 +140,7 @@ export type FlowEvent =
 export type FlowEffect =
   | { type: "loadCatalog" }
   | { type: "fetchStatus" }
+  | { type: "checkRepeatCode"; code: string }
   | { type: "createOrder"; method: "bank" | "cash" }
   | { type: "payCash" }
   | { type: "renewOrder" }
@@ -145,6 +166,8 @@ export function initialFlowState(now: number): FlowState {
     status: null,
     selectedPackageId: null,
     people: null,
+    repeatEntry: null,
+    repeatOffer: null,
     phoneDigits: "",
     zaloConsent: false,
     order: null,
@@ -201,6 +224,8 @@ function goIdle(state: FlowState, now: number, effects: FlowEffect[]): StepResul
       lang: "vi",
       selectedPackageId: null,
       people: null,
+      repeatEntry: null,
+      repeatOffer: null,
       phoneDigits: "",
       zaloConsent: false,
       order: null,
@@ -356,6 +381,35 @@ function handleNetworkFail(state: FlowState, now: number): FlowState {
   return next;
 }
 
+function typeRepeatCode(
+  state: FlowState,
+  event: Extract<
+    FlowEvent,
+    { type: "repeatOpen" | "repeatClose" | "repeatDigit" | "repeatDelete" | "repeatClear" }
+  >,
+  effects: FlowEffect[],
+): StepResult {
+  const fresh: RepeatEntry = { digits: "", checking: false, error: null };
+  if (event.type === "repeatOpen") {
+    if (state.screen !== "package") return { state, effects };
+    return { state: { ...state, repeatEntry: fresh }, effects };
+  }
+  if (event.type === "repeatClose") return { state: { ...state, repeatEntry: null }, effects };
+
+  const entry = state.repeatEntry;
+  if (!entry || entry.checking) return { state, effects };
+  if (event.type === "repeatClear") return { state: { ...state, repeatEntry: fresh }, effects };
+  if (event.type === "repeatDelete") {
+    const digits = entry.digits.slice(0, -1);
+    return { state: { ...state, repeatEntry: { ...fresh, digits } }, effects };
+  }
+  // After a refusal the next digit starts another code.
+  const digits = (entry.error ? "" : entry.digits) + event.d;
+  const checking = digits.length === TICKET_CODE_LENGTH;
+  if (checking) effects.push({ type: "checkRepeatCode", code: digits });
+  return { state: { ...state, repeatEntry: { digits, checking, error: null } }, effects };
+}
+
 export function step(
   inputState: FlowState,
   event: FlowEvent,
@@ -487,6 +541,46 @@ export function step(
     };
   }
 
+  if (
+    event.type === "repeatOpen" ||
+    event.type === "repeatClose" ||
+    event.type === "repeatDigit" ||
+    event.type === "repeatDelete" ||
+    event.type === "repeatClear"
+  ) {
+    return typeRepeatCode(touch(state, now), event, effects);
+  }
+
+  if (event.type === "repeatOffered") {
+    if (state.repeatEntry?.digits !== event.code) return { state, effects };
+    return {
+      state: { ...state, repeatEntry: null, repeatOffer: { ...event.offer, code: event.code } },
+      effects,
+    };
+  }
+
+  if (event.type === "repeatRefused") {
+    const entry = { digits: event.code, checking: false, error: event.error };
+    if (state.screen === "payment" && state.paymentPhase === "creating") {
+      // The code stopped being usable after the offer, so the customer sees the full prices again.
+      return {
+        state: {
+          ...state,
+          screen: "package",
+          paymentPhase: null,
+          screenEnteredAt: now,
+          lastTouchAt: now,
+          zaloSkipped: false,
+          repeatEntry: entry,
+          repeatOffer: null,
+        },
+        effects,
+      };
+    }
+    if (state.repeatEntry?.digits !== event.code) return { state, effects };
+    return { state: { ...state, repeatEntry: entry }, effects };
+  }
+
   if (event.type === "continue") {
     state = touch(state, now);
     if (state.screen === "package") {
@@ -585,6 +679,7 @@ export function step(
           screen: "package",
           selectedPackageId: state.selectedPackageId,
           people: state.people,
+          repeatOffer: state.repeatOffer,
           lang: state.lang,
           screenEnteredAt: now,
         },
@@ -813,6 +908,7 @@ export function buildCreateOrderRequest(
     zaloConsent,
     lang: state.lang,
     method,
+    ...(state.repeatOffer ? { repeatCode: state.repeatOffer.code } : {}),
   };
 }
 

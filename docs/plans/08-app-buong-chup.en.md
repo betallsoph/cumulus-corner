@@ -33,6 +33,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 - **Decided** (PO, 23/12): customers may shoot again if the photos look bad, for an extra charge lower than the ticket price. When the app warned that a background may print badly and the customer used it anyway, shooting again still costs the same (PO, 25/12).
 - **Decided** (PO, 25/12): shooting again happens at the choosing step, before printing: a customer who has seen all the shots and likes none takes **a few more**, not the whole round again.
 - **Decided** (PO, 25/12): **1 more shot for 15,000đ** or **3 more shots for 20,000đ**, the same for every package, **once per session**.
+- **Decided** (PO, 25/12): for a whole new round the customer buys a new ticket on the door iPad, and gets 20% off with the old ticket code (plan 02, screen 2).
 - **Decided** (PO, 23/12): photo direction follows the habit of photo booths: the screen is a mirror, prints have the true direction.
 - **Decided** (8.4): photos in the package print at once, only extras wait for payment.
 - **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
@@ -62,7 +63,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 | 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with two choices, 1 shot and 3 shots, with their prices | The sheet exactly as it will print |
 | 5. Extras | Extra prints, digital upgrade; pay at the counter or by QR | Price, and the QR code if they scan |
 | 6. Consent | Two separate questions: show on the TV, use in the mosaic | The photos they chose |
-| 7. Done | Go to the counter for the photos | Go to the counter for the photos |
+| 7. Done | Go to the counter for the photos; the ticket code once more, with "For another round today, enter this code on the door iPad and get 20% off" (proposed). A discounted ticket does not show this line | Go to the counter for the photos |
 
 - Vietnamese or English follows the ticket. The customer can switch at any step.
 - **Time**: a package has two amounts, shooting and choosing. Steps 2 and 3 use the shooting time, steps 4 to 6 use the choosing time. Step 2 takes at most 90 seconds, then the first frame and background are used.

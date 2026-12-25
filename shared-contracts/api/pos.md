@@ -20,6 +20,8 @@ Có thêm bản Swagger của cùng hợp đồng: `shared-contracts/api/pos.ope
 | 400 | `invalid_request` | Báo "Chưa tạo được mã thanh toán", cho thử lại |
 | 401 | `unauthorized_device` | Màn phụ C, câu iPad chưa được cấp quyền |
 | 404 | `order_not_found` | Khi khôi phục: xóa mã đơn, về màn chờ |
+| 404 | `repeat_code_not_usable` | Mã vé cũ không được giảm: báo lý do ở màn nhập mã, về lại giá thường |
+| 429 | `too_many_attempts` | iPad này nhập sai mã vé cũ 5 lần liền: báo chờ 5 phút. Mua vé giá thường vẫn được |
 | 503 | `payment_offline` | Khi tạo đơn trả QR: chuyển sang trạng thái 4c |
 | khác, hoặc lỗi mạng | | Tính là một lần lỗi mạng |
 
@@ -42,7 +44,15 @@ interface Package {
   maxPeople: number | null;   // null = chưa chốt, trang dùng defaultMaxPeople
 }
 
-interface Catalog { packages: Package[] }
+interface Catalog {
+  repeatPercentOff: number;   // chụp thêm lượt nữa trong ngày thì giảm bao nhiêu phần trăm; 0 = không giảm
+  packages: Package[];
+}
+
+interface RepeatOffer {
+  percentOff: number;
+  prices: Record<string, number>; // giá đã giảm của từng gói, theo id gói
+}
 
 interface PosStatus {
   queue: { groupsWaiting: number; estimatedMinutes: number } | null; // null = chưa tính được
@@ -62,6 +72,7 @@ interface Order {
   packageId: string;
   people: number;
   amountVnd: number;
+  discountVnd?: number;       // số tiền đã trừ sẵn trong amountVnd
   lang: Lang;
   zaloPhone: string | null;   // dạng 84xxxxxxxxx
   createdAt: string;
@@ -86,6 +97,7 @@ interface CreateOrderRequest {
   zaloConsent: boolean;       // true chỉ khi có số và khách đã tick
   lang: Lang;
   method: "bank" | "cash";
+  repeatCode?: string;        // mã 6 số của vé đã chụp hôm nay, để được giảm
 }
 
 type Screen = "idle" | "package" | "info" | "payment" | "done" | "cash" | "counter" | "paused";
@@ -105,7 +117,8 @@ interface Heartbeat {
 |---|---|---|
 | `GET {API}/catalog` | | 200 `Catalog` |
 | `GET {API}/status` | | 200 `PosStatus` |
-| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` nếu `method = bank` mà ngân hàng gián đoạn |
+| `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts`, kèm `Retry-After` |
+| `POST {API}/orders` | `CreateOrderRequest` | 201 `Order`. 503 `payment_offline` nếu `method = bank` mà ngân hàng gián đoạn. Có `repeatCode` thì còn có 404 và 429 như dòng trên |
 | `GET {API}/orders/{id}` | | 200 `Order`; 404 `order_not_found` |
 | `POST {API}/orders/{id}/cash` | | 200 `Order` (chuyển sang `awaiting_cash`; máy chủ vẫn khớp tiền chuyển khoản tới trễ nếu có) |
 | `POST {API}/orders/{id}/renew` | | 200 `Order` với `bank` mới; đơn đã có vé thì trả đơn như cũ |

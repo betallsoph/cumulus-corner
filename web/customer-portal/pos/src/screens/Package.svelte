@@ -2,7 +2,7 @@
   import { defaultMaxPeople } from '../config.ts';
   import { money } from '../format.ts';
   import { t, type Lang } from '../i18n.ts';
-  import type { Package } from '../api/types.ts';
+  import type { Package, RepeatOffer } from '../api/types.ts';
   import Button from '../components/Button.svelte';
   import LangToggle from '../components/LangToggle.svelte';
   import PosPeoplePicker from '../components/PosPeoplePicker.svelte';
@@ -16,6 +16,9 @@
     selectedPackageId,
     people,
     showPeopleHint,
+    repeatPercentOff,
+    repeatOffer,
+    onOpenRepeat,
     onSelectPackage,
     onSelectPeople,
     onNext,
@@ -27,6 +30,9 @@
     selectedPackageId: string | null;
     people: number | null;
     showPeopleHint: boolean;
+    repeatPercentOff: number;
+    repeatOffer: RepeatOffer | null;
+    onOpenRepeat: () => void;
     onSelectPackage: (id: string) => void;
     onSelectPeople: (n: number) => void;
     onNext: () => void;
@@ -79,7 +85,14 @@
           <span class="pos-roomio-label">{t(lang, 'pkg.selected')}</span>
         {/if}
         <p class="pos-pkg-card__name">{pkg.name[lang]}</p>
-        <p class="pos-pkg-card__price tabular">{money(pkg.priceVnd, lang)}</p>
+        <p class="pos-pkg-card__price tabular">
+          {#if repeatOffer}
+            {money(repeatOffer.prices[pkg.id] ?? pkg.priceVnd, lang)}
+            <s class="pos-pkg-card__full-price">{money(pkg.priceVnd, lang)}</s>
+          {:else}
+            {money(pkg.priceVnd, lang)}
+          {/if}
+        </p>
         <p class="pos-pkg-card__meta">
           {t(lang, 'pkg.minutes', { t: String(pkg.minutes.total) })}
         </p>
@@ -93,12 +106,23 @@
     <h2 id="people-label" class="pos-people__label">
       {t(lang, 'pkg.people')}
     </h2>
-    <PosPeoplePicker
-      {maxPeople}
-      {people}
-      {onSelectPeople}
-      aria-labelledby="people-label"
-    />
+    <div class="pos-people__row">
+      <PosPeoplePicker
+        {maxPeople}
+        {people}
+        {onSelectPeople}
+        aria-labelledby="people-label"
+      />
+      {#if repeatOffer}
+        <p class="pos-repeat-applied" role="status">
+          {t(lang, 'repeat.applied', { n: repeatOffer.percentOff })}
+        </p>
+      {:else if repeatPercentOff > 0}
+        <Button variant="secondary" class="pos-repeat-open" onclick={onOpenRepeat}>
+          {t(lang, 'repeat.open', { n: repeatPercentOff })}
+        </Button>
+      {/if}
+    </div>
     {#if showPeopleHint || (triedContinue && (!selectedPackageId || !people))}
       <p class="pos-hint">{t(lang, 'pkg.needPeople')}</p>
     {/if}

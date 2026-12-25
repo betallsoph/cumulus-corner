@@ -10,12 +10,20 @@ import {
   buildCreateOrderRequest,
   type FlowEffect,
   type FlowEvent,
+  type RepeatError,
 } from "./flow.ts";
 import type { FlowState } from "./flow.ts";
 
 export type Dispatch = (event: FlowEvent) => void;
 
 export type GetFlowState = () => FlowState;
+
+/** The server answered, and the old ticket code brings no discount. */
+function repeatErrorOf(e: unknown): RepeatError | null {
+  if (!(e instanceof ApiError)) return null;
+  if (e.kind === "repeatCodeNotUsable") return "refused";
+  return e.kind === "tooManyAttempts" ? "locked" : null;
+}
 
 export async function runFlowEffects(
   api: PosApi,
@@ -36,6 +44,12 @@ export async function runFlowEffects(
           const status = await api.getStatus();
           syncServerTime(status.serverTime);
           dispatch({ type: "statusLoaded", status });
+          break;
+        }
+        case "checkRepeatCode": {
+          const offer = await api.repeatOffer(effect.code);
+          dispatch({ type: "repeatOffered", code: effect.code, offer });
+          dispatch({ type: "apiSuccess" });
           break;
         }
         case "createOrder": {
@@ -114,6 +128,17 @@ export async function runFlowEffects(
           dispatch({ type: "recoverFailed" });
         }
         continue;
+      }
+      const repeatError = repeatErrorOf(e);
+      if (repeatError) {
+        const code =
+          effect.type === "checkRepeatCode" ? effect.code : (state.repeatOffer?.code ?? "");
+        dispatch({ type: "repeatRefused", code, error: repeatError });
+        dispatch({ type: "apiSuccess" });
+        continue;
+      }
+      if (effect.type === "checkRepeatCode") {
+        dispatch({ type: "repeatRefused", code: effect.code, error: "network" });
       }
       if (e instanceof ApiError) {
         if (e.kind === "unauthorized") dispatch({ type: "apiUnauthorized" });

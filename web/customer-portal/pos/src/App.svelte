@@ -15,6 +15,7 @@
   import { isValidVnMobile } from './phone.ts';
   import IdleScreen from './screens/Idle.svelte';
   import PackageScreen from './screens/Package.svelte';
+  import RepeatCodeScreen from './screens/RepeatCode.svelte';
   import InfoScreen from './screens/Info.svelte';
   import PaymentScreen from './screens/Payment.svelte';
   import DoneScreen from './screens/Done.svelte';
@@ -204,6 +205,17 @@
           onStartVi={() => emit({ type: 'start', lang: 'vi' })}
           onStartEn={() => emit({ type: 'start', lang: 'en' })}
         />
+      {:else if flowState.screen === 'package' && flowState.repeatEntry}
+        <RepeatCodeScreen
+          lang={flowState.lang}
+          entry={flowState.repeatEntry}
+          percentOff={flowState.catalog?.repeatPercentOff ?? 0}
+          onDigit={(d) => emit({ type: 'repeatDigit', d })}
+          onDelete={() => emit({ type: 'repeatDelete' })}
+          onClear={() => emit({ type: 'repeatClear' })}
+          onBack={() => emit({ type: 'repeatClose' })}
+          onToggleLang={toggleLang}
+        />
       {:else if flowState.screen === 'package'}
         <PackageScreen
           lang={flowState.lang}
@@ -211,6 +223,9 @@
           selectedPackageId={flowState.selectedPackageId}
           people={flowState.people}
           showPeopleHint={false}
+          repeatPercentOff={flowState.catalog?.repeatPercentOff ?? 0}
+          repeatOffer={flowState.repeatOffer}
+          onOpenRepeat={() => emit({ type: 'repeatOpen' })}
           onSelectPackage={(id) => emit({ type: 'selectPackage', packageId: id })}
           onSelectPeople={(n) => emit({ type: 'selectPeople', n })}
           onNext={() => emit({ type: 'continue' })}

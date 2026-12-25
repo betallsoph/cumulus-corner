@@ -50,7 +50,12 @@
         {packageName(order.packageId)} · {order.people} {copy.peopleUnit}
       </dd>
       <dt>{copy.detailAmount}</dt>
-      <dd>{money(order.amountVnd)}</dd>
+      <dd data-testid="detail-amount">
+        {money(order.amountVnd)}
+        {#if order.discountVnd}
+          <div>{copy.discounted(money(order.discountVnd))}</div>
+        {/if}
+      </dd>
       <dt>{copy.detailCreated}</dt>
       <dd>{clockTime(order.createdAt)}</dd>
       <dt>{copy.detailExpires}</dt>

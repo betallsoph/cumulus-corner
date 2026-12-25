@@ -240,6 +240,12 @@ export async function enterPhoneDigits(page: Page, digits: string): Promise<void
   }
 }
 
+/** Opens the box for an old ticket code and types one. */
+export async function enterRepeatCode(page: Page, code: string): Promise<void> {
+  await page.locator(".pos-repeat-open").click();
+  await enterPhoneDigits(page, code);
+}
+
 export async function toggleConsent(page: Page): Promise<void> {
   await page.getByRole("checkbox").click();
 }

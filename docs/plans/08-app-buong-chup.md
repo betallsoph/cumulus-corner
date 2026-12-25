@@ -33,6 +33,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - **Đã chốt** (PO, 23/12): chụp xấu thì được chụp lại, trả thêm tiền, rẻ hơn giá vé. App đã báo ảnh nền dễ in xấu mà khách vẫn dùng thì chụp lại vẫn tính tiền như thường (PO, 25/12).
 - **Đã chốt** (PO, 25/12): chụp lại là ở bước chọn ảnh, trước khi in: khách coi hết các tấm mà không ưng thì chụp thêm **vài tấm**, không phải chụp lại nguyên bộ.
 - **Đã chốt** (PO, 25/12): chụp thêm **1 tấm giá 15.000đ** hoặc **3 tấm giá 20.000đ**, gói nào cũng vậy, **mỗi phiên một lần**.
+- **Đã chốt** (PO, 25/12): muốn chụp lại nguyên lượt thì ra iPad ở cửa mua vé mới, nhập mã vé cũ là được giảm 20% (kế hoạch 02, màn 2).
 - **Đã chốt** (PO, 23/12): chiều ảnh theo thói quen của tiệm chụp: màn soi như gương, ảnh in đúng chiều thật.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
@@ -62,7 +63,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 | 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in |
 | 5. Mua thêm | In thêm, nâng cấp ảnh số; trả ở quầy hoặc quét mã | Giá và mã QR nếu khách quét |
 | 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
-| 7. Xong | Mời ra quầy nhận ảnh | Mời ra quầy nhận ảnh |
+| 7. Xong | Mời ra quầy nhận ảnh; hiện lại mã vé, kèm câu "Muốn chụp thêm lượt nữa hôm nay, nhập mã này trên iPad ở cửa để được giảm 20%" (đề xuất). Vé đã giảm thì không hiện câu này | Mời ra quầy nhận ảnh |
 
 - Tiếng Việt hay tiếng Anh lấy theo vé. Khách đổi được ở mọi bước.
 - **Giờ**: gói ghi hai khoảng, chụp và chọn. Bước 2 và 3 tính vào giờ chụp, bước 4 tới 6 tính vào giờ chọn. Bước 2 tối đa 90 giây, hết thì lấy khung và nền đầu tiên.
