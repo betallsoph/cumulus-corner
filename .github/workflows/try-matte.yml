@@ -27,6 +27,8 @@ jobs:
           import Testing
           import Vision
 
+          struct Kept: @unchecked Sendable { let buffer: CVPixelBuffer }
+
           struct LookTests {
               @Test func look() async throws {
                   for name in ["fast", "balanced", "accurate"] {
@@ -48,7 +50,7 @@ jobs:
                               request.qualityLevel = name == "fast" ? .fast : name == "balanced" ? .balanced : .accurate
                               request.outputPixelFormatType = kCVPixelFormatType_OneComponent8
                               var seen: PixelBufferObservation? = try await request.perform(on: buffer)
-                              let mask = try #require(seen).pixelBuffer.withUnsafeBuffer { $0 }
+                              let mask = try #require(seen).pixelBuffer.withUnsafeBuffer { Kept(buffer: $0) }.buffer
                               if !holds { seen = nil }
                               CVPixelBufferLockBaseAddress(mask, .readOnly)
                               let base = try #require(CVPixelBufferGetBaseAddress(mask))
@@ -70,14 +72,14 @@ jobs:
               }
           }
           SWIFT
-      - run: swift build --build-tests 2>&1 | tail -15
+      - run: swift build --build-tests 2>&1 | grep -E "error:|Compiling|Build" | tail -15
       - run: swift test --skip-build --filter LookTests 2>&1 | grep LOOK
       - run: |
           crashed=0; failed=0
           for i in $(seq 60); do
             swift test --skip-build --filter 'MatteTests\.|TurnsTests' > "/tmp/run.log" 2>&1 || {
               if grep -aq 'unexpected signal' /tmp/run.log; then crashed=$((crashed + 1)); else failed=$((failed + 1)); fi
-              grep -aoE 'unexpected signal.*|✘.*recorded.*' /tmp/run.log | head -2
+              grep -aoE 'unexpected signal.*|✘.*recorded.*|^.*brightest.*→.*' /tmp/run.log | head -4
             }
           done
           echo "RESULT: of 60, $crashed crashed and $failed failed"
