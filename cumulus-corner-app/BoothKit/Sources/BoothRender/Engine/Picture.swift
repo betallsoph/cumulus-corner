@@ -2,8 +2,9 @@ import CoreGraphics
 import Foundation
 import Metal
 
-/// A picture on the GPU: linear Display P3, 16-bit floats.
-public struct Picture {
+/// A picture on the GPU: linear Display P3, 16-bit floats. Nobody writes into it once it is
+/// handed out, so any thread may read it.
+public struct Picture: @unchecked Sendable {
     static let format = MTLPixelFormat.rgba16Float
     static let colorSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
     private static let layout =
