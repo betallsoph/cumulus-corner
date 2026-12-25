@@ -78,6 +78,7 @@ swift run -c release ShaderLab
 3. Bấm "Đo 2 phút" cho từng mức. Mức mày chọn thì bấm "Đo 20 phút".
 4. "Mở thư mục kết quả" có một file `.md` để đọc và một file `.csv` ghi từng giây.
 
+- Khỏi bấm gì cũng đo được: `swift run -c release ShaderLab --mirror=120` tự mở gương, đo cả ba mức, mỗi mức 120 giây, rồi tự tắt. Chỉ đo một mức thì ghi thêm tên mức: `--mirror=1200,balanced`. Tên mức là `fast`, `balanced`, `accurate`.
 - Hình camera không lưu, không gửi đi đâu. Kết quả chỉ có con số, và thư mục kết quả không lên git.
 - Chọn camera "Hình vẽ" thì chạy được mà không cần ai đứng trước máy.
 - "Mở ảnh làm cảnh" để thay cảnh vẽ bằng một tấm ảnh thật.

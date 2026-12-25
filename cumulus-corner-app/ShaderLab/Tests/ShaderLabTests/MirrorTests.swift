@@ -1,4 +1,5 @@
 import AppKit
+import BoothMatte
 import BoothRender
 import Foundation
 import SwiftUI
@@ -45,6 +46,22 @@ struct MirrorTests {
         model.stop()
         try await wait(5) { !model.isRunning }
         #expect(!model.isRunning)
+    }
+
+    @Test func measuresEveryLevelWithoutAClick() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Mirror-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = MirrorModel(results: folder)
+        model.camera = .fake
+        await model.measure(try #require(MirrorRun(["--mirror=1"])))
+        #expect(model.problem == nil)
+        #expect(!model.isRunning)
+
+        let tables = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasSuffix(".md") }
+        for level in VisionMatte.Level.allCases {
+            #expect(tables.count { $0.hasSuffix("-\(level.rawValue).md") } == 1)
+        }
     }
 
     @Test func anotherLevelStartsTheMirrorAgain() async throws {

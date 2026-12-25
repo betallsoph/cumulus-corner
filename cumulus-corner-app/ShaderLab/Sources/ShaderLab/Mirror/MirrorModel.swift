@@ -76,6 +76,23 @@ final class MirrorModel {
             options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Measuring")
     }
 
+    /// Every level of `run`, one after the other, each from a fresh start.
+    func measure(_ run: MirrorRun) async {
+        for level in run.levels {
+            stop()
+            await wait { !isRunning }
+            self.level = level
+            start()
+            // The first time, macOS asks for the camera, and somebody has to answer.
+            await wait { now != nil || !isRunning }
+            measure(seconds: run.seconds)
+            await wait { result != nil || !isRunning }
+            guard problem == nil, !Task.isCancelled else { return }
+        }
+        stop()
+        await wait { !isRunning }
+    }
+
     func openScene(_ file: URL) {
         do {
             scene = try Photo.read(file, longestSide: 5120)
@@ -93,6 +110,10 @@ final class MirrorModel {
     func resultsFolder() -> URL {
         try? FileManager.default.createDirectory(at: results, withIntermediateDirectories: true)
         return results
+    }
+
+    private func wait(for done: () -> Bool) async {
+        while !done(), (try? await Task.sleep(for: .milliseconds(200))) != nil {}
     }
 
     private func restart() {
