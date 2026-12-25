@@ -9,6 +9,7 @@
     UnmatchedPayment,
   } from "../api/types.ts";
   import { ApiError } from "../api/errors.ts";
+  import type { PrinterStatus, PrintJob } from "../api/print.ts";
   import { copy } from "../copy.ts";
   import {
     actionNeedsNote,
@@ -17,8 +18,10 @@
     screenLabel,
     type StaffAction,
   } from "../orders.ts";
+  import { printErrors } from "../print.ts";
   import { attachShortcuts } from "../shortcuts.ts";
   import { createBoard } from "../state/board.svelte.ts";
+  import { createPrintBoard } from "../state/print.svelte.ts";
   import AlertBanner from "../components/AlertBanner.svelte";
   import CloseShiftDialog from "../components/CloseShiftDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
@@ -29,6 +32,10 @@
   import OpenShiftDialog from "../components/OpenShiftDialog.svelte";
   import OrderDetail from "../components/OrderDetail.svelte";
   import OrdersTable from "../components/OrdersTable.svelte";
+  import PaperDialog from "../components/PaperDialog.svelte";
+  import PrinterPanel from "../components/PrinterPanel.svelte";
+  import PrintJobsDialog from "../components/PrintJobsDialog.svelte";
+  import ReprintDialog from "../components/ReprintDialog.svelte";
   import ResolvePaymentDialog from "../components/ResolvePaymentDialog.svelte";
   import ShiftBar from "../components/ShiftBar.svelte";
   import TodaysShifts from "../components/TodaysShifts.svelte";
@@ -66,6 +73,7 @@
   }
 
   const board = createBoard();
+  const print = createPrintBoard();
 
   let selectedId = $state<string | null>(null);
   let statusFilter = $state<StatusFilter>("all");
@@ -80,6 +88,10 @@
   let handover = $state<Handover | null>(null);
   let openShiftDlg = $state(false);
   let closeShiftDlg = $state(false);
+  let paperPrinter = $state<PrinterStatus | null>(null);
+  let printJobsOpen = $state(false);
+  let reprintJob = $state<PrintJob | null>(null);
+  let cancelPrintJob = $state<PrintJob | null>(null);
   let searchRef = $state<HTMLInputElement | null>(null);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
@@ -136,6 +148,7 @@
 
   onMount(() => {
     const stopBoard = board.start();
+    const stopPrint = print.start();
     void loadStaffApi().then((a) => {
       apiRef = a;
     });
@@ -169,11 +182,16 @@
         resetDevice = null;
         openShiftDlg = false;
         closeShiftDlg = false;
+        paperPrinter = null;
+        printJobsOpen = false;
+        reprintJob = null;
+        cancelPrintJob = null;
       },
     });
 
     return () => {
       stopBoard();
+      stopPrint();
       stopShortcuts();
     };
   });
@@ -221,6 +239,8 @@
         addons={board.addons}
         unmatchedPayments={board.unmatchedPayments}
         boothLocks={board.boothLocks}
+        printJobs={print.jobs}
+        printers={print.printers}
         catalog={board.catalog}
         {selectedId}
         {hasOpenShift}
@@ -237,6 +257,13 @@
         }}
         onPayment={(payment) => {
           pendingPayment = payment;
+        }}
+        onPrintRetry={(job) => print.retry(job.id)}
+        onReprint={(job) => {
+          reprintJob = job;
+        }}
+        onPrintCancel={(job) => {
+          cancelPrintJob = job;
         }}
       />
       <div class="staff-middle-stack">
@@ -269,12 +296,28 @@
           }}
         />
       </div>
-      <DeviceColumn
-        devices={board.devices}
-        onReset={(d) => {
-          resetDevice = d;
-        }}
-      />
+      <div class="staff-side-stack">
+        {#if print.available}
+          <PrinterPanel
+            printers={print.printers}
+            reachable={print.reachable}
+            onPaperLoaded={(printer) => {
+              paperPrinter = printer;
+            }}
+            onOpenJobs={() => {
+              printJobsOpen = true;
+              // The board may have been open since yesterday: the server knows which jobs are today's.
+              void print.refresh();
+            }}
+          />
+        {/if}
+        <DeviceColumn
+          devices={board.devices}
+          onReset={(d) => {
+            resetDevice = d;
+          }}
+        />
+      </div>
       </div>
 
       <TodaysShifts shifts={board.shiftsToday} />
@@ -410,6 +453,60 @@
         }}
       />
     {/key}
+
+    {#if printJobsOpen}
+      <PrintJobsDialog
+        jobs={print.jobs}
+        reachable={print.reachable}
+        onReprint={(job) => {
+          reprintJob = job;
+        }}
+        onClose={() => {
+          printJobsOpen = false;
+        }}
+      />
+    {/if}
+
+    {#key reprintJob?.id}
+      {#if reprintJob}
+        {@const job = reprintJob}
+        <ReprintDialog
+          {job}
+          onReprint={(copies, note) => print.reprint(job.id, copies, note)}
+          onClose={() => {
+            reprintJob = null;
+          }}
+        />
+      {/if}
+    {/key}
+
+    {#key cancelPrintJob?.id}
+      <ConfirmDialog
+        open={cancelPrintJob != null}
+        title={cancelPrintJob
+          ? copy.printCancelTitle(cancelPrintJob.boothNumber, cancelPrintJob.copies)
+          : ""}
+        needsNote
+        errors={printErrors}
+        onConfirm={async (note) => {
+          if (cancelPrintJob) await print.cancel(cancelPrintJob.id, note!);
+        }}
+        onClose={() => {
+          cancelPrintJob = null;
+        }}
+      />
+    {/key}
+
+    {#if paperPrinter}
+      {@const printer = paperPrinter}
+      <PaperDialog
+        {printer}
+        onLoaded={(sheets) => print.paperLoaded(printer.id, sheets)}
+        onClose={() => {
+          paperPrinter = null;
+        }}
+      />
+    {/if}
 
     {#key openShiftDlg ? "open-shift" : "open-off"}
       <OpenShiftDialog

@@ -100,6 +100,17 @@ web/staff-portal/
 - [ ] Push branch `staff-board-part2` and wait until the GitHub Actions run for the last code commit is green.
 - [ ] Write the report file by **running** the block below (do not type the report by hand), add the short "## What I changed" section, and push it as the last commit, containing only that file.
 
+## Phase 7. Hand-sold tickets by transfer, and print cards (added on 26/12)
+
+Section 12 of the plan says what and why. Done on branch `staff-print`:
+
+- [x] Contract: `method` and `repeatCode` in `POST /tickets`, the answer `{ order, handover }`, bank details in `StaffOrder.bank`, `POST /repeat-offers`, in `staff.md`, `staff.en.md`, the OpenAPI file and the schema.
+- [x] Payment service and fake payment server in Go, checked by the same contract test. Money rules on real PostgreSQL: right and wrong amount, late, twice, two providers reporting the same money, cancel and then money.
+- [x] Staff board: cash or transfer, the QR window, the ticket code by itself, open again or cancel, the old ticket code.
+- [x] Print cards from section 4 of `print.en.md`, with `VITE_PRINT_API`, mock printers for every state (`?print=`), unit and browser tests.
+- [ ] Build the board with the print address and allow it in the gateway, once `print-worker` is merged.
+- [ ] Try both on the shop's computer: a real transfer with payOS and SePay, a real printer.
+
 ## Definition of done
 
 - Go checks, the staff board's `npm run check` and `npm run e2e`, and the gateway e2e pass, on your machine and on GitHub Actions.

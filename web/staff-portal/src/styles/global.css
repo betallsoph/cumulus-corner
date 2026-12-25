@@ -53,6 +53,19 @@ body {
   overflow: visible;
 }
 
+.staff-side-stack {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Room for the cards' shadows, as in the other columns. */
+.staff-printers {
+  padding: 2px;
+}
+
 .staff-shell .staff-columns button,
 .staff-shell .staff-filters button {
   scroll-margin-top: 11rem;
@@ -333,5 +346,26 @@ body {
 
 .staff-transfer__facts dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A long day fills the window: only the rows scroll, the close button stays in view. */
+.staff-print-jobs {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.staff-print-jobs th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+}
+
+.staff-print-jobs td:last-child {
+  padding-right: 4px;
+  text-align: right;
+}
+
+.staff-print-jobs__note {
   overflow-wrap: anywhere;
 }
