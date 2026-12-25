@@ -1,0 +1,8 @@
+{
+  "shop": { "code": "DL01" },
+  "boothDevices": { "<device id from cumulus-gateway keys add>": 1 },
+  "watermark": { "text": "Cumulus Corner" },
+  "upload": { "quietSeconds": 5, "maxWaitSeconds": 60 },
+  "keep": { "localDays": 14, "unfinishedDays": 14 },
+  "ffmpeg": "ffmpeg"
+}
