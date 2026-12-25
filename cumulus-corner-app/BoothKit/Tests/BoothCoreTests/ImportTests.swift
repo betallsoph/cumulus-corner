@@ -7,6 +7,7 @@ struct ImportTests {
     static let allowed: [String: Set<String>] = [
         "BoothCore": ["Observation"],
         "BoothDesign": ["CoreText", "SwiftUI"],
+        "BoothRender": ["CoreGraphics", "Foundation", "Metal"],
         "BoothScreens": ["BoothDesign", "BoothCore", "SwiftUI"],
     ]
 

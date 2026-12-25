@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "BoothCore", targets: ["BoothCore"]),
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
+        .library(name: "BoothRender", targets: ["BoothRender"]),
     ],
     targets: [
         // The core: no interface, camera, files, network or system clock.
@@ -25,7 +26,11 @@ let package = Package(
             dependencies: ["BoothCore", "BoothDesign"],
             swiftSettings: screenSettings
         ),
+        // The Metal 4 picture path. Shaders are compiled from their text while running, so they are
+        // copied as plain files and nobody needs the separate Metal Toolchain download.
+        .target(name: "BoothRender", resources: [.copy("Shared")]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
+        .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
     ],
     swiftLanguageModes: [.v6]
 )

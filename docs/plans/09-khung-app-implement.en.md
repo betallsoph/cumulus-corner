@@ -25,8 +25,8 @@ Customers and the PO see no difference. The existing code moves to its right pla
 
 ## Stage 2. ShaderLab
 
-- [ ] Part `BoothRender`: reads an effect's `.json`, compiles the shader from its source file at run time, runs one effect on one picture with Metal 4, returns the picture and the GPU milliseconds.
-- [ ] `Shared/`: what all shaders use, with short notes the PO can follow.
+- [x] Part `BoothRender`: reads an effect's `.json`, compiles the shader from its source file at run time, runs one effect on one picture with Metal 4, returns the picture and the GPU milliseconds.
+- [x] `Shared/`: what all shaders use, with short notes the PO can follow.
 - [ ] Package `ShaderLab` as in section 6 of the plan, opened from Xcode together with the project.
 - [ ] Three sample effects in `Drafts/`: `Grade`, `Grain`, `Vignette`. Every important line has a note, because the PO will read and change them.
 - [ ] A "Hiệu ứng mới" (new effect) button: asks for a name, creates the folder with two sample files that run right away.

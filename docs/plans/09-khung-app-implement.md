@@ -25,8 +25,8 @@ Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, s
 
 ## Giai đoạn 2. ShaderLab
 
-- [ ] Khối `BoothRender`: đọc tệp `.json` của hiệu ứng, dựng shader từ tệp nguồn lúc đang chạy, chạy một hiệu ứng lên một ảnh bằng Metal 4, trả ảnh ra và số mili giây GPU.
-- [ ] `Shared/`: phần chung cho shader, có ghi chú ngắn để PO đọc hiểu.
+- [x] Khối `BoothRender`: đọc tệp `.json` của hiệu ứng, dựng shader từ tệp nguồn lúc đang chạy, chạy một hiệu ứng lên một ảnh bằng Metal 4, trả ảnh ra và số mili giây GPU.
+- [x] `Shared/`: phần chung cho shader, có ghi chú ngắn để PO đọc hiểu.
 - [ ] Gói `ShaderLab` như mục 6 của kế hoạch, mở được từ Xcode chung với project.
 - [ ] Ba hiệu ứng mẫu trong `Drafts/`: `Grade`, `Grain`, `Vignette`. Mỗi tệp có ghi chú từng dòng quan trọng, vì PO sẽ đọc và sửa.
 - [ ] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
