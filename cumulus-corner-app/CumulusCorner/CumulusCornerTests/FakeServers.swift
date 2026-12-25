@@ -86,7 +86,11 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
         try answer()
         if visits[code] == nil { visits[code] = Visit(info: info) }
         let visit = visits[code]!
-        if !visit.isComplete { visits[code]!.info = info }
+        if !visit.isComplete {
+            visits[code]!.info = info
+        } else if info.digitalIncluded {
+            visits[code]!.info.digitalIncluded = true
+        }
         return VisitState(
             state: visit.isComplete ? "waiting_to_upload" : "receiving",
             files: visit.files.map { VisitFile(name: $0.key, bytes: $0.value.count) })

@@ -154,7 +154,7 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 - Lệnh in nào cũng có một mã, tạo đúng một lần và cất trên ổ cứng trước lần gửi đầu tiên. Gửi lại bao nhiêu lần cũng chỉ in một lần.
 - In thêm một tấm là một tờ 4x6 giống tờ trong gói. Ảnh số chỉ bán khi gói chưa có và tiệm đã có trang tải ảnh.
 - Đơn chưa trả tiền thì khách vẫn đi tiếp được. App hỏi thăm đơn đó trong 12 giờ; tiền về là in, kể cả khi trong buồng đã là khách khác.
-- Ảnh gửi đi là JPEG, đúng chiều, không kèm nơi chụp. Lượt khách được khép lại khi khách tới màn cuối, hoặc trễ nhất 30 phút sau đó nếu còn chờ tiền ảnh số. Tiền về sau lúc đó thì phải mở ảnh từ phía tiệm.
+- Ảnh gửi đi là JPEG, đúng chiều, không kèm nơi chụp. Lượt khách được khép lại khi khách tới màn cuối, hoặc trễ nhất 30 phút sau đó nếu còn chờ tiền ảnh số. Tiền về trễ hơn nữa (tới 12 tiếng) thì app báo lại cho máy chủ, ảnh số vẫn mở.
 - Việc nào máy chủ từ chối (400, 409, 413) thì để riêng và vẫn nằm trên ổ cứng. Menu "Máy chủ" cho biết có mấy việc và cho gửi lại. Mọi lỗi khác thì thử lại sau 1, 2, 5 rồi cứ 10 giây một lần.
 
 **Còn chờ phần khác:** dịch vụ in, dịch vụ nhận ảnh số, và hai đường của chúng trong cổng API. Trong lúc chưa có, ảnh in và ảnh số nằm chờ trong buồng rồi tự đi sau. Chụp lại đã có trong hợp đồng, nhưng cách chạy trong buồng chưa chốt nên app chưa bán.

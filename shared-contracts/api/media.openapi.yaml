@@ -1,0 +1,411 @@
+openapi: 3.1.0
+info:
+  title: Cumulus Corner digital files API
+  description: |
+    Two steps: booth to shop server (`/api/media/booth`, through the shop gateway) and shop server to
+    cloud (`/ingest`, on the cloud's address). Source document: `shared-contracts/api/media.md`.
+    Data types refer to JSON Schema under `shared-contracts/schemas/`.
+  version: 0.1.0-proposed
+
+servers:
+  - url: http://shop-gateway.local
+    description: The shop gateway, for the paths tagged booth
+  - url: https://api.example.com
+    description: The cloud, for the paths tagged cloud
+
+paths:
+  /api/media/booth/sessions/{code}:
+    put:
+      operationId: putVisit
+      tags: [booth]
+      summary: Announce a visit or change it
+      security:
+        - device: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/media.schema.json#/$defs/VisitInfo"
+      responses:
+        "201":
+          description: A new visit
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/VisitState"
+        "200":
+          description: The visit was known
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/VisitState"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: visit_conflict (another booth uses the code)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: getVisit
+      tags: [booth]
+      summary: How far a visit is
+      security:
+        - device: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      responses:
+        "200":
+          description: VisitState
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/VisitState"
+        "404":
+          description: visit_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/media/booth/sessions/{code}/files/{name}:
+    put:
+      operationId: putVisitFile
+      tags: [booth]
+      summary: Send one file, or send it again
+      security:
+        - device: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+        - $ref: "#/components/parameters/FileName"
+      requestBody:
+        required: true
+        description: The file itself. Content-Length is required.
+        content:
+          image/png: {}
+          image/jpeg: {}
+          image/gif: {}
+          video/mp4: {}
+      responses:
+        "201":
+          description: A new file
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/VisitState"
+        "200":
+          description: The file was replaced
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/VisitState"
+        "400":
+          description: invalid_request (name, type, length or first bytes are wrong)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: visit_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: visit_complete
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "413":
+          description: request_too_large
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/media/booth/sessions/{code}/complete:
+    post:
+      operationId: completeVisit
+      tags: [booth]
+      summary: Everything is sent; the upload to the cloud may start
+      security:
+        - device: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/media.schema.json#/$defs/CompleteVisitRequest"
+      responses:
+        "200":
+          description: VisitState
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/VisitState"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: visit_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: files_missing, or visit_complete when it was completed with another list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /ingest/sessions/{code}:
+    put:
+      operationId: putCloudVisit
+      tags: [cloud]
+      summary: Tell the cloud about a visit
+      security:
+        - shop: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/media.schema.json#/$defs/CloudVisit"
+      responses:
+        "201":
+          description: A new visit
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/CloudVisitState"
+        "200":
+          description: The visit was known
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/CloudVisitState"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "401":
+          description: unauthorized_shop
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: visit_conflict (another shop uses the code)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /ingest/sessions/{code}/uploads:
+    post:
+      operationId: createUploads
+      tags: [cloud]
+      summary: Upload links for the objects that are still missing
+      security:
+        - shop: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/media.schema.json#/$defs/UploadRequest"
+      responses:
+        "200":
+          description: UploadLinks
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/UploadLinks"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "401":
+          description: unauthorized_shop
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: visit_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: visit_ready
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /ingest/sessions/{code}/ready:
+    post:
+      operationId: markVisitReady
+      tags: [cloud]
+      summary: Everything is in storage; open the page
+      security:
+        - shop: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      responses:
+        "200":
+          description: CloudVisitState
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/CloudVisitState"
+        "401":
+          description: unauthorized_shop
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: visit_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: files_missing
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /ingest/sessions/{code}/unlock:
+    post:
+      operationId: unlockVisit
+      tags: [cloud]
+      summary: The customer bought the digital copy at the shop
+      security:
+        - shop: []
+      parameters:
+        - $ref: "#/components/parameters/VisitCode"
+      responses:
+        "200":
+          description: CloudVisitState
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/CloudVisitState"
+        "401":
+          description: unauthorized_shop
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: visit_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "429":
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    device:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: "`Device <key>`, checked by the shop gateway"
+    shop:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: "`Shop <key>`"
+  parameters:
+    VisitCode:
+      name: code
+      in: path
+      required: true
+      schema:
+        $ref: "../schemas/media.schema.json#/$defs/VisitCode"
+    FileName:
+      name: name
+      in: path
+      required: true
+      schema:
+        $ref: "../schemas/media.schema.json#/$defs/FileName"
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"

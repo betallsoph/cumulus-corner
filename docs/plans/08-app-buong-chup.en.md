@@ -154,7 +154,7 @@ Contract additions; older versions keep working:
 - Every print has an id that is made once and kept on disk before the first try. Sending it again never prints twice.
 - One extra print is one 4x6 sheet, the same as the package sheet. The digital upgrade is only for sale when the package does not have it and the shop has a download page.
 - Customers may walk on while an order is unpaid. The app keeps asking for 12 hours; when the money arrives the print goes out, also when other customers are in the booth.
-- Photos are sent as JPEG, upright, without the place where they were taken. The visit is closed when the customers reach the last screen, or up to 30 minutes later while the digital upgrade is not paid. If the money comes after that, the photos have to be opened from the shop's side.
+- Photos are sent as JPEG, upright, without the place where they were taken. The visit is closed when the customers reach the last screen, or up to 30 minutes later while the digital upgrade is not paid. If the money comes later than that (up to 12 hours), the app tells the server again and the digital photos still open.
 - What the server refuses (400, 409, 413) is set aside and stays on disk. The menu "Máy chủ" shows how many, and sends them again. Everything else is tried again after 1, 2, 5 and then every 10 seconds.
 
 **Still waiting for others:** the print service, the service that takes the digital files, and their two routes in the gateway. Until they are there the prints and photos stay in the booth's outbox and go out later by themselves. Shooting again is in the contract, but how it runs in the booth is not decided, so the app does not offer it.

@@ -162,4 +162,4 @@ The first shop has no iPad at the door. Staff sell every ticket on this board, a
 - A reprint starts at 1 copy, not at the number of the first job.
 - Reprinting a stuck job does not cancel it: the window says that the old one will still print unless it is cancelled.
 
-Still to do when the print service runs in the shop: build the board with `VITE_PRINT_API=/api/print/staff` in `api-gateway/scripts/build-dist.sh`, and allow `/api/print/staff/` for the staff computer in the gateway settings. A reprint request has no id of its own, so sending it again after a broken line may print twice; the board tells staff to look at today's list first. The contract could give a reprint an id, like a job from a booth.
+The gateway lets the staff computer call `/api/print/staff/`, and `api-gateway/scripts/build-dist.sh` builds the board with that address. A reprint request has no id of its own, so sending it again after a broken line may print twice; the board tells staff to look at today's list first. The contract could give a reprint an id, like a job from a booth.

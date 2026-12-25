@@ -21,7 +21,7 @@ echo "Building ticket page..."
 echo "Building staff board..."
 (
   cd "$ROOT/web/staff-portal"
-  VITE_STAFF_API=/api/payment/staff npm run build
+  VITE_STAFF_API=/api/payment/staff VITE_PRINT_API=/api/print/staff npm run build
   rm -rf "$DIST/staff"/*
   cp -R build/. "$DIST/staff/"
 )

@@ -162,4 +162,4 @@ Tiệm đầu tiên không có iPad ở cửa. Nhân viên bán mọi vé trên 
 - In lại chọn sẵn 1 bản, không theo số bản của lệnh đầu.
 - In lại một lệnh đang bị dừng không hủy lệnh đó: hộp có ghi rằng lệnh cũ vẫn sẽ in nếu không hủy.
 
-Còn phải làm khi máy chủ in chạy ở tiệm: dựng bảng với `VITE_PRINT_API=/api/print/staff` trong `api-gateway/scripts/build-dist.sh`, và cho máy nhân viên gọi `/api/print/staff/` trong cài đặt của cổng. Lệnh in lại không có mã riêng, nên gửi lại sau khi rớt mạng có thể in hai lần; bảng nhắc nhân viên xem danh sách hôm nay trước. Hợp đồng có thể thêm mã cho lệnh in lại, như lệnh in gửi từ buồng.
+Cổng đã cho máy nhân viên gọi `/api/print/staff/`, và `api-gateway/scripts/build-dist.sh` dựng bảng với đúng địa chỉ đó. Lệnh in lại không có mã riêng, nên gửi lại sau khi rớt mạng có thể in hai lần; bảng nhắc nhân viên xem danh sách hôm nay trước. Hợp đồng có thể thêm mã cho lệnh in lại, như lệnh in gửi từ buồng.

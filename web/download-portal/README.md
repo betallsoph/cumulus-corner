@@ -34,22 +34,26 @@ Không đặt `PUBLIC_DOWNLOAD_API` lúc `npm run build` thì trang dùng **dữ
 
 Khi có backend thật, đặt `PUBLIC_DOWNLOAD_API` lúc build (ví dụ `https://api.example.com/download`). Giá trị được nhúng vào bundle; đổi API thì build lại.
 
+Chưa mở bán trên trang: với lần chụp còn khóa, cloud gửi `unlock: null` và trả 503 cho các đường mở khóa. Khi đó trang ẩn nút mua và mời khách ra quầy. Chỉ dữ liệu giả và máy chủ giả còn hiện bảng thanh toán.
+
 ## Kết quả build
 
 `npm run build` tạo thư mục **`dist/`**: HTML shell, JS/CSS client và `robots.txt`. SvelteKit `adapter-static` dùng `index.html` làm fallback cho mọi đường dẫn không khớp file (ví dụ `/s/<mã>`), giống `scripts/serve-dist.mjs` trong e2e. `npm run preview` và máy chủ production phải phục vụ **cùng một shell** cho `/` và `/s/*`, không chỉ file tĩnh theo từng đường dẫn.
 
 ## Phục vụ trên cloud
 
+Cloudflare phát trang này theo cấu hình trong `infrastructure/cloudflare/download-page`, cấu hình đó lo sẵn hai điểm đầu bên dưới; các lệnh nằm ở `infrastructure/cloudflare/download-api/README.md`. Đặt ở chỗ khác thì phải làm y như vậy:
+
 - **Shell cho `/s/<mã>`:** CDN hoặc máy chủ tĩnh trả `index.html` (hoặc equivalent) cho mọi request dưới `/s/` để client đọc mã từ `location.pathname` (xem `#lib/download-session-code`).
-- **Không lập chỉ mục:** Gửi header **`X-Robots-Tag: noindex`** (trang còn có `<meta name="robots" content="noindex, nofollow">` trong `src/app.html`). `static/robots.txt` chặn toàn bộ crawler.
+- **Không lập chỉ mục:** Gửi header **`X-Robots-Tag: noindex`**, trên Cloudflare thì lấy từ `static/_headers` (trang còn có `<meta name="robots" content="noindex, nofollow">` trong `src/app.html`). `static/robots.txt` chặn toàn bộ crawler.
 - **CORS trên storage:** Bucket object storage phục vụ `url`, `thumbUrl` và `zip.url` từ API phải cho phép **CORS `GET`** từ origin trang tải xuống để trình duyệt tải xem trước và tải file.
 
 ## Kiểm tra (`npm run check` và `npm run e2e`)
 
 `npm run check` chạy `svelte-check`, Vitest (`tests/`), `vite build` và `npm run size`. Script `size` đo tổng gzip của các file JS được shell HTML tham chiếu; vượt 35 KB thì build thất bại.
 
-`npm run e2e` chạy `playwright test` rồi `playwright test -c playwright.fake.config.ts` trên WebKit (iPhone 15) và Chromium (Pixel 7). Cả hai lần đều `npm run build` và `node scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Lần đầu không đặt `PUBLIC_DOWNLOAD_API`, nên trang dùng dữ liệu giả trong trình duyệt với các mã `/s/<mã>` trong bảng trên. Lần hai đặt **`PUBLIC_DOWNLOAD_API`** (xem **`playwright.fake.config.ts`**) trỏ tới máy chủ giả theo hợp đồng `scripts/fake-download-api.mjs`, không dùng dữ liệu giả trong trình duyệt. Hiện cả hai lần chỉ kiểm tra shell tại `/s/<mã>`.
+`npm run e2e` chạy `playwright test` rồi `playwright test -c playwright.fake.config.ts` trên WebKit (iPhone 15) và Chromium (Pixel 7). Cả hai lần đều `npm run build` và `node scripts/serve-dist.mjs` phục vụ `dist/` (tiến trình foreground). Lần đầu không đặt `PUBLIC_DOWNLOAD_API`, nên trang dùng dữ liệu giả trong trình duyệt với các mã `/s/<mã>` trong bảng trên. Lần hai đặt **`PUBLIC_DOWNLOAD_API`** (xem **`playwright.fake.config.ts`**) trỏ tới máy chủ giả theo hợp đồng `scripts/fake-download-api.mjs`, không dùng dữ liệu giả trong trình duyệt. Trang chạy với máy chủ thật phía sau thì được kiểm trong `services/media-offload-services/cloud-uploader/e2e`.
 
 ## Hợp đồng API
 
-Ghi ở [`shared-contracts/api/download.md`](../../shared-contracts/api/download.md) (bản tiếng Anh [`download.en.md`](../../shared-contracts/api/download.en.md), bản OpenAPI [`download.openapi.yaml`](../../shared-contracts/api/download.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/download.schema.json`](../../shared-contracts/schemas/download.schema.json)). Phần chạy trên cloud (chưa làm) phải trả đúng như vậy.
+Ghi ở [`shared-contracts/api/download.md`](../../shared-contracts/api/download.md) (bản tiếng Anh [`download.en.md`](../../shared-contracts/api/download.en.md), bản OpenAPI [`download.openapi.yaml`](../../shared-contracts/api/download.openapi.yaml), kiểu dữ liệu ở [`shared-contracts/schemas/download.schema.json`](../../shared-contracts/schemas/download.schema.json)). Máy chủ phía sau là `infrastructure/cloudflare/download-api`.

@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cumulus-download-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-16",
+  // Not under an address of our own yet. When the shop has a domain, fill this in and take workers_dev out:
+  // "routes": [{ "pattern": "api.example.com", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    // The address of the download page. Browsers may call the API only from here.
+    "PAGE_ORIGIN": "https://photos.example.com",
+    "KEEP_DAYS": 30,
+    "LINK_HOURS": 24,
+    // https://<account id>.r2.cloudflarestorage.com
+    "STORAGE_ENDPOINT": "",
+    "STORAGE_REGION": "auto",
+    "STORAGE_BUCKET": "cumulus-photos"
+  },
+  // STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY are secrets: npx wrangler secret put <name>
+  "hyperdrive": [
+    // The id comes from "wrangler hyperdrive create", see the README.
+    { "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }
+  ],
+  "ratelimits": [
+    // Calls per caller per minute. A wrong code counts as 20.
+    { "name": "CALLS", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // 20:00 UTC is 3 in the morning at the shop.
+  "triggers": { "crons": ["0 20 * * *"] },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      // Cloudflare's own line per request holds the whole address, and with it the customer's code.
+      "invocation_logs": false
+    },
+    "traces": { "enabled": false }
+  }
+}

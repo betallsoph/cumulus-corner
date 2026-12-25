@@ -31,12 +31,17 @@ extension SessionFolder {
         try FileManager.default.moveItem(at: toSend.appending(path: name(item)), to: target)
     }
 
+    public func waiting<Item: OutboxItem>(_ type: Item.Type) -> [Item] { items(in: toSend) }
+
+    /// What `finish` put away.
+    public func finished<Item: OutboxItem>(_ type: Item.Type) -> [Item] { items(in: sent) }
+
     /// A file of a newer app, or a broken one, is left alone.
-    public func waiting<Item: OutboxItem>(_ type: Item.Type) -> [Item] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: toSend.path)) ?? []
+    private func items<Item: OutboxItem>(in place: URL) -> [Item] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []
         return names.sorted().filter { $0.hasPrefix("\(Item.kind)-") && $0.hasSuffix(".json") }
             .compactMap { name in
-                guard let data = try? Data(contentsOf: toSend.appending(path: name)),
+                guard let data = try? Data(contentsOf: place.appending(path: name)),
                     let file = try? JSONDecoder().decode(File<Item>.self, from: data),
                     file.format == Self.format
                 else { return nil }

@@ -164,8 +164,11 @@ final class Sender {
                 visit.hasDigital = true
                 try errand.folder.keep(visit)
                 files[place].item = visit
-            } else {
-                log.error("order \(item.orderID, privacy: .public) was paid after its files were complete")
+            } else if var visit = errand.folder.finished(FilesItem.self).first {
+                // The files are complete already. Telling the server about the visit again opens them.
+                visit.hasDigital = true
+                try errand.folder.keep(visit)
+                files.append(Errand(folder: errand.folder, item: visit))
             }
         }
         if item.extraPrints > 0 {

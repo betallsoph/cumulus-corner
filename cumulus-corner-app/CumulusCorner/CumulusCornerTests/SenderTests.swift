@@ -260,6 +260,25 @@ struct SenderTests {
         #expect(shop.visits[code]?.info.digitalIncluded == false)
     }
 
+    /// Paid at the counter long after the visit was sent, also after the app was started again.
+    @Test func aLateUpgradeStillOpensThePhotos() async throws {
+        defer { clean() }
+        let (folder, _, files) = try await makeVisit(hasDigital: false)
+        try folder.keep(files)
+        try folder.keep(makeOrder("add_1", prints: 0, hasDigital: true, minutesAgo: 31))
+        shop.orders["add_1"] = .awaitingCash
+        #expect(await makeSender().sendFiles())
+        #expect(shop.visits[code]?.isComplete == true)
+
+        shop.orders["add_1"] = .paid
+        let later = makeSender()
+        #expect(await later.followOrders())
+        #expect(await later.sendFiles())
+        #expect(shop.visits[code]?.info.digitalIncluded == true)
+        #expect(shop.fileCalls.count == 3, "no file goes twice")
+        #expect(later.files.isEmpty && folder.waiting(FilesItem.self).isEmpty)
+    }
+
     @Test func anOrderNobodyPaysIsForgotten() async throws {
         defer { clean() }
         let (folder, _, _) = try await makeVisit()
