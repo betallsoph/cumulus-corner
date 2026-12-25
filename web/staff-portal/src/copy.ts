@@ -366,6 +366,182 @@ export const copy = {
   tableCopies: "Số bản",
   tableNote: "Ghi chú",
 
+  checklistTitle: {
+    opening: "Checklist mở cửa",
+    closing: "Checklist đóng cửa",
+  } as const,
+  checklistOpeningTodo: (opens: string) =>
+    `Chưa làm checklist mở cửa hôm nay. Tiệm mở cửa lúc ${opens}.`,
+  checklistClosingDue: (closes: string) =>
+    `Đến giờ làm checklist đóng cửa. Tiệm đóng cửa lúc ${closes}.`,
+  checklistDone: {
+    opening: (time: string, name: string) =>
+      `Checklist mở cửa đã xong lúc ${time}, ${name} xác nhận.`,
+    closing: (time: string, name: string) =>
+      `Checklist đóng cửa đã xong lúc ${time}, ${name} xác nhận.`,
+  } as const,
+  checklistMachine: "Máy tự kiểm tra",
+  checklistPerson: "Nhân viên làm rồi bấm",
+  checklistChecking: "Đang kiểm tra, chờ vài giây",
+  checklistCheckedAt: (time: string) => `Kiểm tra lúc ${time}, tự kiểm tra lại liên tục`,
+  checklistUnreachable:
+    "Không kết nối được máy chủ, đang thử lại. Kết quả bên dưới là của lần kiểm tra trước.",
+  checklistLeft: (items: number) => `Còn ${items} mục chưa xong`,
+  checklistReady: "Mọi mục đã xong, nhập tên rồi bấm nút bên phải",
+  checklistName: "Tên người kiểm tra",
+  checklistFinish: {
+    opening: "Xong, mở cửa",
+    closing: "Xong, đóng cửa",
+  } as const,
+  checklistRestart: "Làm lại từ đầu",
+  checklistBack: "Quay lại bảng",
+  checklistTick: "Đã làm",
+  checklistUndo: "Hoàn tác",
+  checklistChanged: "Danh sách vừa thay đổi, xem lại rồi bấm lại",
+  checklistNotReady: "Có mục vừa chuyển sang chưa xong, xem lại danh sách",
+
+  checklistState: {
+    ok: "Ổn",
+    done: "Đã làm",
+    waiting: "Đang chờ",
+    problem: "Cần xử lý",
+    todo: "Chưa làm",
+    off: "Chưa nối",
+  } as const,
+  checklistSkipped: {
+    tomorrow: "Để sáng mai",
+    cash_only: "Chỉ tiền mặt",
+    send_later: "Gửi sau",
+    out_of_use: "Hôm nay nghỉ",
+  } as const,
+
+  /** Name of each item. A printer or an iPad with a name of its own is called by that name. */
+  checklistItem: {
+    database: "Database của tiệm",
+    disk: "Ổ đĩa của máy chủ",
+    internet: "Internet",
+    cloud: "Đường gửi lên cloud",
+    bank: "Cổng thanh toán",
+    photos_sent: "Ảnh hôm qua lên cloud",
+    photos_sent_today: "Ảnh hôm nay lên cloud",
+    printer: "Máy in",
+    ipad: "iPad ở cửa",
+    drawer_open: "Đếm két và mở ca",
+    test_print: (printer: string) => `In tờ thử ở ${printer}`,
+    test_shot: (booth: string) => `Chụp thử ở buồng ${booth}`,
+    ticket_sales: "iPad bán vé",
+    booth_empty: (booth: string) => `Khách trong buồng ${booth}`,
+    orders_waiting: "Đơn chờ thu tiền",
+    prints_waiting: "Lệnh in",
+    drawer_closed: "Đếm két và đóng ca",
+    clean_booth: (booth: string) => `Dọn buồng ${booth}`,
+    switch_off: "Tắt đèn và máy in",
+  } as const,
+
+  /** What an item that is fine says. */
+  checklistOk: {
+    database: "Đang chạy",
+    disk: (gb: number) => `Còn trống ${gb} GB`,
+    internet: "Có mạng",
+    cloud: (time: string) => `Trả lời lần cuối lúc ${time}`,
+    bank: (time: string) => `Trả lời lần cuối lúc ${time}`,
+    photos_sent: "Đã gửi đủ",
+    printer: (sheets: number) => `Sẵn sàng, còn ${sheets} tờ giấy`,
+    ipad: "Đang chạy",
+    drawer_open: (time: string) => `Ca mở lúc ${time}`,
+    ticket_sales: "Không có khách đang mua vé",
+    booth_empty: "Không còn khách",
+    orders_waiting: "Không còn đơn nào chờ",
+    prints_waiting: "Không còn lệnh nào chờ",
+    drawer_closed: (time: string) => `Ca đóng lúc ${time}`,
+  } as const,
+  checklistTicked: (time: string) => `Nhân viên bấm lúc ${time}`,
+  checklistSkippedBy: (name: string, time: string, note: string | null) =>
+    note ? `${name} bấm lúc ${time}. Ghi chú: ${note}` : `${name} bấm lúc ${time}`,
+
+  /** What staff do about their own items. */
+  checklistTodo: {
+    test_print: "In một tờ thử rồi xem màu và nét. Tờ in đẹp thì bấm Đã làm.",
+    test_shot: "Chụp một tấm rồi xem camera, đèn và ảnh trên iPad. Ổn thì bấm Đã làm.",
+    clean_booth: "Lau dọn, cất đạo cụ, xem khách có quên đồ không.",
+    switch_off: "Tắt sau khi ảnh của khách đã in hết.",
+  } as const,
+
+  /** Parts that this shop has not connected. */
+  checklistOff: {
+    cloud: "Tiệm chưa nối với cloud. Ảnh nằm ở máy của tiệm.",
+    photos_sent: "Tiệm chưa nối với cloud. Ảnh nằm ở máy của tiệm.",
+    bank: "Tiệm chưa nối với ngân hàng, chỉ nhận tiền mặt.",
+    bank_never_used: "Đã nối nhưng chưa tạo mã QR nào, nên chưa kiểm tra được.",
+    printer: "Tiệm chưa có máy in nào.",
+    prints_waiting: "Tiệm chưa có máy in nào.",
+  } as const,
+
+  /** No answer: what is not known, and what to do. */
+  checklistNoAnswer: {
+    database: "Database không trả lời. Chờ một phút, vẫn đỏ thì báo quản lý ngay.",
+    internet:
+      "Không có mạng. Xem cục phát wifi và dây mạng. Chưa có mạng thì vẫn mở cửa và bán tiền mặt được.",
+    cloud:
+      "Chưa liên lạc được với cloud. Có mạng mà vẫn đỏ thì báo quản lý. Ảnh vẫn nằm ở máy của tiệm.",
+    bank: "Cổng thanh toán không trả lời, khách có thể không quét mã được. Chờ vài phút, vẫn đỏ thì bán tiền mặt và báo quản lý.",
+    photos_sent: "Phần gửi ảnh không trả lời, chưa biết ảnh gửi hết chưa. Chờ một phút, vẫn đỏ thì báo quản lý.",
+    printer: "Phần in không trả lời, chưa xem được máy in. Chờ một phút, vẫn đỏ thì báo quản lý.",
+    prints_waiting:
+      "Phần in không trả lời, chưa biết còn lệnh in nào không. Chờ một phút, vẫn đỏ thì báo quản lý.",
+    other: "Chưa kiểm tra được. Chờ một phút, vẫn đỏ thì báo quản lý.",
+  } as const,
+
+  /** What is wrong or still going on, and what staff do about it. */
+  checklistReason: {
+    low_disk: (gb: number) => `Chỉ còn trống ${gb} GB, ảnh mới có thể không lưu được. Báo quản lý.`,
+    photos_waiting: (visits: number) =>
+      `Còn ảnh của ${visits} lượt khách đang gửi. Gửi xong thì mục này tự xanh.`,
+    photos_stopped: (visits: number) =>
+      `Còn ảnh của ${visits} lượt khách chưa gửi được vì không liên lạc được với cloud. Có mạng lại thì ảnh tự gửi tiếp.`,
+    photos_failed: (visits: number) =>
+      `Ảnh của ${visits} lượt khách gửi mãi không được. Báo quản lý. Ảnh vẫn nằm ở máy của tiệm.`,
+    booth_sending: "Buồng đang chuyển ảnh sang máy chủ. Xong thì mục này tự xanh.",
+    printer_offline: "Máy in mất kết nối. Xem máy in đã bật chưa và còn nối với máy tính không.",
+    printer_stopped: "Máy in đang dừng. Khung Máy in trên bảng ghi lý do và cách xử lý.",
+    paper_low: (sheets: number) =>
+      `Còn ${sheets} tờ giấy. Cho thêm giấy vào khay rồi bấm Đã nạp giấy.`,
+    ipad_offline: "iPad mất kết nối. Xem iPad đã bật chưa, còn pin và có wifi không.",
+    shift_not_open: "Đếm tiền trong két rồi bấm Mở ca.",
+    shift_left_open: (time: string) =>
+      `Ca mở lúc ${time} hôm trước chưa đóng. Đếm két rồi đóng ca đó, sau đó mở ca mới.`,
+    shift_not_counted: "Hôm nay chưa có ca nào. Mở ca, đếm tiền trong két rồi đóng ca.",
+    shift_still_open: "Đếm tiền trong két rồi bấm Đóng ca.",
+    customer_buying: (ipads: number) =>
+      `Có khách đang mua vé trên ${ipads} iPad. Khách mua xong hoặc rời đi thì mục này tự xanh.`,
+    customer_in_booth: (time: string) =>
+      `Khách vào lúc ${time}. Khách ra thì mục này tự xanh.`,
+    orders_waiting: (orders: number) =>
+      `Còn ${orders} đơn chờ tiền. Thu tiền hoặc hủy từng đơn trên bảng.`,
+    prints_waiting: (jobs: number) => `Còn ${jobs} lệnh in chưa xong. In xong thì mục này tự xanh.`,
+    print_stuck: (jobs: number) =>
+      `Có ${jobs} lệnh in bị dừng. Cột Cần xử lý trên bảng ghi lý do và cách xử lý.`,
+  } as const,
+
+  checklistSkip: {
+    tomorrow: "Để sáng mai",
+    cash_only: "Vẫn mở cửa, bán tiền mặt",
+    send_later: "Gửi sau",
+    out_of_use: "Hôm nay nghỉ",
+  } as const,
+  checklistSkipTitle: (choice: string, item: string) => `${item}: ${choice.toLowerCase()}`,
+  checklistSkipHint: {
+    tomorrow:
+      "Ảnh nằm ở máy của tiệm và tự gửi tiếp khi có mạng. Sáng mai checklist mở cửa kiểm tra lại.",
+    cash_only: "Khách trả tiền mặt ở quầy cho tới khi có mạng lại. Ảnh cũng tự gửi khi có mạng.",
+    send_later: "Ảnh nằm ở máy của tiệm và tự gửi tiếp khi có mạng.",
+    out_of_use: "Tiệm vẫn mở cửa với những buồng và máy còn lại.",
+  } as const,
+  checklistSkipReport: "Tên của bạn và mục này được báo cho quản lý khu vực và chủ tiệm.",
+  checklistSkipNote: "Ghi chú (không bắt buộc)",
+  checklistSkipBanner: (list: string, name: string, choice: string, item: string) =>
+    `${list}: ${name} bấm ${choice} ở mục ${item}, đã báo quản lý khu vực và chủ tiệm`,
+
   keypadClear: "Xóa hết",
   keypadDelete: "Xóa",
 } as const;

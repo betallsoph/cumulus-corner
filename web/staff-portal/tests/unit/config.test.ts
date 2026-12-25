@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addonWaitingWarnMin,
+  checklistCheckSec,
+  checklistsRefreshSec,
   mockDeviceOfflineSec,
   noteMaxLength,
   pollWhileDisconnectedSec,
@@ -18,5 +20,6 @@ describe("config", () => {
     expect(waitingWarnMin).toBe(5);
     expect(addonWaitingWarnMin).toBe(30);
     expect(noteMaxLength).toBe(200);
+    expect([checklistCheckSec, checklistsRefreshSec]).toEqual([5, 60]);
   });
 });

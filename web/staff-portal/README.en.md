@@ -8,6 +8,8 @@ Vietnamese version: [`README.md`](README.md). The two versions match section by 
 
 **Printing**: the printers in the shop, a card for every stuck print job, and today's print jobs to reprint one.
 
+**Opening and closing checklists**: two lists in the bar right under the shift bar. The machine checks what it can see, staff only tick the rest.
+
 Runs on mock data until `VITE_STAFF_API` points at api-gateway. `VITE_PRINT_API` is the address of the print service, for example `/api/print/staff`. With both empty the printers are mock ones too; with only `VITE_STAFF_API` set the board shows no printing.
 
 Staff-facing copy is in `src/copy.ts` (Vietnamese). Temporary numbers are in `src/config.ts` (including `addonWaitingWarnMin`: minutes before an awaiting-collection add-on card changes reminder color).
@@ -50,6 +52,14 @@ The difference report threshold (default 10,000 VND) and recipient list live in 
 - **Today's prints** opens the list of the day.
 - If the print service does not answer, a red line says so, what was known stays on screen, and the rest of the board keeps working.
 
+## Opening and closing checklists
+
+- The bar under the shift bar reminds staff when today's opening list has not been done, and when it is time for the closing list. The times come from the server (the shop's settings); the board keeps no number of its own.
+- Each list has two parts: **what the machine checks** and **what staff do and tick**. While a list is open the board asks again every 5 seconds (`checklistCheckSec`). A red item has one sentence that says what to do, with an **Open shift**, **Close shift** or **Paper loaded** button when a dialog for that work already exists.
+- An item that may be skipped has its own button, for example **Leave it for the morning**. Whoever taps it types their name; the name stays in the list and is reported to the area manager and the shop owner, shown as a red banner like a drawer difference.
+- When everything is done, staff type their name and tap **Done, open the shop** or **Done, close the shop**. The lists remind and record; they do not lock ticket sales yet.
+- The server sends codes only. The words are in `src/copy.ts`, and how they are chosen is in `src/checklists.ts`.
+
 ## Add-on orders from booths
 
 - The booth creates orders (extra print 15,000 VND each, digital files and video upgrade 10,000 VND, 1 more shot 15,000 VND or 3 more shots 20,000 VND — from `shared-contracts/data/addons.json` on the server).
@@ -85,6 +95,19 @@ The difference report threshold (default 10,000 VND) and recipient list live in 
 | `down` | The print service does not answer |
 | `none` | A shop without printers |
 
+## Mock checklists (`?checklist=`, together with `?demo=` and `?print=`)
+
+| Code | Situation |
+|---|---|
+| `ok` | A shop with one booth and one printer, the opening list not done yet (default) |
+| `opened` | Today's opening list is done |
+| `offline` | No internet, photos of 3 visits from yesterday left |
+| `services-down` | The photo uploader does not answer. Add `&print=down` for the print service |
+| `low-disk` | The disk is nearly full, the shop has no bank connection |
+| `big-shop` | Three booths |
+| `closing` | Just in time for the closing list |
+| `closing-busy` | The same, with customers in booth 2 and photos on their way |
+
 ## Simulation panel (`&panel=1`)
 
 Same part 1 buttons (orders, iPad, bank, stream, …). Additional buttons:
@@ -95,12 +118,13 @@ Same part 1 buttons (orders, iPad, bank, stream, …). Additional buttons:
 | Add QR add-on order | Order awaiting QR payment (mock auto-pays after a few seconds) |
 | Vé tay: tiền về đủ, Vé tay: tiền về thiếu | The newest hand-sold transfer gets the right amount, or too little |
 | Máy in: (9 buttons), Phần in bật/tắt | Add a print job, stop the printer for one reason, make it work again, print service off or on |
+| Checklist: (4 buttons) | Internet and photo uploader off or on, photos waiting, customers in the booth |
 
 You must **open a shift** on the board (or via API) before collecting cash or creating manual tickets for cash.
 
 ## API contract
 
-Staff: [`shared-contracts/api/staff.en.md`](../../shared-contracts/api/staff.en.md), OpenAPI [`staff.openapi.yaml`](../../shared-contracts/api/staff.openapi.yaml), schemas in [`shared-contracts/schemas/staff.schema.json`](../../shared-contracts/schemas/staff.schema.json) — adds `shift`, `addons`, `alerts`, and live events `shift`, `addon`, `alert`.
+Staff: [`shared-contracts/api/staff.en.md`](../../shared-contracts/api/staff.en.md), OpenAPI [`staff.openapi.yaml`](../../shared-contracts/api/staff.openapi.yaml), schemas in [`shared-contracts/schemas/staff.schema.json`](../../shared-contracts/schemas/staff.schema.json) — adds `shift`, `addons`, `alerts`, and live events `shift`, `addon`, `alert`. Checklists: section 8.5 of that contract, live event `checklists`.
 
 Printing: [`shared-contracts/api/print.en.md`](../../shared-contracts/api/print.en.md), section 4.
 
@@ -120,7 +144,7 @@ Add-on prices: [`shared-contracts/data/addons.json`](../../shared-contracts/data
 
 ## Size budget (production build)
 
-`npm run size` builds with `VITE_STAFF_API=/api/payment/staff` and `VITE_PRINT_API=/api/print/staff`, and also checks that no mock data is in the build. Caps: 120 KB JS, 20 KB CSS gzip. On 26/12: 68.7 KB JS and 7.6 KB CSS.
+`npm run size` builds with `VITE_STAFF_API=/api/payment/staff` and `VITE_PRINT_API=/api/print/staff`, and also checks that no mock data is in the build. Caps: 120 KB JS, 20 KB CSS gzip. Today: 74.2 KB JS and 7.7 KB CSS.
 
 ## Library versions (`package.json`)
 
