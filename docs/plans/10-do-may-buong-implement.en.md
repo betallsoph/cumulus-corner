@@ -26,7 +26,7 @@ The PO chose on 25/12: Vision first, no model is downloaded.
 
 ## Stage 2. Run on the PO's Mac
 
-- [ ] Run every test, including the drawing tests GitHub skips, and fix what is wrong before merging.
+- [x] Run every test, including the drawing tests GitHub skips, and fix what is wrong before merging.
 - [ ] The PO allows the camera, stands in front of the Mac, sees themselves in the scene, and it moves smoothly.
 - [ ] Measure the three Vision levels, 2 minutes each. The PO looks at hair, hands and glasses and picks a level.
 

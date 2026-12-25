@@ -26,7 +26,7 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 
 ## Giai đoạn 2. Chạy trên máy Mac của PO
 
-- [ ] Chạy hết bài kiểm, kể cả bài vẽ hình mà GitHub bỏ qua, sửa cho đúng rồi mới gộp.
+- [x] Chạy hết bài kiểm, kể cả bài vẽ hình mà GitHub bỏ qua, sửa cho đúng rồi mới gộp.
 - [ ] PO cho phép camera, đứng trước máy, thấy mình trong cảnh nền, cử động mượt.
 - [ ] Đo ba mức Vision, mỗi mức 2 phút. PO nhìn viền tóc, tay, kính rồi chọn một mức.
 
