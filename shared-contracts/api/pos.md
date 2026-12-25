@@ -38,7 +38,8 @@ interface Package {
   priceVnd: number;           // số nguyên, đồng
   minutes: { total: number; shoot: number; select: number };
   poses: number | null;       // null = không giới hạn kiểu
-  outputs: Text;              // một dòng thành phẩm hiện trên thẻ
+  prints: { shape: "strip" | "large"; count: number };  // giấy in kèm gói: dải 2x6 hoặc tấm lớn 4x6, mấy tờ; trang vẽ hình theo số này
+  outputs: Text;              // một dòng thành phẩm, hiện khi khách chọn gói
   digital: boolean;           // có bản số -> có màn Thông tin
   highlight: boolean;         // true = làm nổi (VIP Đêm)
   maxPeople: number | null;   // null = chưa chốt, trang dùng defaultMaxPeople

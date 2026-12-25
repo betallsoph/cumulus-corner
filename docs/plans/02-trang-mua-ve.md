@@ -82,11 +82,11 @@ Màn chờ
 
 ## 4. Từng màn
 
-Kích thước: trang phải đẹp ở cả iPad để ngang (khoảng 1180×820) và để dọc (khoảng 820×1180). **Đề xuất**: PO chưa chốt đặt iPad hướng nào, nên làm chạy cả hai.
+Kích thước: iPad ở cửa đứng yên một chỗ, nên trang chỉ làm **nằm ngang** (PO chốt 25/12), không còn bản dọc. **Đề xuất** (25/12): dùng iPad 13 inch (1366×1024). Trang vẽ theo cỡ 11 inch (1180×820), lên 13 inch thì mọi thứ to thêm một phần năm; nhờ vậy lỡ hư máy lớn thì mượn iPad 11 inch thế tạm.
 
 Nút bấm cao tối thiểu 64px, chữ thường 20px trở lên. Không có ô nhập chữ nào gọi bàn phím của iPad lên (xem màn 3).
 
-Mọi màn phải nằm gọn trong một màn hình iPad, không phải cuộn, ở cả hai hướng, kể cả khi đang hiện dải chữ chạy thử. Khách đứng ở máy bán vé thường không biết cuộn.
+Mọi màn phải nằm gọn trong một màn hình iPad, không phải cuộn, ở cả cỡ 13 inch và 11 inch, kể cả khi đang hiện dải chữ chạy thử. Khách đứng ở máy bán vé thường không biết cuộn.
 
 ### Giao diện chung (theo roomio)
 
@@ -126,11 +126,11 @@ Cách áp (**đề xuất**, ghi trong prompt giao agent ngày 14/12):
 
 - Thanh bước ở trên: "Chọn gói · Zalo · Thanh toán", bước hiện tại in đậm. Gói không có ảnh số thì thanh bước bỏ chữ "Zalo". Chỉ là chữ, không biểu tượng; kiểu tab của roomio.
 - Nút đổi ngôn ngữ nhỏ ở góc (có trên mọi màn trừ màn chờ), đổi tại chỗ, không mất lựa chọn.
-- 5 thẻ gói, thứ tự theo bậc. Để ngang: 5 thẻ một hàng; để dọc: danh sách dọc. Mỗi thẻ có:
+- 5 thẻ gói, thứ tự theo bậc, một hàng. PO chê thẻ toàn chữ (25/12), nên thẻ còn ít chữ và có hình. Mỗi thẻ có:
+  - Hình vẽ những gì khách cầm về: đúng số tờ ảnh của gói (dải dọc hay tấm lớn), gói có ảnh số thì thêm cái điện thoại. Số tờ và kiểu tờ lấy từ `prints` trong dữ liệu gói. Hình vẽ là tạm, có ảnh mẫu thật thì thay.
   - Tên gói, giá ("99.000đ" / "99,000 VND").
-  - "{tổng} phút trong buồng".
-  - Số kiểu chụp, hoặc "Chụp không giới hạn kiểu".
-  - Một dòng thành phẩm (chữ lấy từ dữ liệu gói).
+  - Mấy tờ ảnh ("2 dải ảnh", "5 tấm ảnh lớn"), mấy phút.
+- Một dòng dưới hàng thẻ ghi đủ chi tiết của gói đang chọn: phút trong buồng, số kiểu chụp, thành phẩm. Chưa chọn thì ghi "Chạm vào một gói để coi gói đó có gì."
 - **Mỗi gói một màu nền** (ý PO, 15/12; Claude chọn màu). Dùng màu mức 100 của Tailwind, cùng độ nhạt với thẻ xanh của roomio (`blue-100`), giữ nguyên viền đen 2px và bóng cứng của `roomio-card`. Màu gắn theo bậc gói (`tier`), để thêm hay đổi gói khỏi sửa nhiều:
 
   | Bậc | Gói | Màu nền |
@@ -684,7 +684,7 @@ Ghi lại để khi làm payment, api-gateway và bảng nhân viên thì làm �
 6. Tên gói tiếng Anh và câu thành phẩm của từng gói.
 7. Ảnh mẫu cho màn chờ.
 8. Toàn bộ câu chữ ở mục 11, nhất là câu đồng ý nhận tin Zalo.
-9. iPad ở cửa đặt ngang hay dọc, dùng đời iPad nào.
+9. iPad ở cửa dùng đời nào. Nằm ngang thì đã chốt (25/12); **đề xuất** iPad Air 13 inch vì có giới hạn sạc 80%.
 10. Cách đưa khóa thiết bị vào iPad: làm khi làm api-gateway.
 11. Kênh báo liền tay dùng kiểu gì: đề xuất Server-Sent Events, chốt khi làm api-gateway.
 12. Mã PIN hiện to trên iPad ở cửa, nhóm đứng sau có thể nhìn thấy. Có cần che bớt không.

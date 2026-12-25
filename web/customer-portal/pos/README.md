@@ -77,7 +77,7 @@ payment, api-gateway và bảng nhân viên phải khớp mục 12 kế hoạch 
 
 ## Kiểm thử tự động
 
-`npm run e2e` chạy **bốn** project Playwright trên viewport **iPad Pro 11**: **`ipad-ngang`** và **`ipad-doc`** dùng **Chromium**; **`ipad-ngang-webkit`** và **`ipad-doc-webkit`** cùng kích thước ngang/dọc với **`browserName: webkit`**. Biến **`PW_USE_WEBKIT`** cũ đã bỏ, đặt cũng không có tác dụng.
+`npm run e2e` chạy **bốn** project Playwright, đều nằm ngang: **`ipad-13`** (1366×1024, cỡ iPad ở cửa) và **`ipad-11`** (máy thế tạm) dùng **Chromium**; **`ipad-13-webkit`** và **`ipad-11-webkit`** cùng hai cỡ đó với **`browserName: webkit`**. Biến **`PW_USE_WEBKIT`** cũ đã bỏ, đặt cũng không có tác dụng.
 
 `npm run size` (hoặc sau `npm run check`) đo JS/CSS gzip tải lúc đầu từ `index.html`: JS ≤ 100 KB, CSS ≤ 15 KB; bản thật không được chứa chuỗi giả `MAU THU`.
 

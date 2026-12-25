@@ -287,7 +287,7 @@ The screen flow lives in **one pure function** so it can be fully tested without
 - [ ] Shared pieces in `src/components/`: `Button` (a real `<button>`), `StepBar`, `LangToggle`, `QrCode` (SVG from the string; in mock mode overlay `pay.mockQr`), `Keypad`, `Countdown`, `IdleWarning`, `AutoReturn` (the "Tự về màn chờ sau {s} giây" line), `MockBanner`.
 - [ ] 8 screens in `src/screens/`, exactly as plan section 4, every string from `t()`:
   - [ ] `Idle`: sample photos changing every `slideSec` seconds, two start buttons, queue line (three variants, or hidden).
-  - [ ] `Package`: step bar, 5 package cards, VIP Đêm highlighted, group size row, "Tiếp tục", "Quay lại". Landscape: 5 cards in a row; portrait: a vertical list.
+  - [ ] `Package`: step bar, 5 package cards, VIP Đêm highlighted, group size row, "Tiếp tục", "Quay lại". 5 cards in a row.
   - [ ] `Info`: number field, keypad, invalid-number message, consent, "Tiếp tục", "Bỏ qua, không dùng Zalo" with its note, "Quay lại".
   - [ ] `Payment`: creating, create failed, 4a, 4b, 4c (two sentences), 4d. `aria-live="polite"` on the status line.
   - [ ] `Done`: queue number, split PIN, three instruction lines, Zalo line (masked), "Xong", auto-return line.
@@ -298,7 +298,7 @@ The screen flow lives in **one pure function** so it can be fully tested without
 - [ ] `<html lang>` follows the current language.
 - [ ] Mock mode: `MockBanner` at the bottom edge; `&panel=1` shows `Panel.tsx` on the right with the buttons of plan section 9 and the latest status report.
 
-**Check:** `npm run check` passes. Open `npm run dev` yourself and go through every screen in both languages and both orientations (resize the browser to 1180×820 and 820×1180).
+**Check:** `npm run check` passes. Open `npm run dev` yourself and go through every screen in both languages and both sizes (resize the browser to 1366×1024 and 1180×820).
 
 **Commit:** "Ticket page UI: 5 main screens and 3 side screens".
 
@@ -319,8 +319,8 @@ The screen flow lives in **one pure function** so it can be fully tested without
 
 - [ ] `playwright.config.ts`:
   - Run against the real build in mock mode: `npm run build && npm run preview -- --port 4173`.
-  - Two projects: `ipad-ngang` with `devices["iPad Pro 11 landscape"]`, `ipad-doc` with `devices["iPad Pro 11"]`, WebKit browser.
-  - Flow tests run on `ipad-ngang`; layout and screenshot tests on both.
+  - Two sizes: `ipad-13` (1366×1024) and `ipad-11` (`devices["iPad Pro 11 landscape"]`), each in Chromium and WebKit (with the suffix `-webkit`).
+  - Flow tests run on `ipad-13`; layout and screenshot tests on both.
 - [ ] Use Playwright's fake clock (`page.clock.install()` before opening the page, then `page.clock.fastForward(...)` or `runFor(...)`) to move time; never wait in real time.
 - [ ] Drive the mock through `window.__posMock` when precision matters; use `?demo=` for the predefined scenario tests.
 - [ ] Required tests (at least one test per row):
@@ -353,8 +353,8 @@ The screen flow lives in **one pure function** so it can be fully tested without
 | 24 | Reload within 30 seconds after the ticket; and after 30 seconds | First: screen 5 with the remaining seconds; second: Idle |
 | 25 | Status reports | Walking through every screen, `__posMock.heartbeats()` has the right screen names at most 5 seconds apart |
 | 26 | Kiosk | No text `input`, no `textarea`, no `http` links; the viewport meta has `user-scalable=no` |
-| 27 | Layout, both orientations | On every screen: no horizontal or vertical scrolling (the page is not taller than the viewport); every button fully inside the viewport, also with the demo banner; the banner covers no button; main buttons at least 64px tall; every piece of customer-facing text at least 20px (except the demo banner, the mock QR overlay and the simulation panel) |
-| 28 | Screenshots | Wait until the screen has changed before capturing. Capture every screen and sub-state, both languages, both orientations, into `test-results/screens/` for the report |
+| 27 | Layout, 13 and 11 inches | On every screen: no horizontal or vertical scrolling (the page is not taller than the viewport); every button fully inside the viewport, also with the demo banner; the banner covers no button; main buttons at least 64px tall; every piece of customer-facing text at least 20px (except the demo banner, the mock QR overlay and the simulation panel) |
+| 28 | Screenshots | Wait until the screen has changed before capturing. Capture every screen and sub-state, both languages, both sizes, into `test-results/screens/` for the report |
 | 29 | Same as roomio | Open roomio's showcase next to the ticket page (run roomio if possible, otherwise build roomio's CSS with the exact Tailwind version). For primary button, white button, card, blue card, tab, segmented control, window chrome: read `getComputedStyle` (background, text color, border, radius, shadow, font, weight, motion) in the normal, touching, bouncing and hover states. Build a comparison table; every row must match except font size and height; capture the same button and card from both sides next to each other |
 
 **Check:** `npm run e2e` passes.
@@ -390,11 +390,11 @@ The screen flow lives in **one pure function** so it can be fully tested without
 
 - [ ] Every box in phases 0 to 9 is ticked.
 - [ ] `npm run check` and `npm run e2e` pass.
-- [ ] All 5 main screens, 3 side screens, the reminder; both languages; both iPad orientations.
+- [ ] All 5 main screens, 3 side screens, the reminder; both languages; 13 and 11-inch iPads.
 - [ ] All 19 mock scenarios of plan section 9 and the simulation panel.
 - [ ] The UI matches roomio, with the comparison table from test 29 (only font size and height differ).
 - [ ] No emoji, no icons; all copy in `i18n.ts`; all temporary numbers in `config.ts`.
-- [ ] Every screen fits one iPad screen in both orientations, no scrolling.
+- [ ] Every screen fits one iPad screen at both sizes, no scrolling.
 - [ ] The real build contains no mock code and meets the size budget.
 - [ ] The contract and the 5 packages live in `shared-contracts`, the mock reads from there, contract tests pass.
 - [ ] No folder touched outside `shared-contracts/` and `web/customer-portal/pos/`.

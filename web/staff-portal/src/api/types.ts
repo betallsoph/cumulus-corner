@@ -27,6 +27,7 @@ export interface Package {
   priceVnd: number;
   minutes: { total: number; shoot: number; select: number };
   poses: number | null;
+  prints: { shape: "strip" | "large"; count: number };
   outputs: { vi: string; en: string };
   digital: boolean;
   highlight: boolean;

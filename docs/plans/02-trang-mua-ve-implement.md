@@ -287,7 +287,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 - [ ] Các mảnh dùng chung trong `src/components/`: `Button` (nút thật `<button>`), `StepBar`, `LangToggle`, `QrCode` (vẽ SVG từ chuỗi; chế độ giả thì đè chữ `pay.mockQr`), `Keypad`, `Countdown`, `IdleWarning`, `AutoReturn` (dòng "Tự về màn chờ sau {s} giây"), `MockBanner`.
 - [ ] 8 màn trong `src/screens/`, làm đúng mục 4 kế hoạch, từng chữ lấy từ `t()`:
   - [ ] `Idle`: ảnh mẫu chạy nối nhau `slideSec` giây, hai nút bắt đầu, dòng hàng chờ (ba kiểu câu, hoặc ẩn).
-  - [ ] `Package`: thanh bước, 5 thẻ gói, gói VIP Đêm nổi, hàng nút số người, "Tiếp tục", "Quay lại". Để ngang 5 thẻ một hàng, để dọc danh sách dọc.
+  - [ ] `Package`: thanh bước, 5 thẻ gói, gói VIP Đêm nổi, hàng nút số người, "Tiếp tục", "Quay lại". 5 thẻ một hàng.
   - [ ] `Info`: ô hiện số, bàn phím số, câu báo số sai, ô đồng ý, "Tiếp tục", "Bỏ qua, không dùng Zalo" kèm chữ giải thích, "Quay lại".
   - [ ] `Payment`: trạng thái đang tạo, tạo lỗi, 4a, 4b, 4c (hai kiểu câu), 4d. Đặt `aria-live="polite"` cho dòng trạng thái.
   - [ ] `Done`: số thứ tự, PIN tách đôi, ba dòng hướng dẫn, dòng Zalo (che giữa số), "Xong", dòng tự về.
@@ -298,7 +298,7 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 - [ ] `<html lang>` đổi theo tiếng đang dùng.
 - [ ] Chế độ giả: `MockBanner` ở mép dưới; `&panel=1` hiện `Panel.tsx` ở cạnh phải, các nút đúng mục 9 kế hoạch, và dòng nhịp báo trạng thái gần nhất.
 
-**Kiểm tra:** `npm run check` qua. Tự mở `npm run dev`, đi hết từng màn ở cả hai tiếng, cả hai hướng (thu nhỏ trình duyệt về 1180×820 và 820×1180).
+**Kiểm tra:** `npm run check` qua. Tự mở `npm run dev`, đi hết từng màn ở cả hai tiếng, cả hai cỡ (thu nhỏ trình duyệt về 1366×1024 và 1180×820).
 
 **Commit:** "Ticket page UI: 5 main screens and 3 side screens".
 
@@ -319,8 +319,8 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 - [ ] `playwright.config.ts`:
   - Chạy trên bản dựng thật của chế độ giả: `npm run build && npm run preview -- --port 4173`.
-  - Hai dự án: `ipad-ngang` dùng `devices["iPad Pro 11 landscape"]`, `ipad-doc` dùng `devices["iPad Pro 11"]`, trình duyệt WebKit.
-  - Các bài luồng chạy ở `ipad-ngang`; bài bố cục và chụp màn chạy ở cả hai.
+  - Hai cỡ: `ipad-13` (1366×1024) và `ipad-11` (`devices["iPad Pro 11 landscape"]`), mỗi cỡ chạy bằng Chromium và WebKit (thêm đuôi `-webkit`).
+  - Các bài luồng chạy ở `ipad-13`; bài bố cục và chụp màn chạy ở cả hai.
 - [ ] Dùng đồng hồ giả của Playwright (`page.clock.install()` trước khi mở trang, rồi `page.clock.fastForward(...)` hoặc `runFor(...)`) để tua giờ, không ngồi chờ thật.
 - [ ] Điều khiển máy chủ giả qua `window.__posMock` khi cần chính xác; kịch bản `?demo=` dùng cho các bài theo kịch bản có sẵn.
 - [ ] Các bài phải có (mỗi dòng ít nhất một bài):
@@ -353,8 +353,8 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 | 24 | Tải lại trang trong 30 giây sau khi có vé; và sau 30 giây | Lần đầu về màn 5 với số giây còn lại; lần sau về màn chờ |
 | 25 | Nhịp báo trạng thái | Đi qua từng màn, `__posMock.heartbeats()` có đúng tên màn, cách nhau không quá 5 giây |
 | 26 | Máy bán vé | Không có `input` gõ chữ, `textarea`, đường dẫn `http`; thẻ viewport có `user-scalable=no` |
-| 27 | Bố cục, cả hai hướng | Ở mọi màn: không cuộn ngang, không cuộn dọc (trang không cao hơn màn hình); mọi nút nằm trọn trong màn hình, kể cả khi có dải chữ chạy thử; dải chữ không che nút nào; các nút chính cao từ 64px; mọi chữ khách thấy cỡ từ 20px (trừ dải chữ chạy thử, chữ đè trên mã QR giả, bảng giả lập) |
-| 28 | Chụp màn | Chờ trang đổi xong rồi mới chụp. Chụp mọi màn và trạng thái con, cả hai tiếng, cả hai hướng, lưu vào `test-results/screens/` để đính kèm báo cáo |
+| 27 | Bố cục, 13 và 11 inch | Ở mọi màn: không cuộn ngang, không cuộn dọc (trang không cao hơn màn hình); mọi nút nằm trọn trong màn hình, kể cả khi có dải chữ chạy thử; dải chữ không che nút nào; các nút chính cao từ 64px; mọi chữ khách thấy cỡ từ 20px (trừ dải chữ chạy thử, chữ đè trên mã QR giả, bảng giả lập) |
+| 28 | Chụp màn | Chờ trang đổi xong rồi mới chụp. Chụp mọi màn và trạng thái con, cả hai tiếng, cả hai cỡ, lưu vào `test-results/screens/` để đính kèm báo cáo |
 | 29 | Giống roomio | Mở trang showcase của roomio và trang mua vé cạnh nhau (chạy được roomio thì chạy, không thì dựng CSS của roomio bằng đúng bản Tailwind). Với nút chính, nút trắng, thẻ, thẻ xanh, tab, bộ chọn liền khối, khung cửa sổ: đọc `getComputedStyle` (màu nền, màu chữ, viền, bo góc, bóng, phông, độ đậm, chuyển động) lúc thường, lúc đang chạm, lúc đang nảy, lúc hover. Lập bảng so, mọi dòng phải giống trừ cỡ chữ và chiều cao; chụp cùng một nút, một thẻ của hai bên đặt cạnh nhau |
 
 **Kiểm tra:** `npm run e2e` qua hết.
@@ -390,11 +390,11 @@ Luồng màn hình nằm trong **một hàm thuần** để kiểm thử đượ
 
 - [ ] Mọi ô ở các giai đoạn 0 tới 9 đã tick.
 - [ ] `npm run check` và `npm run e2e` qua hết.
-- [ ] Đủ 5 màn chính, 3 màn phụ, lớp nhắc; cả hai tiếng; cả hai hướng iPad.
+- [ ] Đủ 5 màn chính, 3 màn phụ, lớp nhắc; cả hai tiếng; iPad 13 và 11 inch.
 - [ ] Đủ 19 kịch bản giả ở mục 9 kế hoạch và bảng giả lập.
 - [ ] Giao diện giống roomio, có bảng so ở bài 29 (chỉ khác cỡ chữ và chiều cao).
 - [ ] Không emoji, không biểu tượng; mọi chữ trong `i18n.ts`; mọi con số tạm trong `config.ts`.
-- [ ] Mọi màn vừa một màn hình iPad ở cả hai hướng, không phải cuộn.
+- [ ] Mọi màn vừa một màn hình iPad ở cả hai cỡ, không phải cuộn.
 - [ ] Bản dựng thật không kèm code giả, đúng giới hạn dung lượng.
 - [ ] Hợp đồng và bảng 5 gói nằm trong `shared-contracts`, máy chủ giả đọc từ đó, bài kiểm tra hợp đồng qua.
 - [ ] Không đụng tới thư mục nào ngoài `shared-contracts/` và `web/customer-portal/pos/`.

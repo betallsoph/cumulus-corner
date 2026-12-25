@@ -77,7 +77,7 @@ payment, api-gateway and the staff board must match plan section 12 (15-second c
 
 ## Automated tests
 
-`npm run e2e` runs **four** Playwright projects on **iPad Pro 11** viewports: **`ipad-ngang`** and **`ipad-doc`** use **Chromium**; **`ipad-ngang-webkit`** and **`ipad-doc-webkit`** use the same landscape and portrait sizes with **`browserName: webkit`**. The old **`PW_USE_WEBKIT`** switch is removed and has no effect.
+`npm run e2e` runs **four** Playwright projects, all in landscape: **`ipad-13`** (1366×1024, the iPad at the door) and **`ipad-11`** (the stand-in) use **Chromium**; **`ipad-13-webkit`** and **`ipad-11-webkit`** use the same two sizes with **`browserName: webkit`**. The old **`PW_USE_WEBKIT`** switch is removed and has no effect.
 
 `npm run size` (or after `npm run check`) measures gzip size of JS/CSS loaded initially from `index.html`: JS ≤ 100 KB, CSS ≤ 15 KB; the production build must not contain the mock string `MAU THU`.
 

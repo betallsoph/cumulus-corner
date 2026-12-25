@@ -38,7 +38,8 @@ interface Package {
   priceVnd: number;           // integer, VND
   minutes: { total: number; shoot: number; select: number };
   poses: number | null;       // null = unlimited poses
-  outputs: Text;              // one line about prints and files shown on the card
+  prints: { shape: "strip" | "large"; count: number };  // paper that comes with the package: 2x6 strips or 4x6 large prints, and how many; the page draws them from this
+  outputs: Text;              // one line about prints and files, shown when the package is selected
   digital: boolean;           // has digital copies -> has the Info screen
   highlight: boolean;         // true = highlighted (VIP Đêm)
   maxPeople: number | null;   // null = not decided, the page uses defaultMaxPeople

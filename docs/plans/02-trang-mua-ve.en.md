@@ -82,11 +82,11 @@ The 5 main screens are decided. The three side screens (Pay cash at the counter,
 
 ## 4. Screens
 
-Size: the page must look right on the iPad in landscape (about 1180×820) and portrait (about 820×1180). **Proposed**: the PO has not decided the iPad orientation, so support both.
+Size: the iPad at the door stays in one place, so the page is **landscape only** (decided by the PO, 25/12); there is no portrait layout. **Proposed** (25/12): a 13-inch iPad (1366×1024). The page is drawn for 11 inches (1180×820) and everything is a fifth larger on 13 inches, so an 11-inch iPad can stand in when the big one breaks.
 
 Buttons at least 64px tall, body text 20px or larger. No text input ever opens the iPad keyboard (see screen 3).
 
-Every screen must fit within one iPad screen without scrolling, in both orientations, including when the demo banner is shown. Customers at a kiosk usually do not know they can scroll.
+Every screen must fit within one iPad screen without scrolling, at both 13 and 11 inches, including when the demo banner is shown. Customers at a kiosk usually do not know they can scroll.
 
 ### Shared UI (from roomio)
 
@@ -126,11 +126,11 @@ How to apply (**proposed**, written in the agent prompt on 14/12):
 
 - Step bar at the top: "Chọn gói · Zalo · Thanh toán" (Package · Zalo · Payment), current step in bold. For packages without digital copies, the "Zalo" step is dropped. Text only, no icons; roomio tab style.
 - A small language toggle in the corner (on every screen except Idle) switches in place without losing choices.
-- 5 package cards ordered by tier. Landscape: 5 cards in one row; portrait: a vertical list. Each card shows:
+- 5 package cards ordered by tier, in one row. The PO found the cards too wordy (25/12), so they carry few words and a drawing. Each card shows:
+  - A drawing of what the customer takes home: as many prints as the package has (strips or large prints), plus a phone when digital copies are included. The number and shape come from `prints` in the package data. The drawing is temporary, until there are real sample photos.
   - Package name and price ("99.000đ" / "99,000 VND").
-  - "{total} minutes in the booth".
-  - Number of poses, or "Unlimited poses".
-  - One line describing the prints and files (from the package data).
+  - How many prints ("2 photo strips", "5 large prints") and how many minutes.
+- One line under the row gives the full details of the selected package: minutes in the booth, number of poses, prints and files. With nothing selected it says "Touch a package to see what you get."
 - **One background color per package** (PO's idea, 15/12; Claude picked the colors). Use Tailwind's 100-level colors, as light as roomio's blue card (`blue-100`), keeping `roomio-card`'s 2px black border and hard shadow. The color is tied to the package tier, so adding or changing packages needs few edits:
 
   | Tier | Package | Background |
@@ -684,7 +684,7 @@ Written down so payment, api-gateway and the staff board get it right. The ticke
 6. English package names and each package's output line.
 7. Sample photos for the Idle screen.
 8. All copy in section 11, especially the Zalo consent sentence.
-9. Door iPad orientation (landscape or portrait) and model.
+9. Door iPad model. Landscape is decided (25/12); **proposed**: iPad Air 13-inch, because it can limit charging to 80%.
 10. How the device key gets onto the iPad: decided when building api-gateway.
 11. Live channel technology: Server-Sent Events proposed, decided when building api-gateway.
 12. The PIN is shown large on the door iPad, so the next group may see it. Should it be partly hidden?
