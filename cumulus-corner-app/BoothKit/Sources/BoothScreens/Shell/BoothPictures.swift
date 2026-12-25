@@ -10,8 +10,8 @@ public final class BoothPictures {
     public var scenes: [String: CGImage] = [:]
     /// The sheet as it will be printed.
     public var sheet: CGImage?
-    /// The QR code of the bank transfer for the extras.
-    public var payCode: CGImage?
+    /// The QR codes of the bank transfers, by the order each one pays.
+    public var payCodes: [String: CGImage] = [:]
     /// The QR code to the digital photos, the same as on the print.
     public var downloadCode: CGImage?
     public var hasCameraProblem = false

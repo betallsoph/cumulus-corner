@@ -76,7 +76,7 @@ final class Studio {
         visitCode = nil
         pictures.photos = []
         pictures.sheet = nil
-        pictures.payCode = nil
+        pictures.payCodes = [:]
         pictures.downloadCode = nil
         stage?.clear()
         shop?.sender.closeVisit()
@@ -223,7 +223,7 @@ final class Studio {
             log.error("no photo: \(String(describing: error), privacy: .public)")
         }
         guard !Task.isCancelled else { return }
-        flow.choices.shoot.finish(photoTaken: isTaken)
+        flow.finishPhoto(taken: isTaken)
     }
 
     /// Opened away from the main thread, so the mirror keeps moving.

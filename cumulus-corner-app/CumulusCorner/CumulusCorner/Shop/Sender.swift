@@ -24,7 +24,7 @@ final class Sender {
     private(set) var refused: Set<String> = []
 
     /// Hears about every answer to an order, for the screens.
-    @ObservationIgnored var orderChanged: (String, ExtrasOrder.Status) -> Void = { _, _ in }
+    @ObservationIgnored var orderChanged: (OrderItem, ExtrasOrder.Status) -> Void = { _, _ in }
 
     /// The customers of this visit can still buy something.
     @ObservationIgnored private var openVisit: SessionFolder?
@@ -136,7 +136,7 @@ final class Sender {
                 }
                 finish(errand)
                 orders.removeAll { $0.id == errand.id }
-                orderChanged(item.orderID, status)
+                orderChanged(item, status)
             } catch {
                 log.error("order \(item.orderID, privacy: .public): \(Self.words(error), privacy: .public)")
                 return false

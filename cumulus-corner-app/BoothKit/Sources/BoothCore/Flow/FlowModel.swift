@@ -48,6 +48,7 @@ public final class FlowModel {
     /// With a real ticket some doors close behind the customers: the code works only once, a
     /// sheet at the printer cannot change, and the last screen ends the visit.
     public var canGoBack: Bool {
+        if isBuyingReshoot { return true }
         guard !choices.shoot.isBusy, let previous = journey.previous(before: step) else {
             return false
         }
@@ -60,7 +61,8 @@ public final class FlowModel {
         switch step {
         case .ticket: mode != .brokenSettings && choices.ticket.canSend
         case .shoot: !choices.shoot.isBusy && choices.shoot.count >= photoCount
-        case .select: choices.select.numbers.count == photoCount
+        case .select:
+            isBuyingReshoot ? choices.reshoot.canOrder : choices.select.numbers.count == photoCount
         case .addons: ticket == nil || !choices.addons.isUnfinished
         default: true
         }
@@ -69,6 +71,7 @@ public final class FlowModel {
     public var nextPress: NextPress {
         if step == .ticket { return mode == .tryOut ? .goOn : .checkTicket }
         guard ticket != nil else { return .goOn }
+        if isBuyingReshoot { return .order }
         if step == .select && !choices.select.isConfirmed { return .printSheet }
         if step == .addons && choices.addons.canOrder { return .order }
         return .goOn
@@ -107,21 +110,67 @@ public final class FlowModel {
         choices.select.toggle(number, limit: photoCount)
     }
 
+    // MARK: More photos for money
+
+    /// The offers cover the photos at the choosing step.
+    public var isBuyingReshoot: Bool { choices.reshoot.isOpen }
+
+    /// Never after the sheet went to the printer.
+    public var canBuyReshoot: Bool {
+        step == .select && !choices.select.isConfirmed && choices.reshoot.isForSale
+    }
+
+    public func openReshoot() {
+        if canBuyReshoot { choices.reshoot.open() }
+    }
+
+    /// Money came in, maybe for an order the customers had walked away from. An order of another
+    /// visit changes nothing here.
+    public func reshootPaid(_ orderID: String, shots: Int) {
+        guard choices.reshoot.payment.markPaid(orderID) else { return }
+        startReshoot(shots)
+    }
+
+    /// Customers who went back further than choosing find the shots when they shoot again.
+    private func startReshoot(_ shots: Int) {
+        choices.reshoot.markBought()
+        choices.shoot.add(shots)
+        if step == .select && !choices.select.isConfirmed { jump(to: .shoot) }
+    }
+
+    /// The camera is done. After the last photo that was bought the customers choose again.
+    public func finishPhoto(taken: Bool) {
+        let isReshoot = choices.shoot.extraLeft > 0
+        choices.shoot.finish(photoTaken: taken)
+        if isReshoot && choices.shoot.extraLeft == 0 && step == .shoot { goForward() }
+    }
+
+    // MARK: Moving
+
     /// After the last step a new visit begins.
     public func goForward() {
         guard canContinue else { return }
         switch nextPress {
         case .checkTicket: choices.ticket.ask()
+        case .order where isBuyingReshoot: choices.reshoot.ask()
         case .order: choices.addons.ask()
         case .printSheet:
             choices.select.confirm()
             goToNextStep()
-        case .goOn: goToNextStep()
+        case .goOn:
+            // Without a ticket there is nobody to pay, so the shots are simply there.
+            if isBuyingReshoot, let wanted = choices.reshoot.wanted {
+                startReshoot(wanted.shots)
+            } else {
+                goToNextStep()
+            }
         }
     }
 
     public func goBack() {
-        guard canGoBack, let previous = journey.previous(before: step) else { return }
+        guard canGoBack else { return }
+        if isBuyingReshoot { return choices.reshoot.close() }
+        guard let previous = journey.previous(before: step) else { return }
         jump(to: previous)
     }
 
@@ -131,6 +180,7 @@ public final class FlowModel {
         choices.ticket.accept(ticket)
         choices.shoot = Shooting(poses: ticket.package.poses)
         choices.addons.offer = .asking
+        choices.reshoot.offers = []
         goToNextStep()
     }
 
@@ -150,6 +200,7 @@ public final class FlowModel {
         guard journey.steps.contains(target) else { return }
         step = target
         choices.shoot.cancel()
+        choices.reshoot.close()
         if isFirst { choices = Choices() }
     }
 }

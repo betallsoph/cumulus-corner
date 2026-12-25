@@ -25,10 +25,17 @@ final class ShopLink {
         self.settings = settings
         self.servers = servers
         sender = Sender(servers: servers, root: root)
-        sender.orderChanged = { orderID, status in
+        sender.orderChanged = { order, status in
             switch status {
-            case .paid: flow.choices.addons.markPaid(orderID)
-            case .cancelled: flow.choices.addons.markEnded(orderID)
+            case .paid:
+                if let shots = order.shots {
+                    flow.reshootPaid(order.orderID, shots: shots)
+                } else {
+                    flow.choices.addons.payment.markPaid(order.orderID)
+                }
+            case .cancelled:
+                flow.choices.reshoot.payment.markEnded(order.orderID)
+                flow.choices.addons.payment.markEnded(order.orderID)
             case .awaitingCash, .awaitingPayment: break
             }
         }
@@ -82,16 +89,20 @@ final class ShopLink {
         try sender.add(print, files, in: folder)
     }
 
-    // MARK: Extras
+    // MARK: Extras and more photos
 
-    /// Asked anew on every visit to the step, unless the prices are already there.
+    /// Asked anew on every visit to a step that sells something, unless the prices are already
+    /// there.
     func readPrices() async {
-        guard flow.step == .addons, let ticket = flow.ticket, flow.choices.addons.prices == nil
+        guard [.select, .addons].contains(flow.step), let ticket = flow.ticket,
+            flow.choices.addons.prices == nil
         else { return }
         flow.choices.addons.offer = .asking
         var offer = AddonChoice.Offer.closed
         do {
             var prices = try await servers.extras.prices()
+            guard !Task.isCancelled else { return }
+            flow.choices.reshoot.offers = prices.reshoots
             // Only what the customers do not have yet, and what the shop can hand over.
             if ticket.package.hasDigital || settings.downloadPage == nil { prices.digitalVnd = nil }
             if prices.extraPrintVnd != nil || prices.digitalVnd != nil { offer = .open(prices) }
@@ -104,36 +115,55 @@ final class ShopLink {
 
     func placeOrder(in folder: SessionFolder?) async {
         let addons = flow.choices.addons
-        guard addons.order == .asking, let ticket = flow.ticket, let payWay = addons.payWay else {
-            return
-        }
+        guard addons.payment.order == .asking, let ticket = flow.ticket,
+            let payWay = addons.payment.way
+        else { return }
         // Without a confirmed sheet there is nothing to print again.
         guard let folder, flow.choices.select.isConfirmed else {
-            return flow.choices.addons.fail()
+            return flow.choices.addons.payment.fail()
         }
         let wish = ExtrasWish(
             extraPrints: addons.extraPrints, hasDigital: addons.wantsDigital, payWay: payWay,
             sessionID: ticket.sessionID)
+        await place(wish, of: ticket, in: folder, for: \.addons.payment)
+    }
+
+    func placeReshoot(in folder: SessionFolder?) async {
+        let reshoot = flow.choices.reshoot
+        guard reshoot.payment.order == .asking, let ticket = flow.ticket,
+            let payWay = reshoot.payment.way, let wanted = reshoot.wanted
+        else { return }
+        guard let folder else { return flow.choices.reshoot.payment.fail() }
+        let wish = ExtrasWish(reshoot: wanted, payWay: payWay, sessionID: ticket.sessionID)
+        await place(wish, of: ticket, in: folder, for: \.reshoot.payment)
+    }
+
+    private func place(
+        _ wish: ExtrasWish, of ticket: Ticket, in folder: SessionFolder,
+        for payment: WritableKeyPath<Choices, Payment>
+    ) async {
         do {
             let order = try await servers.extras.order(wish)
-            if payWay == .qr && order.bank == nil { throw ServerError.badAnswer }
+            if wish.payWay == .qr && order.bank == nil { throw ServerError.badAnswer }
             // On disk before anyone can pay, so money that came in is never forgotten.
             try sender.follow(
                 OrderItem(
                     id: UUID().uuidString.lowercased(), orderID: order.id,
                     extraPrints: wish.extraPrints, hasDigital: wish.hasDigital,
-                    sessionID: ticket.sessionID, createdAt: .now),
+                    shots: wish.reshoot?.shots, sessionID: wish.sessionID, createdAt: .now),
                 in: folder)
             guard flow.ticket == ticket else { return }
-            pictures.payCode = try order.bank.flatMap { try QRCode($0.qrPayload).picture() }
-            flow.choices.addons.wait(
-                for: AddonChoice.Bill(
-                    orderID: order.id, totalVnd: order.totalVnd, payWay: payWay,
+            pictures.payCodes[order.id] = try order.bank.flatMap {
+                try QRCode($0.qrPayload).picture()
+            }
+            flow.choices[keyPath: payment].wait(
+                for: Payment.Bill(
+                    orderID: order.id, totalVnd: order.totalVnd, way: wish.payWay,
                     transferNote: order.bank?.transferNote))
         } catch {
             guard !Task.isCancelled else { return }
             log.error("order: \(String(describing: error), privacy: .public)")
-            flow.choices.addons.fail()
+            flow.choices[keyPath: payment].fail()
         }
     }
 }

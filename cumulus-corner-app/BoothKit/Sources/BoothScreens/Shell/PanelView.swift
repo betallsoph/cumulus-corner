@@ -68,7 +68,7 @@ public struct PanelView: View {
         case .checkTicket where flow.choices.ticket.check == .noAnswer:
             return CommonText.tryAgain(language)
         case .printSheet: return SelectText.print(language)
-        case .order: return AddonsText.order(language)
+        case .order: return CommonText.order(language)
         case .checkTicket, .goOn: return CommonText.next(language)
         }
     }

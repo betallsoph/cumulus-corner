@@ -53,7 +53,18 @@ struct CumulusCornerUITests {
         next.click()
         #expect(title.value as? String == "Chọn ảnh")
         #expect(!next.isEnabled)
-        for number in [4, 2, 1, 3] { app.buttons["photo-\(number)"].click() }
+
+        // One more photo. While trying the app nobody has to pay for it.
+        app.buttons["reshoot"].click()
+        app.buttons["reshoot-1"].click()
+        app.buttons["pay-qr"].click()
+        keepPictures("reshoot")
+        next.click()
+        #expect(title.value as? String == "Chụp ảnh")
+        app.buttons["shoot"].click()
+        let choosing = NSPredicate(format: "identifier == 'title' AND value == %@", "Chọn ảnh")
+        #expect(app.staticTexts.matching(choosing).firstMatch.waitForExistence(timeout: 10))
+        for number in [4, 2, 5, 3] { app.buttons["photo-\(number)"].click() }
         #expect(next.isEnabled)
         #expect(app.descendants(matching: .any)["sheet"].firstMatch.waitForExistence(timeout: 5))
         keepPictures("select")

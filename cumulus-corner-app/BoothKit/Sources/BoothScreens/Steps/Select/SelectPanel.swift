@@ -7,12 +7,39 @@ struct SelectPanel: View {
     let pictures: BoothPictures
 
     var body: some View {
+        if flow.isBuyingReshoot {
+            ReshootPanel(flow: flow, pictures: pictures)
+        } else {
+            photos
+        }
+    }
+
+    private var photos: some View {
         VStack(alignment: .leading, spacing: 20) {
             PhotoGrid(count: flow.choices.shoot.count, spacing: 16) { photo($0) }
-            Text(picked).font(Theme.bold(28))
+            HStack(spacing: 16) {
+                Text(picked).font(Theme.bold(28))
+                Spacer(minLength: 0)
+                reshoot.frame(width: 240)
+            }
             if flow.choices.select.hasFailed {
                 Text(SelectText.failed(flow.language)).font(Theme.bold())
+            } else if case .waiting = flow.choices.reshoot.payment.order {
+                Text(SelectText.unpaidReshoot(flow.language)).font(Theme.bold())
             }
+        }
+    }
+
+    /// Paid shots that are not taken yet come before anything else that could be bought.
+    @ViewBuilder private var reshoot: some View {
+        let left = flow.choices.shoot.extraLeft
+        if left > 0 && !flow.choices.select.isConfirmed {
+            Button(SelectText.shootTheRest(left, flow.language)) { flow.goBack() }
+                .buttonStyle(BoothButtonStyle(fill: .white))
+        } else if flow.canBuyReshoot {
+            Button(SelectText.reshoot(flow.language)) { flow.openReshoot() }
+                .buttonStyle(BoothButtonStyle(fill: .white))
+                .accessibilityIdentifier("reshoot")
         }
     }
 

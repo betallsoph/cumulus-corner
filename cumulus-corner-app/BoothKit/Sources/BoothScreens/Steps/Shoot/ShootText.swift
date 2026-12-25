@@ -14,6 +14,9 @@ enum ShootText {
         guard let poses else { return language.pick("Đã chụp \(count) kiểu", "Photos taken: \(count)") }
         return language.pick("Đã chụp \(count) / \(poses) kiểu", "Photos taken: \(count) of \(poses)")
     }
+    static func reshoot(_ left: Int, _ language: Language) -> String {
+        language.pick("Chụp lại: còn \(left) tấm", "Photos left to take: \(left)")
+    }
     static func atLeast(_ count: Int, _ language: Language) -> String {
         language.pick(
             "Chụp ít nhất \(count) kiểu cho đủ khung đã chọn",

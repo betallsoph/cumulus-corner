@@ -27,7 +27,7 @@ struct FlowTests {
         flow.choices.select.toggle(3, limit: 4)
         flow.choices.addons.changeExtraPrints(by: 2)
         flow.choices.addons.wantsDigital = true
-        flow.choices.addons.payWay = .qr
+        flow.choices.addons.payment.way = .qr
         flow.choices.consent.allowsTv = true
         flow.choices.consent.allowsMosaic = false
         flow.jump(to: .done)
@@ -40,7 +40,7 @@ struct FlowTests {
         #expect(flow.choices.shoot.count == 0)
         #expect(flow.choices.select.numbers.isEmpty)
         #expect(flow.choices.addons.totalVnd == 0)
-        #expect(flow.choices.addons.payWay == nil)
+        #expect(flow.choices.addons.payment.way == nil)
         #expect(flow.choices.consent.allowsTv == nil)
         #expect(flow.choices.consent.allowsMosaic == nil)
     }
