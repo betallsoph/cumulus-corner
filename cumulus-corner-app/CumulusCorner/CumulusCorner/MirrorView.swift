@@ -1,5 +1,6 @@
 import AppKit
 import BoothDesign
+import BoothRender
 import CoreVideo
 import SwiftUI
 
