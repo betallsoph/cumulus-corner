@@ -21,6 +21,8 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 404 | `order_not_found` | Báo "Không tìm thấy đơn", tải lại danh sách |
 | 404 | `payment_not_found` | Khoản tiền không còn trong danh sách, tải lại |
 | 404 | `repeat_code_not_usable` | Mã vé cũ không được giảm: báo lý do dưới ô nhập mã, giữ giá thường |
+| 404 | `checklist_item_not_found` | Mục này không còn trong checklist (ví dụ máy in vừa được tháo ra): tải lại checklist |
+| 409 | `checklist_not_ready` | Còn mục chưa xanh nên chưa xong được: tải lại checklist |
 | 409 | `invalid_state` | Đơn vừa đổi ở chỗ khác: báo "Đơn vừa thay đổi, xem lại rồi bấm lại", tải lại đơn đó |
 | 409 | `shift_already_open` | Báo lỗi trong hộp mở ca, không đóng hộp |
 | 409 | `no_open_shift` | Báo "Mở ca trước khi thu tiền mặt"; không gọi máy chủ cho thu tiền cho đến khi có ca mở |
@@ -218,6 +220,69 @@ interface UnmatchedPayment {
 interface ResolvePaymentRequest { note: string; orderCode: string | null }
 
 interface BoothLock { boothNumber: number; lockedUntil: string }
+
+type ChecklistKind = "opening" | "closing";
+type ChecklistCheck =
+  | "database" | "disk" | "internet" | "cloud" | "bank" | "photos_sent"
+  | "printer" | "ipad" | "drawer_open" | "test_print" | "test_shot"
+  | "ticket_sales" | "booth_empty" | "orders_waiting" | "prints_waiting"
+  | "drawer_closed" | "clean_booth" | "switch_off";
+type ChecklistItemState = "ok" | "waiting" | "problem" | "todo" | "off" | "skipped";
+type ChecklistReason =
+  | "no_answer" | "not_connected" | "never_used" | "low_disk"
+  | "photos_waiting" | "photos_failed" | "booth_sending"
+  | "printer_offline" | "printer_stopped" | "paper_low" | "ipad_offline"
+  | "shift_not_open" | "shift_left_open" | "shift_not_counted" | "shift_still_open"
+  | "customer_buying" | "customer_in_booth" | "orders_waiting" | "prints_waiting" | "print_stuck";
+type ChecklistSkipReason = "tomorrow" | "cash_only" | "send_later" | "out_of_use";
+interface ChecklistMark { at: string; staffName: string | null; note: string | null }
+interface ChecklistItem {
+  key: string;
+  check: ChecklistCheck;
+  subject: string | null;
+  by: "machine" | "person";
+  state: ChecklistItemState;
+  reason: ChecklistReason | null;
+  count: number | null;
+  at: string | null;
+  skip: ChecklistSkipReason | null;
+  mark: ChecklistMark | null;
+}
+interface Checklist {
+  kind: ChecklistKind;
+  day: string;
+  checkedAt: string;
+  items: ChecklistItem[];
+  ready: boolean;
+  finishedAt: string | null;
+  finishedBy: string | null;
+}
+interface ChecklistDone { finishedAt: string | null; finishedBy: string | null }
+interface ChecklistsToday {
+  day: string;
+  opensAt: string;
+  closingDueAt: string;
+  closesAt: string;
+  opening: ChecklistDone;
+  closing: ChecklistDone;
+}
+interface ChecklistTickRequest { key: string; done: boolean }
+interface ChecklistSkipRequest { key: string; staffName: string; note: string | null }
+interface ChecklistFinishRequest { staffName: string }
+interface ChecklistSkipAlert {
+  id: string;
+  shopCode: string;
+  type: "checklist_skip";
+  checklist: ChecklistKind;
+  check: ChecklistCheck;
+  subject: string | null;
+  reason: ChecklistSkipReason;
+  staffName: string;
+  note: string | null;
+  recipients: string[];
+  createdAt: string;
+}
+type StaffAlert = DiscrepancyAlert | ChecklistSkipAlert;
 ```
 
 Bảng giá add-on và số in thêm tối đa mỗi đơn: `shared-contracts/data/addons.json`.
@@ -251,7 +316,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `POST {API}/shift/open` | `OpenShiftRequest` | 201 `Shift`; 409 `shift_already_open` |
 | `POST {API}/shift/close` | `CloseShiftRequest` | 200 `ShiftCloseResult`; 409 `no_open_shift` |
 | `GET {API}/shifts?day=YYYY-MM-DD` | | 200 `{ shifts: Shift[] }` |
-| `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: DiscrepancyAlert[] }` |
+| `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: StaffAlert[] }` |
 | `GET {API}/addons?day=YYYY-MM-DD` | | 200 `{ orders: AddonOrder[] }` |
 | `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash`; 409 `no_open_shift` |
 | `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash` |
@@ -259,6 +324,12 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `POST {API}/unmatched-payments/{id}/resolve` | `ResolvePaymentRequest` | 200 `UnmatchedPayment`; 404 `payment_not_found`, 404 `order_not_found`; 409 `invalid_state` nếu đã xử lý rồi hoặc đơn mua thêm không nhận được khoản này |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |
 | `POST {API}/devices/{id}/reset` | | 204; máy chủ gửi `reset` xuống iPad đó |
+| `GET {API}/checklists` | | 200 `ChecklistsToday` |
+| `GET {API}/checklists/{kind}` | | 200 `Checklist`; `kind` là `opening` hoặc `closing` |
+| `POST {API}/checklists/{kind}/tick` | `ChecklistTickRequest` | 200 `Checklist`; 404 `checklist_item_not_found`; 409 `invalid_state` |
+| `POST {API}/checklists/{kind}/skip` | `ChecklistSkipRequest` | 200 `Checklist`; 404 `checklist_item_not_found`; 409 `invalid_state` nếu mục đó không được bỏ qua |
+| `POST {API}/checklists/{kind}/finish` | `ChecklistFinishRequest` | 200 `Checklist`; 409 `checklist_not_ready`; 409 `invalid_state` nếu đã xong rồi |
+| `POST {API}/checklists/{kind}/restart` | | 200 `Checklist` mới tinh; 409 `invalid_state` nếu lần này chưa xong |
 | `GET {API}/events` | | Kênh liền tay, mục 8.4 |
 
 - Danh sách của hôm nay (`/orders`, `/unmatched-payments`) có kèm cả mục cũ còn chờ nhân viên xử lý, để qua nửa đêm không bị sót.
@@ -289,7 +360,7 @@ event: addon
 data: {AddonOrder}
 
 event: alert
-data: {DiscrepancyAlert}
+data: {StaffAlert}
 
 event: unmatched_payment
 data: {UnmatchedPayment}
@@ -297,9 +368,57 @@ data: {UnmatchedPayment}
 event: booth_lock
 data: {BoothLock}
 
+event: checklists
+data: {ChecklistsToday}
+
 : ping
 ```
 
 - Máy chủ gửi `: ping` mỗi 15 giây.
 - `booth_lock` gửi lúc buồng vừa bị khóa, và gửi lại khi bảng mới kết nối nếu buồng còn khóa. Hết `lockedUntil` thì bảng tự ẩn, không có tin mở khóa.
+- `checklists` gửi khi bảng vừa kết nối, và mỗi khi có người tick, bỏ qua, làm xong hay làm lại một checklist, để bảng thứ hai của tiệm thấy theo.
 - Khi kênh rớt: kết nối lại sau 1, 2, 5, 10 giây, rồi mỗi 10 giây; im lặng hơn 35 giây coi như rớt. Lúc rớt: gọi `GET /orders`, `GET /devices`, `GET /status` mỗi 5 giây.
+
+## 8.5 Checklist mở cửa và đóng cửa
+
+Sáng làm checklist `opening`, trước giờ đóng cửa một chút làm checklist `closing`. Máy tự kiểm được gì thì tự kiểm (`by: "machine"`), nhân viên chỉ tick việc máy không thấy (`by: "person"`). Checklist ghi lại và nhắc; chưa khóa trang bán vé.
+
+- **Danh sách theo đúng đồ của tiệm.** Mỗi máy in của `print-worker`, mỗi iPad có tên trong thiết lập, mỗi buồng trong thiết lập là một mục riêng. `key` là tên mục, hoặc tên mục kèm mã máy, ví dụ `printer:may-1`, `clean_booth:1`; bảng gửi lại nguyên `key` khi tick. `subject` là tên máy in, tên iPad hoặc số buồng.
+- **Mỗi lần gọi là một lần kiểm mới.** Các mục được kiểm cùng lúc, mỗi mục chờ nhiều nhất vài giây (đặt trong thiết lập, 3 giây). Dịch vụ nào không trả lời thì mục của nó là `problem` với `reason: "no_answer"`, còn các mục khác vẫn có kết quả. Lời gọi không bao giờ hỏng chỉ vì một dịch vụ đang tắt, kể cả database.
+
+| `state` | Nghĩa là | Có chặn `ready` không |
+|---|---|---|
+| `ok` | Máy thấy ổn, hoặc nhân viên đã tick | không |
+| `waiting` | Chờ thêm là tự xong, ví dụ khách còn trong buồng | có |
+| `problem` | Phải có người làm gì đó | có |
+| `todo` | Việc của nhân viên, chưa tick | có |
+| `off` | Tiệm chưa nối phần này nên không có gì để kiểm. Không phải xanh | không |
+| `skipped` | Nhân viên cho qua, có tên người bấm trong `mark` | không |
+
+| `check` | Checklist | Kiểm gì |
+|---|---|---|
+| `database` | mở | Database trả lời |
+| `disk` | mở | `count` là số GB còn trống; dưới mức trong thiết lập thì `low_disk` |
+| `internet` | mở | Một địa chỉ ngoài internet trả lời |
+| `cloud` | mở | Cloud trả lời dịch vụ đẩy ảnh; `at` là lần cuối cloud trả lời |
+| `bank` | mở | Cổng thanh toán trả lời; `at` là lần cuối liên lạc được. Chưa có khóa thì `off` với `not_connected`; có khóa mà chưa dùng lần nào thì `off` với `never_used` |
+| `photos_sent` | mở, đóng | Sáng: ảnh của hôm qua lên cloud hết. Tối: ảnh hôm nay lên cloud hết và không buồng nào đang gửi dở. `count` là số lượt còn lại |
+| `printer` | mở | Mỗi máy in: có kết nối, không kẹt, còn giấy. `count` là số tờ còn lại |
+| `ipad` | mở | Mỗi iPad ở cửa: đang có kết nối |
+| `drawer_open` | mở | Đã đếm két và mở ca hôm nay |
+| `test_print` | mở | Mỗi máy in: nhân viên in tờ thử |
+| `test_shot` | mở | Mỗi buồng: nhân viên chụp thử một tấm |
+| `ticket_sales` | đóng | Không iPad nào đang bán dở; `count` là số iPad đang có khách |
+| `booth_empty` | đóng | Mỗi buồng: khách đã ra; `at` là lúc khách vào |
+| `orders_waiting` | đóng | Không còn đơn vé hay đơn mua thêm chờ tiền |
+| `prints_waiting` | đóng | Không còn lệnh in đang chờ, đang in hay bị kẹt |
+| `drawer_closed` | đóng | Đã đếm két và chốt ca hôm nay |
+| `clean_booth` | đóng | Mỗi buồng: nhân viên dọn |
+| `switch_off` | đóng | Nhân viên tắt đèn và máy in |
+
+- **Bỏ qua.** `skip` khác `null` thì mục đó được bỏ qua, và cho biết bỏ qua nghĩa là gì: `tomorrow` (tối, chờ mạng thì để sáng mai), `cash_only` (sáng mất mạng, vẫn mở cửa và bán tiền mặt), `send_later` (sáng, ảnh hôm qua gửi sau), `out_of_use` (buồng, máy in hay iPad này hôm nay nghỉ). Buồng cuối cùng và máy in cuối cùng còn chạy thì không được nghỉ. Người bấm phải gõ tên; tên nằm trong `mark` và đi vào danh sách báo quản lý khu vực như chỗ lệch két (`ChecklistSkipAlert` trong `GET {API}/alerts` và tin `alert`).
+- Sáng mà bỏ qua `internet` thì `cloud`, `bank` và `photos_sent` đang chờ mạng được cho qua theo, cùng tên người bấm, và chỉ báo quản lý một lần. Máy in nghỉ thì mục in tờ thử của máy đó không còn trong danh sách.
+- Mục đã bỏ qua mà máy thấy ổn trở lại thì tự thành `ok`. `tick` với `done: false` là rút lại một lần tick hay một lần bỏ qua. Máy tự kiểm mục nào thì không ai tick thay được: 409 `invalid_state`.
+- `ready` là không còn mục nào chặn. `finish` kiểm lại lần nữa rồi mới nhận, cất tên người làm và kết quả của từng mục. Xong rồi thì `GET` trả lời đúng những gì đã cất, không kiểm nữa, cho tới khi có người bấm làm lại hoặc qua ngày mới.
+- Ngày của checklist bắt đầu lúc 4 giờ sáng (đặt trong thiết lập), nên đóng cửa trễ quá nửa đêm vẫn tính là tối hôm trước.
+- `opensAt`, `closesAt` và `closingDueAt` (mặc định 15 phút trước `closesAt`) lấy từ thiết lập của tiệm. Bảng tự so với giờ máy chủ để nhắc, không giữ con số nào.

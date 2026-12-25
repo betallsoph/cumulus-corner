@@ -92,6 +92,7 @@ interface PrinterStatus {
 | `POST {API}/printers/{id}/paper-loaded` | `{ sheets: number }` | 200 `PrinterStatus` |
 | `GET {API}/events` | | live channel below |
 
+- The opening and closing checklists (`staff.en.md`, section 8.5) use `GET {API}/printers` and `GET {API}/jobs`: the payment service calls `print-worker` directly on the server, with the same headers the gateway sends.
 - `note` has 1 to 300 characters. `copies` is from 1 to 12. `sheets` is how many sheets are in the tray now, from 1 to `trayCapacity`.
 
 Live channel, same rules as the staff board contract (`: ping` every 15 seconds, reconnect after 1, 2, 5, 10 seconds). When a board connects, the server first sends one `printer` event for each printer:

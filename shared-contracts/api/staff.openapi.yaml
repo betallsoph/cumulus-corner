@@ -386,7 +386,7 @@ paths:
   /alerts:
     get:
       operationId: listDiscrepancyAlerts
-      summary: Cash difference reports for a day
+      summary: Cash differences and skipped checklist items reported on a day
       parameters:
         - name: day
           in: query
@@ -564,6 +564,154 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /checklists:
+    get:
+      operationId: getChecklistsToday
+      summary: When the two checklists of today are due and whether they are done
+      responses:
+        "200":
+          description: ChecklistsToday
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/ChecklistsToday"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /checklists/{kind}:
+    get:
+      operationId: getChecklist
+      summary: One checklist of today, checked just now
+      parameters:
+        - $ref: "#/components/parameters/ChecklistKind"
+      responses:
+        "200":
+          description: Checklist; a service that is down makes its item red, never this call fail
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Checklist"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /checklists/{kind}/tick:
+    post:
+      operationId: tickChecklistItem
+      summary: Tick a staff item, or take back a tick or a skip
+      parameters:
+        - $ref: "#/components/parameters/ChecklistKind"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/ChecklistTickRequest"
+      responses:
+        "200":
+          description: The list as it is now
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Checklist"
+        "404":
+          description: checklist_item_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (an item the machine checks, or the list is finished)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /checklists/{kind}/skip:
+    post:
+      operationId: skipChecklistItem
+      summary: Let an item pass, with a name, and report it
+      parameters:
+        - $ref: "#/components/parameters/ChecklistKind"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/ChecklistSkipRequest"
+      responses:
+        "200":
+          description: The list as it is now
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Checklist"
+        "404":
+          description: checklist_item_not_found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: invalid_state (this item cannot be skipped, or the list is finished)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /checklists/{kind}/finish:
+    post:
+      operationId: finishChecklist
+      summary: Check once more, then keep the result
+      parameters:
+        - $ref: "#/components/parameters/ChecklistKind"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/ChecklistFinishRequest"
+      responses:
+        "200":
+          description: The list as it is now
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Checklist"
+        "409":
+          description: checklist_not_ready, or invalid_state if the list is finished already
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /checklists/{kind}/restart:
+    post:
+      operationId: restartChecklist
+      summary: Begin the list again after it was finished
+      parameters:
+        - $ref: "#/components/parameters/ChecklistKind"
+      responses:
+        "200":
+          description: The list as it is now
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/Checklist"
+        "409":
+          description: invalid_state (the list is not finished)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
   /events:
     get:
       operationId: subscribeStaffEvents
@@ -571,8 +719,8 @@ paths:
       description: |
         Read via `fetch` with optional `Authorization: Device <key>`.
         Events: `order` (StaffOrder), `device` (DeviceStatus), `status` (StaffStatus),
-        `catalog` ({}), `shift` (ShiftState), `addon` (AddonOrder), `alert` (DiscrepancyAlert),
-        `unmatched_payment` (UnmatchedPayment), `booth_lock` (BoothLock).
+        `catalog` ({}), `shift` (ShiftState), `addon` (AddonOrder), `alert` (StaffAlert),
+        `unmatched_payment` (UnmatchedPayment), `booth_lock` (BoothLock), `checklists` (ChecklistsToday).
         `: ping` every 15 seconds.
       responses:
         "200":
@@ -620,6 +768,12 @@ components:
       schema:
         type: string
         minLength: 1
+    ChecklistKind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        $ref: "../schemas/staff.schema.json#/$defs/ChecklistKind"
 
   responses:
     Error:

@@ -47,6 +47,30 @@ interface VisitState {
 - A digital copy bought later is sent as `digitalIncluded: true` with another `PUT {API}/sessions/{code}`, before or after `complete`. It never goes back to `false`. After `complete` the other fields of `VisitInfo` no longer change.
 - `failed` means the cloud refused this visit or a file on the shop's disk is gone, so somebody has to look at the log. The server still tries again every hour. No internet is not a failure: the visit stays in `waiting_to_upload`.
 
+### 2.1 Questions from other services in the shop
+
+The opening and closing checklists (`staff.en.md`, section 8.5) need to know whether all photos are in the cloud. The payment service asks `cloud-uploader` directly on the server; `{SHOP}` is `http://127.0.0.1:7003/shop`. The shop gateway does not pass this route on.
+
+| Call | Sends | Returns |
+|---|---|---|
+| `GET {SHOP}/outbox?before=2026-12-26T04:00:00%2B07:00` | | 200 `MediaOutbox` |
+
+```ts
+interface MediaOutbox {
+  cloud: "reachable" | "unreachable" | "not_connected";
+  lastCloudAnswerAt: string | null;
+  waiting: number;
+  failed: number;
+  receiving: number;
+  booths: { boothNumber: number; sessionId: string | null; completedAt: string }[];
+}
+```
+
+- `cloud`: each time it is asked, `cloud-uploader` asks the cloud one question first and waits 2 seconds at most. `not_connected` means there is no cloud address in the settings. `lastCloudAnswerAt` is the last time the cloud answered since the service started.
+- `waiting`: visits a booth sent completely that are not all in the cloud yet; with `before`, only those completed before that time. `failed` is how many of them the cloud is refusing.
+- `receiving`: visits of the last 24 hours that a booth is still sending.
+- `booths`: the last visit each booth has sent completely. A booth completes a visit when the customers reach the last screen, so this tells which ticket is done with its photos.
+
 ## 3. Shop server to cloud
 
 Base address `{CLOUD}/ingest`, with `Authorization: Shop <key>`. The shop always calls the cloud, never the other way round. The cloud keeps only a SHA-256 hash of the shop key. A missing or wrong key gets 401 `unauthorized_shop`; too many calls get 429 `rate_limited` with `Retry-After`. A code the shop has not announced gets 404 `visit_not_found`.
@@ -86,5 +110,6 @@ interface CloudFile {
 - `thumb` and `preview` of a GIF or a video are one still picture. A file that cannot be read gets a plain card with the shop's name instead; the original is still sent.
 - `zip` holds all originals, stored without compression.
 - While a visit is locked the cloud hands out links to `preview` only, never to `original`, `thumb` or the zip.
+- To learn whether the way to the cloud is open, the shop calls `GET {CLOUD}/ingest/sessions/check`. That is not a well-formed code, so the cloud answers 400 `invalid_request` right after it accepted the key, without touching any visit. A 401 means that the key is wrong.
 - Photos are uploaded before large videos. The upload runs one file at a time so printing and shooting keep the network.
 - The cloud deletes the files after the keep time (30 days for non-members, set on the server) and then answers `expired`. The time counts from `ready`, on the cloud's own clock.

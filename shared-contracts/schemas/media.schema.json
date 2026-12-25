@@ -63,6 +63,35 @@
       "required": ["code", "state", "files"],
       "additionalProperties": false
     },
+    "MediaOutbox": {
+      "description": "What the shop server still has to bring to the cloud.",
+      "type": "object",
+      "properties": {
+        "cloud": { "type": "string", "enum": ["reachable", "unreachable", "not_connected"] },
+        "lastCloudAnswerAt": {
+          "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+        },
+        "waiting": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "receiving": { "type": "integer", "minimum": 0 },
+        "booths": {
+          "description": "The last visit each booth has sent completely.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "boothNumber": { "type": "integer", "minimum": 1, "maximum": 1000 },
+              "sessionId": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+              "completedAt": { "type": "string", "format": "date-time" }
+            },
+            "required": ["boothNumber", "sessionId", "completedAt"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["cloud", "lastCloudAnswerAt", "waiting", "failed", "receiving", "booths"],
+      "additionalProperties": false
+    },
     "CompleteVisitRequest": {
       "description": "Every file the customer gets.",
       "type": "object",

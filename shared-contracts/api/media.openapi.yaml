@@ -12,6 +12,8 @@ servers:
     description: The shop gateway, for the paths tagged booth
   - url: https://api.example.com
     description: The cloud, for the paths tagged cloud
+  - url: http://127.0.0.1:7003
+    description: The uploader itself, for the path tagged shop. The gateway does not pass it on.
 
 paths:
   /api/media/booth/sessions/{code}:
@@ -180,6 +182,36 @@ paths:
                 $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
         "409":
           description: files_missing, or visit_complete when it was completed with another list
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /shop/outbox:
+    get:
+      operationId: getOutbox
+      tags: [shop]
+      summary: What still has to go to the cloud, and whether the cloud answers
+      security: []
+      parameters:
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Counts in `waiting` and `failed` only the visits completed before this time
+      responses:
+        "200":
+          description: MediaOutbox
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/media.schema.json#/$defs/MediaOutbox"
+        "400":
+          description: invalid_request
           content:
             application/json:
               schema:
