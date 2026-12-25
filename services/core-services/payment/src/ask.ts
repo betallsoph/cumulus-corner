@@ -27,8 +27,10 @@ export async function askProviders(ctx: Ctx): Promise<void> {
     const open: OpenRequest[] = rows.map((r) => ({ providerId: r.provider_id, createdAt: r.created_at }));
     try {
       const { orderCodePrefix } = ctx.settings.shop;
+      const transfers = await provider.ask(open);
+      ctx.qr.heardAt = ctx.clock();
       // A list of the whole account may hold money that is none of our business.
-      const ours = (await provider.ask(open)).filter(
+      const ours = transfers.filter(
         (t) => t.providerOrder || codesInNote(orderCodePrefix, t.note).length > 0,
       );
       const fresh = await receiveTransfers(ctx, provider.name, ours);

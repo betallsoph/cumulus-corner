@@ -4,26 +4,35 @@
  *
  *   CONTRACT_BASE_URL=http://127.0.0.1:7001 npm run test:fake
  *
- * The fake server must have booth device "booth-a" as booth 1 in its settings.
+ * The fake server must have booth devices "booth-a" and "booth-b" as booths 1 and 2 in its settings.
  */
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { createApp, type App } from "../src/app.ts";
 import { FAKE_SIGNATURE_HEADER, signFake } from "../src/providers/fake.ts";
 import { makeSettings } from "../src/settings.ts";
-import { assertShape, BOOTH_1, FAKE_SECRET, freshDatabase, orderRequest, POS, STAFF } from "./helpers.ts";
+import { assertShape, BOOTH_1, BOOTH_2, FAKE_SECRET, freshDatabase, orderRequest, POS, STAFF } from "./helpers.ts";
 
 let base = process.env.CONTRACT_BASE_URL ?? "";
 let app: App | undefined;
 let drop: (() => Promise<void>) | undefined;
+/** Stands in for the internet, which the opening checklist asks. */
+const internet = createServer((_req, res) => res.writeHead(204).end());
 
 before(async () => {
   if (base) return;
   const db = await freshDatabase();
   drop = db.drop;
   const { pino } = await import("pino");
+  await new Promise<void>((ready) => internet.listen(0, "127.0.0.1", ready));
   app = await createApp({
-    settings: makeSettings({ boothDevices: { [BOOTH_1]: 1 } }),
+    settings: makeSettings({
+      boothDevices: { [BOOTH_1]: 1, [BOOTH_2]: 2 },
+      services: { print: null, media: null },
+      checklists: { internetUrls: [`http://127.0.0.1:${(internet.address() as AddressInfo).port}/`], minFreeDiskGb: 1 },
+    }),
     databaseUrl: db.url,
     log: pino({ level: "silent" }),
     fakeBankSecret: FAKE_SECRET,
@@ -32,6 +41,8 @@ before(async () => {
 });
 after(async () => {
   await app?.close();
+  internet.closeAllConnections();
+  internet.close();
   await drop?.();
 });
 
@@ -351,4 +362,60 @@ test("iPad heartbeat and sending it back to the waiting screen", async () => {
   await board.wait("device", (d) => d.id === POS && d.resetPending);
   await board.stop();
   await ipad.stop();
+});
+
+test("staff go through the opening list, and leave one broken booth out", async () => {
+  const board = await listen(STAFF, "/staff/events");
+  assertShape("staff.ChecklistsToday", await board.wait("checklists"));
+  const today = (await staff("GET", "/checklists")).body;
+  assertShape("staff.ChecklistsToday", today);
+  assert.deepEqual([today.opening, today.closing], [{ finishedAt: null, finishedBy: null }, { finishedAt: null, finishedBy: null }]);
+  assert.ok(today.opensAt < today.closingDueAt && today.closingDueAt < today.closesAt);
+  await expectError(staff("GET", "/checklists/lunch"), 400, "invalid_request");
+
+  const opening = (path: string, body?: unknown) => staff("POST", `/checklists/opening/${path}`, body);
+  const list = (await staff("GET", "/checklists/opening")).body;
+  assertShape("staff.Checklist", list);
+  const item = (from: any, key: string) => from.items.find((i: any) => i.key === key);
+  assert.deepEqual([item(list, "drawer_open").state, item(list, "drawer_open").reason], ["problem", "shift_not_open"]);
+  assert.deepEqual([item(list, "test_shot:1").state, item(list, "test_shot:1").skip], ["todo", "out_of_use"]);
+
+  await expectError(opening("tick", { key: "nothing", done: true }), 404, "checklist_item_not_found");
+  await expectError(opening("tick", { key: "drawer_open", done: true }), 409, "invalid_state");
+  await expectError(opening("tick", { key: "test_shot:1" }), 400, "invalid_request");
+  await expectError(opening("skip", { key: "drawer_open", staffName: "Lan", note: null }), 409, "invalid_state");
+  await expectError(opening("skip", { key: "test_shot:2", staffName: " ", note: null }), 400, "invalid_request");
+  const skipped = await opening("skip", { key: "test_shot:2", staffName: "Lan", note: "camera hư" });
+  assertShape("staff.Checklist", skipped.body);
+  const { state, skip, mark } = item(skipped.body, "test_shot:2");
+  assert.deepEqual([state, skip, mark.staffName, mark.note], ["skipped", "out_of_use", "Lan", "camera hư"]);
+  await expectError(opening("skip", { key: "test_shot:1", staffName: "Lan", note: null }), 409, "invalid_state");
+  const alert = await board.wait("alert", (a) => a.type === "checklist_skip");
+  assertShape("staff.ChecklistSkipAlert", alert);
+  assert.deepEqual([alert.checklist, alert.check, alert.subject, alert.reason], ["opening", "test_shot", "2", "out_of_use"]);
+  assertShape("staff.DiscrepancyAlertList", (await staff("GET", "/alerts")).body);
+
+  for (const i of skipped.body.items) {
+    if (i.state === "todo") assertShape("staff.Checklist", (await opening("tick", { key: i.key, done: true })).body);
+  }
+  await expectError(opening("finish", { staffName: "Lan" }), 409, "checklist_not_ready");
+  await expectError(opening("restart"), 409, "invalid_state");
+  await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 652_000 });
+  const done = await opening("finish", { staffName: "Lan" });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assertShape("staff.Checklist", done.body);
+  assert.deepEqual([done.body.ready, done.body.finishedBy], [true, "Lan"]);
+  await board.wait("checklists", (c) => c.opening.finishedBy === "Lan");
+  await expectError(opening("finish", { staffName: "Lan" }), 409, "invalid_state");
+  await expectError(opening("tick", { key: "test_shot:1", done: false }), 409, "invalid_state");
+  const again = await opening("restart");
+  assertShape("staff.Checklist", again.body);
+  assert.deepEqual([again.body.finishedAt, item(again.body, "test_shot:2").state], [null, "todo"]);
+
+  const closing = (await staff("GET", "/checklists/closing")).body;
+  assertShape("staff.Checklist", closing);
+  assert.equal(item(closing, "drawer_closed").reason, "shift_still_open");
+  await staff("POST", "/shift/close", { countedAmountVnd: 652_000, note: null });
+  assert.equal(item((await staff("GET", "/checklists/closing")).body, "drawer_closed").state, "ok");
+  await board.stop();
 });

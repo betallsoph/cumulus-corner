@@ -48,6 +48,8 @@ Biến môi trường ghi trong [`.env.example`](.env.example). Cài đặt củ
 | `codeGuard` | Sai 5 mã liền thì khóa buồng 5 phút. iPad mua vé hoặc máy quầy nhập sai mã vé cũ 5 lần cũng khóa ô giảm giá 5 phút |
 | `boothDevices` | Id thiết bị của buồng là buồng số mấy |
 | `deviceNames` | Tên iPad hiện trên bảng nhân viên. iPad không đặt tên thì tắt 10 phút là bảng bỏ ra |
+| `checklists` | Giờ mở cửa, giờ đóng cửa, nhắc trước mấy phút; ổ đĩa còn trống ít nhất bao nhiêu GB; mỗi mục chờ trả lời bao lâu (`timeoutSeconds`). Ngày mới bắt đầu lúc `newDayAt`, để đóng cửa sau nửa đêm vẫn tính là tối hôm trước |
+| `services` | Địa chỉ của `print-worker` và `cloud-uploader` ngay trên máy chủ, để checklist hỏi. Tiệm không có phần nào thì để `null` |
 | `backup.dir` | Thư mục chép bản dự phòng sau mỗi lần đóng ca, giữ `keepDays` ngày. Để `null` là không chép |
 
 Số tài khoản trong mẫu là số giả. Trước khi mở tiệm phải đổi.
@@ -82,6 +84,9 @@ Phần này mới chạy với bản giả, chưa thử tài khoản thật.
 | `src/ask.ts` | Tự hỏi lại khi lâu không thấy báo tiền |
 | `src/tickets.ts` | Mã 6 số, đổi mã lấy phiên chụp, khóa buồng |
 | `src/shifts.ts`, `src/addons.ts` | Ca làm, két, đơn mua thêm |
+| `src/checks.ts` | Checklist mở cửa và đóng cửa: những gì máy tự kiểm |
+| `src/checklists.ts` | Checklist mở cửa và đóng cửa: tick, bỏ qua, làm xong, làm lại |
+| `src/alerts.ts` | Báo quản lý khu vực: két lệch, mục checklist bị bỏ qua |
 | `src/providers/` | Mỗi nhà cung cấp thanh toán một tệp: tạo mã QR, kiểm chữ ký, đọc tin báo, hỏi lại |
 | `src/http/` | Đường gọi, kiểm dữ liệu gửi lên, kênh liền tay |
 | `migrations/` | Cấu trúc bảng, đánh số. Tệp đã chạy rồi thì không sửa, chỉ thêm tệp mới |

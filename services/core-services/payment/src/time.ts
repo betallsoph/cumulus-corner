@@ -23,6 +23,26 @@ export function dayRange(day: string): { from: Date; to: Date } | null {
   return { from: new Date(from), to: new Date(from + DAY_MS) };
 }
 
+/** "21:00" as minutes after midnight, or null if the text is not a time of day. */
+export function clockMinutes(text: string): number | null {
+  const [, h, m] = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text) ?? [];
+  return h === undefined ? null : Number(h) * 60 + Number(m);
+}
+
+/** The day the shop is working on. It begins at `newDayAt`, so closing after midnight still belongs to the evening before. */
+export function workingDay(newDayAt: string, now: Date): { day: string; from: Date; to: Date } {
+  const late = minutes(clockMinutes(newDayAt)!);
+  const day = shopDay(addMs(now, -late));
+  const { from, to } = dayRange(day)!;
+  return { day, from: addMs(from, late), to: addMs(to, late) };
+}
+
+/** When the clock at the shop shows `time` during this working day. */
+export function atClock(newDayAt: string, day: string, time: string): Date {
+  const [begin, at] = [clockMinutes(newDayAt)!, clockMinutes(time)!];
+  return addMs(dayRange(day)!.from, minutes(at) + (at < begin ? DAY_MS : 0));
+}
+
 export function addMs(at: Date, ms: number): Date {
   return new Date(at.getTime() + ms);
 }

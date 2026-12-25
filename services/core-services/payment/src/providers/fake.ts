@@ -18,6 +18,7 @@ export function fakeProvider(secret: string, account: BankAccount): Provider {
       return { payload: vietQr(account, amountVnd, note), note, providerOrder: null, providerId: null };
     },
     answer: (stored) => stored,
+    reach: async () => true,
     read(headers, body) {
       if (!sameText(String(headers[FAKE_SIGNATURE_HEADER] ?? ""), signFake(secret, body))) throw new BadSignature();
       const list = parseReport(body).transactions;
