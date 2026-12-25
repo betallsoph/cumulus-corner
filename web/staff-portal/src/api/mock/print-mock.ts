@@ -216,7 +216,7 @@ export function createMockPrintApi(options: { scenario?: string } = {}): PrintAp
 
     if (scenario === "all-stuck") {
       REASONS.forEach((reason, i) => {
-        add(i % 3 === 1 ? "extra" : "package", (i % 2) + 1, (i % 3) + 1, {
+        add(i % 3 === 1 ? "extra" : "package", (i % 2) + 1, reason === "unknown" ? 2 : (i % 3) + 1, {
           state: "stuck",
           reason,
           note: reason === "unknown" ? MOCK_UNSURE_NOTE : null,
