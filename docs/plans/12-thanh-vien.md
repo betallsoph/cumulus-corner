@@ -46,7 +46,7 @@ Tiệm luôn là bên gọi lên cloud, cloud không gọi ngược vào tiệm.
 ## 4. Khách đi qua những bước nào
 
 1. Chụp xong, màn cuối và tờ ảnh có mã QR của lần chụp đó.
-2. Khách quét, thấy ảnh của mình, kèm lời mời: "Đăng ký để giữ ảnh. Đủ 4 lần được in một tấm collection."
+2. Khách quét. Máy có app thì mở thẳng app ngay lần chụp đó; máy chưa có thì mở trang tải ảnh. App là chỗ tải ảnh chính, trang web giữ lại để mời khách qua app (PO chốt 25/12). Khách thấy ảnh của mình, kèm lời mời: "Đăng ký để giữ ảnh. Đủ 4 lần được in một tấm collection."
 3. Khách đăng ký bằng số điện thoại, nhập mã xác thực, bấm đồng ý cho giữ ảnh. Làm trong app, hoặc ngay ở ô đăng ký trên trang tải ảnh. Nhờ ô này mà khách Android vẫn được đếm và giữ ảnh trong lúc chờ app Android.
 4. Lần chụp đó tự vô tài khoản. Những lần trước **còn trong 30 ngày** mà mua vé bằng đúng số đó cũng tự vô theo.
 5. Lần sau tới chụp, khai số điện thoại lúc mua vé là tự đếm. Quên khai thì quét mã QR là được.

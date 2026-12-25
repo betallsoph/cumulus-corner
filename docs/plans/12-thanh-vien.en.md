@@ -46,7 +46,7 @@ The shop always calls the cloud; the cloud never calls into the shop. Without in
 ## 4. The steps a customer goes through
 
 1. After the shoot, the last screen and the print carry the QR code of that visit.
-2. The customer scans it and sees their photos, with an invitation: "Sign up to keep your photos. After 4 visits you get a collection print."
+2. The customer scans it. A phone with the app opens the app at that visit; a phone without it opens the download page. The app is the main place to get photos, and the page stays to invite customers there (decided by the PO on 25/12). They see their photos, with an invitation: "Sign up to keep your photos. After 4 visits you get a collection print."
 3. They sign up with their phone number, type the code they receive, and agree to photos being kept. This happens in the app, or right in a sign-up box on the download page. That box lets Android customers be counted and keep their photos while the Android app does not exist yet.
 4. That visit joins the account by itself. Earlier visits that are **still within 30 days** and were bought with the same number join too.
 5. On the next visit, giving the phone number when buying the ticket is enough to be counted. If they forget, scanning the QR code does it.

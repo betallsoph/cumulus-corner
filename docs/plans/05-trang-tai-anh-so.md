@@ -41,7 +41,7 @@ Bản đầu chỉ có trang và hợp đồng API. Phần chạy phía sau trê
 | Đặt trang ở đâu trên cloud, tên miền | Đặt trên Cloudflare (PO chốt 23/12), chưa có tên miền. README chỉ ghi máy chủ web phải làm gì |
 | VietQR thật và báo tiền về | Cần tài khoản ngân hàng và cổng thanh toán (mục 8.2), chưa chốt |
 | Nút mở thẳng app ngân hàng | Đề xuất để sau: mỗi ngân hàng một kiểu link, cần thử trên máy thật |
-| Mời khách tải app iOS | Mục 14.1, làm sau khi có app |
+| Mời khách qua app | PO chốt 25/12: app là chỗ tải ảnh chính, trang này giữ lại để mời khách qua app. Làm khi có app. Đề xuất: trang vẫn cho tải ảnh đã mua như thường, thêm bản coi thử tờ ảnh chạy thành video và nút "Mở trong app"; vẫn một mã QR, máy có app thì mở thẳng app (docx mục 14.1) |
 
 ## 4. Đề xuất của Claude (chờ PO duyệt)
 
