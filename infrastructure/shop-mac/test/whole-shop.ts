@@ -6,6 +6,7 @@
  *
  * On a Mac it uses the real launchd and a disk image as the outer disk. On Linux `fake-launchctl` stands in, and a
  * folder of another file system. Takes the ports 8080, 7001 to 7004 and 5432, so nothing else may use them.
+ * The booth app may be in the second release: it comes with the update and goes with the way back.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -230,8 +231,14 @@ async function life(): Promise<void> {
   now("update, then go back");
   ok(path.join(v2, "shop"), ["install"]);
   assert.equal(await version(), name(v2));
+  if (existsSync(path.join(v2, "CumulusCorner.app"))) {
+    await until("the booth app", 30, () => pid("app"));
+    assert.match(readFileSync(path.join(visits, "../booth.json"), "utf8"), /http:\/\/127\.0\.0\.1:8080/);
+    console.log("the booth app of the release runs");
+  }
   ok(command, ["rollback"]);
   assert.equal(await version(), name(v1));
+  assert.equal(pid("app"), 0);
   assert.ok(!existsSync(path.join(shop, "releases", name(v2), "config")), "no keys in a release that does not run");
 
   now("a log that grew too large is emptied while the service goes on writing");

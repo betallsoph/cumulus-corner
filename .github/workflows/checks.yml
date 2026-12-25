@@ -283,7 +283,8 @@ jobs:
 
   # The scripts that install, back up and restore the shop's Mac: what needs no Mac.
   shop-mac-scripts:
-    runs-on: ubuntu-latest
+    # This image brings the programs of PostgreSQL 16. A newer pg_dump writes files the shop's version cannot read.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -310,10 +311,6 @@ jobs:
         run: shellcheck shop run.sh build-release.sh
       - name: npm ci
         run: npm ci
-      - name: PostgreSQL 16 programs
-        run: |
-          test -x /usr/lib/postgresql/16/bin/pg_dump || (sudo apt-get update && sudo apt-get install -y postgresql-client-16)
-          /usr/lib/postgresql/16/bin/pg_dump --version
       - name: types and tests, with a real backup and restore
         run: npm run check
 
@@ -336,11 +333,14 @@ jobs:
         run: |
           brew install postgresql@16 node@22
           echo "/opt/homebrew/opt/node@22/bin" >> "$GITHUB_PATH"
-      - name: two releases
+      - name: Use the same Xcode as the project (27.3)
         run: |
-          for version in ci-1 ci-2; do
-            VERSION=$version ./infrastructure/shop-mac/build-release.sh --without-app "$RUNNER_TEMP/releases"
-          done
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: two releases, the second one with the booth app
+        run: |
+          VERSION=ci-1 ./infrastructure/shop-mac/build-release.sh --without-app "$RUNNER_TEMP/releases"
+          VERSION=ci-2 ./infrastructure/shop-mac/build-release.sh "$RUNNER_TEMP/releases"
       - name: from the first install to the restore
         run: node infrastructure/shop-mac/test/whole-shop.ts "$RUNNER_TEMP/releases/cumulus-shop-ci-1.tar.gz" "$RUNNER_TEMP/releases/cumulus-shop-ci-2.tar.gz"
 
