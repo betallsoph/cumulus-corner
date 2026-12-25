@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "temporary-strip",
+  "version": 1,
+  "name": {
+    "vi": "Viền trắng, dải 4 ảnh",
+    "en": "White border, strip of 4"
+  },
+  "width": 1200,
+  "height": 1800,
+  "boxes": [
+    {"photo": 0, "x": 40, "y": 40, "width": 520, "height": 390},
+    {"photo": 1, "x": 40, "y": 450, "width": 520, "height": 390},
+    {"photo": 2, "x": 40, "y": 860, "width": 520, "height": 390},
+    {"photo": 3, "x": 40, "y": 1270, "width": 520, "height": 390},
+    {"photo": 0, "x": 640, "y": 40, "width": 520, "height": 390},
+    {"photo": 1, "x": 640, "y": 450, "width": 520, "height": 390},
+    {"photo": 2, "x": 640, "y": 860, "width": 520, "height": 390},
+    {"photo": 3, "x": 640, "y": 1270, "width": 520, "height": 390}
+  ],
+  "cuts": [600]
+}

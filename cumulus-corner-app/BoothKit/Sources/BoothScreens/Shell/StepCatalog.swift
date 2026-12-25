@@ -33,28 +33,32 @@ enum StepCatalog {
         }
     }
 
-    @ViewBuilder static func panel(_ flow: FlowModel) -> some View {
+    @ViewBuilder static func panel(
+        _ flow: FlowModel, _ pictures: BoothPictures
+    ) -> some View {
         switch flow.step {
         case .ticket: TicketPanel(flow: flow)
         case .frame: FramePanel(flow: flow)
         case .background: BackgroundPanel(flow: flow)
         case .character: CharacterPanel()
-        case .shoot: ShootPanel(flow: flow)
-        case .select: SelectPanel(flow: flow)
+        case .shoot: ShootPanel(flow: flow, pictures: pictures)
+        case .select: SelectPanel(flow: flow, pictures: pictures)
         case .addons: AddonsPanel(flow: flow)
         case .consent: ConsentPanel(flow: flow)
         case .done: DonePanel()
         }
     }
 
-    @ViewBuilder static func bigScreen(_ flow: FlowModel) -> some View {
+    @ViewBuilder static func bigScreen(
+        _ flow: FlowModel, _ pictures: BoothPictures, _ mirror: AnyView
+    ) -> some View {
         switch flow.step {
         case .ticket: TicketBig()
-        case .frame: FrameBig()
+        case .frame: FrameBig(flow: flow)
         case .background: BackgroundBig()
         case .character: CharacterBig()
-        case .shoot: ShootBig()
-        case .select: SelectBig(flow: flow)
+        case .shoot: ShootBig(flow: flow, pictures: pictures, mirror: mirror)
+        case .select: SelectBig(flow: flow, pictures: pictures)
         case .addons: AddonsBig(flow: flow)
         case .consent: ConsentBig()
         case .done: DoneBig()

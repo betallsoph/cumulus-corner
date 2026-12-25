@@ -5,7 +5,9 @@ import SwiftUI
 
 @main
 struct CumulusCornerApp: App {
-    @State private var flow = FlowModel()
+    @State private var studio = Studio.forThisLaunch()
+
+    private var flow: FlowModel { studio.flow }
 
     init() {
         // macOS remembers which windows were open last time. Opened in the background, the app
@@ -17,15 +19,27 @@ struct CumulusCornerApp: App {
     var body: some Scene {
         // The two default sizes fit side by side on a MacBook Air.
         Window(CommonText.bigWindow, id: "big") {
-            ScaledScreen(BigScreenView.size) { BigScreenView(flow: flow) }
-                .frame(minWidth: 480, minHeight: 270)
+            ScaledScreen(BigScreenView.size) {
+                BigScreenView(
+                    flow: flow, pictures: studio.pictures,
+                    mirror: MirrorView(studio: studio)
+                        .accessibilityElement()
+                        .accessibilityIdentifier("mirror"))
+            }
+            .frame(minWidth: 480, minHeight: 270)
+            .onChange(of: flow.isFirst) { studio.clear() }
+            .task(id: studio.cameraNeed) {
+                if studio.cameraNeed != nil { await studio.runCamera() }
+            }
+            .task(id: flow.choices.shoot.isBusy) { await studio.shoot() }
+            .task(id: studio.sheetNeed) { await studio.drawSheet() }
         }
         .defaultSize(width: 640, height: 360)
         .defaultPosition(.topLeading)
         .defaultLaunchBehavior(.presented)
 
         Window(CommonText.panelWindow, id: "panel") {
-            ScaledScreen(PanelView.size) { PanelView(flow: flow) }
+            ScaledScreen(PanelView.size) { PanelView(flow: flow, pictures: studio.pictures) }
                 .frame(minWidth: 640, minHeight: 480)
         }
         .defaultSize(width: 780, height: 585)
@@ -37,6 +51,7 @@ struct CumulusCornerApp: App {
                     Button(flow.journey.menuName(of: step)) { flow.jump(to: step) }
                 }
             }
+            CameraCommands(studio: studio)
         }
     }
 }

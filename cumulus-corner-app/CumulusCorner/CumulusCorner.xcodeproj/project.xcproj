@@ -43,6 +43,9 @@
       ],
       "package-product-members": [
         {
+          "product-name": "BoothCamera",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "BoothCore",
           "build-phase": { "build-phase": "frameworks" },
         }, {
@@ -50,6 +53,12 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "BoothScreens",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "BoothSheets",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "BoothStore",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],
