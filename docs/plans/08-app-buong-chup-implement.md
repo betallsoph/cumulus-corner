@@ -100,7 +100,8 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 - [x] Giành quyền Center Stage, tắt khi chụp.
 - [ ] Canh camera không ra hình: 2 giây thì mở lại, ba lần thì báo.
 - [x] Màn soi lật như gương; ảnh chụp lưu đúng chiều, lưu cả tấm gốc.
-- [ ] Tách nền bằng Vision, ghép nền bằng Core Image. Phần này nằm sau một khuôn chung để phần 2 thay bằng Metal 4.
+- [x] Tách nền bằng Vision, ghép cảnh bằng Metal 4, cho cả màn soi lẫn tấm ảnh. Ban đầu định ghép bằng Core Image rồi mới thay; bỏ bước đó vì khúc Metal 4 đã đo xong ở kế hoạch 10.
+- [x] Kho cảnh: ảnh trong thư mục `Scenes`, chưa có ảnh thì ba cảnh vẽ bằng code. Màn "Chọn nền" bày hình thu nhỏ, bấm cái nào màn lớn đổi liền cái đó.
 - [x] Khung nào trễ thì bỏ, không dồn lại.
 
 **Xong khi**: PO mở app trên Air M4 thấy mình trước nền mẫu, cửa sổ cài đặt hiện số hình mỗi giây.

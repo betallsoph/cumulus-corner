@@ -65,6 +65,9 @@ cumulus-corner-app/
 │   │   │   ├── Shared/                what every shader uses
 │   │   │   ├── Effects/               approved effects, one folder each
 │   │   │   └── Looks/                 color looks: several effects in a row (later)
+│   │   ├── BoothMatte/                finds the people in a picture, real and fake
+│   │   ├── BoothMirror/               joins camera, people and drawing: the mirror and the photo
+│   │   ├── BoothScenes/               the scenes customers choose from
 │   │   ├── BoothCamera/               real camera (the Mac's or an iPhone) and a fake one
 │   │   ├── BoothSheets/               composes the print from photos and a frame, draws the QR code
 │   │   ├── BoothStore/                files of every visit and its outbox; saved session (later)
@@ -91,9 +94,11 @@ Arrows go one way, top to bottom. No circles.
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, network, Metal. The live picture is handed in from outside |
 | `BoothRender` | nothing | interface, sessions |
 | `BoothMatte` | nothing | interface, camera, drawing. A picture goes in, the people come out |
+| `BoothMirror` | `BoothCamera`, `BoothMatte`, `BoothRender` | interface, sessions, files |
+| `BoothScenes` | `BoothCore` | interface, Metal |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` later also `BoothRender` | each other |
 | Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
-| `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte` | the booth app |
+| `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte`, `BoothMirror`, `BoothScenes` | the booth app |
 
 A part with a real and a fake version (camera, server, iPad) has both behind the same door. Only the file that starts the app picks one.
 
@@ -109,7 +114,8 @@ A part with a real and a fake version (camera, server, iPad) has both behind the
 | Change colors, fonts, buttons everywhere | `BoothDesign/` |
 | Try a new effect | `ShaderLab/Drafts/<Name>/` |
 | Bring a liked effect into the booth | move that folder to `BoothRender/Effects/` |
-| Add a frame, background, package, price | data files in `shared-contracts/`, no code |
+| Add a frame, package, price | data files in `shared-contracts/`, no code |
+| Add a scene | put a picture into the folder `Scenes` on the booth's Mac, no code |
 | Change timing rules or number of poses | `BoothCore/` |
 | Change a call to the shop server | `BoothServer/`, one file per contract |
 | Change when something is sent or sent again | `Shop/Sender.swift` in the app |
@@ -169,7 +175,7 @@ Measured on the MacBook Air M4 on 25/12: about 0.24 seconds from saving a file t
 |---|---|
 | Putting effects on the booth's mirror | Needs the camera; the PO looks at ShaderLab first |
 | Looks (effects in a row), switches | When the first effect is approved |
-| AI background removal in Metal 4 | Its own part (docx 5.9) |
+| A background removal model inside the Metal 4 commands | Its own part (docx 5.9). Since 26/12 the booth cuts people out with Vision and draws the scene with Metal 4 |
 | List of changes per version | Together with booth-agent, when versions start going to booths |
 
 ## 10. Living for ten years

@@ -17,6 +17,10 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change how shaders run on the GPU | `BoothKit/Sources/BoothRender/` |
 | Change how people sit in the scene: edge, shadow, light, color match | `BoothKit/Sources/BoothRender/Live/Live.metal` |
 | Change how people are cut out | `BoothKit/Sources/BoothMatte/` |
+| Add a scene | put a picture into the folder `Scenes`, see below |
+| Change how the scenes are read, or the three painted ones | `BoothKit/Sources/BoothScenes/` |
+| Change how camera, people and drawing are joined, for the mirror or for a photo | `BoothKit/Sources/BoothMirror/` |
+| Change when the mirror has a scene and when not | `CumulusCorner/CumulusCorner/SceneStage.swift` |
 | Change the measuring window | `ShaderLab/Sources/ShaderLab/Mirror/` |
 | Change the camera, real or fake, or how photos are taken | `BoothKit/Sources/BoothCamera/` |
 | Add a frame | drop a `.json` file into `BoothKit/Sources/BoothSheets/Layouts/`. `codes` is where the QR code goes |
@@ -41,13 +45,22 @@ Every folder in `BoothScreens/Steps/` has three files: `<Step>Panel.swift` is th
 4. Add the folder `BoothScreens/Steps/<Step>/` with its three files.
 5. Build. Xcode points at what is still missing in `Shell/StepCatalog.swift`.
 
+## Adding a scene
+
+1. Open the booth app once, then make the folder `Scenes` in `~/Library/Containers/com.theCumulusBrand.CumulusCorner/Data/Library/Application Support/`.
+2. Put JPEG, PNG or HEIC pictures in it. A wide picture with a long side of at least 2700 pixels prints sharp. The app cuts off what does not fit the frame.
+3. The file name is the name on the panel: `Đồi chè - Tea hill.jpg` has both languages, `Đồi chè.jpg` the same name in both. They come in the order of the file names; a number in front moves one ahead.
+4. The next customers see it, without starting the app again. Once there is a picture, the three painted scenes are gone.
+
+No real photo goes into this repository, because anybody can see it. On a Mac without Metal 4 the panel only offers the booth's own backdrop.
+
 ## Taking test photos
 
 1. Open the project `CumulusCorner` in Xcode and press Run. The first time macOS asks for the camera; allow it.
 2. To use an iPhone as the camera: sign it in to the same Apple Account as the Mac, lock its screen, and stand it still near the Mac with the back camera facing you. A cable is recommended.
 3. The "Camera" menu picks the camera. "Tự chọn" (automatic) takes an iPhone when there is one.
-4. Go to the screen "Chụp ảnh" and press "Chụp". Then pick photos; the big screen shows the sheet exactly as it will be printed.
-5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original photos and `sheet-1.png` at 1200 × 1800.
+4. Pick a scene on the screen "Chọn nền"; the big screen changes at once. Go to the screen "Chụp ảnh" and press "Chụp". Then pick photos; the big screen shows the sheet exactly as it will be printed.
+5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original `photo-1`, the one with the scene `photo-1-scene.jpg`, and `sheet-1.png` at 1200 × 1800.
 
 To run without opening a camera, add `-fakeCamera YES` under Arguments in the scheme in Xcode. Test photos are not deleted by themselves; delete them by hand in that folder.
 

@@ -19,7 +19,7 @@ Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai b�
 
 Làm xong phần 1 thì đi được trọn một phiên trên máy Mac: nhập mã vé, chọn khung và nền, chụp có đếm ngược, chọn ảnh vào khung, mua thêm, trả lời câu hỏi chiếu TV, rồi màn hình mời ra quầy. Kết quả là các tệp ảnh sẵn sàng đem in, nằm trên ổ cứng của máy buồng.
 
-Phần hình làm đơn giản trước: hình từ camera lên màn, tách nền bằng công cụ có sẵn của Apple. Nền có thể chưa mượt, viền tóc có thể chưa đẹp. Phần 2 thay khúc này bằng Metal 4 mà không phải sửa các bước khách bấm.
+Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép người vô cảnh bằng Metal 4 (từ 26/12, lấy nguyên phần đã đo ở kế hoạch 10). Màn soi và tấm ảnh đi qua cùng một khúc ghép, nên khách thấy sao thì in ra vậy. Máy không có Metal 4 thì chỉ có phông của buồng.
 
 ## 2. Những gì đã chốt
 
@@ -91,7 +91,8 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - Một mẫu khung gồm hai thứ trong `shared-contracts/layout/`: tệp tọa độ (cỡ tờ, vị trí và số ô, chỗ để chữ, chỗ để mã QR, vùng an toàn để khỏi bị xén mép) và tệp hình phủ lên trên, nền trong suốt, 1200 × 1800. Mẫu mấy ô cũng được, app không cố định số ô.
 - PO thiết kế xong một mẫu thì bỏ hai tệp vào thư mục là có, không phải sửa code. Nằm ngang hay đứng ghi trong tệp tọa độ.
 - Mã QR tải ảnh nằm trên từng dải, đúng chỗ tệp tọa độ đã chừa (`codes`, rộng từ 22 mm, để riêng phần mã không bao giờ dưới 15 mm). Tiệm chưa có trang tải ảnh thì chỗ đó để trắng, không bao giờ in mã giả.
-- Nền của phần 1: "giữ nguyên phông buồng" và ba nền mẫu vẽ bằng màu. Ảnh phong cảnh của PO bỏ vào thư mục nền là hiện lên, không phải sửa code.
+- Nền của phần 1: "phông của buồng" và ba cảnh mẫu vẽ bằng code. Ảnh phong cảnh của PO bỏ vào thư mục `Scenes` trên máy buồng là hiện lên từ lượt khách kế tiếp, không phải sửa code; có ảnh thật thì ba cảnh mẫu tự nhường chỗ. Cách làm ở [`README.md`](../../cumulus-corner-app/docs/README.md).
+- Ảnh nào có cảnh thì lưu hai tệp: tấm gốc y như camera cho, và tấm đã ghép cảnh. Tờ in và ảnh số gửi khách dùng tấm đã ghép. Ghép hỏng thì vẫn giữ tấm gốc cho khách chọn, không mất kiểu chụp.
 
 ## 6. Ai giữ cái gì
 

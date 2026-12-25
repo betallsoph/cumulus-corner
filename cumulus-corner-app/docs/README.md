@@ -17,6 +17,10 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Sửa cách chạy shader trên GPU | `BoothKit/Sources/BoothRender/` |
 | Sửa cách ghép người vô cảnh: viền, bóng, ánh sáng, hợp màu | `BoothKit/Sources/BoothRender/Live/Live.metal` |
 | Đổi cách tách người khỏi nền | `BoothKit/Sources/BoothMatte/` |
+| Thêm một cảnh nền | bỏ ảnh vào thư mục `Scenes`, xem mục dưới |
+| Sửa cách đọc kho cảnh, hay ba cảnh vẽ sẵn | `BoothKit/Sources/BoothScenes/` |
+| Sửa cách nối camera, tách người và vẽ hình, cho màn soi hay cho tấm ảnh | `BoothKit/Sources/BoothMirror/` |
+| Sửa lúc nào màn soi có cảnh, lúc nào không | `CumulusCorner/CumulusCorner/SceneStage.swift` |
 | Sửa màn đo máy | `ShaderLab/Sources/ShaderLab/Mirror/` |
 | Đổi camera, thật hay giả; cách chụp ảnh | `BoothKit/Sources/BoothCamera/` |
 | Thêm một mẫu khung | bỏ một tệp `.json` vào `BoothKit/Sources/BoothSheets/Layouts/`. `codes` là chỗ để mã QR |
@@ -41,13 +45,22 @@ Mỗi thư mục trong `BoothScreens/Steps/` có ba file: `<Bước>Panel.swift`
 4. Thêm thư mục `BoothScreens/Steps/<Bước>/` với ba file.
 5. Bấm build. Xcode chỉ ra những chỗ còn thiếu trong `Shell/StepCatalog.swift`.
 
+## Thêm cảnh nền
+
+1. Mở app buồng một lần, rồi tạo thư mục `Scenes` trong `~/Library/Containers/com.theCumulusBrand.CumulusCorner/Data/Library/Application Support/`.
+2. Bỏ ảnh JPEG, PNG hay HEIC vào đó. Ảnh ngang, cạnh dài từ 2700 điểm ảnh thì in mới nét. App tự cắt phần thừa cho vừa khung.
+3. Tên tệp là tên hiện trên bảng bấm: `Đồi chè - Tea hill.jpg` có đủ hai thứ tiếng, `Đồi chè.jpg` thì hai thứ tiếng cùng một tên. Thứ tự theo tên tệp, muốn xếp trước thì thêm số ở đầu.
+4. Khách kế tiếp là thấy cảnh mới, không cần mở lại app. Có ảnh rồi thì ba cảnh vẽ sẵn không hiện nữa.
+
+Không bỏ ảnh thật vào repo này, vì ai cũng xem được. Máy không có Metal 4 thì bảng bấm chỉ có phông của buồng.
+
 ## Chụp thử
 
 1. Mở project `CumulusCorner` trong Xcode, bấm Run. Lần đầu macOS hỏi quyền dùng camera, cho phép.
 2. Muốn lấy iPhone làm camera: iPhone đăng nhập chung tài khoản Apple với Mac, khóa màn hình, để đứng yên gần Mac, camera sau quay về phía mình. Nên cắm dây.
 3. Menu "Camera" cho chọn camera nào. Để "Tự chọn" thì có iPhone là lấy iPhone.
-4. Đi tới màn "Chụp ảnh", bấm "Chụp". Sau đó chọn ảnh, màn lớn hiện tờ ảnh đúng như sẽ in.
-5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc và `sheet-1.png` cỡ 1200 × 1800.
+4. Chọn cảnh ở màn "Chọn nền", màn lớn đổi liền. Đi tới màn "Chụp ảnh", bấm "Chụp". Sau đó chọn ảnh, màn lớn hiện tờ ảnh đúng như sẽ in.
+5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc `photo-1`, ảnh có cảnh `photo-1-scene.jpg` và `sheet-1.png` cỡ 1200 × 1800.
 
 Muốn chạy mà không mở camera: thêm `-fakeCamera YES` vào phần Arguments của scheme trong Xcode. Ảnh chụp thử không tự xóa, xóa tay trong thư mục đó.
 

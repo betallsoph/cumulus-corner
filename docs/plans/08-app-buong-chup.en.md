@@ -19,7 +19,7 @@ Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two vers
 
 When part 1 is done, a whole session runs on the Mac: type the ticket code, pick a frame and a background, shoot with a countdown, place photos into the frame, buy extras, answer the TV questions, then see the screen that sends the customer to the counter. The result is print-ready image files on the booth machine's disk.
 
-The picture side starts simple: camera to screen, with the person cut out by Apple's built-in tools. The background may not be smooth yet and hair edges may not look good. Part 2 replaces this piece with Metal 4 without touching the customer steps.
+The picture side: people are cut out by Apple's built-in tools and put into the scene with Metal 4 (since 26/12, the same steps that were measured in plan 10). The mirror and the photo go through the same steps, so what customers see is what is printed. A Mac without Metal 4 only offers the booth's own backdrop.
 
 ## 2. What is decided
 
@@ -91,7 +91,8 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 - A template is two things in `shared-contracts/layout/`: a coordinate file (sheet size, position and number of slots, text area, QR area, safe area against edge trimming) and an overlay image with a transparent background, 1200 × 1800. Any number of slots works; the app does not fix it.
 - When the PO finishes a template, dropping the two files into the folder is enough, with no code change. Landscape or portrait is stated in the coordinate file.
 - The download QR stands on every strip, where the coordinate file reserves a place for it (`codes`, at least 22 mm wide, so the code itself is never under 15 mm). As long as the shop has no download page the place stays white; a fake code is never printed.
-- Part 1 backgrounds: "keep the booth backdrop" and three sample backgrounds drawn with color. Dropping the PO's landscape photos into the background folder makes them appear, with no code change.
+- Part 1 backgrounds: "the booth's own backdrop" and three sample scenes painted in code. The PO's landscape photos appear from the next visit on once they are in the `Scenes` folder on the booth's Mac, with no code change; the painted ones then make room. How to do it is in [`README.en.md`](../../cumulus-corner-app/docs/README.en.md).
+- A photo with a scene is kept as two files: the original exactly as the camera gave it, and the one with the scene. The sheet and the customer's digital copy use the second. Should that step fail, the original is what the customers choose from, and no shot is lost.
 
 ## 6. Who holds what
 

@@ -100,7 +100,8 @@ Done early because a shop with one booth needs these two things first (docx sect
 - [x] Take control of Center Stage, off while shooting.
 - [ ] Watch for a camera that sends no picture: restart after 2 seconds, report after three failures.
 - [x] The mirror picture is flipped; saved photos have the true direction, and the original is saved too.
-- [ ] Cut the person out with Vision, add the background with Core Image. This sits behind one shared interface so part 2 can replace it with Metal 4.
+- [x] Cut the person out with Vision, put them into the scene with Metal 4, for the mirror and for the photo. The first idea was Core Image now and Metal 4 later; that step was dropped because the Metal 4 part was already measured in plan 10.
+- [x] The scenes: pictures in the folder `Scenes`, or three painted ones while there are none. The screen "Chọn nền" (choose a background) shows small pictures, and the big screen changes as soon as one is pressed.
 - [x] Late frames are dropped, never queued.
 
 **Done when**: the PO opens the app on the Air M4 and sees themselves in front of a sample background, and the settings window shows pictures per second.
