@@ -1,0 +1,35 @@
+{
+  "shop": { "code": "DL01", "name": "Cumulus Corner Đà Lạt", "orderCodePrefix": "DL1" },
+  "booth": { "number": 1, "downloadPage": null },
+  "backup": { "disk": "CumulusBackup", "time": "21:30", "keepDays": 14, "keepPhotoDays": 30 },
+  "payment": {
+    "bank": { "account": { "bin": "970422", "accountNumber": "0000000000" } },
+    "discrepancyThresholdVnd": 10000,
+    "reportRecipients": ["Area Manager (sample)", "Shop Owner (sample)"]
+  },
+  "media": { "watermark": { "text": "Cumulus Corner" } },
+  "print": {
+    "printers": [
+      {
+        "id": "l8050-1",
+        "name": "Máy in 1",
+        "address": "ipp://localhost:631/printers/L8050_1",
+        "trayCapacity": 20,
+        "paperLowAt": 2,
+        "options": {
+          "media-col": {
+            "media-size": { "x-dimension": 10160, "y-dimension": 15240 },
+            "media-top-margin": 0,
+            "media-bottom-margin": 0,
+            "media-left-margin": 0,
+            "media-right-margin": 0,
+            "media-type": "photographic-glossy"
+          },
+          "print-quality": 5,
+          "print-color-mode": "color",
+          "print-scaling": "none"
+        }
+      }
+    ]
+  }
+}
