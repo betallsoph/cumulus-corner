@@ -1,0 +1,48 @@
+# For one question only, removed right after: why does BoothMatteTests sometimes crash?
+name: try matte
+on:
+  push:
+    branches: [booth-scenes]
+    paths: [.github/workflows/try-matte.yml]
+jobs:
+  try:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: cumulus-corner-app/BoothKit
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - run: swift build --build-tests 2>&1 | tail -3
+      - run: |
+          try() {
+            local bad=0
+            for i in $(seq 30); do
+              swift test --skip-build --filter BoothMatteTests "$@" > "/tmp/run-$i.log" 2>&1 || { bad=$((bad + 1)); grep -aoE 'unexpected signal.*|✘.*' "/tmp/run-$i.log" | head -2; }
+            done
+            echo "RESULT $*: $bad of 30 failed"
+          }
+          try --parallel
+          try --no-parallel
+      - if: always()
+        run: |
+          ls -la ~/Library/Logs/DiagnosticReports | tail -5
+          for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips | head -3); do
+            echo "=== $report"
+            python3 - "$report" <<'PY'
+          import json, sys
+          text = open(sys.argv[1]).read().split("\n", 1)[1]
+          data = json.loads(text)
+          images = data["usedImages"]
+          print(data.get("exception"), data.get("termination"))
+          for number, thread in enumerate(data["threads"]):
+              name = thread.get("name") or thread.get("queue") or ""
+              if thread.get("triggered") or "ision" in str(thread)[:3000]:
+                  print("thread", number, name, "CRASHED" if thread.get("triggered") else "")
+                  for frame in thread["frames"][:22 if thread.get("triggered") else 8]:
+                      print("   ", images[frame["imageIndex"]].get("name"), frame.get("symbol"), frame.get("imageOffset"))
+          PY
+          done
