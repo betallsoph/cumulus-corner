@@ -121,7 +121,11 @@ final class MirrorModel {
             try await loop.run(feed.frames)
         } catch {
             // Stopping on purpose may end in an error too.
-            if !Task.isCancelled { problem = LabText.explain(error) }
+            if !Task.isCancelled {
+                problem = LabText.explain(error)
+                // Whatever broke, the next start gets a fresh one.
+                path = nil
+            }
         }
         await source.stop()
     }
