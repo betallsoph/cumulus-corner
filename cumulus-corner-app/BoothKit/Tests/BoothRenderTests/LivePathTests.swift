@@ -150,6 +150,19 @@ struct LivePathTests {
         #expect(abs(color.x - color.y) < 0.02 && abs(color.y - color.z) < 0.02)
     }
 
+    @Test func aSceneChangedWhileDrawingStillLightsTheEdge() async throws {
+        let path = try LivePath(scene: greenScene())
+        let input = try input()
+        async let drawing = path.draw(input, look: plain)
+        try await path.setScene(greenScene())
+        _ = try await drawing
+        var look = plain
+        look.rim = 1
+        _ = try await path.draw(input, look: look)
+        // The light comes from the small copies of the new scene.
+        #expect(pixel(try await path.picture(), 0.497).y > 0.3)
+    }
+
     @Test func aHundredPicturesInARow() async throws {
         let path = try LivePath(scene: greenScene())
         let input = try input()

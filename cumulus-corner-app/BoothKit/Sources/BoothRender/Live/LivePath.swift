@@ -177,6 +177,11 @@ public actor LivePath {
         guard !isDrawing else { throw RenderError.gpu("busy") }
         isDrawing = true
         defer { isDrawing = false }
+        // Both may be replaced while this picture waits for the GPU, which does not hold on to
+        // what it uses.
+        let (scene, effects) = (scene, effects)
+        let needsCopies = sceneNeedsCopies
+        sceneNeedsCopies = false
 
         let luma = try plane(0, of: input.picture, format: .r8Unorm)
         let chroma = try plane(1, of: input.picture, format: .rg8Unorm)
@@ -199,7 +204,7 @@ public actor LivePath {
         }
         try stage(.copies) { encoder in
             encoder.generateMipmaps(texture: people)
-            if sceneNeedsCopies { encoder.generateMipmaps(texture: scene.texture) }
+            if needsCopies { encoder.generateMipmaps(texture: scene.texture) }
         }
         try stage(.compose) { encoder in
             run(compose, [people, scene.texture, first], encoder)
@@ -236,8 +241,7 @@ public actor LivePath {
             }
         }
         try await commitAndWait(showing: drawable)
-        withExtendedLifetime((luma, chroma, mask)) {}
-        sceneNeedsCopies = false
+        withExtendedLifetime((luma, chroma, mask, scene, effects)) {}
         return try report()
     }
 
