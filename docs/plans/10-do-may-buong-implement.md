@@ -8,40 +8,38 @@ Tệp này ghi các bước làm bản đo, theo thứ tự. Mỗi ô là một 
 
 Đầu mỗi giai đoạn: mở [`apple-docs.md`](../../cumulus-corner-app/docs/apple-docs.md), đọc lại các trang liên quan coi Apple có đổi gì không, ghi ngày đọc rồi mới viết code.
 
-**Chờ PO gật** ba câu ở mục 10 của kế hoạch rồi mới bắt đầu.
+PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 
 ---
 
-## Giai đoạn 1. Chuẩn bị mô hình (làm trên cloud, không cần máy Mac)
+## Giai đoạn 1. Viết code (làm trên cloud, máy Mac của GitHub dựng thử)
 
-- [ ] Tải ba mô hình từ trang chính thức, đọc tệp LICENSE đi kèm, ghi tên, nguồn, giấy phép, mã SHA-256 vào `cumulus-corner-app/models/README.md`. Tệp mô hình nằm ngoài git.
-- [ ] Đổi MODNet và Robust Video Matting sang Core ML ở cỡ cố định, số 16 bit. Thử hai cỡ vào: 512 và 768 điểm ảnh.
-- [ ] So kết quả bản gốc với bản đã đổi trên cùng vài ảnh vẽ sẵn, lệch quá 1 phần trăm thì coi lại.
-
-## Giai đoạn 2. Thấy mình trong cảnh nền (trên máy Mac)
-
-- [ ] Ghi rõ bản ngôn ngữ shader (4.1) trong khối chạy shader, kèm bài kiểm.
-- [ ] Dời phần camera từ nhánh đang cất vào khối `BoothCamera`. ShaderLab chọn được nguồn hình là camera, xin quyền camera đàng hoàng.
-- [ ] Khối `BoothMatte` với bản Vision trước.
-- [ ] Khúc ghép trong `BoothRender`: cảnh nền, người, viền. Thanh kéo cho độ mềm viền và khớp màu.
+- [ ] Ghi rõ bản ngôn ngữ shader (4.1) trong khối chạy shader.
+- [ ] Dời phần camera từ nhánh đang cất vào khối `BoothCamera`.
+- [ ] Khối `BoothMatte` với một cửa chung và bản Vision ba mức.
+- [ ] Khúc ghép trong `BoothRender`: cảnh nền, bóng, người, viền sáng, khớp màu.
+- [ ] Phóng lên 5120 × 2880 bằng MetalFX.
+- [ ] ShaderLab có thêm màn "Soi gương": camera, chọn mức Vision, thanh kéo, nút "Đo 2 phút" và "Đo 20 phút" ghi tệp số theo mục 5 của kế hoạch.
 - [ ] Bài kiểm dùng camera giả phát ảnh vẽ, không cần người đứng trước máy.
 
-**Xong khi**: PO đứng trước máy, thấy mình trong cảnh nền, cử động mượt.
+**Xong khi**: GitHub chạy xanh. Máy Mac của GitHub không có GPU chạy Metal 4 nên chưa kiểm được hình ra đúng hay chưa.
 
-## Giai đoạn 3. Mô hình chạy trong Metal 4
+## Giai đoạn 2. Chạy trên máy Mac của PO
 
-- [ ] Coi máy của PO có `metal-package-builder` chưa, và gói Metal có nạp được lúc app đang chạy không. Cần tải thêm Metal Toolchain thì hỏi PO trước.
-- [ ] Đổi mô hình sang gói Metal bằng `metal-package-builder`, chạy trong chuỗi lệnh Metal 4. Không đổi được hay chạy sai thì ghi lại lý do và đo tạm bằng Core ML.
-- [ ] Chạy cùng mô hình đó bằng Core AI, so tốc độ và độ trễ với đường Metal 4.
-- [ ] Nút đổi qua lại giữa Vision, MODNet, Robust Video Matting ngay lúc đang soi.
-- [ ] Mỗi mô hình đo 2 phút, ra bảng so. PO nhìn viền rồi chọn.
+- [ ] Chạy hết bài kiểm, kể cả bài vẽ hình mà GitHub bỏ qua, sửa cho đúng rồi mới gộp.
+- [ ] PO cho phép camera, đứng trước máy, thấy mình trong cảnh nền, cử động mượt.
+- [ ] Đo ba mức Vision, mỗi mức 2 phút. PO nhìn viền tóc, tay, kính rồi chọn một mức.
 
-## Giai đoạn 4. Đủ bộ rồi đo 20 phút
+## Giai đoạn 3. Chỉ làm khi viền của Vision không đẹp
 
-- [ ] Đoán độ sâu 1 trên 3 khung, tô sáng theo độ sâu, bóng, viền sáng.
-- [ ] Phóng lên 5120 × 2880.
-- [ ] Nút "Đo 20 phút", ghi tệp số theo mục 5 của kế hoạch.
-- [ ] Chạy hai lần trên MacBook Air M4.
+- [ ] Hỏi PO trước khi tải mô hình. Đọc tệp LICENSE đi kèm, ghi tên, nguồn, giấy phép, mã SHA-256 vào `cumulus-corner-app/models/README.md`. Tệp mô hình nằm ngoài git.
+- [ ] Coi máy của PO có `metal-package-builder` chưa. Cần tải thêm Metal Toolchain thì hỏi PO trước.
+- [ ] Đổi mô hình, chạy trong chuỗi lệnh Metal 4, so với chạy bằng Core AI.
+- [ ] Thêm đoán độ sâu 1 trên 3 khung và tô sáng theo độ sâu.
+
+## Giai đoạn 4. Đo 20 phút
+
+- [ ] Chạy hai lần trên MacBook Air M4, mỗi lần 20 phút, theo điều kiện ở mục 5 của kế hoạch.
 
 ## Giai đoạn 5. Kết luận
 

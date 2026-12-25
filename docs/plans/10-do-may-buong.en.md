@@ -5,7 +5,7 @@ This file says how to measure on the MacBook Air M4 how strong a booth's machine
 Vietnamese version: [`10-do-may-buong.md`](10-do-may-buong.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source: `docs/cumulus-plan-context-global.docx`, sections 3.4 (which work runs on which block), 3.10 (the Air as test machine), 5.9 (Metal 4).
-- Status: **this whole file is Claude's proposal, waiting for the PO's yes.** At noon on 25/12 the PO asked whether we already know which machine is needed. Answer: no. Only three color effects were measured, the lightest part.
+- Status: **the PO chose on 25/12: measure with Vision, which is already in the Mac, and download no model. Only if the edges are not good enough do we look further.** The other details in this file are Claude's proposal.
 
 ---
 
@@ -34,14 +34,14 @@ Camera pictures are not saved and not sent anywhere. The result file holds only 
 
 1. Camera at 1552 × 1552, 30 pictures a second, straight to the GPU.
 2. Separate people from the background, every picture.
-3. Estimate depth, 1 in 3 pictures.
-4. Composite: scene, shadow, people, rim light, color match, light by depth.
+3. Estimate depth, 1 in 3 pictures. **Not in this round**, because it needs a downloaded model.
+4. Composite: scene, shadow, people, rim light, color match, light by depth (waits for step 3).
 5. Color grade, film grain, dark corners (the three effects we have).
 6. Scale to 5120 × 2880, the size of a Studio Display. The Air's screen is smaller, so this is drawn to memory and scaled down to show.
 
 ## 4. Background removal models
 
-Apple's Vision is a closed box, used as the yardstick. Anything else must allow business use.
+**This round uses Vision only** (the PO's choice of 25/12). The table is kept for later: if Vision's edges are not good enough, the next one is chosen from it.
 
 | Model | License | Good at | Bad at |
 |---|---|---|---|
@@ -52,11 +52,11 @@ Apple's Vision is a closed box, used as the yardstick. Anything else must allow 
 | MatAnyone 2 | S-Lab license, unclear for business use | very clean edges | needs the person marked in the first picture, the official version runs offline. Dropped |
 | BiRefNet, portrait version | MIT | sharp down to single hairs | too heavy for every picture. Kept in mind for printing |
 
-**Proposal: measure three**: Vision as the yardstick, MODNet, Robust Video Matting. Robust Video Matting is measured only to learn how calm the edge can be; using it for real needs the PO's decision on the license. BackgroundMattingV2 is tried later if the edges of the three are not good enough.
+Vision has three levels: fast, balanced, accurate. All three are measured. If accurate is still not good enough, the proposal is to try MODNet next, then Robust Video Matting (using it for real needs the PO's decision on the license), then BackgroundMattingV2.
 
-Depth: Depth Anything V2 small, Apache 2.0, with a Core ML version from Apple (24.6 ms on M3 Max, 32.8 ms on M1 Max, on the Neural Engine).
+Depth, later: Depth Anything V2 small, Apache 2.0, with a Core ML version from Apple (24.6 ms on M3 Max, 32.8 ms on M1 Max, on the Neural Engine).
 
-There are two ways to run a model, and both are measured:
+When we get to a model of our own there are two ways to run it, and both will be measured:
 
 - **Inside the Metal 4 command chain** (as the docx has it): convert the Core ML model to a Metal package and run it between the drawing stages, without waiting for the CPU. Apple states that the system **chooses by itself** between GPU and Neural Engine for each model; no setting to choose it was found.
 - **Core AI**, new in macOS 27: lets us choose where a model runs and has its own inspection tools. But it takes the older Metal command queue (`MTLCommandQueue`), and no document was found that says it takes the Metal 4 queue, so joining it to our chain may cost one extra wait.
@@ -72,7 +72,7 @@ One line per second, summarised at minutes 1, 5, 10 and 20:
 - The heat level macOS reports (nominal, fair, serious, critical).
 - Memory in use.
 
-Each background removal model runs once for 2 minutes to compare. Only the chosen one runs the full 20 minutes. Hair, hands and glasses are judged by the PO's eyes.
+Each Vision level runs once for 2 minutes to compare. Only the chosen one runs the full 20 minutes. Hair, hands and glasses are judged by the PO's eyes.
 
 Conditions: on the charger, other apps closed, full screen brightness, on a hard table, room temperature written down. Run twice; if the two differ a lot, run a third time.
 
@@ -80,7 +80,7 @@ Conditions: on the charger, other apps closed, full screen brightness, on a hard
 
 | The Air M4 on part A | Means |
 |---|---|
-| A steady 30 for all 20 minutes | The mirror is no reason to buy a big machine. An M5 Max is certainly more than enough, a Mac mini M6 very likely enough too. Choose by part B |
+| A steady 30 for all 20 minutes, with time left for depth | The mirror is no reason to buy a big machine. An M5 Max is certainly more than enough, a Mac mini M6 very likely enough too. Choose by part B |
 | 30 at first, then drops with heat | Expected of an Air, which has no fan; the Mac mini and Mac Studio have one. Use the numbers from before it got hot |
 | Below 30 from the start | Find the stage that eats most, make it lighter, measure again. Only when nothing helps think of a bigger machine |
 
@@ -107,9 +107,9 @@ The booth app is not touched, nothing is printed, no photo is saved, no AI chara
 
 ## 10. Questions for the PO
 
-1. May this measurement be built?
-2. May three models be downloaded: MODNet, Robust Video Matting, Depth Anything V2 small? All from the authors' or Apple's official pages.
-3. A scene to test with: do you have a landscape photo of Đà Lạt you took yourself, at least 3000 pixels wide? If not, a drawn scene will do for now.
+1. A scene to test with: do you have a landscape photo of Đà Lạt you took yourself, at least 3000 pixels wide? If not, a scene drawn in code will do for now.
+
+Answered on 25/12: build the measurement, use Vision first, download no model yet.
 
 ## 11. What Apple's documentation, read on 25/12, changes in this plan
 
