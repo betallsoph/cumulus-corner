@@ -41,7 +41,7 @@ Bản tiếng Anh: [`13-in-anh.en.md`](13-in-anh.en.md). Hai bản khớp từng
 | Đợi tiền của phần in thêm | Chương trình này không biết chuyện tiền. Đơn mua thêm thu tiền xong thì buồng mới gửi hình |
 | Vạch cắt và cắt giấy | App vẽ sẵn vạch cắt vào hình. L8050 không có dao cắt; sau này có máy DNP thì cắt là thêm một tùy chọn trong cài đặt |
 | Tờ kiểm tra đầu phun mỗi sáng | Tạm thời bấm ngay trên máy in |
-| Tự chạy khi bật máy Mac | Làm lúc cài máy Mac mini |
+| Tự chạy khi bật máy Mac | Nằm ở kế hoạch 15 |
 
 ## 4. Hàng đợi nằm ở đâu (đề xuất)
 

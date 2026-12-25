@@ -41,7 +41,7 @@ Vietnamese version: [`13-in-anh.md`](13-in-anh.md). The two versions match secti
 | Waiting for the money of an extra print | This program does not know about money. The booth sends the extra picture after the add-on order is collected |
 | Cut lines and cutting | The app draws the cut lines into the picture. The L8050 has no cutter; for a DNP later, cutting is one more option in the settings |
 | The nozzle check every morning | Done on the printer itself for now |
-| Starting with the Mac | A step for when the Mac mini is set up |
+| Starting with the Mac | In plan 15 |
 
 ## 4. Where the queue lives (proposed)
 
