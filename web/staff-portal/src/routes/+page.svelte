@@ -33,6 +33,7 @@
   import ShiftBar from "../components/ShiftBar.svelte";
   import TodaysShifts from "../components/TodaysShifts.svelte";
   import TopBar from "../components/TopBar.svelte";
+  import TransferDialog from "../components/TransferDialog.svelte";
   import MockPanel from "../api/mock/Panel.svelte";
   import MockBanner from "../api/mock/MockBanner.svelte";
   import type { StatusFilter } from "../orders.ts";
@@ -74,6 +75,8 @@
   let pendingPayment = $state<UnmatchedPayment | null>(null);
   let resetDevice = $state<DeviceStatus | null>(null);
   let manualOpen = $state(false);
+  /** The hand-sold transfer whose QR code is on screen. */
+  let transferId = $state<string | null>(null);
   let handover = $state<Handover | null>(null);
   let openShiftDlg = $state(false);
   let closeShiftDlg = $state(false);
@@ -84,6 +87,8 @@
   const selectedOrder = $derived(
     board.orders.find((o) => o.id === selectedId) ?? null,
   );
+
+  const transferOrder = $derived(board.orders.find((o) => o.id === transferId) ?? null);
 
   const needsIds = $derived(needsActionSort(board.orders).map((o) => o.id));
   const hasOpenShift = $derived(board.shiftState.shift?.status === "open");
@@ -138,7 +143,7 @@
     const stopShortcuts = attachShortcuts({
       focusSearch: () => searchRef?.focus(),
       openManual: () => {
-        if (hasOpenShift) manualOpen = true;
+        manualOpen = true;
       },
       moveSelection: (delta) => {
         if (needsIds.length === 0) return;
@@ -159,6 +164,7 @@
         pendingAddon = null;
         pendingPayment = null;
         manualOpen = false;
+        transferId = null;
         handover = null;
         resetDevice = null;
         openShiftDlg = false;
@@ -194,7 +200,6 @@
       status={board.status}
       connected={board.connected}
       lastUpdateIso={board.lastUpdateAt?.toISOString() ?? null}
-      {hasOpenShift}
       onManual={() => {
         manualOpen = true;
       }}
@@ -259,7 +264,8 @@
           {hasOpenShift}
           onAction={(order, action) => {
             if (action === "confirmCash" && !hasOpenShift) return;
-            pending = { order, action };
+            if (action === "showQr") transferId = order.id;
+            else pending = { order, action };
           }}
         />
       </div>
@@ -274,6 +280,35 @@
       <TodaysShifts shifts={board.shiftsToday} />
     </div>
 
+    {#key transferId}
+      {#if transferOrder}
+        <TransferDialog
+          order={transferOrder}
+          packageName={board.catalog?.packages.find((p) => p.id === transferOrder.packageId)?.name
+            .vi ?? transferOrder.packageId}
+          mock={board.mock}
+          onReveal={async () => {
+            const api = apiRef;
+            const id = transferId;
+            if (!api || !id) throw new ApiError("network");
+            const shown = await api.revealPin(id);
+            // Closed while the code was on its way: the order keeps its own button for it.
+            if (transferId !== id) return;
+            handover = shown;
+            transferId = null;
+            pending = null;
+            void board.refreshOrder(id).catch(() => {});
+          }}
+          onCancelOrder={() => {
+            if (transferOrder) pending = { order: transferOrder, action: "cancel" };
+          }}
+          onClose={() => {
+            transferId = null;
+          }}
+        />
+      {/if}
+    {/key}
+
     {#key pending ? `${pending.order.id}:${pending.action}` : "action-none"}
       <ConfirmDialog
         open={pending != null}
@@ -285,6 +320,7 @@
           try {
             await runAction(cur.order, cur.action, note);
             pending = null;
+            if (cur.action === "cancel") transferId = null;
           } catch (e) {
             if (e instanceof ApiError && e.kind === "conflict") {
               await board.refreshOrder(cur.order.id);
@@ -408,20 +444,35 @@
       />
     {/key}
 
-    <ManualTicketDialog
-      open={manualOpen}
-      catalog={board.catalog}
-      onCreate={async (packageId, people, note) => {
-        const api = apiRef;
-        if (!api) return;
-        const res = await api.createManualTicket({ packageId, people, note });
-        handover = res.handover;
-        await board.refreshAll();
-      }}
-      onClose={() => {
-        manualOpen = false;
-      }}
-    />
+    {#key manualOpen}
+      <ManualTicketDialog
+        open={manualOpen}
+        catalog={board.catalog}
+        {hasOpenShift}
+        bankOnline={board.status?.paymentOnline !== false}
+        onCheckCode={(code) => {
+          const api = apiRef;
+          if (!api) throw new ApiError("network");
+          return api.repeatOffer(code);
+        }}
+        onCreate={async (body) => {
+          const api = apiRef;
+          if (!api) throw new ApiError("network");
+          const res = await api.createManualTicket(body);
+          board.addOrder(res.order);
+          selectedId = res.order.id;
+          if (res.handover) {
+            handover = res.handover;
+            await board.refreshAll();
+          } else {
+            transferId = res.order.id;
+          }
+        }}
+        onClose={() => {
+          manualOpen = false;
+        }}
+      />
+    {/key}
 
     <HandoverDialog
       {handover}

@@ -8,6 +8,7 @@
     | "addLatePayment"
     | "addWrongAmount"
     | "addDuplicatePayment"
+    | "payTransfer"
     | "setBankOnline"
     | "setStreamUp"
     | "setDeviceOffline"
@@ -73,6 +74,20 @@
       onclick={() => run("addDuplicatePayment")}
     >
       Thêm chuyển trùng
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("payTransfer")}
+    >
+      Vé tay: tiền về đủ
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("payTransfer", "short")}
+    >
+      Vé tay: tiền về thiếu
     </button>
     <button
       type="button"

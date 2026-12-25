@@ -293,3 +293,45 @@ body {
 .staff-addon-section {
   margin-top: 1.5rem;
 }
+
+.staff-package-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The customer scans from the other side of the counter: the code gets most of the window. */
+.staff-transfer {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+.staff-qr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.staff-transfer__amount {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.staff-transfer__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 1.25rem 0;
+}
+
+.staff-transfer__facts dt {
+  font-size: 0.875rem;
+}
+
+.staff-transfer__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

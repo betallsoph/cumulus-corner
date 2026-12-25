@@ -49,6 +49,9 @@ export const copy = {
     revealPin: "Hiện mã PIN",
     resetIpad: "Đưa iPad về màn chờ",
     createManual: "Tạo vé",
+    createQr: "Tạo mã QR",
+    showQr: "Hiện mã QR",
+    cancelOrder: "Hủy đơn",
     handedOver: "Đã đưa khách",
   } as const,
 
@@ -69,6 +72,7 @@ export const copy = {
 
   dialogConfirm: "Xác nhận",
   dialogCancel: "Hủy bỏ",
+  dialogClose: "Đóng",
   noteLabel: "Ghi chú",
   noteRequired: "Cần ghi chú trước khi xác nhận",
 
@@ -79,6 +83,36 @@ export const copy = {
   manualTitle: "Tạo vé tay",
   manualPeople: "Số người",
   manualAmount: "Số tiền",
+  manualMethod: "Khách trả bằng",
+  manualNoQr: "Lúc này chưa tạo được mã QR. Thử lại hoặc thu tiền mặt.",
+  repeatOpen: (percent: number) => `Có mã vé cũ? Giảm ${percent}%`,
+  repeatLabel: "Mã vé cũ (6 số)",
+  repeatHint: "Vé giá thường, đã chụp hôm nay. Mỗi vé được giảm một lần.",
+  repeatChecking: "Đang kiểm tra mã",
+  repeatApplied: (percent: number) => `Đã giảm ${percent}% nhờ mã vé cũ`,
+  repeatRefused:
+    "Mã này không được giảm. Mã phải của vé giá thường, đã chụp hôm nay và chưa dùng để giảm lần nào.",
+  repeatLocked: "Nhập sai nhiều lần quá. Chờ 5 phút rồi thử lại, hoặc bán giá thường.",
+  repeatNotChecked: "Chưa kiểm tra được mã. Sửa một số rồi nhập lại.",
+
+  transferTitle: (code: string) => `Đơn ${code}: khách quét mã để chuyển khoản`,
+  transferEndedTitle: (code: string) => `Đơn ${code}`,
+  transferQrLabel: "Mã QR chuyển khoản",
+  transferMock: "Mã thử, không chuyển tiền",
+  transferNote: "Nội dung",
+  transferAccount: "Số tài khoản",
+  transferBank: "Ngân hàng",
+  transferKeptUntil: "Chờ tiền đến",
+  transferWaiting: "Đang chờ tiền về. Tiền về thì mã vé tự hiện ở đây.",
+  transferCloseHint:
+    "Đóng hộp này đơn vẫn còn: chọn đơn trong danh sách rồi bấm Hiện mã QR để mở lại.",
+  transferPaid: "Đã nhận đủ tiền, đơn có vé rồi.",
+  transferCodeGone: "Mã vé đã dùng hoặc đã hết hạn.",
+  transferWrongAmount: (received: string, price: string) =>
+    `Khách chuyển ${received}, giá vé là ${price}. Xử lý ở cột Cần xử lý.`,
+  transferExpired: "Hết giờ chờ chuyển khoản. Khách chưa chuyển thì bán vé mới.",
+  transferCancelled: "Đơn này đã hủy.",
+  transferLate: "Tiền về sau khi đơn đã đóng. Xử lý ở cột Cần xử lý.",
   peopleUnit: "người",
 
   tableTime: "Giờ",

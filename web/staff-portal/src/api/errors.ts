@@ -9,11 +9,14 @@ export type ApiErrorKind =
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
+  /** The server's own word for it, when a dialog has to tell two errors of one kind apart. */
+  readonly code?: string;
 
-  constructor(kind: ApiErrorKind, message?: string) {
+  constructor(kind: ApiErrorKind, message?: string, code?: string) {
     super(message ?? kind);
     this.name = "ApiError";
     this.kind = kind;
+    this.code = code;
   }
 }
 
@@ -24,16 +27,13 @@ export async function apiErrorFromResponse(res: Response): Promise<ApiError> {
   } catch {
     /* ignore */
   }
-  const msg = body?.error?.message;
-  if (res.status === 400) return new ApiError("invalid", msg);
-  if (res.status === 401) return new ApiError("unauthorized", msg);
-  if (res.status === 404) return new ApiError("notFound", msg);
-  const code = body?.error?.code;
-  if (res.status === 409) {
-    if (code === "shift_already_open" || code === "no_open_shift" || code === "invalid_state") {
-      return new ApiError("conflict", msg);
-    }
-    return new ApiError("conflict", msg);
-  }
-  return new ApiError("network", msg ?? `HTTP ${res.status}`);
+  const { message, code } = body?.error ?? {};
+  const kinds: Record<number, ApiErrorKind> = {
+    400: "invalid",
+    401: "unauthorized",
+    404: "notFound",
+    409: "conflict",
+  };
+  const kind = kinds[res.status] ?? "network";
+  return new ApiError(kind, message ?? (kind === "network" ? `HTTP ${res.status}` : undefined), code);
 }
