@@ -86,7 +86,10 @@ test("without internet nothing is lost, and the uploader keeps asking less and l
   w.cloud.offline = true;
   const [first, second] = [await shoot(w), await shoot(w)];
   await new Promise((done) => setTimeout(done, 1000));
-  assert.deepEqual([await w.state(first), await w.state(second)], ["waiting_to_upload", "waiting_to_upload"]);
+  // While a try is under way that visit says "uploading", so look between two tries.
+  await w.until("both visits wait", async () =>
+    (await w.state(first)) === "waiting_to_upload" && (await w.state(second)) === "waiting_to_upload");
+  assert.equal(w.cloud.uploads.length, 0);
   assert.equal(w.log.filter((l) => l.includes("uploading failed")).length, 1, "one line in the log, not one per try");
   w.cloud.offline = false;
   await uploaded(w, first);

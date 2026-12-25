@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { createWriteStream } from "node:fs";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -47,8 +46,10 @@ export class Disk {
   /** Writes to a temporary file and waits until the disk really has it. */
   async park(source: AsyncIterable<Uint8Array> | Iterable<Uint8Array>): Promise<Parked> {
     const file = path.join(this.#tmp, randomBytes(12).toString("hex"));
+    // Opened before anything can go wrong, or a source that fails at once leaves an empty file behind.
+    const handle = await open(file, "wx");
     try {
-      const out = createWriteStream(file, { flags: "wx", flush: true });
+      const out = handle.createWriteStream({ flush: true });
       await pipeline(source, out);
       return { file, bytes: out.bytesWritten };
     } catch (err) {
