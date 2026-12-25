@@ -5,6 +5,7 @@
   import type { Package, RepeatOffer } from '../api/types.ts';
   import Button from '../components/Button.svelte';
   import LangToggle from '../components/LangToggle.svelte';
+  import PrintArt from '../components/PrintArt.svelte';
   import PosPeoplePicker from '../components/PosPeoplePicker.svelte';
   import StepBar from '../components/StepBar.svelte';
   import { kioskScreenFooterStyle, kioskScreenStyle } from '../kioskLayout.ts';
@@ -61,10 +62,6 @@
   <div class="pos-pkg-grid pos-pkg-grid--fit">
     {#each sorted as pkg (pkg.id)}
       {@const isSelected = pkg.id === selectedPackageId}
-      {@const posesText =
-        pkg.poses == null
-          ? t(lang, 'pkg.posesUnlimited')
-          : t(lang, 'pkg.poses', { n: String(pkg.poses) })}
       <button
         type="button"
         class={[
@@ -78,12 +75,10 @@
         aria-pressed={isSelected}
         onclick={() => onSelectPackage(pkg.id)}
       >
-        {#if pkg.highlight}
-          <span class="pos-roomio-label">{t(lang, 'pkg.highlight')}</span>
+        {#if isSelected || pkg.highlight}
+          <span class="pos-pkg-card__tag">{t(lang, isSelected ? 'pkg.selected' : 'pkg.highlight')}</span>
         {/if}
-        {#if isSelected}
-          <span class="pos-roomio-label">{t(lang, 'pkg.selected')}</span>
-        {/if}
+        <PrintArt prints={pkg.prints} digital={pkg.digital} tier={pkg.tier} />
         <p class="pos-pkg-card__name">{pkg.name[lang]}</p>
         <p class="pos-pkg-card__price tabular">
           {#if repeatOffer}
@@ -93,14 +88,27 @@
             {money(pkg.priceVnd, lang)}
           {/if}
         </p>
-        <p class="pos-pkg-card__meta">
-          {t(lang, 'pkg.minutes', { t: String(pkg.minutes.total) })}
+        <p class="pos-pkg-card__meta pos-pkg-card__meta--prints">
+          {t(lang, `pkg.prints.${pkg.prints.shape}`, { n: pkg.prints.count })}
         </p>
-        <p class="pos-pkg-card__meta">{posesText}</p>
-        <p class="pos-pkg-card__meta">{pkg.outputs[lang]}</p>
+        <p class="pos-pkg-card__meta">
+          {t(lang, 'pkg.minutesShort', { t: String(pkg.minutes.total) })}
+        </p>
       </button>
     {/each}
   </div>
+
+  <p class="pos-pkg-detail" aria-live="polite">
+    {#if selected}
+      <strong>{selected.name[lang]}</strong>:
+      {t(lang, 'pkg.minutes', { t: String(selected.minutes.total) })}.
+      {selected.poses == null
+        ? t(lang, 'pkg.posesUnlimited')
+        : t(lang, 'pkg.poses', { n: String(selected.poses) })}. {selected.outputs[lang]}.
+    {:else}
+      {t(lang, 'pkg.tapForDetail')}
+    {/if}
+  </p>
 
   <section class="pos-people" aria-labelledby="people-label" style={{ flexShrink: 0 }}>
     <h2 id="people-label" class="pos-people__label">

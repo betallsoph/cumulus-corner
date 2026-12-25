@@ -19,6 +19,16 @@
         { "type": "null" }
       ]
     },
+    "Prints": {
+      "description": "Paper that comes with the package. A strip is 2x6 inches, a large print is 4x6.",
+      "type": "object",
+      "properties": {
+        "shape": { "enum": ["strip", "large"] },
+        "count": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["shape", "count"],
+      "additionalProperties": false
+    },
     "Package": {
       "description": "One photo package row from packages.json (plan §8.7).",
       "type": "object",
@@ -29,6 +39,7 @@
         "priceVnd": { "type": "integer", "minimum": 1 },
         "minutes": { "$ref": "#/$defs/Minutes" },
         "poses": { "$ref": "#/$defs/PositiveIntegerOrNull" },
+        "prints": { "$ref": "#/$defs/Prints" },
         "outputs": { "$ref": "common.schema.json#/$defs/Text" },
         "digital": { "type": "boolean" },
         "highlight": { "type": "boolean" },
@@ -41,6 +52,7 @@
         "priceVnd",
         "minutes",
         "poses",
+        "prints",
         "outputs",
         "digital",
         "highlight",

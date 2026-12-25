@@ -15,6 +15,7 @@
         "select": 7
       },
       "poses": 6,
+      "prints": { "shape": "strip", "count": 2 },
       "outputs": {
         "vi": "2 dải ảnh dọc 2x6. Không kèm ảnh số",
         "en": "2 photo strips (2x6). No digital copies"
@@ -37,6 +38,7 @@
         "select": 7
       },
       "poses": 8,
+      "prints": { "shape": "strip", "count": 2 },
       "outputs": {
         "vi": "2 dải ảnh dọc 2x6. Quét QR tải ảnh gốc",
         "en": "2 photo strips (2x6). Scan the QR code for the originals"
@@ -59,6 +61,7 @@
         "select": 9
       },
       "poses": 10,
+      "prints": { "shape": "large", "count": 2 },
       "outputs": {
         "vi": "2 tấm ảnh lớn 4x6. Ảnh gốc và GIF",
         "en": "2 large 4x6 prints. Original photos and a GIF"
@@ -81,6 +84,7 @@
         "select": 11
       },
       "poses": null,
+      "prints": { "shape": "large", "count": 5 },
       "outputs": {
         "vi": "5 tấm ảnh lớn. Toàn bộ ảnh và video tua nhanh",
         "en": "5 large prints. All photos and a time-lapse video"
@@ -103,6 +107,7 @@
         "select": 14
       },
       "poses": null,
+      "prints": { "shape": "large", "count": 6 },
       "outputs": {
         "vi": "6 tấm ảnh lớn. Toàn bộ ảnh và video tua nhanh",
         "en": "6 large prints. All photos and a time-lapse video"

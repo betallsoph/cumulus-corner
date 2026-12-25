@@ -3,6 +3,12 @@
 export type Lang = "vi" | "en";
 export type Text = { vi: string; en: string };
 
+/** A strip is 2x6 inches, a large print is 4x6. */
+export interface Prints {
+  shape: "strip" | "large";
+  count: number;
+}
+
 export interface Package {
   id: string;
   tier: number;
@@ -10,6 +16,7 @@ export interface Package {
   priceVnd: number;
   minutes: { total: number; shoot: number; select: number };
   poses: number | null;
+  prints: Prints;
   outputs: Text;
   digital: boolean;
   highlight: boolean;
