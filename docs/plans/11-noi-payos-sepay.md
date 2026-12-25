@@ -117,4 +117,4 @@ Mấy điều này tài liệu không nói rõ, bản giả không trả lời �
 ## 12. Câu hỏi còn chờ PO
 
 1. Cả chuỗi dùng chung một tài khoản ngân hàng, hay mỗi tiệm một tài khoản? Một tiệm thì chưa cần trả lời; mở tiệm thứ hai thì phải chốt trước.
-2. Tiền tới sau khi đã thôi giữ đơn: nhân viên bấm mới ra vé (như bây giờ), hay tự ra vé?
+2. ~~Tiền tới sau khi đã thôi giữ đơn: nhân viên bấm mới ra vé, hay tự ra vé?~~ Đã chốt ngày 25/12: tự ra vé.

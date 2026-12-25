@@ -54,8 +54,8 @@ The whole flow can be clicked through on the Mac. No camera, no network, no savi
 
 **Waiting for the PO** to answer section 14 of the plan.
 
-- [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count, and add `reshootPriceVnd`.
-- [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId` and the item `reshoot`, priced by the session's package, once per session. The staff board shows the item's name.
+- [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count.
+- [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId` and the item `reshoot` (a few more shots), with its price and number of shots in the price list of extras. The staff board shows the item's name. The branch `booth-contract` from 23/12 still follows the old idea (a full round, half the package price), so it has to be reworked, and its `0002` file needs a free number.
 - [ ] Update `booth.md`, `booth.en.md`, OpenAPI, the Go fake server, the real Node.js service and the contract tests.
 - [ ] `shared-contracts/layout/`: schema and two temporary templates (one for 4-slot strips, one for large sheets with one photo).
 
@@ -66,7 +66,7 @@ The whole flow can be clicked through on the Mac. No camera, no network, no savi
 **Waiting for the PO** to answer section 14 of the plan.
 
 - [ ] `SessionEngine`: takes the state, what just happened and the current time; returns the new state and a list of work to do (shoot, save, call the server).
-- [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and one paid extra round.
+- [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and a few paid extra shots.
 - [ ] The clock stops when the iPad is lost and continues when it returns; store the time left, not the end time.
 - [ ] Read packages and frames from JSON; work out which photo goes to which slot on which sheet.
 - [ ] Messages between Mac and iPad: hello with version, session state, commands with ids, thumbnails.

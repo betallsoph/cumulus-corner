@@ -242,7 +242,7 @@ The board never receives a full Zalo number; the server masks it first.
 | `GET {API}/events` | | Live channel, section 8.4 |
 
 - Today's lists (`/orders`, `/unmatched-payments`) also carry older items that still need staff, so nothing is lost after midnight.
-- Handling a payment: with an `orderCode` the money goes to that order and the usual rules for incoming money apply (right amount in time gives a ticket; late, wrong amount or duplicate goes to the "Cần xử lý" column). A bare number works too, for example `417` means `DL1-417`. With `orderCode` `null` only the note is recorded, for example a refund.
+- Handling a payment: with an `orderCode` the money goes to that order and the usual rules for incoming money apply (the right amount gives a ticket, also when the order is no longer kept; wrong amount, duplicate, a cancelled order or a late one from another day goes to the "Cần xử lý" column). A bare number works too, for example `417` means `DL1-417`. With `orderCode` `null` only the note is recorded, for example a refund.
 
 ## 8.4 Live channel
 

@@ -55,11 +55,11 @@ Each bank order has two times, as the existing contract says: when the QR code e
 | How the money arrives | What the server does |
 |---|---|
 | Right amount, order still kept (even if the QR has expired) | Mark paid, issue the ticket at once |
-| Right amount, order no longer kept | Mark "paid late", show it in "Needs action" for staff to issue the ticket |
+| Right amount, order no longer kept | The system issues the ticket itself (**decided**, PO 25/12). The order still says "paid late" so staff know. When the customer has left the iPad, staff tap "Show PIN" |
 | Wrong amount | Mark "wrong amount", staff handle it |
 | Order already paid and money arrives again | Mark "duplicate", the existing ticket still works, staff refund by hand |
 | Customer switched to cash but the transfer still arrives before staff tap collected | Treat as paid by bank, issue the ticket, do not count it in the drawer |
-| Order was cancelled but the money still arrives | Treat as paid late, staff issue the ticket or refund by hand |
+| Order was cancelled but the money still arrives, or it arrives on another day | Mark "paid late", show it in "Needs action"; staff issue the ticket or refund by hand. On another day the customer is usually gone, and an automatic ticket would run out without anybody knowing |
 | No matching order, or two different order codes in the note | Store it in a "payments without an order" list for staff to look up, never drop it |
 
 - A provider may send the same report several times. Each report has its own transaction id; if the id is already stored, answer "received" and do not add the money again.
@@ -140,6 +140,6 @@ From the outside the two pages look the same. The difference: buy a ticket, stop
 ## 11. Questions waiting for the PO
 
 1. ~~Go or Node.js?~~ Decided on 22/12: Node.js.
-2. Money that arrives after the order is no longer kept: staff tap to issue the ticket as in this version, or the system issues it automatically?
+2. ~~Money that arrives after the order is no longer kept: staff issue the ticket, or the system does?~~ Decided on 25/12: the system does.
 3. Is an order code like `DL1-417` easy for staff to read, or is another style better?
 4. With a chain, does money go to one shared account or one account per shop (docx 8.2)? Not needed for this part, only before connecting a real payment provider.

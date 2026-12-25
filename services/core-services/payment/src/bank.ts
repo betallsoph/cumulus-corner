@@ -228,12 +228,16 @@ async function applyToOrder(ctx: Ctx, tx: Tx, order: OrderRow, amountVnd: number
   if (order.status === "paid_late" || order.status === "wrong_amount") return;
   if (amountVnd !== order.amount_vnd) return setStatus(tx, order.id, "wrong_amount", "wrong_amount");
   // The time the customer paid counts, not the time the report reached us.
-  if (order.status === "cancelled" || paidAt > order.expires_at) {
+  const late = paidAt > order.expires_at;
+  // Staff choose between a ticket and a refund when somebody cancelled on purpose, or when the order
+  // is from another day: it has left today's board, so nobody would see a ticket run out unused.
+  if (order.status === "cancelled" || (late && shopDay(ctx.clock()) !== shopDay(order.created_at))) {
     return setStatus(tx, order.id, "paid_late", "late_no_ticket");
   }
   // Covers a customer who chose cash but whose transfer arrived first: paid by bank, not in the drawer.
   await tx.query("UPDATE orders SET method = 'bank' WHERE id = $1", [order.id]);
-  await setStatus(tx, order.id, "paid", null);
+  // Late money brings a ticket too; the status only tells staff that it was late.
+  await setStatus(tx, order.id, late ? "paid_late" : "paid", null);
   await issueTicket(ctx, tx, order.id);
   await addHistory(ctx, tx, order.id, "ticket_issued");
 }
