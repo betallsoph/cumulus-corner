@@ -141,7 +141,7 @@ Built on 25/12 in the module `BoothServer`, the outbox in `BoothStore` and the f
 - [x] The code of a visit, made in the booth; its QR code on every strip and large on the last screen.
 - [x] Send the finished sheet to print, with a job id kept on disk before the first try.
 - [x] Extras, paid at the counter and by QR; notice when the money arrives; when the call fails the step says so and the session goes on.
-- [ ] Shooting again. **Waiting for the PO**: how it runs in the booth is not decided.
+- [x] Shooting again: bought at the choosing step, paid at the counter or by QR; when the money arrives the booth takes exactly that many shots and returns to choosing by itself (26/12).
 - [x] Hand the photos and the sheet over for upload, as JPEG without the place.
 - [x] Queue of unsent work, sent again when the network returns and after a restart, never printed twice.
 - [x] Tests with a fake server for every item above, and one call over a real connection.

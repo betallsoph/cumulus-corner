@@ -141,7 +141,7 @@ Làm ngày 25/12, nằm ở khối `BoothServer`, hàng đợi trong `BoothStore
 - [x] Mã của lượt khách, buồng tự tạo; mã QR của nó nằm trên từng dải và hiện lớn ở màn cuối.
 - [x] Gửi tờ đã ghép đi in, mã lệnh in cất trên ổ cứng trước lần gửi đầu tiên.
 - [x] Mua thêm, trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bước này nói rõ và phiên đi tiếp.
-- [ ] Chụp lại. **Chờ PO**: chưa chốt chạy trong buồng ra sao.
+- [x] Chụp lại: mua ở bước chọn ảnh, trả ở quầy hoặc quét mã; tiền về thì chụp đúng số tấm rồi tự về chọn ảnh (26/12).
 - [x] Giao ảnh và tờ in để đẩy lên cloud, ảnh là JPEG không kèm nơi chụp.
 - [x] Hàng đợi việc chưa gửi, gửi lại khi có mạng và sau khi mở lại app, không bao giờ in hai lần.
 - [x] Bài kiểm với máy chủ giả cho mọi mục ở trên, và một lần gọi qua đường mạng thật.
