@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Asks every minute whether a backup is due. A fixed hour would be missed: launchd forgets what was due while the Mac was off. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>__LABEL__</string>
+	<!-- A program of its own, because macOS gives "Full Disk Access" to a program and not to a script. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>__SHOP__/bin/cumulus-backup</string>
+	</array>
+	<key>StartInterval</key>
+	<integer>60</integer>
+	<!-- Customers come first: the backup gets what the booth leaves over. -->
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>StandardOutPath</key>
+	<string>__SHOP__/logs/backup.log</string>
+	<key>StandardErrorPath</key>
+	<string>__SHOP__/logs/backup.log</string>
+</dict>
+</plist>

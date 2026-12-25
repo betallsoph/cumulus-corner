@@ -59,4 +59,4 @@ cd api-gateway && go vet ./... && go test -race ./...
 - [ ] The PO buys the L8050 and answers the questions in section 12 of the plan.
 - [ ] Go through section 11 of the plan with the real printer, and write the answers into the README.
 - [ ] Put the right names for paper, quality and borderless printing into the settings.
-- [ ] Make `print-worker` start with the Mac mini.
+- [x] Make `print-worker` start with the Mac mini: [`15-cai-tiem-len-mot-may.en.md`](15-cai-tiem-len-mot-may.en.md). Not installed on the real Mac yet.

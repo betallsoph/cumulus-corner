@@ -70,5 +70,5 @@ cd api-gateway/e2e && npm run e2e && DATABASE_URL=... npm run e2e:real
 - [ ] Chạy thử trên máy Mac với Docker Desktop hoặc OrbStack (lúc viết chỉ chạy được trên Linux với PostgreSQL cài sẵn, tệp `compose.yaml` mới kiểm cú pháp).
 - [x] Viết phần nối payOS và SePay, thử với bản giả: [`11-noi-payos-sepay-implement.md`](11-noi-payos-sepay-implement.md).
 - [ ] Thử payOS và SePay bằng tài khoản thật. payOS cho cá nhân mở bằng CCCD, chưa cần giấy phép kinh doanh (docx 8.2). PO chốt tài khoản nhận tiền.
-- [ ] Đóng gói để chạy trên máy chủ của tiệm, tự bật lại khi có điện, chỗ để bản sao lưu ở ổ khác.
+- [x] Đóng gói để chạy trên máy chủ của tiệm, tự bật lại khi có điện, chỗ để bản sao lưu ở ổ khác: [`15-cai-tiem-len-mot-may.md`](15-cai-tiem-len-mot-may.md). Chưa cài trên máy thật.
 - [ ] Tuần đầu có khách: đối chiếu sao kê ngân hàng với bảng mỗi cuối ngày.

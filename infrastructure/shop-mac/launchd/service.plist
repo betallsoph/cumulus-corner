@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- One of the five services. The installer fills in the names between double underscores. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>__LABEL__</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>__SHOP__/current/shop-mac/run.sh</string>
+		<string>__JOB__</string>
+	</array>
+	<!-- Started at login and started again whenever it ends, at most every 10 seconds. -->
+	<key>KeepAlive</key>
+	<true/>
+	<!-- Without this macOS slows the program down like something nobody waits for. -->
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<!-- Time to end by itself before it is killed. -->
+	<key>ExitTimeOut</key>
+	<integer>30</integer>
+	<!-- 077: files are only for this user. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>StandardOutPath</key>
+	<string>__SHOP__/logs/__JOB__.log</string>
+	<key>StandardErrorPath</key>
+	<string>__SHOP__/logs/__JOB__.log</string>
+</dict>
+</plist>

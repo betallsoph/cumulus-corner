@@ -29,7 +29,7 @@ echo "Building staff board..."
 echo "Building Go binaries..."
 (
   cd "$AG"
-  go build -ldflags "-X main.version=dev" -o "$DIST/cumulus-gateway" ./cmd/cumulus-gateway
+  go build -ldflags "-X main.version=${VERSION:-dev}" -o "$DIST/cumulus-gateway" ./cmd/cumulus-gateway
   go build -o "$DIST/fake-payment" ./cmd/fake-payment
   go build -o "$DIST/fake-booth" ./cmd/fake-booth
 )
