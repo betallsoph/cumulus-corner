@@ -12,27 +12,27 @@ Tệp này ghi các bước dựng khung, theo thứ tự. Mỗi ô là một vi
 
 Khách và PO không thấy gì khác. Dời code đang có vào đúng chỗ, sửa hai chỗ sau này dễ gãy (mục 10 của kế hoạch).
 
-- [ ] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
-- [ ] Bước mang mã bằng chữ, không mang số thứ tự. Thứ tự là một danh sách riêng; bước không tự biết trước nó và sau nó là ai.
-- [ ] Những gì khách đã chọn chia theo bước (`BoothCore/Steps/`), không dồn hết vào `FlowModel`. Khách mới vào là thay nguyên bộ, không xóa từng món.
-- [ ] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
-- [ ] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
-- [ ] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
-- [ ] Bài kiểm dời theo khối. Bài bấm trọn luồng giữ nguyên, không sửa một chữ nào.
-- [ ] `cumulus-corner-app/docs/README.md`: bảng "muốn làm gì thì vô đâu", lệnh chạy bài kiểm, cách mở ShaderLab.
+- [x] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
+- [x] Bước mang mã bằng chữ, không mang số thứ tự. Thứ tự là một danh sách riêng; bước không tự biết trước nó và sau nó là ai.
+- [x] Những gì khách đã chọn chia theo bước (`BoothCore/Steps/`), không dồn hết vào `FlowModel`. Khách mới vào là thay nguyên bộ, không xóa từng món.
+- [x] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
+- [x] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
+- [x] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
+- [x] Bài kiểm dời theo khối. Bài bấm trọn luồng giữ nguyên, không sửa một chữ nào.
+- [x] `cumulus-corner-app/docs/README.md`: bảng "muốn làm gì thì vô đâu", lệnh chạy bài kiểm, cách mở ShaderLab.
 
 **Xong khi**: bài kiểm cũ qua hết, ảnh chụp chín màn trước và sau giống nhau.
 
 ## Giai đoạn 2. ShaderLab
 
-- [ ] Khối `BoothRender`: đọc tệp `.json` của hiệu ứng, dựng shader từ tệp nguồn lúc đang chạy, chạy một hiệu ứng lên một ảnh bằng Metal 4, trả ảnh ra và số mili giây GPU.
-- [ ] `Shared/`: phần chung cho shader, có ghi chú ngắn để PO đọc hiểu.
-- [ ] Gói `ShaderLab` như mục 6 của kế hoạch, mở được từ Xcode chung với project.
-- [ ] Ba hiệu ứng mẫu trong `Drafts/`: `Grade`, `Grain`, `Vignette`. Mỗi tệp có ghi chú từng dòng quan trọng, vì PO sẽ đọc và sửa.
-- [ ] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
-- [ ] Bài kiểm theo mục 8 của kế hoạch.
-- [ ] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
-- [ ] Thêm phần này vào việc `booth-app` trên GitHub. Thêm lời nhắc ghi chú `PATCH(` quá 90 ngày, chỉ nhắc, không chặn.
+- [x] Khối `BoothRender`: đọc tệp `.json` của hiệu ứng, dựng shader từ tệp nguồn lúc đang chạy, chạy một hiệu ứng lên một ảnh bằng Metal 4, trả ảnh ra và số mili giây GPU.
+- [x] `Shared/`: phần chung cho shader, có ghi chú ngắn để PO đọc hiểu.
+- [x] Gói `ShaderLab` như mục 6 của kế hoạch, mở bằng Terminal hoặc bằng Xcode.
+- [x] Ba hiệu ứng mẫu trong `Drafts/`: `Grade`, `Grain`, `Vignette`. Mỗi tệp có ghi chú từng dòng quan trọng, vì PO sẽ đọc và sửa.
+- [x] Nút "Hiệu ứng mới": hỏi tên, tạo thư mục có hai tệp mẫu chạy được ngay.
+- [x] Bài kiểm theo mục 8 của kế hoạch.
+- [x] Đo trên MacBook Air M4 của PO: từ lúc lưu tệp tới lúc ảnh đổi, và GPU tốn bao lâu cho từng mẫu ở 1552 × 1552 và ở 5120 × 2880.
+- [x] Thêm phần này vào việc `booth-app` trên GitHub. Thêm lời nhắc ghi chú `PATCH(` quá 90 ngày, chỉ nhắc, không chặn.
 
 **Xong khi**: PO bấm chạy ShaderLab, kéo thanh, sửa một số trong tệp `.metal`, lưu, thấy ảnh đổi ngay.
 

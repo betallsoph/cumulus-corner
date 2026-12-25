@@ -1,0 +1,73 @@
+# Booth app: where to go to change what
+
+Vietnamese version: [`README.md`](README.md). The two versions match section by section; whenever one changes, change the other in the same commit.
+
+Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-khung-app.en.md).
+
+## Where to go to change what
+
+| To | Go to |
+|---|---|
+| Change words or layout of one screen | `BoothKit/Sources/BoothScreens/Steps/<step>/` |
+| Change what the customer chose in a step, or a small rule of that step | `BoothKit/Sources/BoothCore/Steps/<step>/` |
+| Change the order of the steps | `BoothKit/Sources/BoothCore/Flow/Journey.swift` |
+| Add a step | see the section below |
+| Change colors, fonts, buttons everywhere | `BoothKit/Sources/BoothDesign/` |
+| Try an effect | `ShaderLab/Drafts/<Name>/` |
+| Change how shaders run on the GPU | `BoothKit/Sources/BoothRender/` |
+| Change the windows or menu of the Mac app | `CumulusCorner/CumulusCorner/CumulusCornerApp.swift` |
+| See which part may call which | `BoothKit/Package.swift` |
+
+Every folder in `BoothScreens/Steps/` has three files: `<Step>Panel.swift` is the panel, `<Step>Big.swift` is the big screen, `<Step>Text.swift` holds the words.
+
+## Adding a step
+
+1. Add one line in `BoothCore/Flow/FlowStep.swift`. The word in quotes is an id that gets saved; once used, it never changes.
+2. Put the step into the list in `BoothCore/Flow/Journey.swift`.
+3. If the step has something to remember, add a struct in `BoothCore/Steps/<Step>/` and one line in `Flow/Choices.swift`.
+4. Add the folder `BoothScreens/Steps/<Step>/` with its three files.
+5. Build. Xcode points at what is still missing in `Shell/StepCatalog.swift`.
+
+## Opening ShaderLab
+
+The easiest way is to open Terminal, go to `cumulus-corner-app/ShaderLab` and run:
+
+```bash
+swift run ShaderLab
+```
+
+- Pick an effect on the left, move the sliders on the right.
+- "Mở thư mục" (open the folder) leads to the `.metal` file. Change a number, save, and the picture changes at once.
+- After a mistake the app shows the line number and keeps the old picture.
+- "Hiệu ứng mới" (new effect) makes a folder with two files that already work.
+- A photo you open is only read, never copied into the repo.
+
+To use Xcode: close the `CumulusCorner` project first, because Xcode does not open the `BoothKit` package in two windows at once. Then open `ShaderLab/Package.swift`, choose `ShaderLab` in the top bar and press Run.
+
+Shaders are compiled while the app runs, so the separate Metal Toolchain download is not needed.
+
+## Running the tests
+
+The core and the part that runs shaders:
+
+```bash
+cd cumulus-corner-app/BoothKit && swift test
+```
+
+ShaderLab and the three draft effects:
+
+```bash
+cd cumulus-corner-app/ShaderLab && swift test
+```
+
+The real app, including the test that clicks from the first screen to the last. Leave the mouse alone while it runs:
+
+```bash
+cd cumulus-corner-app/CumulusCorner && xcodebuild test -project CumulusCorner.xcodeproj -scheme CumulusCorner -destination 'platform=macOS'
+```
+
+Measure the GPU and the time from saving a file to the new picture:
+
+```bash
+cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure
+```

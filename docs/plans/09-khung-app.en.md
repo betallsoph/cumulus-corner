@@ -90,7 +90,7 @@ Arrows go one way, top to bottom. No circles.
 | `BoothRender` | nothing | interface, sessions |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` also `BoothRender` | each other |
 | Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
-| `ShaderLab` | `BoothRender`, `BoothDesign` | the booth app |
+| `ShaderLab` | `BoothRender` | the booth app |
 
 A part with a real and a fake version (camera, server, iPad) has both behind the same door. Only the file that starts the app picks one.
 
@@ -131,7 +131,9 @@ A small separate app on the PO's Mac:
 - Hold "Xem ảnh gốc" (see the original) to compare. It shows how many milliseconds the GPU needs.
 - The first version has three sample effects to play with: color grade, film grain, dark corners. They are experiments, not decided for the booth.
 
-The camera picture comes later, because the camera part is parked on its own branch.
+Open it from Terminal (`swift run ShaderLab`) or open `ShaderLab/Package.swift` by itself in Xcode. It cannot be open together with the `CumulusCorner` project. The camera picture comes later, because the camera part is parked on its own branch; the first version draws a still picture, so the grain does not move yet.
+
+Measured on the MacBook Air M4 on 25/12: about 0.24 seconds from saving a file to the new picture. The GPU needs 0.4 to 0.9 ms per effect at 1552 × 1552 and about 2.3 ms at 5120 × 2880 (a 5K screen).
 
 ## 7. Patching rules
 
@@ -151,6 +153,7 @@ The camera picture comes later, because the camera part is parked on its own bra
 - `BoothScreens`: clicking through the whole flow in the real app.
 - `BoothRender`: every effect in `Effects/` and the three samples in `Drafts/` compiles, runs on the test picture, and has as many sliders as the shader expects; a broken shader reports the right line and does not crash.
 - An approved effect also has a reference picture; a different result is reported.
+- GitHub's Mac has no GPU that runs Metal 4 (seen on 25/12), so the tests that run shaders are skipped there and say so. Work on shaders needs the tests on a real Mac before merging.
 
 ## 9. Not in this part
 
@@ -159,6 +162,7 @@ The camera picture comes later, because the camera part is parked on its own bra
 | Putting effects on the booth's mirror | Needs the camera; the PO looks at ShaderLab first |
 | Looks (effects in a row), switches | When the first effect is approved |
 | AI background removal in Metal 4 | Its own part (docx 5.9) |
+| When the app is opened in the background it shows no window | Must be fixed before booth-agent opens the app; opened normally it shows both windows |
 | List of changes per version | Together with booth-agent, when versions start going to booths |
 
 ## 10. Living for ten years

@@ -90,7 +90,7 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 | `BoothRender` | không gọi ai | giao diện, phiên chụp |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` thêm `BoothRender` | gọi lẫn nhau |
 | App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
-| `ShaderLab` | `BoothRender`, `BoothDesign` | app buồng |
+| `ShaderLab` | `BoothRender` | app buồng |
 
 Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai bản đứng sau cùng một cửa. Chỉ có tệp mở app được chọn bản nào.
 
@@ -131,7 +131,9 @@ Một app nhỏ mở riêng trên máy Mac của PO:
 - Giữ nút "Xem ảnh gốc" để so trước và sau. Có hiện GPU tốn bao nhiêu mili giây.
 - Bản đầu có ba hiệu ứng mẫu để nghịch: chỉnh màu, hạt phim, tối góc. Đây là đồ thử, chưa phải chốt cho buồng.
 
-Hình từ camera để bước sau, vì phần camera đang cất ở nhánh riêng.
+Mở bằng Terminal (`swift run ShaderLab`) hoặc mở riêng `ShaderLab/Package.swift` trong Xcode. Không mở chung với project `CumulusCorner` được. Hình từ camera để bước sau, vì phần camera đang cất ở nhánh riêng; bản đầu vẽ ảnh đứng yên nên hạt phim chưa nhúc nhích.
+
+Đo trên MacBook Air M4 ngày 25/12: lưu tệp tới lúc ảnh đổi khoảng 0,24 giây. GPU tốn 0,4 tới 0,9 ms mỗi hiệu ứng ở 1552 × 1552 và khoảng 2,3 ms ở 5120 × 2880 (cỡ màn 5K).
 
 ## 7. Luật chắp vá
 
@@ -151,6 +153,7 @@ Hình từ camera để bước sau, vì phần camera đang cất ở nhánh ri
 - `BoothScreens`: bấm trọn luồng qua app thật.
 - `BoothRender`: mọi hiệu ứng trong `Effects/` và ba bản mẫu trong `Drafts/` dựng được, chạy được trên ảnh thử, số thanh kéo khớp với shader; viết sai thì báo đúng dòng, không sập.
 - Hiệu ứng đã duyệt có thêm một ảnh mẫu; ra khác ảnh mẫu là báo.
+- Máy Mac của GitHub không có GPU chạy được Metal 4 (thấy ngày 25/12), nên mấy bài chạy shader ở đó bị bỏ qua và có in ra. Đụng tới shader thì phải chạy bài kiểm trên máy Mac thật trước khi gộp.
 
 ## 9. Chưa làm trong phần này
 
@@ -159,6 +162,7 @@ Hình từ camera để bước sau, vì phần camera đang cất ở nhánh ri
 | Nối hiệu ứng vào màn soi của buồng | Cần camera; PO coi ShaderLab trước đã |
 | Bộ màu (nối nhiều hiệu ứng), công tắc | Làm khi có hiệu ứng đầu tiên được duyệt |
 | Tách nền bằng AI trong Metal 4 | Phần riêng (docx 5.9) |
+| App bị mở ngầm phía sau thì không hiện cửa sổ nào | Phải sửa trước khi giao cho booth-agent mở app; mở bình thường thì đủ hai cửa sổ |
 | Danh sách thay đổi của từng bản | Làm cùng booth-agent, lúc bắt đầu đưa bản xuống buồng |
 
 ## 10. Để sống được mười năm

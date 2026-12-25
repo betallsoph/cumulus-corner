@@ -179,8 +179,22 @@ jobs:
           xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version
-      - name: core tests
+      # Only a reminder: old temporary patches show up as warnings and never fail the job.
+      - name: remind about old PATCH notes
+        continue-on-error: true
+        run: |
+          limit=$(date -v-90d +%Y-%m-%d)
+          grep -rnoE --exclude-dir=.build 'PATCH\([0-9]{4}-[0-9]{2}-[0-9]{2}\)' . | while IFS=: read -r file line note; do
+            day=${note:6:10}
+            if [[ "$day" < "$limit" ]]; then
+              echo "::warning file=cumulus-corner-app/${file#./},line=$line::Temporary patch from $day is older than 90 days"
+            fi
+          done || true
+      - name: core and render tests
         working-directory: cumulus-corner-app/BoothKit
+        run: swift test
+      - name: ShaderLab build and tests
+        working-directory: cumulus-corner-app/ShaderLab
         run: swift test
       # No signing account here: the app is signed ad hoc, so macOS will still run it.
       - name: build the app and its tests

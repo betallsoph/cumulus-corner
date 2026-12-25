@@ -1,5 +1,6 @@
-import BoothKit
-import PanelUI
+import BoothCore
+import BoothDesign
+import BoothScreens
 import SwiftUI
 
 @main
@@ -12,7 +13,7 @@ struct CumulusCornerApp: App {
 
     var body: some Scene {
         // The two default sizes fit side by side on a MacBook Air.
-        Window(FlowText.bigWindow, id: "big") {
+        Window(CommonText.bigWindow, id: "big") {
             ScaledScreen(BigScreenView.size) { BigScreenView(flow: flow) }
                 .frame(minWidth: 480, minHeight: 270)
         }
@@ -21,7 +22,7 @@ struct CumulusCornerApp: App {
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
 
-        Window(FlowText.panelWindow, id: "panel") {
+        Window(CommonText.panelWindow, id: "panel") {
             ScaledScreen(PanelView.size) { PanelView(flow: flow) }
                 .frame(minWidth: 640, minHeight: 480)
         }
@@ -30,9 +31,9 @@ struct CumulusCornerApp: App {
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
         .commands {
-            CommandMenu(FlowText.stepMenu) {
-                ForEach(FlowStep.allCases) { step in
-                    Button(FlowText.menuName(step)) { flow.jump(to: step) }
+            CommandMenu(CommonText.stepMenu) {
+                ForEach(flow.journey.steps) { step in
+                    Button(flow.journey.menuName(of: step)) { flow.jump(to: step) }
                 }
             }
         }

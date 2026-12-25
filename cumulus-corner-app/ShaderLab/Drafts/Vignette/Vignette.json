@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "vignette",
+  "version": 1,
+  "name": { "vi": "Tối bốn góc", "en": "Dark corners" },
+  "sliders": [
+    { "id": "amount", "name": { "vi": "Độ tối", "en": "Amount" }, "min": 0, "max": 1, "default": 0.6 },
+    { "id": "reach", "name": { "vi": "Chừa sáng ở giữa", "en": "Bright middle" }, "min": 0, "max": 1, "default": 0.45 },
+    { "id": "softness", "name": { "vi": "Độ mềm", "en": "Softness" }, "min": 0.05, "max": 1, "default": 0.75 }
+  ]
+}

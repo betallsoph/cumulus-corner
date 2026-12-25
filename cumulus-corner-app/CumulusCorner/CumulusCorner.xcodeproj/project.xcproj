@@ -43,10 +43,13 @@
       ],
       "package-product-members": [
         {
-          "product-name": "BoothKit",
+          "product-name": "BoothCore",
           "build-phase": { "build-phase": "frameworks" },
         }, {
-          "product-name": "PanelUI",
+          "product-name": "BoothDesign",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "BoothScreens",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],

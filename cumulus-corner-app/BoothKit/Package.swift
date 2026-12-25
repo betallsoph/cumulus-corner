@@ -2,24 +2,35 @@
 
 import PackageDescription
 
+let screenSettings: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
+
+// One module per area. What a module may use is its `dependencies` list, nothing else.
+// The map is in docs/plans/09-khung-app.en.md.
 let package = Package(
     name: "BoothKit",
     platforms: [.macOS(.v27), .iOS(.v27)],
     products: [
-        .library(name: "BoothKit", targets: ["BoothKit"]),
-        .library(name: "PanelUI", targets: ["PanelUI"]),
+        .library(name: "BoothCore", targets: ["BoothCore"]),
+        .library(name: "BoothDesign", targets: ["BoothDesign"]),
+        .library(name: "BoothScreens", targets: ["BoothScreens"]),
+        .library(name: "BoothRender", targets: ["BoothRender"]),
     ],
     targets: [
         // The core: no interface, camera, files, network or system clock.
-        .target(name: "BoothKit"),
-        // Panel screens, shared by the window on the Mac and the iPad app.
+        .target(name: "BoothCore"),
+        // Colors, fonts, buttons. Knows nothing about steps or customers.
+        .target(name: "BoothDesign", resources: [.copy("Fonts")], swiftSettings: screenSettings),
+        // Every step, one folder each, for the panel and the big screen.
         .target(
-            name: "PanelUI",
-            dependencies: ["BoothKit"],
-            resources: [.copy("Fonts")],
-            swiftSettings: [.defaultIsolation(MainActor.self)]
+            name: "BoothScreens",
+            dependencies: ["BoothCore", "BoothDesign"],
+            swiftSettings: screenSettings
         ),
-        .testTarget(name: "BoothKitTests", dependencies: ["BoothKit"]),
+        // The Metal 4 picture path. Shaders are compiled from their text while running, so they are
+        // copied as plain files and nobody needs the separate Metal Toolchain download.
+        .target(name: "BoothRender", resources: [.copy("Shared")]),
+        .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
+        .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
     ],
     swiftLanguageModes: [.v6]
 )
