@@ -21,8 +21,8 @@ export class FakeS3 {
   readonly objects = new Map<string, StoredObject>();
   /** Every upload that arrived whole, in order. */
   readonly uploads: string[] = [];
-  /** Cuts the connection of the next upload after this many bytes, like a network that goes away. */
-  cutNextUploadAfter: number | null = null;
+  /** Cuts the line once, in the middle of this file, after so many bytes. */
+  cutOnce: { file: string; after: number } | null = null;
   /** Nothing gets through while this is on. */
   offline = false;
   /** Makes every upload take at least this long. */
@@ -79,8 +79,8 @@ export class FakeS3 {
   }
 
   async #put(req: IncomingMessage, res: ServerResponse, key: string): Promise<void> {
-    const cut = this.cutNextUploadAfter;
-    this.cutNextUploadAfter = null;
+    const cut = this.cutOnce && key.endsWith(this.cutOnce.file) ? this.cutOnce.after : null;
+    if (cut !== null) this.cutOnce = null;
     if (req.headers["content-length"] === undefined) return void res.writeHead(411).end("MissingContentLength");
     const chunks: Buffer[] = [];
     let got = 0;

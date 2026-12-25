@@ -47,6 +47,8 @@ export interface TestDatabase {
   /** Keys of the shops DL01 and HN01. */
   keys: { DL01: string; HN01: string };
   sql: <T extends pg.QueryResultRow>(text: string, values?: unknown[]) => Promise<T[]>;
+  /** Runs on the server's own database, to make and drop others. */
+  admin: (sql: string) => Promise<unknown>;
   drop: () => Promise<void>;
 }
 
@@ -64,6 +66,7 @@ export async function freshDatabase(): Promise<TestDatabase> {
     url,
     keys,
     sql: (text, values) => admin(url, text, values),
+    admin: (sql) => admin(ADMIN_URL, sql),
     drop: async () => void (await admin(ADMIN_URL, `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)),
   };
 }
