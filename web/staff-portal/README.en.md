@@ -36,7 +36,7 @@ The difference report threshold (default 10,000 VND) and recipient list live in 
 
 ## Add-on orders from booths
 
-- The booth creates orders (extra print 15,000 VND each, digital files and video upgrade 10,000 VND — from `shared-contracts/data/addons.json` on the server).
+- The booth creates orders (extra print 15,000 VND each, digital files and video upgrade 10,000 VND, 1 more shot 15,000 VND or 3 more shots 20,000 VND — from `shared-contracts/data/addons.json` on the server).
 - Cash at the counter: a needs-action card, e.g. `[Booth 1] 1 extra print, awaiting collection 15,000 VND` (same shape as the Vietnamese board line `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`), with **Collected** / **Cancel** (cancel requires a reason).
 - QR at the booth: no counter action; does not count toward the drawer.
 - After collection or payment: if the order includes extra prints → print state “waiting to print” (fake implementation); if it includes the digital upgrade → digital-unlocked flag (fake implementation).

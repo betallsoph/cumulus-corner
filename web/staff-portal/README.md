@@ -36,7 +36,7 @@ Ngưỡng chênh lệch (mặc định 10.000 VND) và danh sách người nhậ
 
 ## Đơn mua thêm từ booth
 
-- Booth tạo đơn (in thêm 15.000 VND/tấm, nâng cấp ảnh số và video 10.000 VND — từ `shared-contracts/data/addons.json` trên máy chủ).
+- Booth tạo đơn (in thêm 15.000 VND/tấm, nâng cấp ảnh số và video 10.000 VND, chụp lại 1 tấm 15.000 VND hoặc 3 tấm 20.000 VND — từ `shared-contracts/data/addons.json` trên máy chủ).
 - Tiền mặt tại quầy: thẻ trong cột cần xử lý, ví dụ `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`, nút **Đã thu** / **Hủy** (hủy cần lý do).
 - Quét mã tại booth: không cần thao tác quầy; không cộng vào ngăn kéo.
 - Sau khi thu hoặc thanh toán xong: nếu đơn có in thêm → trạng thái in “chờ in” (phiên bản giả); nếu đơn có nâng cấp ảnh số và video → cờ mở tải ảnh số (phiên bản giả).

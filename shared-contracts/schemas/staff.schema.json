@@ -530,6 +530,10 @@
             { "$ref": "pos.schema.json#/$defs/Bank" },
             { "type": "null" }
           ]
+        },
+        "sessionId": {
+          "description": "Photo session the order belongs to, when the booth sent one.",
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
         }
       },
       "required": [

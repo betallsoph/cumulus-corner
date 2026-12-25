@@ -4,7 +4,7 @@
   "$defs": {
     "AddonItemId": {
       "type": "string",
-      "enum": ["extra_print", "digital_upgrade"]
+      "enum": ["extra_print", "digital_upgrade", "reshoot_1", "reshoot_3"]
     },
     "AddonCatalogItem": {
       "description": "One add-on row from addons.json.",
@@ -13,7 +13,12 @@
         "id": { "$ref": "#/$defs/AddonItemId" },
         "name": { "$ref": "common.schema.json#/$defs/Text" },
         "priceVnd": { "type": "integer", "minimum": 1 },
-        "maxPerOrder": { "type": "integer", "minimum": 1 }
+        "maxPerOrder": { "type": "integer", "minimum": 1 },
+        "shots": {
+          "description": "Only on a reshoot: how many more shots the customer gets.",
+          "type": "integer",
+          "minimum": 1
+        }
       },
       "required": ["id", "name", "priceVnd", "maxPerOrder"],
       "additionalProperties": false
@@ -63,7 +68,13 @@
           },
           "minItems": 1
         },
-        "paymentMethod": { "$ref": "#/$defs/AddonPaymentMethod" }
+        "paymentMethod": { "$ref": "#/$defs/AddonPaymentMethod" },
+        "sessionId": {
+          "description": "Photo session the order belongs to. Required for a reshoot.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
       },
       "required": ["items", "paymentMethod"],
       "additionalProperties": false

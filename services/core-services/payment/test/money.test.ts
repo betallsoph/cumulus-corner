@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { codesInNote } from "../src/bank.ts";
 import { FAKE_SIGNATURE_HEADER, signFake } from "../src/providers/fake.ts";
 import { minutes } from "../src/time.ts";
-import { assertShape, buy, buyTicket, HOC_SINH, openShift, staffOrder, startWorld } from "./helpers.ts";
+import { assertShape, BOOTH_1, BOOTH_2, buy, buyTicket, HOC_SINH, openShift, staffOrder, startWorld } from "./helpers.ts";
 
 test("order codes are found however the bank rewrites the note", () => {
   const ticket = (number: number) => [{ addon: false, number }];
@@ -285,4 +285,30 @@ test("with the bank off only cash orders are taken", async (t) => {
   });
   assert.deepEqual([res.status, res.body.error.code], [503, "payment_offline"]);
   assert.equal((await buy(w, { method: "cash" })).status, "awaiting_cash");
+});
+
+test("one reshoot per session, even when the booth asks many times at once", async (t) => {
+  const w = await startWorld(t);
+  const ticket = await buyTicket(w);
+  const { sessionId } = (await w.booth("POST", "/tickets/redeem", { code: ticket.pin })).body;
+  const ask = (device = BOOTH_1) =>
+    w.booth("POST", "/addons", { items: [{ id: "reshoot_3", quantity: 1 }], paymentMethod: "qr", sessionId }, device);
+  assert.equal((await ask(BOOTH_2)).body.error.code, "session_not_found");
+
+  const asked = await Promise.all([ask(), ask(), ask(), ask()]);
+  assert.deepEqual(asked.map((r) => r.status), [201, 201, 201, 201]);
+  const live = await w.sql<{ id: string; code: string }>(
+    "SELECT id, code FROM addon_orders WHERE session_id = $1 AND status <> 'cancelled'", [sessionId]);
+  assert.equal(live.length, 1);
+
+  // The customer pays the QR code of an order that was replaced: the money goes to the list, not to the session.
+  const replaced = asked.find((r) => r.body.id !== live[0]!.id)!.body;
+  await w.bank({ ref: "old-code", amountVnd: 20_000, note: replaced.bank.transferNote });
+  assert.equal((await w.booth("GET", `/addons/${live[0]!.id}`)).body.status, "awaiting_payment");
+  const [odd] = (await w.staff("GET", "/unmatched-payments")).body.payments;
+  assert.deepEqual([odd.ref, odd.reason], ["old-code", "addon_not_waiting"]);
+
+  await w.bank({ amountVnd: 20_000, note: `${live[0]!.code} Cumulus` });
+  assert.equal((await w.booth("GET", `/addons/${live[0]!.id}`)).body.status, "paid");
+  assert.equal((await ask()).status, 409);
 });

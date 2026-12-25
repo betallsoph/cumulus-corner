@@ -54,3 +54,47 @@ func TestRedeemLocksBoothAfterWrongCodes(t *testing.T) {
 		t.Fatalf("after the lock: status %d", st)
 	}
 }
+
+func TestReshoot(t *testing.T) {
+	addonSch := loadValidator(t, "staff.schema.json", "#/$defs/AddonOrder")
+	clk := newFakeClock(time.Date(2025, 6, 1, 8, 0, 0, 0, time.UTC))
+	env := newAPIEnv(t, 1, clk.Now)
+	openShiftForTest(env, "Lan", 500000)
+	_, manual := env.postJSON("/staff/tickets", "dev-staff", `{"packageId":"hoc-sinh","people":2,"note":null}`)
+	pin := manual["handover"].(map[string]any)["pin"].(string)
+	_, session := env.postJSON("/booth/tickets/redeem", "dev-booth-1", `{"code":"`+pin+`"}`)
+	sessionID := session["sessionId"].(string)
+	order := func(item, sessionID, method string) (int, map[string]any) {
+		return env.postJSON("/booth/addons", "dev-booth-1",
+			`{"items":[{"id":"`+item+`","quantity":1}],"paymentMethod":"`+method+`","sessionId":"`+sessionID+`"}`)
+	}
+
+	if st, _ := order("reshoot_1", "session-99", "qr"); st != http.StatusNotFound {
+		t.Fatalf("unknown session: status %d", st)
+	}
+	if st, _ := order("reshoot_1", "", "qr"); st != http.StatusBadRequest {
+		t.Fatalf("no session: status %d", st)
+	}
+	_, first := order("reshoot_1", sessionID, "cash")
+	if first["totalVnd"] != 15000.0 {
+		t.Fatalf("one shot: %v", first)
+	}
+	st, second := order("reshoot_3", sessionID, "qr")
+	if st != http.StatusCreated || second["totalVnd"] != 20000.0 || second["bank"] == nil {
+		t.Fatalf("three shots by QR: status %d, order %v", st, second)
+	}
+	validateDoc(t, addonSch, second)
+	if got := env.getJSON("/booth/addons/"+first["id"].(string), "dev-booth-1"); got["status"] != "cancelled" {
+		t.Fatalf("the unpaid order was not replaced: %v", got["status"])
+	}
+	clk.Advance(time.Minute)
+	env.store.runDueAutoPays()
+	paid := env.getJSON("/booth/addons/"+second["id"].(string), "dev-booth-1")
+	validateDoc(t, addonSch, paid)
+	if paid["status"] != "paid" || paid["printState"] != "none" {
+		t.Fatalf("paid reshoot: %v", paid)
+	}
+	if st, _ := order("reshoot_1", sessionID, "cash"); st != http.StatusConflict {
+		t.Fatalf("second reshoot: status %d", st)
+	}
+}

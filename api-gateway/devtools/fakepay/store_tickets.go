@@ -95,3 +95,13 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 	})
 	return nil, wait()
 }
+
+// isSessionOfLocked says whether this booth started the session.
+func (s *Store) isSessionOfLocked(deviceID, sessionID string) bool {
+	for _, session := range s.sessions {
+		if session.deviceID == deviceID && session.json["sessionId"] == sessionID {
+			return true
+		}
+	}
+	return false
+}

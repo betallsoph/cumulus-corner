@@ -528,12 +528,19 @@ func (s *Server) boothCreateAddon(w http.ResponseWriter, r *http.Request, device
 		return
 	}
 	order, err := s.store.createAddonOrder(deviceID, body)
-	if err != nil {
-		if errors.Is(err, ErrUnknownBooth) {
-			writeError(w, 403, "unknown_booth", err.Error())
-			return
-		}
-		writeError(w, 400, "invalid_request", err.Error())
+	switch {
+	case err == nil:
+	case errors.Is(err, ErrUnknownBooth):
+		writeError(w, http.StatusForbidden, "unknown_booth", err.Error())
+		return
+	case errors.Is(err, ErrSessionNotFound):
+		writeError(w, http.StatusNotFound, "session_not_found", err.Error())
+		return
+	case errors.Is(err, ErrReshootPaid):
+		writeError(w, http.StatusConflict, "invalid_state", err.Error())
+		return
+	default:
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
 	writeJSON(w, http.StatusCreated, order)

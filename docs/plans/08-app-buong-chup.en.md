@@ -32,6 +32,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 - **Decided** (PO, 23/12): customers choose among many frame templates. The PO designs them later; part 1 needs only one temporary template.
 - **Decided** (PO, 23/12): customers may shoot again if the photos look bad, for an extra charge lower than the ticket price. When the app warned that a background may print badly and the customer used it anyway, shooting again still costs the same (PO, 25/12).
 - **Decided** (PO, 25/12): shooting again happens at the choosing step, before printing: a customer who has seen all the shots and likes none takes **a few more**, not the whole round again.
+- **Decided** (PO, 25/12): **1 more shot for 15,000đ** or **3 more shots for 20,000đ**, the same for every package, **once per session**.
 - **Decided** (PO, 23/12): photo direction follows the habit of photo booths: the screen is a mirror, prints have the true direction.
 - **Decided** (8.4): photos in the package print at once, only extras wait for payment.
 - **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
@@ -58,7 +59,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 | 1. Waiting | Number pad for the 6-digit ticket code | Booth number, invitation to enter a code |
 | 2. Frame and background | Pick a frame, pick a background | Customers see themselves in the chosen frame and background |
 | 3. Shooting | Shoot button, poses left, time left | Mirror picture, countdown, each new photo shown for 2 seconds |
-| 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with its price | The sheet exactly as it will print |
+| 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with two choices, 1 shot and 3 shots, with their prices | The sheet exactly as it will print |
 | 5. Extras | Extra prints, digital upgrade; pay at the counter or by QR | Price, and the QR code if they scan |
 | 6. Consent | Two separate questions: show on the TV, use in the mosaic | The photos they chose |
 | 7. Done | Go to the counter for the photos | Go to the counter for the photos |
@@ -72,7 +73,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 - Both questions in step 6 default to no. No answer before time ends counts as no.
 - The last screen returns to waiting after 15 seconds.
 - One pose is one press of the shoot button. Single shots cannot be thrown away and retaken for free.
-- **Shooting again** is a few more shots, started from the choosing step, before printing. How many and the price are waiting for the PO (section 14); proposed: 3 shots for 15,000đ, one price for every package, at most twice per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still from the press until the extra shots are done. Earlier shots are kept, and the customer chooses from old and new ones.
+- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still from the press until the extra shots are done. Earlier shots are kept, and the customer chooses from old and new ones.
 - Without the shop network the "Shoot again" button is hidden, because no money can be collected.
 - The mirror picture is flipped like a mirror. Printed photos have the true direction, so text on clothes reads correctly. Photo booth software has the same default ([source](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); a switch in the settings changes it.
 
@@ -128,9 +129,9 @@ Contract additions; older versions keep working:
 | Where | What is added | Why |
 |---|---|---|
 | `packages.json` | `prints`: sheet kind and count | Today there is only text for people, which the app cannot read |
-| Price list of extras | the item `reshoot`: its price and how many shots it gives | The server sets the price and does not trust the booth |
+| Price list of extras (done) | the items `reshoot_1` and `reshoot_3`: price and number of shots (`shots`) | The server sets the price and does not trust the booth |
 | Reply of `tickets/redeem` | `package`: minutes, poses, `prints` | Changing a package does not need an app update |
-| `CreateAddonOrderRequest` | `sessionId`, optional; a new item `reshoot` (this item requires `sessionId`) | To know which session an extra print or extra shots belong to, and to limit how often |
+| `CreateAddonOrderRequest` (done) | `sessionId`, optional; the two reshoot items require it | To know which session an extra print or extra shots belong to, and to keep it to one reshoot per session |
 
 | When | If the network is down |
 |---|---|
@@ -160,8 +161,8 @@ Contract additions; older versions keep working:
 | iPad lost, clock stops | after 3 seconds |
 | Unfinished session can be continued | within 30 minutes |
 | Photos kept on the machine | 30 days |
-| Shooting again | 3 shots, 15,000đ (waiting for the PO) |
-| How often | twice per session (waiting for the PO) |
+| Shooting again | 1 shot 15,000đ, 3 shots 20,000đ (decided, in the price list of extras) |
+| How often | once per session (decided) |
 
 ## 11. Tests and checks
 
@@ -192,10 +193,11 @@ Written down from the search on 23/12 so it need not be repeated. Nothing is cho
 
 Discussed one at a time in this order. A decided question moves to section 2 and into the docx. Nothing is built before it is decided.
 
-1. **Shooting again**: how many shots each time, the price, how many times per session. Proposed: 3 shots, 15,000đ, at most twice (section 4).
-2. **Time runs out**: does the machine fill empty slots, and what if no photo was taken (section 4).
-3. **The clock**: does choosing a frame count as shooting time, do add-ons and the two consent questions count as selecting time (section 4).
-4. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
-5. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
+1. **Time runs out**: does the machine fill empty slots, and what if no photo was taken (section 4).
+2. **The clock**: does choosing a frame count as shooting time, do add-ons and the two consent questions count as selecting time (section 4).
+3. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
+4. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
 
 Decided on 23/12: many templates, designed by the PO; shooting again is allowed for an extra charge below the ticket price; prints have the true direction.
+
+Decided on 25/12: shooting again with 1 or 3 shots, the prices and how often (section 2).

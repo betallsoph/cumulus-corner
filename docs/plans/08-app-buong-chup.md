@@ -32,6 +32,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - **Đã chốt** (PO, 23/12): khách được chọn trong nhiều mẫu khung. PO tự thiết kế mẫu sau; phần 1 chỉ cần một mẫu tạm.
 - **Đã chốt** (PO, 23/12): chụp xấu thì được chụp lại, trả thêm tiền, rẻ hơn giá vé. App đã báo ảnh nền dễ in xấu mà khách vẫn dùng thì chụp lại vẫn tính tiền như thường (PO, 25/12).
 - **Đã chốt** (PO, 25/12): chụp lại là ở bước chọn ảnh, trước khi in: khách coi hết các tấm mà không ưng thì chụp thêm **vài tấm**, không phải chụp lại nguyên bộ.
+- **Đã chốt** (PO, 25/12): chụp thêm **1 tấm giá 15.000đ** hoặc **3 tấm giá 20.000đ**, gói nào cũng vậy, **mỗi phiên một lần**.
 - **Đã chốt** (PO, 23/12): chiều ảnh theo thói quen của tiệm chụp: màn soi như gương, ảnh in đúng chiều thật.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
@@ -58,7 +59,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 | 1. Chờ khách | Bàn phím số để nhập mã vé 6 số | Số buồng, lời mời nhập mã vé |
 | 2. Khung và nền | Chọn khung, chọn nền | Khách thấy mình trong khung và nền đang chọn |
 | 3. Chụp | Nút chụp, số kiểu còn lại, giờ còn lại | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
-| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" kèm giá | Tờ ảnh đúng như sẽ in |
+| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in |
 | 5. Mua thêm | In thêm, nâng cấp ảnh số; trả ở quầy hoặc quét mã | Giá và mã QR nếu khách quét |
 | 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
 | 7. Xong | Mời ra quầy nhận ảnh | Mời ra quầy nhận ảnh |
@@ -72,7 +73,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - Hai câu ở bước 6 mặc định là không. Hết giờ mà chưa trả lời thì tính là không.
 - Màn cuối tự về màn chờ sau 15 giây.
 - Một kiểu là một lần bấm chụp. Không bỏ từng tấm để chụp lại miễn phí.
-- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Mấy tấm và giá bao nhiêu đang hỏi PO (mục 14); đề xuất cụm 3 tấm giá 15.000đ, gói nào cũng một giá, tối đa 2 lần mỗi phiên. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới.
+- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới.
 - Mất mạng nội bộ thì ẩn nút "Chụp lại", vì không thu tiền được.
 - Ảnh soi trên màn lật như gương. Ảnh in ra đúng chiều thật, để chữ trên áo đọc được. Phần mềm photobooth cũng để sẵn như vậy ([nguồn](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); có một công tắc trong cài đặt để đổi.
 
@@ -128,9 +129,9 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Chỗ | Thêm gì | Vì sao |
 |---|---|---|
 | `packages.json` | `prints`: loại tờ và số tờ | Bây giờ chỉ có câu chữ cho khách đọc, máy không hiểu được |
-| Bảng giá món mua thêm | món `reshoot`: giá và số tấm mỗi cụm | Máy chủ tính tiền, không tin giá từ buồng |
+| Bảng giá món mua thêm (đã có) | hai món `reshoot_1` và `reshoot_3`: giá và số tấm (`shots`) | Máy chủ tính tiền, không tin giá từ buồng |
 | Trả lời của `tickets/redeem` | `package`: số phút, số kiểu, `prints` | Đổi gói thì không phải cập nhật app |
-| `CreateAddonOrderRequest` | `sessionId`, không bắt buộc; thêm món `reshoot` (món này phải có `sessionId`) | Để biết in thêm hay chụp lại cho phiên nào, và chặn số lần |
+| `CreateAddonOrderRequest` (đã có) | `sessionId`, không bắt buộc; hai món chụp lại thì phải có | Để biết in thêm hay chụp lại cho phiên nào, và giữ mỗi phiên chụp lại một lần |
 
 | Lúc nào | Mất mạng thì sao |
 |---|---|
@@ -160,8 +161,8 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Mất kết nối iPad thì dừng đồng hồ | sau 3 giây |
 | Phiên dở còn hỏi tiếp | trong 30 phút |
 | Giữ ảnh trên máy | 30 ngày |
-| Chụp lại | cụm 3 tấm, 15.000đ (đang hỏi PO) |
-| Số lần chụp lại | 2 lần mỗi phiên (đang hỏi PO) |
+| Chụp lại | 1 tấm 15.000đ, 3 tấm 20.000đ (đã chốt, nằm trong bảng giá món mua thêm) |
+| Số lần chụp lại | 1 lần mỗi phiên (đã chốt) |
 
 ## 11. Bài kiểm và cách kiểm
 
@@ -192,10 +193,11 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 
 Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó lên mục 2 và ghi vào docx. Chưa chốt thì chưa làm.
 
-1. **Chụp lại**: mỗi lần mấy tấm, giá bao nhiêu, mỗi phiên mấy lần. Đề xuất: cụm 3 tấm, 15.000đ, tối đa 2 lần (mục 4).
-2. **Hết giờ**: máy tự điền ảnh vào ô trống không, chưa chụp tấm nào thì sao (mục 4).
-3. **Đồng hồ**: chọn khung có tính vào giờ chụp không, mua thêm và hai câu hỏi đồng ý có tính vào giờ chọn không (mục 4).
-4. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
-5. **Tắt ngang giữa phiên**: có hỏi tiếp tục phiên dở không, trong bao lâu; giữ ảnh trên máy bao nhiêu ngày (mục 7).
+1. **Hết giờ**: máy tự điền ảnh vào ô trống không, chưa chụp tấm nào thì sao (mục 4).
+2. **Đồng hồ**: chọn khung có tính vào giờ chụp không, mua thêm và hai câu hỏi đồng ý có tính vào giờ chọn không (mục 4).
+3. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
+4. **Tắt ngang giữa phiên**: có hỏi tiếp tục phiên dở không, trong bao lâu; giữ ảnh trên máy bao nhiêu ngày (mục 7).
 
 Đã chốt ngày 23/12: nhiều mẫu khung do PO thiết kế; có chụp lại, trả thêm tiền, rẻ hơn giá vé; ảnh in đúng chiều thật.
+
+Đã chốt ngày 25/12: chụp lại 1 tấm hoặc 3 tấm, giá và số lần (mục 2).

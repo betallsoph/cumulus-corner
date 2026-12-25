@@ -55,7 +55,8 @@ The whole flow can be clicked through on the Mac. No camera, no network, no savi
 **Waiting for the PO** to answer section 14 of the plan.
 
 - [ ] `packages.json` and schema: add `prints` with the sheet kind (`strip-2x6`, `large-4x6`) and count.
-- [ ] `tickets/redeem`: also return `package`. `CreateAddonOrderRequest`: add an optional `sessionId` and the item `reshoot` (a few more shots), with its price and number of shots in the price list of extras. The staff board shows the item's name. The branch `booth-contract` from 23/12 still follows the old idea (a full round, half the package price), so it has to be reworked, and its `0002` file needs a free number.
+- [x] `CreateAddonOrderRequest`: an optional `sessionId` and the items `reshoot_1`, `reshoot_3` (1 or 3 more shots), with price and number of shots in `addons.json`; a session pays for one reshoot. The staff board shows the item's name.
+- [ ] `tickets/redeem`: also return `package`. A draft is on the branch `booth-contract`; the reshoot part of that branch is the old idea and is dropped.
 - [ ] Update `booth.md`, `booth.en.md`, OpenAPI, the Go fake server, the real Node.js service and the contract tests.
 - [ ] `shared-contracts/layout/`: schema and two temporary templates (one for 4-slot strips, one for large sheets with one photo).
 
