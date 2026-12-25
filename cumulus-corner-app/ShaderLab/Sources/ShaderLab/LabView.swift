@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 
 struct LabView: View {
     let model: LabModel
+    /// For a measuring run, which starts as soon as the mirror window is there.
+    var opensMirror = false
     @Environment(\.openWindow) private var openWindow
     @State private var showsOriginal = false
     @State private var picksPhoto = false
@@ -21,6 +23,7 @@ struct LabView: View {
             sliders.frame(width: 260)
         }
         .frame(minWidth: 940, minHeight: 560)
+        .task { if opensMirror { openWindow(id: "mirror") } }
         .fileImporter(isPresented: $picksPhoto, allowedContentTypes: [.image]) { result in
             if case .success(let file) = result { model.openPhoto(file) }
         }

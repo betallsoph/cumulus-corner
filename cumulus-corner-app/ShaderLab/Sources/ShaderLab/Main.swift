@@ -35,15 +35,13 @@ struct LabApp: App {
 
     var body: some Scene {
         Window("ShaderLab", id: "lab") {
-            LabView(model: model)
+            LabView(model: model, opensMirror: run != nil)
         }
         .defaultSize(width: 1180, height: 720)
-        .defaultLaunchBehavior(run == nil ? .automatic : .suppressed)
         Window(LabText.mirror, id: "mirror") {
             MirrorView(model: mirror).task { await measureAndQuit() }
         }
         .defaultSize(width: 1360, height: 760)
-        .defaultLaunchBehavior(run == nil ? .automatic : .presented)
     }
 
     /// Stays open when something went wrong, so the window can say what.
