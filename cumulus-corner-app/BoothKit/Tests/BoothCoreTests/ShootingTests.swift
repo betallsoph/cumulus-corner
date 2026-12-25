@@ -1,0 +1,79 @@
+import Testing
+@testable import BoothCore
+
+struct ShootingTests {
+    private static func layout(id: String, photos: Int) -> SheetLayout {
+        SheetLayout(
+            format: 1, id: id, version: 1, name: .init(vi: id, en: id), width: 1200, height: 1800,
+            boxes: (0..<photos).map { .init(photo: $0, x: 0, y: $0 * 100, width: 200, height: 100) },
+            cuts: [])
+    }
+
+    @Test func countsDownThenTakesOnePhoto() {
+        var shoot = Shooting()
+        shoot.press(countdown: 2)
+        #expect(shoot.phase == .counting(2))
+        shoot.press(countdown: 2)
+        shoot.tick()
+        #expect(shoot.phase == .counting(1))
+        shoot.tick()
+        #expect(shoot.phase == .taking)
+        #expect(shoot.count == 0)
+        shoot.finish(photoTaken: true)
+        #expect(shoot.phase == .ready)
+        #expect(shoot.count == 1)
+    }
+
+    @Test func aFailedPhotoCostsNoPose() {
+        var shoot = Shooting()
+        shoot.press(countdown: 0)
+        shoot.finish(photoTaken: false)
+        #expect(shoot.count == 0 && shoot.hasFailed && shoot.canPress)
+        shoot.press(countdown: 0)
+        #expect(!shoot.hasFailed)
+    }
+
+    @Test func stopsAtTheLastPose() {
+        var shoot = Shooting()
+        for _ in 0..<Shooting.samplePoses + 2 {
+            shoot.press(countdown: 0)
+            shoot.finish(photoTaken: true)
+        }
+        #expect(shoot.count == Shooting.samplePoses)
+        #expect(!shoot.canPress)
+    }
+
+    @Test func theChosenFrameSaysHowManyPhotosAreNeeded() {
+        let strip = Self.layout(id: "strip", photos: 4)
+        let large = Self.layout(id: "large", photos: 1)
+        let flow = FlowModel(layouts: [strip, large], countdownSeconds: 0)
+        #expect(flow.layout == strip)
+
+        flow.jump(to: .shoot)
+        for taken in 0..<4 {
+            #expect(!flow.canContinue, "after \(taken) photos")
+            flow.pressShoot()
+            #expect(!flow.canContinue && !flow.canGoBack)
+            flow.choices.shoot.finish(photoTaken: true)
+        }
+        flow.goForward()
+        #expect(flow.step == .select && !flow.canContinue)
+        for number in [3, 1, 4, 2] { flow.togglePhoto(number) }
+        #expect(flow.choices.select.numbers == [3, 1, 4, 2] && flow.canContinue)
+        flow.togglePhoto(5)
+        #expect(flow.choices.select.numbers == [3, 1, 4, 2])
+
+        flow.chooseFrame(large)
+        #expect(flow.choices.select.numbers == [3] && flow.canContinue)
+    }
+
+    @Test func leavingInTheMiddleOfACountdownStopsIt() {
+        let flow = FlowModel()
+        flow.jump(to: .shoot)
+        flow.pressShoot()
+        flow.goBack()
+        #expect(flow.step == .shoot)
+        flow.jump(to: .background)
+        #expect(!flow.choices.shoot.isBusy)
+    }
+}

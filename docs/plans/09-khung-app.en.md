@@ -63,9 +63,9 @@ cumulus-corner-app/
 │   │   │   ├── Shared/                what every shader uses
 │   │   │   ├── Effects/               approved effects, one folder each
 │   │   │   └── Looks/                 color looks: several effects in a row (later)
-│   │   ├── BoothCamera/               real and fake camera (later, parked on its own branch)
-│   │   ├── BoothSheets/               composes the print from photos and a frame (later)
-│   │   ├── BoothStore/                saved session, photo files, queue (later)
+│   │   ├── BoothCamera/               real camera (the Mac's or an iPhone) and a fake one
+│   │   ├── BoothSheets/               composes the print from photos and a frame
+│   │   ├── BoothStore/                photo files of every visit; saved session and queue (later)
 │   │   ├── BoothServer/               calls the shop gateway (later)
 │   │   └── BoothLink/                 connects the Mac and the iPad (later)
 │   └── Tests/                         one test folder per part, same name
@@ -88,7 +88,7 @@ Arrows go one way, top to bottom. No circles.
 | `BoothDesign` | nothing | sessions, prices |
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, network, Metal. The live picture is handed in from outside |
 | `BoothRender` | nothing | interface, sessions |
-| `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` also `BoothRender` | each other |
+| `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` later also `BoothRender` | each other |
 | Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
 | `ShaderLab` | `BoothRender` | the booth app |
 

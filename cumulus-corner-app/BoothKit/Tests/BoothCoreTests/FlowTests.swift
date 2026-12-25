@@ -20,10 +20,11 @@ struct FlowTests {
         let flow = FlowModel()
         for digit in 1...6 { flow.choices.ticket.type(digit) }
         flow.goForward()
-        flow.choices.frame.tile = 0
+        flow.choices.frame.layoutID = "strip"
         flow.choices.background.tile = 1
-        flow.choices.shoot.shoot()
-        flow.choices.select.toggle(3)
+        flow.choices.shoot.press(countdown: 0)
+        flow.choices.shoot.finish(photoTaken: true)
+        flow.choices.select.toggle(3, limit: 4)
         flow.choices.addons.changeExtraPrints(by: 2)
         flow.choices.addons.wantsDigital = true
         flow.choices.addons.payWay = .qr
@@ -34,7 +35,7 @@ struct FlowTests {
 
         #expect(flow.step == .ticket)
         #expect(flow.choices.ticket.digits.isEmpty)
-        #expect(flow.choices.frame.tile == nil)
+        #expect(flow.choices.frame.layoutID == nil)
         #expect(flow.choices.background.tile == nil)
         #expect(flow.choices.shoot.count == 0)
         #expect(flow.choices.select.numbers.isEmpty)

@@ -63,9 +63,9 @@ cumulus-corner-app/
 │   │   │   ├── Shared/                phần chung mọi shader đều dùng
 │   │   │   ├── Effects/               hiệu ứng đã duyệt, mỗi cái một thư mục
 │   │   │   └── Looks/                 bộ màu: nhiều hiệu ứng nối nhau (sau)
-│   │   ├── BoothCamera/               camera thật và camera giả (sau, đang cất ở nhánh riêng)
-│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung (sau)
-│   │   ├── BoothStore/                lưu phiên, tệp ảnh, hàng đợi (sau)
+│   │   ├── BoothCamera/               camera thật (của Mac hay iPhone) và camera giả
+│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung
+│   │   ├── BoothStore/                tệp ảnh của từng lượt; lưu phiên và hàng đợi (sau)
 │   │   ├── BoothServer/               gọi gateway của tiệm (sau)
 │   │   └── BoothLink/                 nối máy Mac với iPad (sau)
 │   └── Tests/                         mỗi khối một thư mục bài kiểm, cùng tên
@@ -88,7 +88,7 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 | `BoothDesign` | không gọi ai | phiên chụp, giá tiền |
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, mạng, Metal. Hình sống được đưa vào từ ngoài |
 | `BoothRender` | không gọi ai | giao diện, phiên chụp |
-| `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` thêm `BoothRender` | gọi lẫn nhau |
+| `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` sau này thêm `BoothRender` | gọi lẫn nhau |
 | App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
 | `ShaderLab` | `BoothRender` | app buồng |
 

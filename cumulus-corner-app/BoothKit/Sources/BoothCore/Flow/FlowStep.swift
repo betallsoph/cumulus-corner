@@ -12,4 +12,7 @@ public enum FlowStep: String, CaseIterable, Codable, Identifiable, Sendable {
     case done = "done"
 
     public var id: String { rawValue }
+
+    /// The camera starts a little before the shooting step, so nobody waits for it there.
+    public var needsCamera: Bool { [.background, .character, .shoot].contains(self) }
 }

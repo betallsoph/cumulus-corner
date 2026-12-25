@@ -7,9 +7,11 @@ public struct PanelView: View {
     public static let size = CGSize(width: 1024, height: 768)
 
     private let flow: FlowModel
+    private let pictures: BoothPictures
 
-    public init(flow: FlowModel) {
+    public init(flow: FlowModel, pictures: BoothPictures) {
         self.flow = flow
+        self.pictures = pictures
     }
 
     public var body: some View {
@@ -19,7 +21,7 @@ public struct PanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("title")
             HStack(alignment: .top, spacing: 24) {
-                StepCatalog.panel(flow).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                StepCatalog.panel(flow, pictures).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 VStack(spacing: 16) {
                     ForEach(StepCatalog.notes(flow.step), id: \.body) { PlaceholderNote($0) }
                 }
@@ -29,6 +31,7 @@ public struct PanelView: View {
                 if !flow.isFirst {
                     Button(CommonText.back) { flow.goBack() }
                         .buttonStyle(BoothButtonStyle(fill: .white))
+                        .disabled(!flow.canGoBack)
                         .accessibilityIdentifier("back")
                 }
                 Button(flow.isLast ? CommonText.restart : CommonText.next) {

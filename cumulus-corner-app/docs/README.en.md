@@ -15,6 +15,12 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change colors, fonts, buttons everywhere | `BoothKit/Sources/BoothDesign/` |
 | Try an effect | `ShaderLab/Drafts/<Name>/` |
 | Change how shaders run on the GPU | `BoothKit/Sources/BoothRender/` |
+| Change the camera, real or fake, or how photos are taken | `BoothKit/Sources/BoothCamera/` |
+| Add a frame | drop a `.json` file into `BoothKit/Sources/BoothSheets/Layouts/` |
+| Change how photos are put into a frame | `BoothKit/Sources/BoothSheets/SheetComposer.swift` |
+| Change where photos are kept and their names | `BoothKit/Sources/BoothStore/` |
+| Change the countdown or the number of poses | `BoothKit/Sources/BoothCore/Steps/Shoot/Shooting.swift` |
+| Change how camera, frame and files are connected to the flow | `CumulusCorner/CumulusCorner/Studio.swift` |
 | Change the windows or menu of the Mac app | `CumulusCorner/CumulusCorner/CumulusCornerApp.swift` |
 | See which part may call which | `BoothKit/Package.swift` |
 
@@ -27,6 +33,16 @@ Every folder in `BoothScreens/Steps/` has three files: `<Step>Panel.swift` is th
 3. If the step has something to remember, add a struct in `BoothCore/Steps/<Step>/` and one line in `Flow/Choices.swift`.
 4. Add the folder `BoothScreens/Steps/<Step>/` with its three files.
 5. Build. Xcode points at what is still missing in `Shell/StepCatalog.swift`.
+
+## Taking test photos
+
+1. Open the project `CumulusCorner` in Xcode and press Run. The first time macOS asks for the camera; allow it.
+2. To use an iPhone as the camera: sign it in to the same Apple Account as the Mac, lock its screen, and stand it still near the Mac with the back camera facing you. A cable is recommended.
+3. The "Camera" menu picks the camera. "Tự chọn" (automatic) takes an iPhone when there is one.
+4. Go to the screen "Chụp ảnh" and press "Chụp". Then pick photos; the big screen shows the sheet exactly as it will be printed.
+5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original photos and `sheet-1.png` at 1200 × 1800.
+
+To run without opening a camera, add `-fakeCamera YES` under Arguments in the scheme in Xcode. Test photos are not deleted by themselves; delete them by hand in that folder.
 
 ## Opening ShaderLab
 
