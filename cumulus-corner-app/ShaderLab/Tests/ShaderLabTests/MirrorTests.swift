@@ -1,4 +1,5 @@
 import AppKit
+import BoothMatte
 import BoothRender
 import Foundation
 import SwiftUI
@@ -45,6 +46,33 @@ struct MirrorTests {
         model.stop()
         try await wait(5) { !model.isRunning }
         #expect(!model.isRunning)
+    }
+
+    @Test func measuresEveryLevelWithoutAClick() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Mirror-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = MirrorModel(results: folder)
+        let run = try #require(MirrorRun(["--mirror=1,fake"]))
+        #expect(await model.measure(run))
+        #expect(model.problem == nil)
+        #expect(!model.isRunning)
+
+        let tables = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasSuffix(".md") }
+        for level in VisionMatte.Level.allCases {
+            #expect(tables.count { $0.hasSuffix("-\(level.rawValue).md") } == 1)
+        }
+    }
+
+    @Test func aRunSomebodyStopsIsNotFinished() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Mirror-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = MirrorModel(results: folder)
+        let run = try #require(MirrorRun(["--mirror=60,fake"]))
+        let measuring = Task { await model.measure(run) }
+        try await wait(20) { model.secondsLeft != nil }
+        model.stop()
+        #expect(await measuring.value == false)
     }
 
     @Test func anotherLevelStartsTheMirrorAgain() async throws {

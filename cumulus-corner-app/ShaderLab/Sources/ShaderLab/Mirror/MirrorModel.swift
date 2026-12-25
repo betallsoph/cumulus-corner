@@ -76,6 +76,27 @@ final class MirrorModel {
             options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Measuring")
     }
 
+    /// Every level of `run`, one after the other, each from a fresh start. False when it ended
+    /// early: something went wrong, or somebody closed the window or stopped the camera.
+    func measure(_ run: MirrorRun) async -> Bool {
+        if run.isFake { camera = .fake }
+        for level in run.levels {
+            stop()
+            await wait { !isRunning }
+            self.level = level
+            start()
+            // The first time, macOS asks for the camera, and somebody has to answer.
+            await wait { now != nil || !isRunning }
+            measure(seconds: run.seconds)
+            await wait { result != nil || !isRunning }
+            // Stopping also saves a result, but only of the time until then.
+            guard isRunning, !Task.isCancelled else { return false }
+        }
+        stop()
+        await wait { !isRunning }
+        return true
+    }
+
     func openScene(_ file: URL) {
         do {
             scene = try Photo.read(file, longestSide: 5120)
@@ -93,6 +114,10 @@ final class MirrorModel {
     func resultsFolder() -> URL {
         try? FileManager.default.createDirectory(at: results, withIntermediateDirectories: true)
         return results
+    }
+
+    private func wait(for done: () -> Bool) async {
+        while !done(), (try? await Task.sleep(for: .milliseconds(200))) != nil {}
     }
 
     private func restart() {

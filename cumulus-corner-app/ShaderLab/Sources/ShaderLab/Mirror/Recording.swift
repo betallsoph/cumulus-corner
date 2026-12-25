@@ -27,6 +27,8 @@ nonisolated struct Recording: Sendable {
     struct Shot: Sendable {
         /// When the camera took it, in seconds.
         var time: Double
+        /// From that moment until it got here, in milliseconds.
+        var arrival: Double
         /// Finding the people, in milliseconds.
         var matte: Double
         /// Every GPU stage in milliseconds, in the order of `LiveStage`.
@@ -38,6 +40,7 @@ nonisolated struct Recording: Sendable {
         var picturesPerSecond: Double
         /// Pictures the camera took that never got through.
         var dropped: Int
+        var arrival: Spread
         var matte: Spread
         var stages: [Spread]
         var gpu: Spread
@@ -81,7 +84,7 @@ nonisolated struct Recording: Sendable {
     func numbers(from: Double, to: Double) -> Numbers? {
         guard to > from else { return nil }
         let part = shots[firstShot(at: from)..<firstShot(at: to)]
-        guard let matte = Spread(part.map(\.matte)),
+        guard let arrival = Spread(part.map(\.arrival)), let matte = Spread(part.map(\.matte)),
             let gpu = Spread(part.map { $0.stages.reduce(0, +) })
         else { return nil }
 
@@ -95,6 +98,7 @@ nonisolated struct Recording: Sendable {
         return Numbers(
             picturesPerSecond: Double(part.count) / (to - from),
             dropped: dropped,
+            arrival: arrival,
             matte: matte,
             stages: LiveStage.allCases.compactMap { stage in Spread(part.map { $0.stages[stage.rawValue] }) },
             gpu: gpu,
@@ -125,7 +129,7 @@ nonisolated struct Recording: Sendable {
     func csv() -> String {
         let stages = LiveStage.allCases.map { "\($0)_ms" }
         let head =
-            ["second", "pictures_per_second", "dropped", "matte_ms", "matte_slow_ms"] + stages
+            ["second", "pictures_per_second", "dropped", "arrival_ms", "matte_ms", "matte_slow_ms"] + stages
             + ["gpu_ms", "gpu_slow_ms", "delay_ms", "delay_slow_ms", "heat", "memory_mb"]
         var lines = [head.joined(separator: ",")]
         for second in 0..<Int(length) {
@@ -134,7 +138,7 @@ nonisolated struct Recording: Sendable {
                 continue
             }
             var line = ["\(second)", Self.text(now.picturesPerSecond), "\(now.dropped)"]
-            line += [now.matte.middle, now.matte.slow].map(Self.text)
+            line += [now.arrival.middle, now.matte.middle, now.matte.slow].map(Self.text)
             line += now.stages.map { Self.text($0.middle) }
             line += [now.gpu.middle, now.gpu.slow].map(Self.text)
             line += [now.delay?.middle, now.delay?.slow].map { $0.map(Self.text) ?? "" }

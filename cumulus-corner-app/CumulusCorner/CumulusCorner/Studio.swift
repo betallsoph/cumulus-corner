@@ -142,7 +142,10 @@ final class Studio {
             try folder.savePhoto(file, number: photos.count + 1)
             photos.append(copies.large)
             pictures.photos.append(copies.small)
-            log.notice("photo \(self.photos.count): \(file.count) bytes")
+            let size = PhotoReader.size(of: file) ?? .zero
+            log.notice(
+                "photo \(self.photos.count): \(Int(size.width)) x \(Int(size.height)), \(file.count) bytes"
+            )
             isTaken = true
         } catch {
             log.error("no photo: \(String(describing: error), privacy: .public)")

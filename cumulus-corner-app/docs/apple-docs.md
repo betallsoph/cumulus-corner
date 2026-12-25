@@ -31,9 +31,14 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | [Đồng hồ của GPU](https://developer.apple.com/documentation/metal/mtl4counterheap) | đo từng khúc trong một hình | 25/12/2026 |
 | [Chụp ảnh từ camera](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput) | xin một tấm ảnh nét thay vì lấy hình của video | 25/12/2026 |
 | [Cỡ ảnh lớn nhất](https://developer.apple.com/documentation/avfoundation/avcapturephotooutput/maxphotodimensions) | phải đặt trước khi mở camera | 25/12/2026 |
+| [Độ nén của ảnh chụp](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/init(format:)) | xin nén ít, vì ảnh này để in | 25/12/2026 |
 | [iPhone làm camera cho app Mac](https://developer.apple.com/documentation/avfoundation/supporting-continuity-camera-in-your-macos-app) và [WWDC22 bài 10018](https://developer.apple.com/videos/play/wwdc2022/10018/) | tìm iPhone, ảnh 12MP | 25/12/2026 |
 | [WWDC26 bài 304](https://developer.apple.com/videos/play/wwdc2026/304/) | chụp ảnh độ nét cao; bài này nói về app iPhone | 25/12/2026 |
 | [Cần gì để iPhone làm camera cho Mac](https://support.apple.com/102546) | dây, tài khoản, khóa máy | 25/12/2026 |
+| [Tách từng người bằng Vision](https://developer.apple.com/documentation/vision/generatepersoninstancemaskrequest) | có cho viền đẹp hơn không | 26/12/2026 |
+| [Bộ lọc viền có sẵn của Apple](https://developer.apple.com/documentation/metalperformanceshaders/mpsimageguidedfilter) | xài được trong chuỗi lệnh Metal 4 không | 26/12/2026 |
+| [Phần lõi của Metal 4](https://developer.apple.com/documentation/metal/understanding-the-metal-4-core-api) | nối nhiều bước tính trong một lượt | 26/12/2026 |
+| [Bảng khả năng của GPU](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf) | loại ảnh nào đọc ghi được | 26/12/2026, bản ngày 23/10/2026 |
 
 ## Đang đúng ở thời điểm đọc
 
@@ -48,6 +53,10 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 
 - **Chụp ảnh khác với lấy hình video.** Từ macOS 13, app Mac xin được ảnh từ iPhone tới 12MP, còn hình soi gương lớn nhất là 1920 × 1440. App xin cỡ lớn nhất camera cho, và phải xin trước khi mở camera.
 - **iPhone làm camera** cần chung tài khoản Apple với Mac và bật xác thực hai lớp. iPhone phải khóa màn hình và để yên; mở khóa hay nghe điện thoại là hình dừng. Cắm dây hay không dây đều được.
+- **Mặt nạ của Vision** nhỏ hơn hình camera nhiều. Trang tài liệu không ghi cỡ; đo trên Air M4 với hình 1552 × 1552 thì mức nhanh ra 192 × 256, mức vừa 512 × 384, mức kỹ 2016 × 1512. Trang cũng không chỉ cách làm viền tóc.
+- **Bộ lọc viền có sẵn** (`MPSImageGuidedFilter`) chỉ nhận chuỗi lệnh Metal kiểu cũ, nên mình tự viết bước này trong `Live.metal`.
+- **Bảng tham số của Metal 4** được đọc ngay lúc ghi lệnh, nên một bảng dùng lại được cho nhiều bước nối nhau. Bước sau đọc thứ bước trước vừa ghi thì phải tự đặt rào chờ.
+- **Ảnh 32 bit** đọc ghi được trên mọi chip M, nhưng đọc kiểu làm mượt thì M1 và M2 không chắc có, nên mình chỉ đọc từng điểm.
 
 - **Địa chỉ `http` thường trong tiệm** cần mục `NSAllowsLocalNetworking`: từ macOS 14, thiếu mục này thì hệ thống chặn luôn cả số như `192.168.1.10`. Địa chỉ ngoài internet vẫn phải là `https`. Xcode không có mục cài đặt cho khóa này nên nó nằm trong `CumulusCorner-Info.plist`; các mục khác vẫn để Xcode tự tạo.
 - **Từ macOS 15, máy hỏi một lần** trước khi app gọi máy khác trong mạng nội bộ. Gọi lúc chưa trả lời thì có thể bị hụt, nên app chỉ việc thử lại. Gọi vào chính máy đó thì không hỏi.
@@ -57,5 +66,6 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 ## Chưa đọc được hoặc chưa rõ
 
 - iPhone của PO cho app ảnh cỡ nào thật thì phải thử trên máy thật. Bài 304 nói ảnh 24MP và 48MP là cho app chạy trên iPhone, không thấy nhắc app Mac.
+- `GeneratePersonInstanceMaskRequest` không nói gì về video hay tốc độ, chưa đo.
 - Gói Metal nạp lúc app đang chạy: WWDC25 có chỉ, còn trang tài liệu thì nói để Xcode dịch sẵn. Có người báo nạp không được trên diễn đàn Apple, trang đó mở không ra. Phải thử trên máy thật.
 - Chuyện app buồng mở ngầm mà không hiện cửa sổ: đang sửa bằng `ApplePersistenceIgnoreState`, không thấy trang nào của Apple ghi về khóa này. Cách Apple có ghi là [`restorationBehavior(.disabled)`](https://developer.apple.com/documentation/swiftui/scenerestorationbehavior). Lần tới đụng app buồng thì đổi qua cách đó và thử lại trên máy thật.

@@ -22,7 +22,7 @@ public actor LivePath {
     }
 
     /// The same layout as `Live` in Live.metal.
-    private struct Numbers {
+    struct Numbers {
         var size: SIMD2<Float>
         var crop: SIMD2<Float>
         var sceneCrop: SIMD2<Float>
@@ -33,6 +33,20 @@ public actor LivePath {
         var match: Float
         var rim: Float
         var shadow: Float
+
+        /// `scene` is how much of the scene is used, across and down.
+        init(_ look: LiveLook, for picture: CVPixelBuffer, scene: SIMD2<Float>) {
+            let matrix = CVBufferCopyAttachment(picture, kCVImageBufferYCbCrMatrixKey, nil) as? String
+            let isOld = matrix == kCVImageBufferYCbCrMatrix_ITU_R_601_4 as String
+            size = [Float(LivePath.width), Float(LivePath.height)]
+            crop = LivePath.crop(
+                width: CVPixelBufferGetWidth(picture), height: CVPixelBufferGetHeight(picture))
+            sceneCrop = scene
+            weights = isOld ? [0.299, 0.114] : [0.2126, 0.0722]
+            range = [16.0 / 255, 255.0 / 219, 255.0 / 224, look.mirrored ? 1 : 0]
+            (edge, grow) = (look.edge, look.grow)
+            (match, rim, shadow) = (look.match, look.rim, look.shadow)
+        }
     }
 
     /// People and scene are put together at this size, then enlarged for a 5K screen.
@@ -54,12 +68,11 @@ public actor LivePath {
     private let ticksPerMillisecond: Double
     private let planes: CVMetalTextureCache
 
-    private let cutout: any MTLComputePipelineState
+    private let cutout: LiveCutout
     private let compose: any MTLComputePipelineState
     private let show: any MTLComputePipelineState
     private let scaler: any MTL4FXSpatialScaler
 
-    private let people: any MTLTexture
     private let first: any MTLTexture
     private let second: any MTLTexture
     private let large: any MTLTexture
@@ -86,7 +99,7 @@ public actor LivePath {
 
         let table = MTL4ArgumentTableDescriptor()
         table.maxBufferBindCount = 2
-        table.maxTextureBindCount = 4
+        table.maxTextureBindCount = LiveCutout.mostTextures
         arguments = try device.makeArgumentTable(descriptor: table)
 
         let times = MTL4CounterHeapDescriptor()
@@ -104,7 +117,6 @@ public actor LivePath {
         else { throw RenderError.noKernel }
         let name = file.lastPathComponent
         let library = try engine.compiler.library(String(contentsOf: file, encoding: .utf8), file: name)
-        cutout = try engine.compiler.pipeline("cutout", in: library, file: name)
         compose = try engine.compiler.pipeline("compose", in: library, file: name)
         show = try engine.compiler.pipeline("show", in: library, file: name)
 
@@ -131,13 +143,16 @@ public actor LivePath {
             }
             return texture
         }
-        people = try texture(1, levels: true)
+        cutout = try LiveCutout(into: texture(1, levels: true), device: device) {
+            try engine.compiler.pipeline($0, in: library, file: name)
+        }
         first = try texture(1, usage: scaler.colorTextureUsage)
         second = try texture(1, usage: scaler.colorTextureUsage)
         large = try texture(Self.enlarged, usage: scaler.outputTextureUsage)
 
         always = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
-        always.addAllocations([people, first, second, large, numbers])
+        always.addAllocations(cutout.textures)
+        always.addAllocations([first, second, large, numbers])
         always.commit()
         once = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
 
@@ -200,23 +215,24 @@ public actor LivePath {
         commands.useResidencySets([always, once])
         commands.writeTimestamp(counterHeap: clock, index: 0)
         try stage(.cutout) { encoder in
-            run(cutout, [luma.texture, chroma.texture, mask.texture, people], encoder)
+            let steps = cutout.steps(
+                luma: luma.texture, chroma: chroma.texture, mask: mask.texture)
+            for (index, step) in steps.enumerated() {
+                if index > 0 { waitInside(encoder) }
+                run(step.pipeline, step.textures, encoder)
+            }
         }
         try stage(.copies) { encoder in
-            encoder.generateMipmaps(texture: people)
+            encoder.generateMipmaps(texture: cutout.people)
             if needsCopies { encoder.generateMipmaps(texture: scene.texture) }
         }
         try stage(.compose) { encoder in
-            run(compose, [people, scene.texture, first], encoder)
+            run(compose, [cutout.people, scene.texture, first], encoder)
         }
         var (finished, spare) = (first, second)
         try stage(.effects) { encoder in
             for (index, item) in effects.enumerated() {
-                if index > 0 {
-                    encoder.barrier(
-                        afterEncoderStages: .dispatch, beforeEncoderStages: .dispatch,
-                        visibilityOptions: .device)
-                }
+                if index > 0 { waitInside(encoder) }
                 run(item.effect.pipeline, [finished, spare], slots: [1, 2 + index], encoder)
                 swap(&finished, &spare)
             }
@@ -283,6 +299,12 @@ public actor LivePath {
         commands.writeTimestamp(counterHeap: clock, index: stage.rawValue + 1)
     }
 
+    /// What comes next in the same stage reads what was written so far.
+    private func waitInside(_ encoder: any MTL4ComputeCommandEncoder) {
+        encoder.barrier(
+            afterEncoderStages: .dispatch, beforeEncoderStages: .dispatch, visibilityOptions: .device)
+    }
+
     /// Runs once for every pixel of the last texture.
     private func run(
         _ pipeline: any MTLComputePipelineState, _ textures: [any MTLTexture], slots: [Int] = [0],
@@ -326,15 +348,8 @@ public actor LivePath {
     }
 
     private func write(_ look: LiveLook, for picture: CVPixelBuffer) {
-        let matrix = CVBufferCopyAttachment(picture, kCVImageBufferYCbCrMatrixKey, nil) as? String
-        let isOld = matrix == kCVImageBufferYCbCrMatrix_ITU_R_601_4 as String
         let value = Numbers(
-            size: [Float(Self.width), Float(Self.height)],
-            crop: Self.crop(width: CVPixelBufferGetWidth(picture), height: CVPixelBufferGetHeight(picture)),
-            sceneCrop: Self.crop(width: scene.width, height: scene.height),
-            weights: isOld ? [0.299, 0.114] : [0.2126, 0.0722],
-            range: [16.0 / 255, 255.0 / 219, 255.0 / 224, look.mirrored ? 1 : 0],
-            edge: look.edge, grow: look.grow, match: look.match, rim: look.rim, shadow: look.shadow)
+            look, for: picture, scene: Self.crop(width: scene.width, height: scene.height))
         numbers.contents().storeBytes(of: value, as: Numbers.self)
     }
 
