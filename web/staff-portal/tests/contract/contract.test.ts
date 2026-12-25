@@ -5,11 +5,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
+import { CHECKLIST_SCENARIOS } from "../../src/api/mock/checklist-store.ts";
 import { MOCK_USED_CODE } from "../../src/api/mock/hand-sold.ts";
 import { createMockStaffApi } from "../../src/api/mock/staff-mock.ts";
 import { ALL_SCENARIOS } from "../../src/api/mock/scenarios.ts";
 import { ApiError } from "../../src/api/errors.ts";
-import type { StaffOrder, StaffStatus, DeviceStatus } from "../../src/api/types.ts";
+import type { Checklist, StaffOrder, StaffStatus, DeviceStatus } from "../../src/api/types.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const schemasDir = path.join(root, "shared-contracts/schemas");
@@ -160,6 +161,76 @@ describe("tickets sold by hand in the mock", () => {
       expect(sold.handover === null).toBe(method === "bank");
       expect(sold.order.bank != null).toBe(method === "bank");
     }
+  });
+});
+
+describe("checklists in the mock", () => {
+  const check = (name: string, value: unknown) => {
+    const validate = ajv.getSchema(`staff.schema.json#/$defs/${name}`)!;
+    expect(validate(value), `${name} ${JSON.stringify(validate.errors)}`).toBe(true);
+  };
+  const open = (checklist: string) =>
+    createMockStaffApi({ scenario: "quiet", checklist, attachWindowMock: false });
+  const keysOf = (list: Checklist, state: string) =>
+    list.items.filter((i) => i.state === state).map((i) => i.key);
+
+  it.each(Object.keys(CHECKLIST_SCENARIOS))("scenario %s matches the schemas", async (name) => {
+    const api = open(name);
+    check("ChecklistsToday", await api.getChecklists());
+    for (const kind of ["opening", "closing"] as const) check("Checklist", await api.getChecklist(kind));
+  });
+
+  it("opens with one booth and one printer once the drawer is counted and staff ticked their part", async () => {
+    const api = open("ok");
+    const first = await api.getChecklist("opening");
+    expect(keysOf(first, "todo")).toEqual(["test_print:printer-1", "test_shot:1"]);
+    expect(keysOf(first, "problem")).toEqual(["drawer_open"]);
+    // The only booth and the only printer cannot have a day off.
+    expect(first.items.filter((i) => i.skip)).toEqual([]);
+    await expect(api.finishChecklist("opening", "Lan")).rejects.toMatchObject({
+      code: "checklist_not_ready",
+    });
+    await expect(
+      api.tickChecklistItem("opening", { key: "drawer_open", done: true }),
+    ).rejects.toMatchObject({ kind: "conflict" });
+
+    await api.openShift({ staffName: "Lan", openingAmountVnd: 500_000 });
+    await api.tickChecklistItem("opening", { key: "test_print:printer-1", done: true });
+    const ticked = await api.tickChecklistItem("opening", { key: "test_shot:1", done: true });
+    expect(ticked.ready).toBe(true);
+    const done = await api.finishChecklist("opening", "Lan");
+    check("Checklist", done);
+    expect((await api.getChecklists()).opening).toEqual({
+      finishedAt: done.finishedAt,
+      finishedBy: "Lan",
+    });
+    await expect(
+      api.tickChecklistItem("opening", { key: "test_shot:1", done: false }),
+    ).rejects.toMatchObject({ kind: "conflict" });
+    expect((await api.restartChecklist("opening")).ready).toBe(false);
+  });
+
+  it("without internet one name lets everything that waits for it pass, with one report", async () => {
+    const api = open("offline");
+    const reports: unknown[] = [];
+    api.subscribe({ onAlert: (a) => reports.push(a) });
+    const ask = { key: "internet", staffName: "Lan", note: null };
+    const list = await api.skipChecklistItem("opening", ask);
+    expect(keysOf(list, "skipped")).toEqual(["internet", "cloud", "bank", "photos_sent"]);
+    await api.skipChecklistItem("opening", ask);
+    check("StaffAlert", reports[0]);
+    expect([reports.length, (await api.listAlerts()).length]).toEqual([1, 1]);
+    const back = await api.tickChecklistItem("opening", { key: "internet", done: false });
+    expect(keysOf(back, "skipped")).toEqual([]);
+  });
+
+  it("booths may rest until only one is left", async () => {
+    const api = open("big-shop");
+    const rest = (n: number) =>
+      api.skipChecklistItem("opening", { key: `test_shot:${n}`, staffName: "Lan", note: null });
+    await rest(1);
+    await rest(3);
+    await expect(rest(2)).rejects.toMatchObject({ kind: "conflict" });
   });
 });
 

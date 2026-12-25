@@ -12,6 +12,20 @@ type Settings struct {
 	ReportRecipients        []string       `json:"reportRecipients"`
 	AddonAutoPaySeconds     int            `json:"addonAutoPaySeconds"`
 	BoothDevices            map[string]int `json:"boothDevices"`
+	// DeviceNames lists the iPads the opening checklist waits for.
+	DeviceNames map[string]string `json:"deviceNames"`
+	Checklists  ChecklistSettings `json:"checklists"`
+}
+
+// ChecklistSettings says when the shop opens and closes, and what the checklists find.
+type ChecklistSettings struct {
+	OpensAt              string   `json:"opensAt"`
+	ClosesAt             string   `json:"closesAt"`
+	ClosingMinutesBefore int      `json:"closingMinutesBefore"`
+	NewDayAt             string   `json:"newDayAt"`
+	Printers             []string `json:"printers"`
+	// Silent names the checks that get no answer, to try red items, e.g. ["internet", "bank"].
+	Silent []string `json:"silent"`
 }
 
 func defaultSettings() Settings {
@@ -23,6 +37,10 @@ func defaultSettings() Settings {
 		},
 		AddonAutoPaySeconds: 8,
 		BoothDevices:        map[string]int{"dev-booth-1": 1},
+		Checklists: ChecklistSettings{
+			OpensAt: "09:00", ClosesAt: "21:00", ClosingMinutesBefore: 15, NewDayAt: "04:00",
+			Printers: []string{"Máy in 1"},
+		},
 	}
 }
 

@@ -38,6 +38,11 @@ export interface Provider {
   answer(stored: { received: number; new: number }): object;
   /** Asks for money that came in for these codes, in case a report got lost. */
   ask?(open: OpenRequest[]): Promise<Transfer[]>;
+  /**
+   * Whether the provider answers right now, asked without changing anything there. False when there is
+   * nothing to ask about yet, throws when it is down. `lastId` is its id of the newest code we showed.
+   */
+  reach(lastId: string | null): Promise<boolean>;
 }
 
 export class BadSignature extends Error {}

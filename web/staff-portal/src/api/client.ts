@@ -3,9 +3,11 @@ import type {
   BoothLock,
   CancelAddonRequest,
   Catalog,
+  Checklist,
+  ChecklistKind,
+  ChecklistsToday,
   CloseShiftRequest,
   DeviceStatus,
-  DiscrepancyAlert,
   Handover,
   ManualTicketResponse,
   OpenShiftRequest,
@@ -15,6 +17,7 @@ import type {
   Shift,
   ShiftCloseResult,
   ShiftState,
+  StaffAlert,
   StaffApi,
   StaffOrder,
   StaffStatus,
@@ -26,6 +29,8 @@ import { openLiveChannel } from "./live.ts";
 
 export function httpStaffApi(base: string): StaffApi {
   const root = base.replace(/\/+$/, "");
+  const change = (kind: ChecklistKind, what: "tick" | "skip" | "finish" | "restart", body: unknown) =>
+    postJson<Checklist>(`${root}/checklists/${kind}/${what}`, body);
 
   return {
     mock: false,
@@ -92,7 +97,7 @@ export function httpStaffApi(base: string): StaffApi {
     },
     listAlerts: async (day?: string) => {
       const q = day ? `?day=${encodeURIComponent(day)}` : "";
-      const body = await jsonRequest<{ alerts: DiscrepancyAlert[] }>(
+      const body = await jsonRequest<{ alerts: StaffAlert[] }>(
         `${root}/alerts${q}`,
       );
       return body.alerts;
@@ -124,6 +129,12 @@ export function httpStaffApi(base: string): StaffApi {
         `${root}/unmatched-payments/${encodeURIComponent(id)}/resolve`,
         { method: "POST", body: JSON.stringify(body) },
       ),
+    getChecklists: () => jsonRequest<ChecklistsToday>(`${root}/checklists`),
+    getChecklist: (kind) => jsonRequest<Checklist>(`${root}/checklists/${kind}`),
+    tickChecklistItem: (kind, body) => change(kind, "tick", body),
+    skipChecklistItem: (kind, body) => change(kind, "skip", body),
+    finishChecklist: (kind, staffName) => change(kind, "finish", { staffName }),
+    restartChecklist: (kind) => change(kind, "restart", {}),
     subscribe: (handlers: StreamHandlers) =>
       openLiveChannel(`${root}/events`, {
         onConnect: handlers.onConnect,
@@ -143,11 +154,13 @@ export function httpStaffApi(base: string): StaffApi {
             case "addon":
               return handlers.onAddon?.(data as AddonOrder);
             case "alert":
-              return handlers.onAlert?.(data as DiscrepancyAlert);
+              return handlers.onAlert?.(data as StaffAlert);
             case "unmatched_payment":
               return handlers.onUnmatchedPayment?.(data as UnmatchedPayment);
             case "booth_lock":
               return handlers.onBoothLock?.(data as BoothLock);
+            case "checklists":
+              return handlers.onChecklists?.(data as ChecklistsToday);
           }
         },
       }),

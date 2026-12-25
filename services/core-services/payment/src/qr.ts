@@ -17,6 +17,9 @@ export class QrDesk {
   /** A provider that failed is left alone for a while, so the next customers do not wait for it. */
   private restingUntil = new Map<string, Date>();
 
+  /** The last time a provider answered us, for the opening checklist. */
+  heardAt: Date | null = null;
+
   constructor(providers: readonly Provider[]) {
     this.providers = providers;
   }
@@ -33,6 +36,8 @@ export class QrDesk {
       try {
         const qr = await provider.makeQr({ code, amountVnd, number: await requestNumber(ctx), keepUntil });
         this.restingUntil.delete(provider.name);
+        // SePay's codes are drawn here, so only an id from the provider proves contact.
+        if (qr.providerId) this.heardAt = now;
         return { ...qr, provider: provider.name, amountVnd, keepUntil };
       } catch (err) {
         ctx.log.warn({ err, provider: provider.name }, "no QR code from this provider, trying the next");

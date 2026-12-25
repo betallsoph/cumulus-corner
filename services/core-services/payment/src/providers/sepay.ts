@@ -3,7 +3,7 @@ import type { Transfer } from "../bank.ts";
 import { addMs, minutes, shopClockText } from "../time.ts";
 import { vietQr, type BankAccount } from "../vietqr.ts";
 import { BadReport, BadSignature, ProviderDown, type Provider } from "./provider.ts";
-import { callJson, isFields, parseReport, sameText, shopTime, told, wholeVnd } from "./read.ts";
+import { callJson, isFields, parseReport, sameText, shopTime, told, wholeVnd, type Fields } from "./read.ts";
 
 export interface SepayKeys {
   /** Signs the reports. */
@@ -28,6 +28,22 @@ export const signSepay = (secret: string, timestamp: string, body: string | Buff
 /** https://developer.sepay.vn/en/sepay-webhooks, read on 25/12/2026. */
 export function sepayProvider(keys: SepayKeys, options: SepayOptions): Provider {
   const base = options.baseUrl ?? "https://userapi.sepay.vn";
+
+  /** One page of the money that came in since then. */
+  async function list(since: Date, page: number, perPage: number): Promise<Fields & { data: unknown[] }> {
+    const url = new URL("/v2/transactions", base);
+    url.search = new URLSearchParams({
+      transfer_type: "in",
+      // One minute of room for clocks that do not agree.
+      transaction_date_from: shopClockText(addMs(since, -minutes(1))),
+      per_page: String(perPage),
+      page: String(page),
+    }).toString();
+    const answer = await callJson(url, { headers: { authorization: `Bearer ${keys.apiToken}` } }, options.timeoutMs);
+    if (!Array.isArray(answer.data)) throw new ProviderDown("SePay answered without a list");
+    return { ...answer, data: answer.data };
+  }
+
   return {
     name: "sepay",
 
@@ -62,20 +78,16 @@ export function sepayProvider(keys: SepayKeys, options: SepayOptions): Provider 
     // SePay sends a report again unless the answer is exactly this.
     answer: () => ({ success: true }),
 
+    async reach() {
+      await list(new Date(), 1, 1);
+      return true;
+    },
+
     async ask(open) {
       const since = new Date(Math.min(...open.map((r) => r.createdAt.getTime())));
       const found: Transfer[] = [];
       for (let page = 1; page <= MOST_PAGES; page++) {
-        const url = new URL("/v2/transactions", base);
-        url.search = new URLSearchParams({
-          transfer_type: "in",
-          // One minute of room for clocks that do not agree.
-          transaction_date_from: shopClockText(addMs(since, -minutes(1))),
-          per_page: "100",
-          page: String(page),
-        }).toString();
-        const answer = await callJson(url, { headers: { authorization: `Bearer ${keys.apiToken}` } }, options.timeoutMs);
-        if (!Array.isArray(answer.data)) throw new ProviderDown("SePay answered without a list");
+        const answer = await list(since, page, 100);
         for (const row of answer.data) {
           if (!isFields(row) || row.transfer_type !== "in" || !(Number(row.amount_in) > 0)) continue;
           found.push({

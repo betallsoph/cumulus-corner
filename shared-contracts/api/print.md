@@ -92,6 +92,7 @@ interface PrinterStatus {
 | `POST {API}/printers/{id}/paper-loaded` | `{ sheets: number }` | 200 `PrinterStatus` |
 | `GET {API}/events` | | kênh báo liền tay ở dưới |
 
+- Checklist mở cửa và đóng cửa (`staff.md`, mục 8.5) hỏi `GET {API}/printers` và `GET {API}/jobs`: dịch vụ thanh toán gọi thẳng `print-worker` ngay trên máy chủ, với cùng các header mà cổng gửi.
 - `note` dài từ 1 tới 300 ký tự. `copies` từ 1 tới 12. `sheets` là số tờ đang có trong khay, từ 1 tới `trayCapacity`.
 
 Kênh báo liền tay theo đúng luật của hợp đồng bảng nhân viên (`: ping` mỗi 15 giây, nối lại sau 1, 2, 5, 10 giây). Bảng vừa nối vào thì máy chủ gửi trước một tin `printer` cho mỗi máy in:

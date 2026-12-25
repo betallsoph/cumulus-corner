@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AddonOrder, StaffApi, StreamHandlers } from "../../src/api/types.ts";
+import type { AddonOrder, ChecklistsToday, StaffApi, StreamHandlers } from "../../src/api/types.ts";
 import { createBoard } from "../../src/state/board.svelte.ts";
 
 const statusPayload = {
@@ -8,6 +8,15 @@ const statusPayload = {
   paymentOnline: true,
   serverTime: "2025-06-01T12:00:00+07:00",
   shop: { code: "DL01", name: "Test" },
+};
+
+const checklistsToday: ChecklistsToday = {
+  day: "2025-06-01",
+  opensAt: "2025-06-01T09:00:00+07:00",
+  closingDueAt: "2025-06-01T20:45:00+07:00",
+  closesAt: "2025-06-01T21:00:00+07:00",
+  opening: { finishedAt: null, finishedBy: null },
+  closing: { finishedAt: null, finishedBy: null },
 };
 
 let stream: StreamHandlers | undefined;
@@ -70,6 +79,22 @@ const mockApi: StaffApi = {
   },
   listUnmatchedPayments: async () => [],
   resolvePayment: async () => {
+    throw new Error("unused");
+  },
+  getChecklists: async () => checklistsToday,
+  getChecklist: async () => {
+    throw new Error("unused");
+  },
+  tickChecklistItem: async () => {
+    throw new Error("unused");
+  },
+  skipChecklistItem: async () => {
+    throw new Error("unused");
+  },
+  finishChecklist: async () => {
+    throw new Error("unused");
+  },
+  restartChecklist: async () => {
     throw new Error("unused");
   },
   subscribe: (handlers) => {
@@ -152,6 +177,26 @@ describe("board live reconnect", () => {
       expect([board.connected, statusCalls]).toEqual([true, before + 1]);
       await vi.advanceTimersByTimeAsync(20_000);
       expect(statusCalls).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hears when a checklist is done, and asks again so that a new day shows up by itself", async () => {
+    vi.useFakeTimers();
+    try {
+      const board = createBoard();
+      stop = board.start();
+      await vi.advanceTimersByTimeAsync(0);
+      stream!.onConnect?.();
+      await vi.advanceTimersByTimeAsync(0);
+      const opening = { finishedAt: "2025-06-01T08:50:00+07:00", finishedBy: "Lan" };
+      stream!.onChecklists?.({ ...checklistsToday, opening });
+      expect(board.checklists?.opening.finishedBy).toBe("Lan");
+
+      vi.spyOn(mockApi, "getChecklists").mockResolvedValueOnce({ ...checklistsToday, day: "2025-06-02" });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(board.checklists).toMatchObject({ day: "2025-06-02", opening: { finishedAt: null } });
     } finally {
       vi.useRealTimers();
     }

@@ -518,7 +518,7 @@
       "properties": {
         "alerts": {
           "type": "array",
-          "items": { "$ref": "#/$defs/DiscrepancyAlert" }
+          "items": { "$ref": "#/$defs/StaffAlert" }
         }
       },
       "required": ["alerts"],
@@ -681,6 +681,200 @@
       },
       "required": ["boothNumber", "lockedUntil"],
       "additionalProperties": false
+    },
+    "ChecklistKind": { "type": "string", "enum": ["opening", "closing"] },
+    "ChecklistCheck": {
+      "description": "What an item is about. The board has the words for it.",
+      "type": "string",
+      "enum": [
+        "database",
+        "disk",
+        "internet",
+        "cloud",
+        "bank",
+        "photos_sent",
+        "printer",
+        "ipad",
+        "drawer_open",
+        "test_print",
+        "test_shot",
+        "ticket_sales",
+        "booth_empty",
+        "orders_waiting",
+        "prints_waiting",
+        "drawer_closed",
+        "clean_booth",
+        "switch_off"
+      ]
+    },
+    "ChecklistItemState": {
+      "description": "ok and skipped are done, off does not count, the others still hold the list up.",
+      "type": "string",
+      "enum": ["ok", "waiting", "problem", "todo", "off", "skipped"]
+    },
+    "ChecklistReason": {
+      "type": "string",
+      "enum": [
+        "no_answer",
+        "not_connected",
+        "never_used",
+        "low_disk",
+        "photos_waiting",
+        "photos_failed",
+        "booth_sending",
+        "printer_offline",
+        "printer_stopped",
+        "paper_low",
+        "ipad_offline",
+        "shift_not_open",
+        "shift_left_open",
+        "shift_not_counted",
+        "shift_still_open",
+        "customer_buying",
+        "customer_in_booth",
+        "orders_waiting",
+        "prints_waiting",
+        "print_stuck"
+      ]
+    },
+    "ChecklistSkipReason": {
+      "description": "tomorrow: closing, goes on in the morning. cash_only and send_later: opening without internet. out_of_use: this booth, printer or iPad stays off today.",
+      "type": "string",
+      "enum": ["tomorrow", "cash_only", "send_later", "out_of_use"]
+    },
+    "ChecklistMark": {
+      "description": "Who ticked or skipped an item. A tick has no name; a skip always has one.",
+      "type": "object",
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "staffName": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+        "note": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
+      },
+      "required": ["at", "staffName", "note"],
+      "additionalProperties": false
+    },
+    "ChecklistItem": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "check": { "$ref": "#/$defs/ChecklistCheck" },
+        "subject": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+        "by": { "type": "string", "enum": ["machine", "person"] },
+        "state": { "$ref": "#/$defs/ChecklistItemState" },
+        "reason": { "oneOf": [{ "$ref": "#/$defs/ChecklistReason" }, { "type": "null" }] },
+        "count": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }] },
+        "at": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "skip": { "oneOf": [{ "$ref": "#/$defs/ChecklistSkipReason" }, { "type": "null" }] },
+        "mark": { "oneOf": [{ "$ref": "#/$defs/ChecklistMark" }, { "type": "null" }] }
+      },
+      "required": ["key", "check", "subject", "by", "state", "reason", "count", "at", "skip", "mark"],
+      "additionalProperties": false
+    },
+    "Checklist": {
+      "description": "One list of today, checked just now. Once finished it no longer changes.",
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/ChecklistKind" },
+        "day": { "type": "string", "format": "date" },
+        "checkedAt": { "type": "string", "format": "date-time" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/ChecklistItem" }, "minItems": 1 },
+        "ready": { "type": "boolean" },
+        "finishedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "finishedBy": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+      },
+      "required": ["kind", "day", "checkedAt", "items", "ready", "finishedAt", "finishedBy"],
+      "additionalProperties": false
+    },
+    "ChecklistDone": {
+      "description": "Both null while the list of today is not finished.",
+      "type": "object",
+      "properties": {
+        "finishedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "finishedBy": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+      },
+      "required": ["finishedAt", "finishedBy"],
+      "additionalProperties": false
+    },
+    "ChecklistsToday": {
+      "description": "When each list is due today and whether it is done.",
+      "type": "object",
+      "properties": {
+        "day": { "type": "string", "format": "date" },
+        "opensAt": { "type": "string", "format": "date-time" },
+        "closingDueAt": { "type": "string", "format": "date-time" },
+        "closesAt": { "type": "string", "format": "date-time" },
+        "opening": { "$ref": "#/$defs/ChecklistDone" },
+        "closing": { "$ref": "#/$defs/ChecklistDone" }
+      },
+      "required": ["day", "opensAt", "closingDueAt", "closesAt", "opening", "closing"],
+      "additionalProperties": false
+    },
+    "ChecklistTickRequest": {
+      "description": "done false takes back a tick or a skip.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "done": { "type": "boolean" }
+      },
+      "required": ["key", "done"],
+      "additionalProperties": false
+    },
+    "ChecklistSkipRequest": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "note": { "oneOf": [{ "type": "string", "maxLength": 200 }, { "type": "null" }] }
+      },
+      "required": ["key", "staffName", "note"],
+      "additionalProperties": false
+    },
+    "ChecklistFinishRequest": {
+      "type": "object",
+      "properties": {
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 100 }
+      },
+      "required": ["staffName"],
+      "additionalProperties": false
+    },
+    "ChecklistSkipAlert": {
+      "description": "A skipped checklist item, reported to the same people as a cash difference.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "shopCode": { "type": "string", "minLength": 1 },
+        "type": { "const": "checklist_skip" },
+        "checklist": { "$ref": "#/$defs/ChecklistKind" },
+        "check": { "$ref": "#/$defs/ChecklistCheck" },
+        "subject": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+        "reason": { "$ref": "#/$defs/ChecklistSkipReason" },
+        "staffName": { "type": "string", "minLength": 1 },
+        "note": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "recipients": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "shopCode",
+        "type",
+        "checklist",
+        "check",
+        "subject",
+        "reason",
+        "staffName",
+        "note",
+        "recipients",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "StaffAlert": {
+      "description": "What the area manager and the shop owner are told. type says which of the two it is.",
+      "oneOf": [{ "$ref": "#/$defs/DiscrepancyAlert" }, { "$ref": "#/$defs/ChecklistSkipAlert" }]
     }
   }
 }

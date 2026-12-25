@@ -117,6 +117,44 @@ describe("httpStaffApi", () => {
     await close();
   });
 
+  it("reads and changes the checklists, and hears about them", async () => {
+    const asked: string[] = [];
+    const { url, close } = await startServer((req, res) => {
+      let body = "";
+      req.on("data", (part) => (body += part));
+      req.on("end", () => {
+        if (req.url === "/events") {
+          res.writeHead(200, { "content-type": "text/event-stream" });
+          res.write('event: checklists\ndata: {"day":"2026-12-25"}\n\n');
+          return;
+        }
+        asked.push(`${req.method} ${req.url} ${body}`.trim());
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end("{}");
+      });
+    });
+    const api = httpStaffApi(url);
+    await api.getChecklists();
+    await api.getChecklist("closing");
+    await api.tickChecklistItem("opening", { key: "test_shot:1", done: true });
+    await api.skipChecklistItem("closing", { key: "photos_sent", staffName: "Lan", note: null });
+    await api.finishChecklist("closing", "Lan");
+    await api.restartChecklist("closing");
+    expect(asked).toEqual([
+      "GET /checklists",
+      "GET /checklists/closing",
+      'POST /checklists/opening/tick {"key":"test_shot:1","done":true}',
+      'POST /checklists/closing/skip {"key":"photos_sent","staffName":"Lan","note":null}',
+      'POST /checklists/closing/finish {"staffName":"Lan"}',
+      "POST /checklists/closing/restart {}",
+    ]);
+    let day = "";
+    const stop = api.subscribe({ onChecklists: (today) => (day = today.day) });
+    await vi.waitFor(() => expect(day).toBe("2026-12-25"));
+    stop();
+    await close();
+  });
+
   it("sends Device authorization header when a key is stored", async () => {
     stubDeviceKey("desk-unit-42");
     let auth = "";

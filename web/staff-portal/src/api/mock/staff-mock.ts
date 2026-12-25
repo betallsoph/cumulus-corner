@@ -1,9 +1,12 @@
 import type {
   Catalog,
+  ChecklistSkipAlert,
+  ChecklistsToday,
   DeviceStatus,
   Handover,
   ManualTicketRequest,
   NoteRequest,
+  StaffAlert,
   StaffApi,
   StaffOrder,
   StaffStatus,
@@ -14,9 +17,11 @@ import { ApiError } from "../errors.ts";
 import { mockDeviceOfflineSec } from "../../config.ts";
 import { createMockRepeat, mockTransferPaidMs, mockVietQr } from "./hand-sold.ts";
 import { buildScenarioSeed } from "./seed.ts";
-import { readDemoFromLocation, resolveScenario } from "./scenarios.ts";
+import { readChecklistFromLocation, readDemoFromLocation, resolveScenario } from "./scenarios.ts";
 
 import catalogJson from "../../../../../shared-contracts/data/packages.json";
+import { loadPrintApi } from "../index.ts";
+import { createChecklistStore } from "./checklist-store.ts";
 import { createShiftAddonStore } from "./shift-addon-store.ts";
 
 const SHOP = { code: "DL01", name: "Cumulus Corner Đà Lạt" };
@@ -30,6 +35,8 @@ const MOCK_SSE_DRAIN_MS = 50;
 
 export interface MockOptions {
   scenario?: string;
+  /** A name of CHECKLIST_SCENARIOS. */
+  checklist?: string;
   now?: () => number;
   attachWindowMock?: boolean;
 }
@@ -234,6 +241,32 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       pushSse("alert", JSON.stringify(alert));
     },
     schedule,
+  });
+
+  const skipAlerts: ChecklistSkipAlert[] = [];
+  const checklists = createChecklistStore({
+    scenario: options.checklist ?? readChecklistFromLocation(),
+    shopCode: SHOP.code,
+    now: nowFn,
+    reportRecipients: REPORT_RECIPIENTS,
+    shift: () => shiftAddon.getShiftState(),
+    devices: () => [...devices.values()].map((d) => deviceSnapshot(d)),
+    ordersWaiting: () =>
+      [...orders.values(), ...shiftAddon.listAddons()].filter(
+        (o) => o.status === "awaiting_payment" || o.status === "awaiting_cash",
+      ).length,
+    print: loadPrintApi,
+    onChecklists: (today) => {
+      if (!liveStreamActive()) return;
+      for (const h of listeners) h.onChecklists?.(today);
+      pushSse("checklists", JSON.stringify(today));
+    },
+    onSkipAlert: (alert) => {
+      skipAlerts.push(alert);
+      if (!liveStreamActive()) return;
+      for (const h of listeners) h.onAlert?.(alert);
+      pushSse("alert", JSON.stringify(alert));
+    },
   });
 
   const putPayment = (p: UnmatchedPayment) => {
@@ -736,7 +769,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
     async listAlerts(day) {
       guardAuth();
       guardHub();
-      return shiftAddon.listAlerts(day);
+      return [...shiftAddon.listAlerts(day), ...skipAlerts];
     },
     async listAddons(day) {
       guardAuth();
@@ -779,6 +812,36 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       };
       putPayment(done);
       return done;
+    },
+    async getChecklists() {
+      guardAuth();
+      guardHub();
+      return checklists.today();
+    },
+    async getChecklist(kind) {
+      guardAuth();
+      guardHub();
+      return checklists.get(kind);
+    },
+    async tickChecklistItem(kind, body) {
+      guardAuth();
+      guardHub();
+      return checklists.tick(kind, body.key, body.done);
+    },
+    async skipChecklistItem(kind, body) {
+      guardAuth();
+      guardHub();
+      return checklists.skip(kind, body.key, body.staffName, body.note);
+    },
+    async finishChecklist(kind, staffName) {
+      guardAuth();
+      guardHub();
+      return checklists.finish(kind, staffName);
+    },
+    async restartChecklist(kind) {
+      guardAuth();
+      guardHub();
+      return checklists.restart(kind);
     },
     async listDevices() {
       guardAuth();
@@ -849,7 +912,10 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
               handlers.onAddon?.(JSON.parse(data) as import("../types.ts").AddonOrder);
             }
             if (event === "alert" && data) {
-              handlers.onAlert?.(JSON.parse(data) as import("../types.ts").DiscrepancyAlert);
+              handlers.onAlert?.(JSON.parse(data) as StaffAlert);
+            }
+            if (event === "checklists" && data) {
+              handlers.onChecklists?.(JSON.parse(data) as ChecklistsToday);
             }
             if (event === "unmatched_payment" && data) {
               handlers.onUnmatchedPayment?.(JSON.parse(data) as UnmatchedPayment);
@@ -1092,6 +1158,19 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
           lockedUntil: new Date(nowFn() + MOCK_BOOTH_LOCK_MS).toISOString(),
         };
         for (const h of listeners) h.onBoothLock?.(lock);
+      },
+      setInternet() {
+        checklists.shop.internet = !checklists.shop.internet;
+      },
+      setUploader() {
+        checklists.shop.uploader = !checklists.shop.uploader;
+      },
+      setPhotosWaiting() {
+        checklists.shop.photosWaiting = checklists.shop.photosWaiting > 0 ? 0 : 3;
+      },
+      setBoothBusy() {
+        const [first] = checklists.shop.booths;
+        checklists.shop.busyBooths = checklists.shop.busyBooths.length > 0 ? [] : [first!];
       },
       getCashEntries() {
         return shiftAddon.getShiftState().entries;

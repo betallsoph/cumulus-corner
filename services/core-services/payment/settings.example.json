@@ -19,5 +19,14 @@
   "reportRecipients": ["Area Manager (sample)", "Shop Owner (sample)"],
   "boothDevices": { "<device id from cumulus-gateway keys add>": 1 },
   "deviceNames": { "<device id from cumulus-gateway keys add>": "iPad cửa 1" },
+  "checklists": {
+    "opensAt": "09:00",
+    "closesAt": "21:00",
+    "closingMinutesBefore": 15,
+    "newDayAt": "04:00",
+    "minFreeDiskGb": 20,
+    "diskPath": null
+  },
+  "services": { "print": "http://127.0.0.1:7004", "media": "http://127.0.0.1:7003" },
   "backup": { "dir": null, "keepDays": 14 }
 }

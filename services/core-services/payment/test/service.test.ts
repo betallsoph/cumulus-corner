@@ -78,6 +78,9 @@ test("request checks accept exactly the fields of the shared contracts", async (
     [bodySchemas.closeShift, defs("staff").CloseShiftRequest],
     [bodySchemas.cancelAddon, defs("staff").CancelAddonRequest],
     [bodySchemas.resolvePayment, defs("staff").ResolvePaymentRequest],
+    [bodySchemas.tickItem, defs("staff").ChecklistTickRequest],
+    [bodySchemas.skipItem, defs("staff").ChecklistSkipRequest],
+    [bodySchemas.finishChecklist, defs("staff").ChecklistFinishRequest],
     [bodySchemas.createAddon, defs("addon").CreateAddonOrderRequest],
     [bodySchemas.redeemTicket, defs("booth").RedeemTicketRequest],
   ];

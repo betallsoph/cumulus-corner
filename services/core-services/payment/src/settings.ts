@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clockMinutes } from "./time.ts";
 import type { BankAccount } from "./vietqr.ts";
 
 /** Everything the shop may want to change without touching code. Secrets stay in environment variables. */
@@ -48,6 +49,28 @@ export interface Settings {
   boothDevices: Record<string, number>;
   /** Device id to the name shown on the staff board. iPads named here are always listed, also when they are off. */
   deviceNames: Record<string, string>;
+  checklists: {
+    /** When the shop opens and closes, as the clock on the wall shows it. */
+    opensAt: string;
+    closesAt: string;
+    /** How long before closing time the board reminds staff of the closing list. */
+    closingMinutesBefore: number;
+    /** Before this hour it is still the evening before: some shops close after midnight. */
+    newDayAt: string;
+    /** How long one check may wait for an answer. The board itself gives up after 8 seconds. */
+    timeoutSeconds: number;
+    /** The internet and the bank are not asked again within this time. */
+    outsideKeepSeconds: number;
+    /** Customers may stay this much longer than their package before the booth counts as empty. */
+    boothExtraMinutes: number;
+    minFreeDiskGb: number;
+    /** Any folder on the disk that holds the photos. Null means the disk this service runs from. */
+    diskPath: string | null;
+    /** Small addresses that answer 200 or 204. One answer means that the internet works. */
+    internetUrls: string[];
+  };
+  /** Where the other services of the shop listen. Null means that this shop does not have it. */
+  services: { print: string | null; media: string | null };
   /** `dir` null turns backups off. */
   backup: { dir: string | null; keepDays: number; pgDump: string };
   /** Price lists. Null means the files in shared-contracts/data. */
@@ -81,6 +104,19 @@ export const defaultSettings: Settings = {
   reportRecipients: ["Area Manager (sample)", "Shop Owner (sample)"],
   boothDevices: {},
   deviceNames: {},
+  checklists: {
+    opensAt: "09:00",
+    closesAt: "21:00",
+    closingMinutesBefore: 15,
+    newDayAt: "04:00",
+    timeoutSeconds: 3,
+    outsideKeepSeconds: 30,
+    boothExtraMinutes: 15,
+    minFreeDiskGb: 20,
+    diskPath: null,
+    internetUrls: ["https://cp.cloudflare.com/generate_204", "https://www.gstatic.com/generate_204"],
+  },
+  services: { print: "http://127.0.0.1:7004", media: "http://127.0.0.1:7003" },
   backup: { dir: null, keepDays: 14, pgDump: "pg_dump" },
   catalog: { packagesFile: null, addonsFile: null },
 };
@@ -137,6 +173,9 @@ function validate(s: Settings): void {
     ["bank.timeoutSeconds", s.bank.timeoutSeconds],
     ["bank.restSeconds", s.bank.restSeconds],
     ["bank.askSeconds", s.bank.askSeconds],
+    ...(["closingMinutesBefore", "timeoutSeconds", "outsideKeepSeconds", "boothExtraMinutes", "minFreeDiskGb"] as const).map(
+      (k): [string, number] => [`checklists.${k}`, s.checklists[k]],
+    ),
   ];
   for (const [name, value] of positive) {
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) fail(`${name} must be a positive number`);
@@ -146,6 +185,20 @@ function validate(s: Settings): void {
   }
   if (!URL.canParse(s.bank.returnUrl)) fail("bank.returnUrl must be a web address");
   if (!Array.isArray(s.reportRecipients) || s.reportRecipients.length === 0) fail("reportRecipients must not be empty");
+  for (const key of ["opensAt", "closesAt", "newDayAt"] as const) {
+    if (typeof s.checklists[key] !== "string" || clockMinutes(s.checklists[key]) === null) {
+      fail(`checklists.${key} must be a time like "21:00"`);
+    }
+  }
+  const { internetUrls } = s.checklists;
+  if (!Array.isArray(internetUrls) || internetUrls.length === 0 || !internetUrls.every((u) => URL.canParse(u))) {
+    fail("checklists.internetUrls must be a list of web addresses");
+  }
+  for (const [name, url] of Object.entries(s.services)) {
+    if (url !== null && (typeof url !== "string" || !URL.canParse(url) || url.endsWith("/"))) {
+      fail(`services.${name} must look like http://127.0.0.1:7004, or be null`);
+    }
+  }
   for (const [id, n] of Object.entries(s.boothDevices)) {
     if (!Number.isInteger(n) || n < 1) fail(`boothDevices["${id}"] must be a booth number from 1`);
   }

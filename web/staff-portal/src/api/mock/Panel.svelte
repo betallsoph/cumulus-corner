@@ -19,7 +19,11 @@
     | "addAddonCash"
     | "addAddonQr"
     | "addUnmatchedPayment"
-    | "lockBooth";
+    | "lockBooth"
+    | "setInternet"
+    | "setUploader"
+    | "setPhotosWaiting"
+    | "setBoothBusy";
 
   const panelEnabled =
     typeof location !== "undefined" &&
@@ -40,6 +44,13 @@
       if (mock) act(mock);
     });
   }
+
+  const checklistButtons: [text: string, fn: MockFn][] = [
+    ["Checklist: internet bật/tắt", "setInternet"],
+    ["Checklist: phần gửi ảnh bật/tắt", "setUploader"],
+    ["Checklist: ảnh chờ gửi, gửi xong", "setPhotosWaiting"],
+    ["Checklist: khách vào, ra buồng", "setBoothBusy"],
+  ];
 
   const printButtons: [text: string, act: (panel: PrintMockPanel) => void][] = [
     ["Máy in: thêm lệnh in", (p) => p.addJob()],
@@ -180,6 +191,11 @@
     >
       Khóa buồng 1
     </button>
+    {#each checklistButtons as [text, fn] (fn)}
+      <button type="button" class="roomio-button-white w-full mb-1" onclick={() => run(fn)}>
+        {text}
+      </button>
+    {/each}
     {#each printButtons as [text, act] (text)}
       <button
         type="button"

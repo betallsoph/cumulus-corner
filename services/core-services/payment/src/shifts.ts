@@ -1,3 +1,4 @@
+import { reportDifference } from "./alerts.ts";
 import type { Ctx } from "./context.ts";
 import { withTx, type Queryable, type Tx } from "./db.ts";
 import { ApiError, invalidRequest, noOpenShift } from "./errors.ts";
@@ -24,18 +25,6 @@ interface CashRow {
   amount_vnd: number;
   source: CashSource;
   reference_id: string;
-}
-interface AlertRow {
-  id: string;
-  shop_code: string;
-  shift_id: string;
-  type: "close" | "handover";
-  expected_amount_vnd: number;
-  counted_amount_vnd: number;
-  difference_vnd: number;
-  note: string | null;
-  recipients: string[];
-  created_at: Date;
 }
 export type CashSource = "ticket_order" | "manual_ticket" | "addon";
 export type Level = "match" | "small" | "alert";
@@ -69,21 +58,7 @@ const entryJson = (e: CashRow) => ({
   referenceId: e.reference_id,
 });
 
-const alertJson = (a: AlertRow) => ({
-  id: a.id,
-  shiftId: a.shift_id,
-  shopCode: a.shop_code,
-  type: a.type,
-  expectedAmountVnd: a.expected_amount_vnd,
-  countedAmountVnd: a.counted_amount_vnd,
-  differenceVnd: a.difference_vnd,
-  note: a.note,
-  recipients: a.recipients,
-  createdAt: a.created_at.toISOString(),
-});
-
 export type Shift = ReturnType<typeof shiftJson>;
-export type Alert = ReturnType<typeof alertJson>;
 
 export function differenceLevel(threshold: number, diff: number): Level {
   if (diff === 0) return "match";
@@ -143,25 +118,6 @@ export function queueShiftState(ctx: Ctx, tx: Tx): void {
   tx.afterCommit(() => ctx.live.enqueue(async () => ctx.live.toStaff("shift", await shiftState(ctx))));
 }
 
-async function report(
-  ctx: Ctx,
-  tx: Tx,
-  a: { shiftId: string; type: "close" | "handover"; expected: number; counted: number; note: string | null },
-): Promise<Alert> {
-  const { rows } = await tx.query<AlertRow>(
-    `INSERT INTO discrepancy_alerts (id, shop_code, shift_id, type, expected_amount_vnd, counted_amount_vnd,
-       difference_vnd, note, recipients, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-    [
-      newId("alr"), ctx.settings.shop.code, a.shiftId, a.type, a.expected, a.counted, a.counted - a.expected,
-      a.note, JSON.stringify(ctx.settings.reportRecipients), ctx.clock(),
-    ],
-  );
-  const alert = alertJson(rows[0]!);
-  tx.afterCommit(() => ctx.live.enqueue(async () => ctx.live.toStaff("alert", alert)));
-  return alert;
-}
-
 /** Counts the drawer against what the previous shift left in it. */
 export async function openShift(ctx: Ctx, staffName: string, openingAmountVnd: number): Promise<Shift> {
   const shop = ctx.settings.shop.code;
@@ -183,7 +139,7 @@ export async function openShift(ctx: Ctx, staffName: string, openingAmountVnd: n
     );
     if (rowCount === 0) throw new ApiError(409, "shift_already_open", "a shift is already open");
     if (previous !== null && differenceLevel(ctx.settings.discrepancyThresholdVnd, diff!) === "alert") {
-      await report(ctx, tx, { shiftId: id, type: "handover", expected: previous, counted: openingAmountVnd, note: null });
+      await reportDifference(ctx, tx, { shiftId: id, type: "handover", expected: previous, counted: openingAmountVnd, note: null });
     }
     queueShiftState(ctx, tx);
   });
@@ -210,7 +166,7 @@ export async function closeShift(ctx: Ctx, countedAmountVnd: number, note: strin
     );
     const alert =
       level === "alert"
-        ? await report(ctx, tx, { shiftId: open.id, type: "close", expected, counted: countedAmountVnd, note })
+        ? await reportDifference(ctx, tx, { shiftId: open.id, type: "close", expected, counted: countedAmountVnd, note })
         : null;
     queueShiftState(ctx, tx);
     const shift = (await tx.query<ShiftView>(`${SHIFT_VIEW} WHERE id = $1`, [open.id])).rows[0]!;
@@ -235,14 +191,4 @@ export async function listShifts(ctx: Ctx, day: string): Promise<Shift[]> {
     [ctx.settings.shop.code, range.from, range.to],
   );
   return rows.map(shiftJson);
-}
-
-export async function listAlerts(ctx: Ctx, day: string): Promise<Alert[]> {
-  const range = dayRange(day);
-  if (!range) throw invalidRequest("day must be YYYY-MM-DD");
-  const { rows } = await ctx.pool.query<AlertRow>(
-    `SELECT * FROM discrepancy_alerts WHERE shop_code = $1 AND created_at >= $2 AND created_at < $3 ORDER BY created_at`,
-    [ctx.settings.shop.code, range.from, range.to],
-  );
-  return rows.map(alertJson);
 }

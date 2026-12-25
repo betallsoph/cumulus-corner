@@ -552,6 +552,8 @@ func (s *Store) flushStaffLiveHello(sse *sseWriter) {
 	sse.send("status", string(st))
 	shift, _ := json.Marshal(s.getShiftState())
 	sse.send("shift", string(shift))
+	lists, _ := json.Marshal(s.checklistsToday())
+	sse.send("checklists", string(lists))
 	for _, snap := range s.listDevices() {
 		b, _ := json.Marshal(snap)
 		sse.send("device", string(b))

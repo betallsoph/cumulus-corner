@@ -22,6 +22,8 @@ Muốn chạy với dịch vụ thanh toán thật (đơn còn nguyên sau khi t
 
 Muốn chạy thêm dịch vụ in với máy in giả: `PRINT=fake ./scripts/dev-up.sh`, chạy riêng hoặc cùng `PAYMENT=real`. Cần PostgreSQL, dùng chung với `PAYMENT=real` (`DATABASE_URL`, hoặc Docker khi không đặt biến này). Script in ra một dòng lệnh gửi ảnh mẫu và một dòng lệnh làm kẹt giấy; tờ đã in là các file PNG trong `dist/printed/`. Xem [`services/core-services/print-worker/README.md`](../services/core-services/print-worker/README.md).
 
+Muốn chạy thêm dịch vụ gửi ảnh với cloud giả: `MEDIA=fake ./scripts/dev-up.sh`, cũng cần PostgreSQL như trên. Muốn thử hai checklist của bảng nhân viên thì chạy cả ba: `PAYMENT=real PRINT=fake MEDIA=fake ./scripts/dev-up.sh`. Script in ra số PID của từng dịch vụ; tắt một dịch vụ bằng `kill <PID>` thì mục của nó trong checklist đỏ lên sau vài giây. Phần nào không chạy thì checklist ghi là chưa nối.
+
 ## Lệnh
 
 ```bash
@@ -83,6 +85,10 @@ File mẫu: [`devtools/fakepay/settings.json`](devtools/fakepay/settings.json). 
 | `reportRecipients` | Danh sách người nhận báo cáo (tên mẫu) |
 | `addonAutoPaySeconds` | Giây chờ trước khi coi đơn mua thêm quét mã là đã trả |
 | `boothDevices` | Map `device-id` → số booth (số booth từ khóa, không từ body) |
+| `deviceNames` | Map `device-id` → tên iPad, checklist mở cửa chờ các iPad này |
+| `checklists.opensAt`, `closesAt`, `closingMinutesBefore`, `newDayAt` | Giờ mở cửa, giờ đóng cửa, nhắc trước bao nhiêu phút, giờ bắt đầu ngày làm việc mới |
+| `checklists.printers` | Tên các máy in có trong hai checklist |
+| `checklists.silent` | Các mục không có câu trả lời, để thử mục đỏ, ví dụ `["internet", "bank"]` |
 
 Ca làm việc, đơn mua thêm, báo cáo chênh lệch và hộp thư giả (outbox) do fake payment phục vụ trên upstream staff/booth.
 

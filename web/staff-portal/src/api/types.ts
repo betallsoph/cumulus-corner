@@ -317,6 +317,125 @@ export interface BoothLock {
   lockedUntil: string;
 }
 
+export type ChecklistKind = "opening" | "closing";
+
+export type ChecklistCheck =
+  | "database"
+  | "disk"
+  | "internet"
+  | "cloud"
+  | "bank"
+  | "photos_sent"
+  | "printer"
+  | "ipad"
+  | "drawer_open"
+  | "test_print"
+  | "test_shot"
+  | "ticket_sales"
+  | "booth_empty"
+  | "orders_waiting"
+  | "prints_waiting"
+  | "drawer_closed"
+  | "clean_booth"
+  | "switch_off";
+
+/** Done: ok and skipped. Does not count: off. The others still hold the list up. */
+export type ChecklistItemState = "ok" | "waiting" | "problem" | "todo" | "off" | "skipped";
+
+export type ChecklistReason =
+  | "no_answer"
+  | "not_connected"
+  | "never_used"
+  | "low_disk"
+  | "photos_waiting"
+  | "photos_failed"
+  | "booth_sending"
+  | "printer_offline"
+  | "printer_stopped"
+  | "paper_low"
+  | "ipad_offline"
+  | "shift_not_open"
+  | "shift_left_open"
+  | "shift_not_counted"
+  | "shift_still_open"
+  | "customer_buying"
+  | "customer_in_booth"
+  | "orders_waiting"
+  | "prints_waiting"
+  | "print_stuck";
+
+export type ChecklistSkipReason = "tomorrow" | "cash_only" | "send_later" | "out_of_use";
+
+export interface ChecklistItem {
+  /** Sent back unchanged to tick or skip this item. */
+  key: string;
+  check: ChecklistCheck;
+  /** Name of the printer or iPad, number of the booth. */
+  subject: string | null;
+  by: "machine" | "person";
+  state: ChecklistItemState;
+  reason: ChecklistReason | null;
+  count: number | null;
+  at: string | null;
+  /** What skipping it would mean; null when it cannot be skipped. */
+  skip: ChecklistSkipReason | null;
+  mark: { at: string; staffName: string | null; note: string | null } | null;
+}
+
+export interface Checklist {
+  kind: ChecklistKind;
+  day: string;
+  checkedAt: string;
+  items: ChecklistItem[];
+  /** Nothing holds the list up. */
+  ready: boolean;
+  finishedAt: string | null;
+  finishedBy: string | null;
+}
+
+export interface ChecklistDone {
+  finishedAt: string | null;
+  finishedBy: string | null;
+}
+
+export interface ChecklistsToday {
+  day: string;
+  opensAt: string;
+  closingDueAt: string;
+  closesAt: string;
+  opening: ChecklistDone;
+  closing: ChecklistDone;
+}
+
+export interface ChecklistTickRequest {
+  key: string;
+  /** False takes back a tick or a skip. */
+  done: boolean;
+}
+
+export interface ChecklistSkipRequest {
+  key: string;
+  staffName: string;
+  note: string | null;
+}
+
+/** A skipped checklist item, reported to the same people as a cash difference. */
+export interface ChecklistSkipAlert {
+  id: string;
+  shopCode: string;
+  type: "checklist_skip";
+  checklist: ChecklistKind;
+  check: ChecklistCheck;
+  subject: string | null;
+  reason: ChecklistSkipReason;
+  staffName: string;
+  note: string | null;
+  recipients: string[];
+  createdAt: string;
+}
+
+export type StaffAlert = DiscrepancyAlert | ChecklistSkipAlert;
+
 export interface StreamHandlers {
   onOrder?: (order: StaffOrder) => void;
   onDevice?: (device: DeviceStatus) => void;
@@ -324,9 +443,10 @@ export interface StreamHandlers {
   onCatalog?: () => void;
   onShift?: (state: ShiftState) => void;
   onAddon?: (order: AddonOrder) => void;
-  onAlert?: (alert: DiscrepancyAlert) => void;
+  onAlert?: (alert: StaffAlert) => void;
   onUnmatchedPayment?: (payment: UnmatchedPayment) => void;
   onBoothLock?: (lock: BoothLock) => void;
+  onChecklists?: (today: ChecklistsToday) => void;
   onDisconnect?: () => void;
   onConnect?: () => void;
 }
@@ -350,12 +470,19 @@ export interface StaffApi {
   openShift(body: OpenShiftRequest): Promise<Shift>;
   closeShift(body: CloseShiftRequest): Promise<ShiftCloseResult>;
   listShifts(day?: string): Promise<Shift[]>;
-  listAlerts(day?: string): Promise<DiscrepancyAlert[]>;
+  listAlerts(day?: string): Promise<StaffAlert[]>;
   listAddons(day?: string): Promise<AddonOrder[]>;
   confirmAddonCash(id: string): Promise<AddonOrder>;
   cancelAddon(id: string, body: CancelAddonRequest): Promise<AddonOrder>;
   listUnmatchedPayments(day?: string): Promise<UnmatchedPayment[]>;
   resolvePayment(id: string, body: ResolvePaymentRequest): Promise<UnmatchedPayment>;
+  getChecklists(): Promise<ChecklistsToday>;
+  /** Checks everything again, so it may take a few seconds. */
+  getChecklist(kind: ChecklistKind): Promise<Checklist>;
+  tickChecklistItem(kind: ChecklistKind, body: ChecklistTickRequest): Promise<Checklist>;
+  skipChecklistItem(kind: ChecklistKind, body: ChecklistSkipRequest): Promise<Checklist>;
+  finishChecklist(kind: ChecklistKind, staffName: string): Promise<Checklist>;
+  restartChecklist(kind: ChecklistKind): Promise<Checklist>;
   /** Mock-only: cash entries for the open shift (empty when no shift). */
   subscribe(handlers: StreamHandlers): () => void;
 }

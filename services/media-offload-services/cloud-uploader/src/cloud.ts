@@ -47,6 +47,8 @@ export class Cloud {
   readonly #base: string;
   readonly #key: string;
   readonly #stallMs: number;
+  /** The last time the cloud itself spoke to us, whatever it said. */
+  lastAnswerAt: Date | null = null;
 
   constructor(url: string, key: string, stallSeconds: number) {
     this.#base = `${url.replace(/\/+$/, "")}/ingest/sessions/`;
@@ -66,6 +68,16 @@ export class Cloud {
   }
   unlock(code: string, signal: AbortSignal): Promise<CloudVisitState> {
     return this.#call("POST", `${code}/unlock`, undefined, signal);
+  }
+
+  /** Asks about a code that cannot exist: the cloud checks the key, then refuses, and no visit is touched. */
+  async answers(withinMs: number): Promise<boolean> {
+    try {
+      await this.#call("GET", "check", undefined, AbortSignal.timeout(withinMs));
+    } catch (err) {
+      return err instanceof CloudRefused;
+    }
+    return true;
   }
 
   async #call<T>(method: string, path: string, body: unknown, signal: AbortSignal): Promise<T> {
@@ -90,10 +102,14 @@ export class Cloud {
     } catch {
       // Not our cloud speaking, but a proxy or a hotel login page.
     }
-    if (status >= 200 && status < 300 && answer) return answer as T;
+    if (status >= 200 && status < 300 && answer) {
+      this.lastAnswerAt = new Date();
+      return answer as T;
+    }
     if (status === 401) throw new CloudAway("the cloud does not accept the shop key");
     const code = answer?.error?.code;
     if (status >= 400 && status < 500 && status !== 429 && typeof code === "string" && code !== "route_not_found") {
+      this.lastAnswerAt = new Date();
       throw new CloudRefused(`the cloud answered ${status} ${code}`);
     }
     throw new CloudAway(`the cloud answered ${status}`);

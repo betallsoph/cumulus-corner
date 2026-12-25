@@ -19,6 +19,15 @@ export const addonWaitingWarnMin = 30;
 /** Maximum note length — proposed, not decided */
 export const noteMaxLength = 200;
 
+/** An open checklist asks again this long after each answer (proposed, not decided) */
+export const checklistCheckSec = 5;
+
+/** The board may stay on overnight, so it asks again now and then which lists are due (proposed, not decided) */
+export const checklistsRefreshSec = 60;
+
+/** Maximum length of a staff name in a checklist, as in the contract */
+export const staffNameMaxLength = 100;
+
 /** hub-down scenario: hub up at mock start, then outage length — proposed, not decided */
 export const mockHubUpBeforeMs = 5_000;
 export const mockHubDownDurationMs = 30_000;

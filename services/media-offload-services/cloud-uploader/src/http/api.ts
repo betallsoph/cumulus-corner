@@ -1,8 +1,10 @@
 import type { Readable } from "node:stream";
 import Fastify, { LogController, type FastifyInstance, type FastifyRequest } from "fastify";
+import type { Cloud } from "../cloud.ts";
 import type { Ctx } from "../context.ts";
 import { ApiError, invalidRequest } from "../errors.ts";
 import { CODE } from "../files.ts";
+import { readOutbox } from "../outbox.ts";
 import type { VisitFile, VisitInfo, Visits } from "../visits.ts";
 import * as schemas from "./schemas.ts";
 
@@ -10,8 +12,8 @@ type Code = { Params: { code: string } };
 
 const errorBody = (code: string, message: string) => ({ error: { code, message } });
 
-/** Routes for the booths. Only the gateway may reach this port. */
-export function buildApi(ctx: Ctx, visits: Visits): FastifyInstance {
+/** Routes for the booths and for the other services of the shop. Only the shop server itself may reach this port. */
+export function buildApi(ctx: Ctx, visits: Visits, cloud: Cloud | null): FastifyInstance {
   const app = Fastify({
     loggerInstance: ctx.log,
     bodyLimit: 100_000,
@@ -46,6 +48,10 @@ export function buildApi(ctx: Ctx, visits: Visits): FastifyInstance {
     );
     return { ok: true, waiting: rows[0]!.waiting };
   });
+  // Counts only, no codes and no names, so it asks for no headers either.
+  app.get<{ Querystring: { before?: string } }>("/shop/outbox", { schema: { querystring: schemas.outbox } }, (req) =>
+    readOutbox(ctx, cloud, req.query.before ?? null),
+  );
 
   app.register(
     async (r) => {

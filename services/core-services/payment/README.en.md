@@ -4,7 +4,7 @@ Vietnamese version: [`README.md`](README.md). The two versions match section by 
 
 The service that keeps one shop's ticket orders, incoming money, tickets, shifts and add-on orders. Everything is in PostgreSQL, so it is still there after a restart. It answers the three contracts `pos`, `staff` and `booth` in `shared-contracts/api/`, exactly like the fake server `api-gateway/devtools/fakepay/`.
 
-Node.js 22.18 or newer runs the TypeScript directly, there is no build step. Plan and reasons: `docs/plans/07-thanh-toan-that.en.md`; payOS and SePay: `docs/plans/11-noi-payos-sepay.en.md`.
+Node.js 22.18 or newer runs the TypeScript directly, there is no build step. Plan and reasons: `docs/plans/07-thanh-toan-that.en.md`; payOS and SePay: `docs/plans/11-noi-payos-sepay.en.md`; the two checklists: `docs/plans/16-checklist-mo-dong-cua.en.md`.
 
 ## Try the whole shop on one machine
 
@@ -48,6 +48,8 @@ Environment variables are listed in [`.env.example`](.env.example). Shop setting
 | `codeGuard` | 5 wrong codes in a row lock the booth for 5 minutes. On a ticket iPad or the counter PC, 5 wrong old codes lock the discount box for 5 minutes |
 | `boothDevices` | Which booth number a booth device id is |
 | `deviceNames` | iPad names on the staff board. An iPad without a name leaves the board 10 minutes after it goes off |
+| `checklists` | Opening time, closing time, how many minutes ahead to remind; the least free disk space in GB; how long one item may wait for an answer (`timeoutSeconds`). A new day begins at `newDayAt`, so closing after midnight still counts for the evening before |
+| `services` | Where `print-worker` and `cloud-uploader` listen on the server itself, for the checklists to ask. `null` for a part this shop does not have |
 | `backup.dir` | Where a copy goes after each shift closes, kept for `keepDays` days. `null` means no copies |
 
 The account number in the example is not real. Change it before opening the shop.
@@ -82,6 +84,9 @@ This part has only run against fakes so far, not with real accounts.
 | `src/ask.ts` | Asks the providers when no money report comes |
 | `src/tickets.ts` | 6-digit codes, trading a code for a photo session, booth lock |
 | `src/shifts.ts`, `src/addons.ts` | Shifts, the drawer, add-on orders |
+| `src/checks.ts` | Opening and closing checklists: what the machine checks itself |
+| `src/checklists.ts` | Opening and closing checklists: tick, skip, finish, start again |
+| `src/alerts.ts` | Reports to the area manager: cash differences, skipped checklist items |
 | `src/providers/` | One file per payment provider: makes the QR code, checks the signature, reads the report, can be asked |
 | `src/http/` | Routes, request checks, live channels |
 | `migrations/` | Table structure, numbered. Never edit a file that has run, add a new one |
