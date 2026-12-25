@@ -83,6 +83,10 @@ File mẫu: [`devtools/fakepay/settings.json`](devtools/fakepay/settings.json). 
 | `reportRecipients` | Danh sách người nhận báo cáo (tên mẫu) |
 | `addonAutoPaySeconds` | Giây chờ trước khi coi đơn mua thêm quét mã là đã trả |
 | `boothDevices` | Map `device-id` → số booth (số booth từ khóa, không từ body) |
+| `deviceNames` | Map `device-id` → tên iPad, checklist mở cửa chờ các iPad này |
+| `checklists.opensAt`, `closesAt`, `closingMinutesBefore`, `newDayAt` | Giờ mở cửa, giờ đóng cửa, nhắc trước bao nhiêu phút, giờ bắt đầu ngày làm việc mới |
+| `checklists.printers` | Tên các máy in có trong hai checklist |
+| `checklists.silent` | Các mục không có câu trả lời, để thử mục đỏ, ví dụ `["internet", "bank"]` |
 
 Ca làm việc, đơn mua thêm, báo cáo chênh lệch và hộp thư giả (outbox) do fake payment phục vụ trên upstream staff/booth.
 

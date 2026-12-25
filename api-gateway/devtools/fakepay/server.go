@@ -150,6 +150,8 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 		s.staffListShifts(w, r)
 	case r.Method == http.MethodGet && r.URL.Path == "/staff/alerts":
 		s.staffListAlerts(w, r)
+	case r.URL.Path == "/staff/checklists" || strings.HasPrefix(r.URL.Path, "/staff/checklists/"):
+		s.staffChecklists(w, r)
 	case r.Method == http.MethodGet && r.URL.Path == "/staff/addons":
 		s.staffListAddons(w, r)
 	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/staff/addons/"):

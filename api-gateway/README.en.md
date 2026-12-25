@@ -83,6 +83,10 @@ Sample file: [`devtools/fakepay/settings.json`](devtools/fakepay/settings.json).
 | `reportRecipients` | Report recipient labels (sample names) |
 | `addonAutoPaySeconds` | Seconds before QR add-on orders are treated as paid |
 | `boothDevices` | Map device id → booth number (booth number comes from the key, not the request body) |
+| `deviceNames` | Map device id → iPad name, the opening checklist waits for these iPads |
+| `checklists.opensAt`, `closesAt`, `closingMinutesBefore`, `newDayAt` | Opening time, closing time, how many minutes before to remind, when a new working day begins |
+| `checklists.printers` | Names of the printers in both checklists |
+| `checklists.silent` | Checks that get no answer, to try red items, for example `["internet", "bank"]` |
 
 Shifts, add-ons, discrepancy alerts, and the fake outbox are implemented in fake payment on the staff/booth upstream paths.
 
