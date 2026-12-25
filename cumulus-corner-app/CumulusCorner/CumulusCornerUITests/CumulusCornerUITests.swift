@@ -68,19 +68,31 @@ struct CumulusCornerUITests {
     }
 
     /// The fake camera is red on the left; in a mirror red must be on the right.
+    /// A screenshot shows what is on the display, and on a small display the panel's window lies
+    /// over a part of the mirror, so only places outside that window are looked at.
     private func expectTheMirrorIsFlipped() throws {
         let mirror = app.descendants(matching: .any)["mirror"].firstMatch
+        let panel = app.windows.containing(.button, identifier: "next").firstMatch.frame
+        let place = mirror.frame
         let shot = try #require(NSBitmapImageRep(data: mirror.screenshot().pngRepresentation))
-        func color(_ x: Double) throws -> NSColor {
-            let found = shot.colorAt(x: Int(Double(shot.pixelsWide) * x), y: shot.pixelsHigh / 3)
-            return try #require(found?.usingColorSpace(.sRGB))
+        func colors(_ places: [Double]) throws -> [NSColor] {
+            try places.compactMap { x in
+                let onScreen = CGPoint(
+                    x: place.minX + place.width * x, y: place.minY + place.height / 3)
+                guard !panel.insetBy(dx: -30, dy: -30).contains(onScreen) else { return nil }
+                let found = shot.colorAt(
+                    x: Int(Double(shot.pixelsWide) * x), y: shot.pixelsHigh / 3)
+                return try #require(found?.usingColorSpace(.sRGB))
+            }
         }
-        // Three places on each side, because the moving white bar may cover one of them.
-        let left = try [0.1, 0.2, 0.3].map(color)
-            .filter { $0.blueComponent > 0.7 && $0.redComponent < 0.5 }
-        let right = try [0.7, 0.8, 0.9].map(color)
-            .filter { $0.redComponent > 0.7 && $0.blueComponent < 0.5 }
-        #expect(left.count >= 2)
-        #expect(right.count >= 2)
+        // The moving white bar may cover one place, never two.
+        let left = try colors([0.05, 0.15, 0.25, 0.35, 0.45])
+        let right = try colors([0.55, 0.65, 0.75, 0.85, 0.95])
+        let blue = left.filter { $0.blueComponent > 0.7 && $0.redComponent < 0.5 }
+        let red = right.filter { $0.redComponent > 0.7 && $0.blueComponent < 0.5 }
+        let seen: Comment = "mirror \(place), panel \(panel), left \(left), right \(right)"
+        #expect(left.count + right.count >= 4, seen)
+        #expect(blue.count >= left.count - 1, seen)
+        #expect(red.count >= right.count - 1, seen)
     }
 }
