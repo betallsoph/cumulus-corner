@@ -63,7 +63,7 @@ Lúc dùng tới mô hình riêng thì có hai đường để chạy, đo cả 
 
 ## 5. Đo những số nào
 
-Ghi mỗi giây một dòng, tóm tắt ở phút 1, 5, 10, 20:
+Ghi mỗi giây một dòng, tóm tắt ở phút 1, 2, 5, 10, 20:
 
 - Số hình mỗi giây, số hình bị rớt.
 - Mili giây của từng khúc ở mục 3, lấy mức giữa và mức chậm nhất trong 100 hình.
@@ -72,21 +72,23 @@ Ghi mỗi giây một dòng, tóm tắt ở phút 1, 5, 10, 20:
 - Mức nóng macOS báo (bình thường, hơi nóng, nóng, quá nóng).
 - Bộ nhớ đang dùng.
 
-Mỗi mức của Vision chạy một lượt 2 phút để so. Mức được chọn mới chạy đủ 20 phút. Viền tóc, tay, kính thì PO nhìn bằng mắt.
+Mỗi mức của Vision chạy một lượt 2 phút để so. Mức được chọn thì chạy liền 5 phút (PO chốt 25/12, thay cho 20 phút: máy tính mua có quạt, nên số lúc máy còn mát mới là số để tính). Viền tóc, tay, kính thì PO nhìn bằng mắt.
 
-Điều kiện: cắm sạc, tắt app khác, màn sáng tối đa, để máy trên bàn cứng, ghi nhiệt độ phòng. Chạy hai lần, khác nhau nhiều thì chạy lần ba.
+Điều kiện: cắm sạc, tắt app khác, màn sáng tối đa, để máy trên bàn cứng, ghi nhiệt độ phòng. Hai lượt khác nhau nhiều thì chạy thêm.
 
 ## 6. Ra số rồi thì quyết ra sao
 
 | Air M4 chạy phần A | Nghĩa là |
 |---|---|
-| Đủ 30 hình suốt 20 phút, còn dư thời gian cho độ sâu | Phần soi màn không phải lý do để mua máy to. M5 Max chắc chắn dư, Mac mini M6 nhiều khả năng cũng đủ. Chọn máy theo phần B |
+| Đủ 30 hình suốt 5 phút, còn dư thời gian cho độ sâu | Phần soi màn không phải lý do để mua máy to. M5 Max chắc chắn dư, Mac mini M6 nhiều khả năng cũng đủ. Chọn máy theo phần B |
 | Đủ lúc đầu, nóng lên rồi tụt | Air không có quạt nên dễ bị vậy; Mac mini và Mac Studio có quạt. Lấy số lúc máy còn mát để tính |
 | Dưới 30 ngay từ đầu | Coi khúc nào ăn nhiều nhất, làm nhẹ khúc đó rồi đo lại. Làm hết cách vẫn đuối mới tính máy to hơn |
 
 Quy từ Air qua máy khác chỉ là ước, và **không được lấy một con số chia cho tất cả**. Từ đời M5, mỗi lõi GPU có thêm bộ tăng tốc AI mà M4 không có: Apple nói M5 Pro và M5 Max mạnh hơn đời M4 cùng hạng trên 4 lần ở phần AI, còn vẽ hình chỉ hơn khoảng 20 phần trăm. Nên phải quy riêng khúc vẽ và khúc AI. Khúc nào chạy bằng Neural Engine cũng quy riêng.
 
 Trước khi mua cho cả tiệm phải chạy đúng bản đo này trên một máy thật cùng đời, ví dụ mượn, hoặc mua một máy trước.
+
+**Số đã có (khuya 25/12, Air M4, mức Vừa, hình vẽ, 5 phút):** đủ 30 hình, không rớt hình nào, phút 5 vẫn như phút 1 (Vision 19,8 ms, GPU 14,8 ms), máy không nóng. Rơi vào dòng đầu của bảng. Mac mini M4 cùng con chip và có quạt, nên nhiều khả năng đủ cho phần A. Còn phải chạy lại với camera thật và người đứng trước máy.
 
 ## 7. Phần B để sau, và vì sao
 

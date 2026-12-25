@@ -63,7 +63,7 @@ When we get to a model of our own there are two ways to run it, and both will be
 
 ## 5. Which numbers
 
-One line per second, summarised at minutes 1, 5, 10 and 20:
+One line per second, summarised at minutes 1, 2, 5, 10 and 20:
 
 - Pictures per second, dropped pictures.
 - Milliseconds of each stage in section 3, the middle value and the slowest in 100 pictures.
@@ -72,21 +72,23 @@ One line per second, summarised at minutes 1, 5, 10 and 20:
 - The heat level macOS reports (nominal, fair, serious, critical).
 - Memory in use.
 
-Each Vision level runs once for 2 minutes to compare. Only the chosen one runs the full 20 minutes. Hair, hands and glasses are judged by the PO's eyes.
+Each Vision level runs once for 2 minutes to compare. The chosen one runs for 5 minutes in one go (decided by the PO on 25/12 instead of 20 minutes: the machine to buy has a fan, so the numbers of a cool machine are the ones to use). Hair, hands and glasses are judged by the PO's eyes.
 
-Conditions: on the charger, other apps closed, full screen brightness, on a hard table, room temperature written down. Run twice; if the two differ a lot, run a third time.
+Conditions: on the charger, other apps closed, full screen brightness, on a hard table, room temperature written down. If two runs differ a lot, run again.
 
 ## 6. What the numbers decide
 
 | The Air M4 on part A | Means |
 |---|---|
-| A steady 30 for all 20 minutes, with time left for depth | The mirror is no reason to buy a big machine. An M5 Max is certainly more than enough, a Mac mini M6 very likely enough too. Choose by part B |
+| A steady 30 for all 5 minutes, with time left for depth | The mirror is no reason to buy a big machine. An M5 Max is certainly more than enough, a Mac mini M6 very likely enough too. Choose by part B |
 | 30 at first, then drops with heat | Expected of an Air, which has no fan; the Mac mini and Mac Studio have one. Use the numbers from before it got hot |
 | Below 30 from the start | Find the stage that eats most, make it lighter, measure again. Only when nothing helps think of a bigger machine |
 
 Going from the Air to another machine is only an estimate, and **one factor must not be used for everything**. Since M5, every GPU core has an AI accelerator that M4 lacks: Apple says M5 Pro and M5 Max have over 4 times the AI power of the same M4 class, but only about 20 percent more for drawing. So drawing stages and AI stages are converted separately. A stage that ran on the Neural Engine is converted separately too.
 
 Before buying for the whole shop, this same measurement must run on a real machine of that model, for example a borrowed one, or by buying one first.
+
+**Numbers so far (late 25/12, Air M4, balanced level, drawn pictures, 5 minutes):** a steady 30, nothing dropped, minute 5 the same as minute 1 (Vision 19.8 ms, GPU 14.8 ms), no heat. That is the first row of the table. A Mac mini M4 has the same chip and a fan, so it is very likely enough for part A. It still has to run with the real camera and a person in front of it.
 
 ## 7. Part B later, and why
 
