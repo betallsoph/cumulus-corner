@@ -133,13 +133,19 @@ Done early because a shop with one booth needs these two things first (docx sect
 
 ## Stage 6. Connect to the server
 
-**Waiting for the PO** to answer section 14 of the plan.
+Built on 25/12 in the module `BoothServer`, the outbox in `BoothStore` and the folder `Shop/` of the app. What Claude chose along the way is listed as a proposal in section 8 of the plan.
 
-- [ ] Settings window: API gateway address, `booth` key kept in the Keychain.
-- [ ] Redeem tickets, show every error in the contract, count the seconds while locked.
-- [ ] Extras and shooting again, paid at the counter and by QR; notice when the money arrives; skip the step if the call fails.
-- [ ] Queue of unsent work, sent again when the network returns, never twice.
-- [ ] Try it with `dev-up.sh`, with both the fake server and the real service.
+- [x] `booth.json`: gateway address, `booth` key, booth number, address of the download page. Without the file the app is a try-out. A settings window with the key in the Keychain comes later.
+- [x] Redeem tickets, show every error in the contract, count the seconds while locked. The package, the number of people and the language come from the ticket.
+- [x] The code of a visit, made in the booth; its QR code on every strip and large on the last screen.
+- [x] Send the finished sheet to print, with a job id kept on disk before the first try.
+- [x] Extras, paid at the counter and by QR; notice when the money arrives; when the call fails the step says so and the session goes on.
+- [ ] Shooting again. **Waiting for the PO**: how it runs in the booth is not decided.
+- [x] Hand the photos and the sheet over for upload, as JPEG without the place.
+- [x] Queue of unsent work, sent again when the network returns and after a restart, never printed twice.
+- [x] Tests with a fake server for every item above, and one call over a real connection.
+- [ ] Try it by hand with `dev-up.sh`, with both the fake server and the real service.
+- [ ] Try printing and handing over photos once the print service, the media service and their routes in the gateway are there. Until then they wait in the outbox.
 
 **Done when**: a ticket bought on the ticket page works in the app, and an extra bought there shows as a card on the staff board.
 

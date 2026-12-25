@@ -30,6 +30,8 @@ cumulus-corner-app/
 │   ├── CumulusCorner.xcodeproj
 │   ├── CumulusCorner/                 app trên máy Mac của buồng
 │   │   ├── CumulusCornerApp.swift     mở app, hai cửa sổ, nối các khối lại
+│   │   ├── Studio.swift               nối camera, tờ in và tệp vào luồng
+│   │   ├── Shop/                      nối máy chủ của tiệm vào luồng, gửi hết hàng đợi
 │   │   └── Assets.xcassets
 │   ├── CumulusPanel/                  app iPad (sau)
 │   ├── CumulusCornerTests/            kiểm mã định danh, quyền camera
@@ -41,7 +43,7 @@ cumulus-corner-app/
 │   │   ├── BoothCore/                 luật của một phiên: không hình, không mạng, không tệp
 │   │   │   ├── Flow/                  tên các bước, danh sách thứ tự, tới lui
 │   │   │   ├── Steps/                 mỗi bước một thư mục: khách đã chọn gì, luật của bước đó
-│   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ
+│   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ, các gói, chạy thử hay chạy thật
 │   │   │   ├── Settings/              con số và công tắc (sau)
 │   │   │   └── Messages/              tin nhắn giữa Mac và iPad (sau)
 │   │   ├── BoothDesign/               phông, màu, nút, ô giữ chỗ; không biết gì về phiên chụp
@@ -64,9 +66,9 @@ cumulus-corner-app/
 │   │   │   ├── Effects/               hiệu ứng đã duyệt, mỗi cái một thư mục
 │   │   │   └── Looks/                 bộ màu: nhiều hiệu ứng nối nhau (sau)
 │   │   ├── BoothCamera/               camera thật (của Mac hay iPhone) và camera giả
-│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung
-│   │   ├── BoothStore/                tệp ảnh của từng lượt; lưu phiên và hàng đợi (sau)
-│   │   ├── BoothServer/               gọi gateway của tiệm (sau)
+│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung, vẽ mã QR
+│   │   ├── BoothStore/                tệp của từng lượt và hàng đợi của lượt đó; lưu phiên (sau)
+│   │   ├── BoothServer/               gọi gateway của tiệm: vé, mua thêm, in, ảnh số
 │   │   └── BoothLink/                 nối máy Mac với iPad (sau)
 │   └── Tests/                         mỗi khối một thư mục bài kiểm, cùng tên
 │
@@ -95,6 +97,8 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 
 Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai bản đứng sau cùng một cửa. Chỉ có tệp mở app được chọn bản nào.
 
+`BoothServer` và `BoothStore` không biết nhau. Hàng đợi nói còn phải gửi gì, khối máy chủ biết gửi cách nào, còn `Shop/Sender.swift` trong app lấy bên này giao bên kia.
+
 ## 4. Muốn làm gì thì vô đâu
 
 | Muốn | Vô đâu |
@@ -107,6 +111,8 @@ Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai
 | Đưa hiệu ứng đã ưng vào buồng | dời thư mục đó qua `BoothRender/Effects/` |
 | Thêm khung ảnh, nền, gói, giá | tệp dữ liệu trong `shared-contracts/`, không đụng code |
 | Đổi luật thời gian, số kiểu | `BoothCore/` |
+| Sửa một lần gọi máy chủ của tiệm | `BoothServer/`, mỗi hợp đồng một tệp |
+| Đổi lúc nào gửi, lúc nào gửi lại | `Shop/Sender.swift` trong app |
 
 ## 5. Một hiệu ứng gồm những gì
 
