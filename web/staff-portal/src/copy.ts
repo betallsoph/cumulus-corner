@@ -501,7 +501,8 @@ export const copy = {
       `Còn ảnh của ${visits} lượt khách chưa gửi được vì không liên lạc được với cloud. Có mạng lại thì ảnh tự gửi tiếp.`,
     photos_failed: (visits: number) =>
       `Ảnh của ${visits} lượt khách gửi mãi không được. Báo quản lý. Ảnh vẫn nằm ở máy của tiệm.`,
-    booth_sending: "Buồng đang chuyển ảnh sang máy chủ. Xong thì mục này tự xanh.",
+    booth_sending:
+      "Buồng đang chuyển ảnh sang máy chủ. Chờ vài phút vẫn chưa xanh thì xem app ở buồng còn mở không.",
     printer_offline: "Máy in mất kết nối. Xem máy in đã bật chưa và còn nối với máy tính không.",
     printer_stopped: "Máy in đang dừng. Khung Máy in trên bảng ghi lý do và cách xử lý.",
     paper_low: (sheets: number) =>
