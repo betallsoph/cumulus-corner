@@ -78,7 +78,7 @@ swift run -c release ShaderLab
 3. Click "Đo 2 phút" (measure 2 minutes) for every level. For the level you choose, click "Đo 20 phút" (20 minutes).
 4. "Mở thư mục kết quả" (open the results folder) has a `.md` file to read and a `.csv` file with one line per second.
 
-- It also measures without a click: `swift run -c release ShaderLab --mirror=120` opens the mirror, takes all three levels for 120 seconds each, then quits. For one level only, add its name: `--mirror=1200,balanced`. The names are `fast`, `balanced`, `accurate`.
+- It also measures without a click: `swift run -c release ShaderLab --mirror=120` opens the mirror, takes all three levels for 120 seconds each, then quits. For one level only, add its name: `--mirror=1200,balanced`. The names are `fast`, `balanced`, `accurate`. With `fake` it uses the drawn pictures instead of the camera.
 - Camera pictures are not saved and not sent anywhere. Results hold only numbers, and the results folder does not go into git.
 - With the camera "Hình vẽ" (drawn pictures) it runs without anyone in front of the Mac.
 - "Mở ảnh làm cảnh" (open a photo as the scene) replaces the drawn scene with a real photo.

@@ -76,8 +76,10 @@ final class MirrorModel {
             options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Measuring")
     }
 
-    /// Every level of `run`, one after the other, each from a fresh start.
-    func measure(_ run: MirrorRun) async {
+    /// Every level of `run`, one after the other, each from a fresh start. False when it ended
+    /// early: something went wrong, or somebody closed the window or stopped the camera.
+    func measure(_ run: MirrorRun) async -> Bool {
+        if run.isFake { camera = .fake }
         for level in run.levels {
             stop()
             await wait { !isRunning }
@@ -87,10 +89,12 @@ final class MirrorModel {
             await wait { now != nil || !isRunning }
             measure(seconds: run.seconds)
             await wait { result != nil || !isRunning }
-            guard problem == nil, !Task.isCancelled else { return }
+            // Stopping also saves a result, but only of the time until then.
+            guard isRunning, !Task.isCancelled else { return false }
         }
         stop()
         await wait { !isRunning }
+        return true
     }
 
     func openScene(_ file: URL) {

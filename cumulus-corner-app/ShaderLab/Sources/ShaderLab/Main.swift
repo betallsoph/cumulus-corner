@@ -44,14 +44,13 @@ struct LabApp: App {
         .defaultSize(width: 1360, height: 760)
     }
 
-    /// Stays open when something went wrong, so the window can say what.
+    /// Stays open when the run ended early, so nobody takes it for finished.
     private func measureAndQuit() async {
         guard let run else { return }
-        await mirror.measure(run)
-        if let problem = mirror.problem {
-            print(problem)
-        } else {
+        if await mirror.measure(run) {
             NSApplication.shared.terminate(nil)
+        } else {
+            print("Stopped before the end. \(mirror.problem ?? "")")
         }
     }
 }

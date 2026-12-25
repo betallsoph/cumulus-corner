@@ -133,6 +133,7 @@ extension LabText {
         lines.append("|---|" + String(repeating: "---|", count: columns.count))
         lines.append(row("Hình mỗi giây") { one($0.picturesPerSecond) })
         lines.append(row("Hình bị rớt") { "\($0.dropped)" })
+        lines.append(row("Chờ camera đưa hình tới") { both($0.arrival) })
         lines.append(row("Tách nền (Vision)") { both($0.matte) })
         for stage in LiveStage.allCases {
             lines.append(row(name(of: stage)) { both($0.stages[stage.rawValue]) })
