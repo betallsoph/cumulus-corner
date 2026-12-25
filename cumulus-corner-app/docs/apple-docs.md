@@ -18,11 +18,17 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | [WWDC26 bài 359](https://developer.apple.com/videos/play/wwdc2026/359/) | dựng hình có AI theo thời gian thực | 25/12/2026 |
 | [WWDC26 bài 330](https://developer.apple.com/videos/play/wwdc2026/330/) | tự viết phép tính AI cho GPU | 25/12/2026 |
 | [Tech Talk 111432](https://developer.apple.com/videos/play/tech-talks/111432/) | bộ tăng tốc AI của M5 | 25/12/2026 |
+| [Tách người bằng Vision](https://developer.apple.com/documentation/vision/generatepersonsegmentationrequest) | ba mức tách nền, kiểu gọi mới bằng Swift | 25/12/2026 |
+| [Phóng hình bằng MetalFX](https://developer.apple.com/documentation/metalfx/mtl4fxspatialscaler) | phóng lên 5K trong chuỗi lệnh Metal 4 | 25/12/2026 |
+| [Bài mẫu Metal 4](https://developer.apple.com/documentation/metal/drawing-a-triangle-with-metal-4) | cách đưa hình ra màn hình | 25/12/2026 |
+| [Đồng hồ của GPU](https://developer.apple.com/documentation/metal/mtl4counterheap) | đo từng khúc trong một hình | 25/12/2026 |
 
 ## Đang đúng ở thời điểm đọc
 
 - **Ngôn ngữ shader là 4.1**, đi cùng macOS 27. Mới có: đọc nhiều điểm ảnh một lần, đọc sát mép không bị lố, thêm kiểu số cho mô hình AI.
-- **Khối chạy shader của mình chưa ghi rõ số bản**, đang theo mặc định của máy. Phải ghi, kẻo Xcode lên đời là shader đổi cách dịch.
+- **Khối chạy shader của mình ghi rõ bản 4.1** trong `ShaderCompiler.swift`, nên Xcode lên đời thì shader vẫn dịch như cũ. Muốn lên bản mới thì sửa đúng một chỗ đó.
+- **Vision nhớ hình trước** để viền đỡ nhấp nháy, nên mỗi camera phải có một yêu cầu tách nền riêng, không xài chung.
+- **MetalFX có bản cho Metal 4**, chạy chung chuỗi lệnh với shader của mình.
 - **macOS 27 đã sửa** lỗi đọc ảnh sát mép ra số không. Máy chạy bản cũ hơn sẽ còn dính.
 - **Mô hình AI trong chuỗi lệnh Metal 4** phải là gói Core ML loại `mlprogram`, đổi bằng `metal-package-builder`. Hệ thống tự chọn GPU hay Neural Engine.
 - **Core AI** nhận hàng lệnh Metal kiểu cũ. Chưa thấy tài liệu nói nhận hàng lệnh Metal 4.

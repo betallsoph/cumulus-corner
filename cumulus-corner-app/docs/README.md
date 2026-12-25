@@ -15,6 +15,10 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Sửa màu, phông, nút ở mọi nơi | `BoothKit/Sources/BoothDesign/` |
 | Thử một hiệu ứng | `ShaderLab/Drafts/<Tên>/` |
 | Sửa cách chạy shader trên GPU | `BoothKit/Sources/BoothRender/` |
+| Sửa cách ghép người vô cảnh: viền, bóng, ánh sáng, hợp màu | `BoothKit/Sources/BoothRender/Live/Live.metal` |
+| Sửa camera, bản thật hay bản giả | `BoothKit/Sources/BoothCamera/` |
+| Đổi cách tách người khỏi nền | `BoothKit/Sources/BoothMatte/` |
+| Sửa màn đo máy | `ShaderLab/Sources/ShaderLab/Mirror/` |
 | Sửa cửa sổ, menu của app trên Mac | `CumulusCorner/CumulusCorner/CumulusCornerApp.swift` |
 | Xem khối nào được gọi khối nào | `BoothKit/Package.swift` |
 
@@ -46,6 +50,23 @@ Muốn mở bằng Xcode: đóng project `CumulusCorner` trước, vì Xcode kh�
 
 Shader được dịch lúc app đang chạy, nên không cần tải thêm Metal Toolchain.
 
+## Soi gương và đo máy
+
+Đo thì mở bằng lệnh này, vì bản release chạy sát với app thật hơn:
+
+```bash
+swift run -c release ShaderLab
+```
+
+1. Bấm "Soi gương" ở cột bên trái, rồi "Mở camera". Lần đầu macOS hỏi quyền camera, mày bấm cho phép.
+2. Đứng trước máy, coi tóc, tay, mắt kính có bị cắt lem không. Đổi mức tách nền và kéo thanh để so.
+3. Bấm "Đo 2 phút" cho từng mức. Mức mày chọn thì bấm "Đo 20 phút".
+4. "Mở thư mục kết quả" có một file `.md` để đọc và một file `.csv` ghi từng giây.
+
+- Hình camera không lưu, không gửi đi đâu. Kết quả chỉ có con số, và thư mục kết quả không lên git.
+- Chọn camera "Hình vẽ" thì chạy được mà không cần ai đứng trước máy.
+- "Mở ảnh làm cảnh" để thay cảnh vẽ bằng một tấm ảnh thật.
+
 ## Chạy bài kiểm
 
 Phần lõi và phần chạy shader:
@@ -66,7 +87,7 @@ App thật, có bài bấm từ màn đầu tới màn cuối. Đừng đụng c
 cd cumulus-corner-app/CumulusCorner && xcodebuild test -project CumulusCorner.xcodeproj -scheme CumulusCorner -destination 'platform=macOS'
 ```
 
-Đo GPU và thời gian từ lúc lưu file tới lúc có hình mới:
+Đo GPU, thời gian từ lúc lưu file tới lúc có hình mới, và chạy thử màn soi gương bằng hình vẽ:
 
 ```bash
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure

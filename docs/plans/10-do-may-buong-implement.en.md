@@ -14,13 +14,13 @@ The PO chose on 25/12: Vision first, no model is downloaded.
 
 ## Stage 1. Write the code (in the cloud, GitHub's Mac builds it)
 
-- [ ] State the shader language version (4.1) in the shader engine.
-- [ ] Move the camera work from its parked branch into the part `BoothCamera`.
-- [ ] The part `BoothMatte`, with one shared door and the Vision version in three levels.
-- [ ] The compositing stage in `BoothRender`: scene, shadow, people, rim light, color match.
-- [ ] Scale to 5120 × 2880 with MetalFX.
-- [ ] ShaderLab gets a "Soi gương" (mirror) screen: camera, Vision level, sliders, and the buttons "Đo 2 phút" and "Đo 20 phút" that write the numbers from section 5 of the plan.
-- [ ] Tests use a fake camera that plays drawn pictures; nobody has to stand in front of the Mac.
+- [x] State the shader language version (4.1) in the shader engine.
+- [x] Move the camera work from its parked branch into the part `BoothCamera`.
+- [x] The part `BoothMatte`, with one shared door and the Vision version in three levels.
+- [x] The compositing stage in `BoothRender`: scene, shadow, people, rim light, color match.
+- [x] Scale to 5120 × 2880 with MetalFX.
+- [x] ShaderLab gets a "Soi gương" (mirror) screen: camera, Vision level, sliders, and the buttons "Đo 2 phút" and "Đo 20 phút" that write the numbers from section 5 of the plan.
+- [x] Tests use a fake camera that plays drawn pictures; nobody has to stand in front of the Mac.
 
 **Done when**: GitHub is green. GitHub's Mac has no GPU for Metal 4, so it cannot check yet whether the picture comes out right.
 

@@ -18,11 +18,17 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | [WWDC26 session 359](https://developer.apple.com/videos/play/wwdc2026/359/) | real-time drawing with AI | 25/12/2026 |
 | [WWDC26 session 330](https://developer.apple.com/videos/play/wwdc2026/330/) | writing our own AI math for the GPU | 25/12/2026 |
 | [Tech Talk 111432](https://developer.apple.com/videos/play/tech-talks/111432/) | the AI accelerators of M5 | 25/12/2026 |
+| [Cutting people out with Vision](https://developer.apple.com/documentation/vision/generatepersonsegmentationrequest) | the three levels, the new Swift way to call it | 25/12/2026 |
+| [Enlarging with MetalFX](https://developer.apple.com/documentation/metalfx/mtl4fxspatialscaler) | up to 5K inside the Metal 4 chain | 25/12/2026 |
+| [Metal 4 sample](https://developer.apple.com/documentation/metal/drawing-a-triangle-with-metal-4) | how a picture gets onto the screen | 25/12/2026 |
+| [The GPU clock](https://developer.apple.com/documentation/metal/mtl4counterheap) | timing every stage of one picture | 25/12/2026 |
 
 ## True at the time of reading
 
 - **The shader language is at 4.1**, together with macOS 27. New: reading several pixels at once, safe reads past the edge, more number types for AI models.
-- **Our shader engine does not state the version yet** and uses the system's default. It must, or a new Xcode may change how shaders are compiled.
+- **Our shader engine states version 4.1** in `ShaderCompiler.swift`, so a new Xcode still compiles shaders the same way. Moving to a newer version means changing that one place.
+- **Vision remembers the picture before** to keep edges calm, so every camera needs its own request; they are not shared.
+- **MetalFX has a Metal 4 version** that runs in the same command chain as our shaders.
 - **macOS 27 fixed** a bug where reading at a picture's edge gave zero. Older systems still have it.
 - **An AI model in the Metal 4 command chain** must be a Core ML package of the `mlprogram` kind, converted with `metal-package-builder`. The system chooses between GPU and Neural Engine.
 - **Core AI** takes the older Metal command queue. No document was found that says it takes the Metal 4 queue.

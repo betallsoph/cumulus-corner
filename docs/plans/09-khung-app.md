@@ -88,9 +88,10 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 | `BoothDesign` | không gọi ai | phiên chụp, giá tiền |
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, mạng, Metal. Hình sống được đưa vào từ ngoài |
 | `BoothRender` | không gọi ai | giao diện, phiên chụp |
+| `BoothMatte` | không gọi ai | giao diện, camera, vẽ hình. Chỉ nhận hình vô, trả người ra |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` thêm `BoothRender` | gọi lẫn nhau |
 | App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
-| `ShaderLab` | `BoothRender` | app buồng |
+| `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte` | app buồng |
 
 Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai bản đứng sau cùng một cửa. Chỉ có tệp mở app được chọn bản nào.
 
