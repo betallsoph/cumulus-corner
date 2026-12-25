@@ -22,8 +22,14 @@ public final class VisionMatte: Matte {
     }
 
     public func mask(of picture: CVPixelBuffer) async throws -> MatteMask {
-        try await request.perform(on: picture).pixelBuffer.withUnsafeBuffer {
+        await Self.turns.take()
+        defer { Self.turns.giveBack() }
+        return try await request.perform(on: picture).pixelBuffer.withUnsafeBuffer {
             MatteMask(pixelBuffer: $0)
         }
     }
+
+    /// Shared by the whole app: on macOS 27.3 Vision itself sometimes crashes when two of these
+    /// requests start at the same moment, for example the mirror's and the one for a photo.
+    private static let turns = Turns()
 }

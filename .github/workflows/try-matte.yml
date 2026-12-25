@@ -1,0 +1,83 @@
+# For one question only, removed right after: does taking turns end the crash, and what does
+# Vision see in an empty picture?
+name: try matte
+on:
+  push:
+    branches: [matte-turns]
+    paths: [.github/workflows/try-matte.yml]
+jobs:
+  try:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        copy: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: cumulus-corner-app/BoothKit
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          sysctl -n machdep.cpu.brand_string hw.model
+      - run: |
+          cat > Tests/BoothMatteTests/LookTests.swift <<'SWIFT'
+          import CoreVideo
+          import Testing
+          import Vision
+
+          struct LookTests {
+              @Test func look() async throws {
+                  for name in ["fast", "balanced", "accurate"] {
+                      for shade in [16, 60, 128, 200, 235] as [Int32] {
+                          for holds in [true, false] {
+                              var created: CVPixelBuffer?
+                              CVPixelBufferCreate(
+                                  nil, 640, 360, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                                  [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &created)
+                              let buffer = try #require(created)
+                              CVPixelBufferLockBaseAddress(buffer, [])
+                              for plane in 0..<2 {
+                                  memset(
+                                      CVPixelBufferGetBaseAddressOfPlane(buffer, plane), plane == 0 ? shade : 128,
+                                      CVPixelBufferGetBytesPerRowOfPlane(buffer, plane) * CVPixelBufferGetHeightOfPlane(buffer, plane))
+                              }
+                              CVPixelBufferUnlockBaseAddress(buffer, [])
+                              let request = GeneratePersonSegmentationRequest()
+                              request.qualityLevel = name == "fast" ? .fast : name == "balanced" ? .balanced : .accurate
+                              request.outputPixelFormatType = kCVPixelFormatType_OneComponent8
+                              var seen: PixelBufferObservation? = try await request.perform(on: buffer)
+                              let mask = try #require(seen).pixelBuffer.withUnsafeBuffer { $0 }
+                              if !holds { seen = nil }
+                              CVPixelBufferLockBaseAddress(mask, .readOnly)
+                              let base = try #require(CVPixelBufferGetBaseAddress(mask))
+                              let (width, height) = (CVPixelBufferGetWidth(mask), CVPixelBufferGetHeight(mask))
+                              var (low, high, sum, over) = (255, 0, 0, 0)
+                              for y in 0..<height {
+                                  let row = UnsafeRawBufferPointer(start: base + y * CVPixelBufferGetBytesPerRow(mask), count: width)
+                                  for value in row {
+                                      low = min(low, Int(value)); high = max(high, Int(value)); sum += Int(value)
+                                      if value >= 128 { over += 1 }
+                                  }
+                              }
+                              CVPixelBufferUnlockBaseAddress(mask, .readOnly)
+                              print("LOOK \(name) shade \(shade) holds \(holds): \(width)x\(height) from \(low) to \(high), middle \(sum / (width * height)), over 128: \(over)")
+                              withExtendedLifetime(seen) {}
+                          }
+                      }
+                  }
+              }
+          }
+          SWIFT
+      - run: swift build --build-tests 2>&1 | tail -15
+      - run: swift test --skip-build --filter LookTests 2>&1 | grep LOOK
+      - run: |
+          crashed=0; failed=0
+          for i in $(seq 60); do
+            swift test --skip-build --filter 'MatteTests\.|TurnsTests' > "/tmp/run.log" 2>&1 || {
+              if grep -aq 'unexpected signal' /tmp/run.log; then crashed=$((crashed + 1)); else failed=$((failed + 1)); fi
+              grep -aoE 'unexpected signal.*|✘.*recorded.*' /tmp/run.log | head -2
+            }
+          done
+          echo "RESULT: of 60, $crashed crashed and $failed failed"
