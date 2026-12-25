@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Stands in for launchctl on Linux, so the whole shop can be tried without a Mac.
+
+Knows only what shop-mac uses: print, bootstrap, bootout, enable; and in a job KeepAlive, RunAtLoad, StartInterval,
+ExitTimeOut and the two log files. Every job has a small process that looks after it, and a file with its state.
+"""
+import json, os, plistlib, signal, subprocess, sys, time
+
+HOME = os.environ["FAKE_LAUNCHD"]
+THROTTLE = 10
+os.makedirs(HOME, exist_ok=True)
+
+
+def state_file(label):
+    return os.path.join(HOME, label + ".json")
+
+
+def read(label):
+    try:
+        with open(state_file(label)) as f:
+            state = json.load(f)
+        os.kill(state["keeper"], 0)
+        return state
+    except (OSError, ValueError):
+        return None
+
+
+def write(label, state):
+    part = state_file(label) + f".{os.getpid()}"
+    with open(part, "w") as f:
+        json.dump(state, f)
+    os.replace(part, state_file(label))
+
+
+def keep(plist):
+    with open(plist, "rb") as f:
+        job = plistlib.load(f)
+    label = job["Label"]
+    state = {"keeper": os.getpid(), "pid": None, "runs": 0}
+    stopping = False
+    child = None
+
+    def stop(*_):
+        nonlocal stopping
+        stopping = True
+        if child:
+            child.terminate()
+
+    signal.signal(signal.SIGTERM, stop)
+    write(label, state)
+    env = {"HOME": os.environ["HOME"], "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+    env.update({k: v for k, v in os.environ.items() if k.startswith(("CUMULUS_", "FAKE_"))})
+    env["PATH"] = os.environ.get("FAKE_PATH", env["PATH"])
+    interval = job.get("StartInterval")
+    next_run = time.time() + (interval or 0)
+    while not stopping:
+        if time.time() < next_run:
+            time.sleep(0.1)
+            continue
+        started = time.time()
+        with open(job["StandardOutPath"], "ab") as out:
+            child = subprocess.Popen(job["ProgramArguments"], stdin=subprocess.DEVNULL, stdout=out, stderr=out, env=env, start_new_session=True)
+        state.update(pid=child.pid, runs=state["runs"] + 1)
+        write(label, state)
+        asked = None
+        while child.poll() is None:
+            time.sleep(0.05)
+            if stopping:
+                asked = asked or time.time()
+                if time.time() - asked > job.get("ExitTimeOut", 20):
+                    child.kill()
+        # launchd kills what a job leaves behind.
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        state["pid"] = None
+        write(label, state)
+        keep_alive = job.get("KeepAlive", False)
+        if isinstance(keep_alive, dict):
+            keep_alive = child.returncode != 0
+        if interval:
+            next_run = started + interval
+        elif keep_alive:
+            next_run = started + THROTTLE
+        else:
+            while not stopping:
+                time.sleep(0.1)
+    os.remove(state_file(label))
+
+
+command, args = sys.argv[1], sys.argv[2:]
+if command == "print":
+    if args[0].count("/") < 2:
+        sys.exit(0)
+    state = read(args[0].split("/")[2])
+    if not state:
+        sys.exit("Could not find service")
+    print(f"{args[0]} = {{\n\truns = {state['runs']}")
+    if state["pid"]:
+        print(f"\tpid = {state['pid']}")
+    print("}")
+elif command == "bootstrap":
+    with open(args[1], "rb") as f:
+        label = plistlib.load(f)["Label"]
+    if read(label):
+        sys.exit("Bootstrap failed: 5: Input/output error")
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "keep", args[1]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(100):
+        if read(label):
+            sys.exit(0)
+        time.sleep(0.05)
+    sys.exit("the job did not start")
+elif command == "bootout":
+    state = read(args[0].split("/")[2])
+    if not state:
+        sys.exit("Boot-out failed: 3: No such process")
+    os.kill(state["keeper"], signal.SIGTERM)
+elif command == "keep":
+    keep(args[0])
+elif command != "enable":
+    sys.exit(f"fake launchctl does not know {command}")
