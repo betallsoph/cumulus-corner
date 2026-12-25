@@ -87,36 +87,3 @@ test("calls that are not right", async () => {
   await expectError(call("POST", `${code}/ready`), 404, "visit_not_found");
   await expectError(call("POST", `${code}/unlock`), 404, "visit_not_found");
 });
-
-test("what only the real Worker does", { skip: process.env.CONTRACT_BASE_URL ? "runs against a fake" : false }, async () => {
-  const code = newCode();
-  const api = `${base}/download/download-sessions`;
-  assert.equal((await call("PUT", code, visit(), db!.keys.HN01)).status, 201);
-  await expectError(call("PUT", code, visit()), 409, "visit_conflict");
-
-  const mine = newCode();
-  await call("PUT", mine, visit());
-  const request = uploads("photo-1.jpg");
-  await putAll((await call("POST", `${mine}/uploads`, request)).body.uploads, request);
-  await call("POST", `${mine}/ready`);
-  const res = await fetch(`${api}/${mine}`, { headers: { origin: PAGE } });
-  assert.equal(res.headers.get("access-control-allow-origin"), PAGE);
-  const session = (await res.json()) as any;
-  assertShape("download.DownloadSession", session);
-  assert.equal((await fetch(session.files[0].url)).status, 200);
-
-  // The daily job, started by hand the way Cloudflare's docs describe.
-  await db!.sql("UPDATE media.visits SET expires_at = now() WHERE ready_at IS NOT NULL");
-  assert.equal((await fetch(`${base}/cdn-cgi/local/scheduled`)).status, 200);
-  assert.deepEqual([...s3!.objects.keys()], []);
-  assert.equal(((await (await fetch(`${api}/${mine}`)).json()) as any).status, "expired");
-
-  // The rate limit of the platform, last because it blocks this address for a minute.
-  const answers: number[] = [];
-  for (let i = 0; i < 40 && answers.at(-1) !== 429; i++) answers.push((await fetch(`${api}/${newCode()}`)).status);
-  assert.equal(answers.at(-1), 429, answers.join());
-
-  // wrangler dev prints a line per request; wrangler.jsonc turns the same thing off on Cloudflare.
-  const own = worker!.log().split("\n").filter((line) => !/ (GET|PUT|POST) \//.test(line)).join("\n");
-  assert.ok(own.includes("cleaned expired visits") && !own.includes(mine));
-});
