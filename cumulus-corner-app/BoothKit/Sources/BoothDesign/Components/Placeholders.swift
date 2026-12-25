@@ -1,10 +1,23 @@
 import SwiftUI
 
+/// The label, optional title and text of one placeholder note.
+public struct Note: Sendable {
+    public let label: String
+    public let title: String?
+    public let body: String
+
+    public init(label: String, title: String? = nil, body: String) {
+        self.label = label
+        self.title = title
+        self.body = body
+    }
+}
+
 /// Marks a place that is undecided or not built yet, and explains what is missing.
 public struct PlaceholderNote: View {
-    private let note: FlowText.Note
+    private let note: Note
 
-    public init(_ note: FlowText.Note) {
+    public init(_ note: Note) {
         self.note = note
     }
 
@@ -23,6 +36,26 @@ public struct PlaceholderNote: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dashed()
+    }
+}
+
+/// A dashed tile for a choice that does not exist yet.
+public struct EmptyTile: View {
+    private let name: String
+    private let height: CGFloat
+
+    public init(name: String = "", height: CGFloat = 180) {
+        self.name = name
+        self.height = height
+    }
+
+    public var body: some View {
+        Text(name)
+            .foregroundStyle(Theme.zinc500)
+            .multilineTextAlignment(.center)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .dashed()
     }
 }
 
@@ -54,28 +87,5 @@ extension View {
                 RoundedRectangle(cornerRadius: Theme.cardRadius)
                     .strokeBorder(Theme.zinc500, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
             }
-    }
-}
-
-/// Draws a screen at its real size and shrinks or grows it to fit the window.
-public struct ScaledScreen<Content: View>: View {
-    private let size: CGSize
-    private let content: Content
-
-    public init(_ size: CGSize, @ViewBuilder content: () -> Content) {
-        self.size = size
-        self.content = content()
-    }
-
-    public var body: some View {
-        GeometryReader { window in
-            let scale = min(window.size.width / size.width, window.size.height / size.height)
-            content
-                .frame(width: size.width, height: size.height)
-                .scaleEffect(scale)
-                .frame(width: window.size.width, height: window.size.height)
-        }
-        .background(.white)
-        .environment(\.colorScheme, .light)
     }
 }

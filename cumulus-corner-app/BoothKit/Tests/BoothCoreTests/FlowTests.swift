@@ -1,4 +1,4 @@
-import BoothKit
+import BoothCore
 import Testing
 
 struct FlowTests {

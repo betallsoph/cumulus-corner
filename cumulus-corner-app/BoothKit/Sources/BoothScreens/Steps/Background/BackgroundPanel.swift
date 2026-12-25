@@ -1,0 +1,17 @@
+import BoothCore
+import BoothDesign
+import SwiftUI
+
+struct BackgroundPanel: View {
+    let flow: FlowModel
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(Array(BackgroundText.backgrounds.enumerated()), id: \.offset) { index, name in
+                TileButton(name: name, isChosen: flow.backgroundTile == index, height: 220) {
+                    flow.backgroundTile = index
+                }
+            }
+        }
+    }
+}

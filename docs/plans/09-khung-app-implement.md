@@ -12,11 +12,11 @@ Tệp này ghi các bước dựng khung, theo thứ tự. Mỗi ô là một vi
 
 Khách và PO không thấy gì khác. Chỉ dời code đang có vào đúng chỗ.
 
-- [ ] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
-- [ ] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
-- [ ] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
-- [ ] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
-- [ ] Bài kiểm dời theo khối. Bài bấm trọn luồng giữ nguyên, không sửa một chữ nào.
+- [x] Đổi tên khối lõi `BoothKit` thành `BoothCore`, chia vào `Flow/` và `Booth/`. Thư mục gói vẫn tên `BoothKit`.
+- [x] Tách `PanelUI` thành `BoothDesign` (phông, màu, nút, ô giữ chỗ) và `BoothScreens`.
+- [x] `BoothScreens/Steps/`: chín thư mục, mỗi thư mục có màn trên bảng bấm, màn trên màn lớn và câu chữ của bước đó. Câu chữ chung nằm ở `Shell/`.
+- [x] App `CumulusCorner` chỉ còn phần mở app và hai cửa sổ.
+- [x] Bài kiểm dời theo khối. Bài bấm trọn luồng giữ nguyên, không sửa một chữ nào.
 - [ ] `cumulus-corner-app/docs/README.md`: bảng "muốn làm gì thì vô đâu", lệnh chạy bài kiểm, cách mở ShaderLab.
 
 **Xong khi**: bài kiểm cũ qua hết, ảnh chụp chín màn trước và sau giống nhau.

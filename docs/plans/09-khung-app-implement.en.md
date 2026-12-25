@@ -12,11 +12,11 @@ This file lists the steps for building the frame, in order. Each box is one fini
 
 Customers and the PO see no difference. The existing code only moves to its right place.
 
-- [ ] Rename the core part `BoothKit` to `BoothCore`, split into `Flow/` and `Booth/`. The package folder keeps the name `BoothKit`.
-- [ ] Split `PanelUI` into `BoothDesign` (fonts, colors, buttons, placeholders) and `BoothScreens`.
-- [ ] `BoothScreens/Steps/`: nine folders, each with that step's panel screen, big screen and words. Shared words live in `Shell/`.
-- [ ] The `CumulusCorner` app keeps only starting the app and the two windows.
-- [ ] Tests move with their parts. The test that clicks through the whole flow stays the same, not one word changed.
+- [x] Rename the core part `BoothKit` to `BoothCore`, split into `Flow/` and `Booth/`. The package folder keeps the name `BoothKit`.
+- [x] Split `PanelUI` into `BoothDesign` (fonts, colors, buttons, placeholders) and `BoothScreens`.
+- [x] `BoothScreens/Steps/`: nine folders, each with that step's panel screen, big screen and words. Shared words live in `Shell/`.
+- [x] The `CumulusCorner` app keeps only starting the app and the two windows.
+- [x] Tests move with their parts. The test that clicks through the whole flow stays the same, not one word changed.
 - [ ] `cumulus-corner-app/docs/README.md`: the "where to go to change what" table, test commands, how to open ShaderLab.
 
 **Done when**: the old tests all pass, and pictures of the nine screens before and after are the same.
