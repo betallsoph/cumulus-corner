@@ -1,6 +1,6 @@
 /** The opening and closing checklists of the staff board: shared-contracts/api/staff.md, section 8.5. */
 import { reportSkip } from "./alerts.ts";
-import { boothNumbers, Checks, type CheckName, type ChecklistKind, type Found, type Reason, type SkipReason } from "./checks.ts";
+import { boothNumbers, Checks, within, type CheckName, type ChecklistKind, type Found, type Reason, type SkipReason } from "./checks.ts";
 import type { Ctx } from "./context.ts";
 import { withTx, type Queryable, type Tx } from "./db.ts";
 import { ApiError, invalidState } from "./errors.ts";
@@ -97,7 +97,7 @@ export class Checklists {
 
   /** Checks everything again, unless the list of today is finished. */
   async get(kind: ChecklistKind): Promise<Checklist> {
-    const saved = this.#saved(kind).catch((err: unknown) => {
+    const saved = within(this.#checks.patienceMs, this.#saved(kind)).catch((err: unknown) => {
       // Without its database the list still says what is wrong instead of failing as a whole.
       this.#ctx.log.warn({ err }, "the marks of a checklist cannot be read");
       return { run: null, marks: new Map() as Marks };

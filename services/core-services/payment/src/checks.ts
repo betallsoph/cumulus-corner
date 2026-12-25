@@ -81,6 +81,10 @@ export class Checks {
     this.#ctx = ctx;
   }
 
+  /** Longer than one question may take, so a check can still say what it knows. */
+  get patienceMs(): number {
+    return this.#limitMs + 500;
+  }
   get #limitMs(): number {
     return seconds(this.#ctx.settings.checklists.timeoutSeconds);
   }
@@ -91,8 +95,7 @@ export class Checks {
     const results = await Promise.all(
       checks.map(async ({ look, silent }) => {
         try {
-          // A little longer than one question may take, so a check can still say what it knows.
-          return await within(this.#limitMs + 500, look());
+          return await within(this.patienceMs, look());
         } catch (err) {
           this.#ctx.log.warn({ err, check: silent[0]?.check }, "a checklist item got no answer");
           return silent;
@@ -333,7 +336,7 @@ function once<T>(ask: () => Promise<T>): () => Promise<T> {
 }
 
 /** Also ends the wait for things that cannot be cancelled, like a database that hangs. */
-function within<T>(ms: number, work: Promise<T>): Promise<T> {
+export function within<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms);

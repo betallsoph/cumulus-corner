@@ -190,6 +190,23 @@ test("even without its database the list answers and says so", async (t) => {
   }
 });
 
+test("a database that takes the question and never answers does not hold the list up", async (t) => {
+  const shop = await neighbours(t);
+  const w = await startWorld(t, oneBooth(shop));
+  const client = await w.app.ctx.pool.connect();
+  try {
+    await client.query("BEGIN; LOCK TABLE checklist_runs, orders IN ACCESS EXCLUSIVE MODE");
+    const began = Date.now();
+    const closing = await list(w, "closing");
+    assert.ok(Date.now() - began < 2_500, `took ${Date.now() - began} ms`);
+    assert.equal(closing.items.find((i: any) => i.key === "orders_waiting").reason, "no_answer");
+  } finally {
+    await client.query("ROLLBACK");
+    client.release();
+  }
+  assert.equal((await item(w, "closing", "orders_waiting")).state, "ok");
+});
+
 test("without internet the shop opens anyway, under a name, and the manager hears it once", async (t) => {
   const shop = await neighbours(t);
   const payos = await fakePayos(t);
