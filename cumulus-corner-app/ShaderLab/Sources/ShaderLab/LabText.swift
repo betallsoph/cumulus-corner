@@ -10,7 +10,7 @@ enum LabText {
     static let cancel = "Thôi"
     static let openPhoto = "Mở ảnh"
     static let testPicture = "Ảnh thử"
-    static let holdForOriginal = "Xem ảnh gốc"
+    static let holdForOriginal = "Giữ để xem ảnh gốc"
     static let showFiles = "Mở thư mục"
     static let sliders = "Thanh kéo"
     static let reset = "Về số ban đầu"

@@ -162,7 +162,6 @@ Mở bằng Terminal (`swift run ShaderLab`) hoặc mở riêng `ShaderLab/Packa
 | Nối hiệu ứng vào màn soi của buồng | Cần camera; PO coi ShaderLab trước đã |
 | Bộ màu (nối nhiều hiệu ứng), công tắc | Làm khi có hiệu ứng đầu tiên được duyệt |
 | Tách nền bằng AI trong Metal 4 | Phần riêng (docx 5.9) |
-| App bị mở ngầm phía sau thì không hiện cửa sổ nào | Phải sửa trước khi giao cho booth-agent mở app; mở bình thường thì đủ hai cửa sổ |
 | Danh sách thay đổi của từng bản | Làm cùng booth-agent, lúc bắt đầu đưa bản xuống buồng |
 
 ## 10. Để sống được mười năm

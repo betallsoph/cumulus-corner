@@ -8,6 +8,9 @@ struct CumulusCornerApp: App {
     @State private var flow = FlowModel()
 
     init() {
+        // macOS remembers which windows were open last time. Opened in the background, the app
+        // would then come up with none of them, so it never reads that memory.
+        UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
         Theme.loadFonts()
     }
 
@@ -20,7 +23,6 @@ struct CumulusCornerApp: App {
         .defaultSize(width: 640, height: 360)
         .defaultPosition(.topLeading)
         .defaultLaunchBehavior(.presented)
-        .restorationBehavior(.disabled)
 
         Window(CommonText.panelWindow, id: "panel") {
             ScaledScreen(PanelView.size) { PanelView(flow: flow) }
@@ -29,7 +31,6 @@ struct CumulusCornerApp: App {
         .defaultSize(width: 780, height: 585)
         .defaultPosition(.topTrailing)
         .defaultLaunchBehavior(.presented)
-        .restorationBehavior(.disabled)
         .commands {
             CommandMenu(CommonText.stepMenu) {
                 ForEach(flow.journey.steps) { step in
