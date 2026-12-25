@@ -5,7 +5,7 @@ Tệp này nói cách đo trên MacBook Air M4 để biết máy của buồng p
 Bản tiếng Anh: [`10-do-may-buong.en.md`](10-do-may-buong.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc: `docs/cumulus-plan-context-global.docx`, mục 3.4 (việc nào chạy ở khối nào), 3.10 (Air làm máy thử), 5.9 (Metal 4).
-- Tình trạng: **cả tệp này là đề xuất của Claude, chờ PO gật.** Trưa 25/12 PO hỏi đã đo được cần máy nào chưa. Trả lời: chưa. Mới đo ba hiệu ứng màu, là phần nhẹ nhất.
+- Tình trạng: **PO chọn ngày 25/12: đo bằng Vision có sẵn trong máy trước, không tải mô hình nào về. Viền không đẹp mới tính tiếp.** Các chi tiết còn lại trong tệp này là đề xuất của Claude.
 
 ---
 
@@ -34,14 +34,14 @@ Hình từ camera không được lưu, không gửi đi đâu. Tệp kết qu�
 
 1. Camera 1552 × 1552, 30 hình mỗi giây, đi thẳng vào GPU.
 2. Tách người khỏi nền, mọi khung.
-3. Đoán độ sâu, 1 trên 3 khung.
-4. Ghép: cảnh nền, bóng, người, viền sáng, khớp màu, tô sáng theo độ sâu.
+3. Đoán độ sâu, 1 trên 3 khung. **Lượt này chưa có**, vì phải tải mô hình.
+4. Ghép: cảnh nền, bóng, người, viền sáng, khớp màu, tô sáng theo độ sâu (chờ bước 3).
 5. Màu phim, hạt phim, tối góc (ba hiệu ứng đã có).
 6. Phóng lên 5120 × 2880, bằng cỡ màn Studio Display. Màn của Air nhỏ hơn nên phần này vẽ vào bộ nhớ rồi mới thu lại để hiện.
 
 ## 4. Mô hình tách nền
 
-Vision của Apple là hộp kín, dùng làm mốc so. Còn lại phải là mô hình được phép dùng để kinh doanh.
+**Lượt này chỉ dùng Vision** (PO chọn 25/12). Bảng dưới để dành, viền của Vision không đẹp thì chọn tiếp trong đó.
 
 | Mô hình | Giấy phép | Hợp ở đâu | Dở ở đâu |
 |---|---|---|---|
@@ -52,11 +52,11 @@ Vision của Apple là hộp kín, dùng làm mốc so. Còn lại phải là m�
 | MatAnyone 2 | giấy phép S-Lab, chưa rõ có cho kinh doanh | viền rất đẹp | cần chỉ sẵn người ở khung đầu, bản chính thức chạy ngoại tuyến. Bỏ |
 | BiRefNet bản chân dung | MIT | nét tới sợi tóc | quá nặng để chạy mỗi khung. Để dành cho lúc in |
 
-**Đề xuất đo ba cái**: Vision làm mốc, MODNet, Robust Video Matting. Robust Video Matting chỉ đo để biết viền êm tới đâu; muốn dùng thật thì PO phải quyết vụ giấy phép. BackgroundMattingV2 thử sau nếu ba cái kia viền chưa đẹp.
+Vision có ba mức: nhanh, vừa, kỹ. Đo cả ba. Nếu mức kỹ vẫn chưa đẹp thì đề xuất thử tiếp MODNet, rồi Robust Video Matting (muốn dùng thật thì PO phải quyết vụ giấy phép), rồi BackgroundMattingV2.
 
-Đoán độ sâu: Depth Anything V2 bản nhỏ, giấy phép Apache 2.0, Apple có sẵn bản Core ML (24,6 ms trên M3 Max, 32,8 ms trên M1 Max, chạy bằng Neural Engine).
+Đoán độ sâu, để sau: Depth Anything V2 bản nhỏ, giấy phép Apache 2.0, Apple có sẵn bản Core ML (24,6 ms trên M3 Max, 32,8 ms trên M1 Max, chạy bằng Neural Engine).
 
-Có hai đường để chạy mô hình, đo cả hai:
+Lúc dùng tới mô hình riêng thì có hai đường để chạy, đo cả hai:
 
 - **Trong chuỗi lệnh Metal 4** (như docx đang ghi): đổi mô hình Core ML sang gói Metal, chạy xen giữa các khúc vẽ, không phải chờ CPU. Apple ghi rõ hệ thống **tự chọn** GPU hay Neural Engine cho từng mô hình, chưa thấy chỗ nào cho mình chọn.
 - **Core AI**, bộ công cụ mới của macOS 27: chọn được chạy ở đâu, có công cụ soi riêng. Nhưng nó nhận hàng lệnh Metal kiểu cũ (`MTLCommandQueue`), chưa thấy tài liệu nói nhận hàng lệnh Metal 4, nên ghép vô chuỗi có thể tốn thêm một nhịp chờ.
@@ -72,7 +72,7 @@ Ghi mỗi giây một dòng, tóm tắt ở phút 1, 5, 10, 20:
 - Mức nóng macOS báo (bình thường, hơi nóng, nóng, quá nóng).
 - Bộ nhớ đang dùng.
 
-Mỗi mô hình tách nền chạy một lượt 2 phút để so. Cái được chọn mới chạy đủ 20 phút. Viền tóc, tay, kính thì PO nhìn bằng mắt.
+Mỗi mức của Vision chạy một lượt 2 phút để so. Mức được chọn mới chạy đủ 20 phút. Viền tóc, tay, kính thì PO nhìn bằng mắt.
 
 Điều kiện: cắm sạc, tắt app khác, màn sáng tối đa, để máy trên bàn cứng, ghi nhiệt độ phòng. Chạy hai lần, khác nhau nhiều thì chạy lần ba.
 
@@ -80,7 +80,7 @@ Mỗi mô hình tách nền chạy một lượt 2 phút để so. Cái được
 
 | Air M4 chạy phần A | Nghĩa là |
 |---|---|
-| Đủ 30 hình suốt 20 phút, không chậm lại | Phần soi màn không phải lý do để mua máy to. M5 Max chắc chắn dư, Mac mini M6 nhiều khả năng cũng đủ. Chọn máy theo phần B |
+| Đủ 30 hình suốt 20 phút, còn dư thời gian cho độ sâu | Phần soi màn không phải lý do để mua máy to. M5 Max chắc chắn dư, Mac mini M6 nhiều khả năng cũng đủ. Chọn máy theo phần B |
 | Đủ lúc đầu, nóng lên rồi tụt | Air không có quạt nên dễ bị vậy; Mac mini và Mac Studio có quạt. Lấy số lúc máy còn mát để tính |
 | Dưới 30 ngay từ đầu | Coi khúc nào ăn nhiều nhất, làm nhẹ khúc đó rồi đo lại. Làm hết cách vẫn đuối mới tính máy to hơn |
 
@@ -107,9 +107,9 @@ Không đụng app buồng, không in, không lưu ảnh, không nhân vật AI.
 
 ## 10. Câu hỏi cho PO
 
-1. Cho làm bản đo này không?
-2. Cho tải ba mô hình về không: MODNet, Robust Video Matting, Depth Anything V2 bản nhỏ? Đều lấy từ trang chính thức của tác giả hoặc của Apple.
-3. Cảnh nền để thử: mày có tấm hình Đà Lạt nào tự chụp, khổ ngang, từ 3000 điểm ảnh trở lên không? Chưa có thì tao vẽ tạm một cảnh.
+1. Cảnh nền để thử: mày có tấm hình Đà Lạt nào tự chụp, khổ ngang, từ 3000 điểm ảnh trở lên không? Chưa có thì xài tạm cảnh vẽ bằng code.
+
+Đã trả lời 25/12: làm bản đo, dùng Vision trước, chưa tải mô hình nào.
 
 ## 11. Tài liệu Apple đọc ngày 25/12 làm đổi gì trong kế hoạch
 

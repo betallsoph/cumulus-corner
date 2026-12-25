@@ -8,40 +8,38 @@ This file lists the steps for the measurement, in order. Each box is one finishe
 
 At the start of every stage: open [`apple-docs.en.md`](../../cumulus-corner-app/docs/apple-docs.en.md), read the related pages again to see whether Apple changed anything, write down the day, and only then write code.
 
-**Waiting for the PO's yes** to the three questions in section 10 of the plan before starting.
+The PO chose on 25/12: Vision first, no model is downloaded.
 
 ---
 
-## Stage 1. Prepare the models (in the cloud, no Mac needed)
+## Stage 1. Write the code (in the cloud, GitHub's Mac builds it)
 
-- [ ] Download the three models from their official pages, read the LICENSE file of each, write name, source, license and SHA-256 into `cumulus-corner-app/models/README.md`. The model files stay outside git.
-- [ ] Convert MODNet and Robust Video Matting to Core ML at a fixed size, 16-bit numbers. Try two input sizes: 512 and 768 pixels.
-- [ ] Compare the original and the converted result on a few drawn pictures; look again if they differ by more than 1 percent.
-
-## Stage 2. See yourself in a scene (on the Mac)
-
-- [ ] State the shader language version (4.1) in the shader engine, with a test.
-- [ ] Move the camera work from its parked branch into the part `BoothCamera`. ShaderLab can use the camera as its source and asks for camera permission properly.
-- [ ] The part `BoothMatte`, with the Vision version first.
-- [ ] The compositing stage in `BoothRender`: scene, people, edge. Sliders for edge softness and color match.
+- [ ] State the shader language version (4.1) in the shader engine.
+- [ ] Move the camera work from its parked branch into the part `BoothCamera`.
+- [ ] The part `BoothMatte`, with one shared door and the Vision version in three levels.
+- [ ] The compositing stage in `BoothRender`: scene, shadow, people, rim light, color match.
+- [ ] Scale to 5120 × 2880 with MetalFX.
+- [ ] ShaderLab gets a "Soi gương" (mirror) screen: camera, Vision level, sliders, and the buttons "Đo 2 phút" and "Đo 20 phút" that write the numbers from section 5 of the plan.
 - [ ] Tests use a fake camera that plays drawn pictures; nobody has to stand in front of the Mac.
 
-**Done when**: the PO stands in front of the Mac, sees themselves in the scene, and it moves smoothly.
+**Done when**: GitHub is green. GitHub's Mac has no GPU for Metal 4, so it cannot check yet whether the picture comes out right.
 
-## Stage 3. Models inside Metal 4
+## Stage 2. Run on the PO's Mac
 
-- [ ] Check whether the PO's Mac has `metal-package-builder`, and whether a Metal package can be loaded while the app runs. If the Metal Toolchain must be downloaded, ask the PO first.
-- [ ] Convert the models to Metal packages with `metal-package-builder` and run them in the Metal 4 command chain. If one cannot be converted or gives wrong results, write down why and measure with Core ML for now.
-- [ ] Run the same model with Core AI and compare speed and delay with the Metal 4 way.
-- [ ] A switch between Vision, MODNet and Robust Video Matting while the mirror runs.
-- [ ] Two minutes per model, one comparison table. The PO looks at the edges and chooses.
+- [ ] Run every test, including the drawing tests GitHub skips, and fix what is wrong before merging.
+- [ ] The PO allows the camera, stands in front of the Mac, sees themselves in the scene, and it moves smoothly.
+- [ ] Measure the three Vision levels, 2 minutes each. The PO looks at hair, hands and glasses and picks a level.
 
-## Stage 4. Everything together, then 20 minutes
+## Stage 3. Only if Vision's edges are not good enough
 
-- [ ] Depth in 1 of 3 pictures, light by depth, shadow, rim light.
-- [ ] Scale to 5120 × 2880.
-- [ ] The "Đo 20 phút" button, writing the numbers from section 5 of the plan.
-- [ ] Run it twice on the MacBook Air M4.
+- [ ] Ask the PO before downloading a model. Read its LICENSE file, write name, source, license and SHA-256 into `cumulus-corner-app/models/README.md`. The model files stay outside git.
+- [ ] Check whether the PO's Mac has `metal-package-builder`. If the Metal Toolchain must be downloaded, ask the PO first.
+- [ ] Convert the model, run it in the Metal 4 command chain, compare with running it in Core AI.
+- [ ] Add depth in 1 of 3 pictures and light by depth.
+
+## Stage 4. Measure 20 minutes
+
+- [ ] Run it twice on the MacBook Air M4, 20 minutes each, under the conditions in section 5 of the plan.
 
 ## Stage 5. Conclusion
 
