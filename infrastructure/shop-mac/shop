@@ -1,0 +1,33 @@
+#!/bin/bash
+# The one command for the shop's Mac. Without an argument it prints what it can do.
+# Works from an unpacked release (./shop install) and as ~/cumulus-shop/shop.
+set -euo pipefail
+
+self="$0"
+while [ -L "$self" ]; do
+  target="$(readlink "$self")"
+  case "$target" in
+    /*) self="$target" ;;
+    *) self="$(dirname "$self")/$target" ;;
+  esac
+done
+folder="$(cd "$(dirname "$self")" && pwd)"
+
+if [ -z "${CUMULUS_SHOP:-}" ]; then
+  case "$folder" in
+    */current/shop-mac) CUMULUS_SHOP="${folder%/current/shop-mac}" ;;
+    */releases/*/shop-mac) CUMULUS_SHOP="${folder%/releases/*/shop-mac}" ;;
+    *) CUMULUS_SHOP="$HOME/cumulus-shop" ;;
+  esac
+fi
+
+for node in "${CUMULUS_NODE:-}" /opt/homebrew/opt/node@22/bin/node /opt/homebrew/bin/node; do
+  if [ -n "$node" ] && [ -x "$node" ]; then
+    if ! "$node" -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)'; then continue; fi
+    export CUMULUS_SHOP CUMULUS_NODE="$node"
+    [ -d "$folder/src" ] || folder="$folder/shop-mac"
+    exec "$node" "$folder/src/shop.ts" "$@"
+  fi
+done
+echo "Máy chưa có Node 22.18 trở lên. Mở Terminal, chạy: brew install postgresql@16 node@22 ffmpeg" >&2
+exit 1

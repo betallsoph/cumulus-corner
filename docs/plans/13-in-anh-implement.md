@@ -59,4 +59,4 @@ cd api-gateway && go vet ./... && go test -race ./...
 - [ ] PO mua L8050 và trả lời các câu hỏi ở mục 12 của kế hoạch.
 - [ ] Đi hết mục 11 của kế hoạch với máy in thật, ghi câu trả lời vào README.
 - [ ] Bỏ đúng tên khổ giấy, chất lượng, in tràn viền vào cài đặt.
-- [ ] Cho `print-worker` tự bật cùng Mac mini.
+- [x] Cho `print-worker` tự bật cùng Mac mini: [`15-cai-tiem-len-mot-may.md`](15-cai-tiem-len-mot-may.md). Chưa cài trên máy thật.

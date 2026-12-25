@@ -255,6 +255,12 @@ jobs:
           -project CumulusCorner.xcodeproj -scheme CumulusCorner
           -destination 'platform=macOS' -derivedDataPath build
           -resultBundlePath build/result.xcresult
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: the app started by launchd, as on the shop's Mac
+        working-directory: infrastructure/shop-mac
+        run: node test/app-from-launchd.ts "$GITHUB_WORKSPACE/cumulus-corner-app/CumulusCorner/build/Build/Products/Debug/CumulusCorner.app"
       # The two windows at a few steps, to look at without a Mac.
       - name: take the pictures out of the result
         if: ${{ !cancelled() }}
@@ -274,6 +280,69 @@ jobs:
           name: booth-app-result
           path: cumulus-corner-app/CumulusCorner/build/result.xcresult
           if-no-files-found: ignore
+
+  # The scripts that install, back up and restore the shop's Mac: what needs no Mac.
+  shop-mac-scripts:
+    # This image brings the programs of PostgreSQL 16. A newer pg_dump writes files the shop's version cannot read.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: infrastructure/shop-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: shell scripts
+        run: shellcheck shop run.sh build-release.sh
+      - name: npm ci
+        run: npm ci
+      - name: types and tests, with a real backup and restore
+        run: npm run check
+
+  # The whole life of a shop's Mac with the real launchd: install, crash, update, go back, lose everything, restore.
+  shop-mac:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: |
+            api-gateway/go.sum
+            services/core-services/print-worker/go.sum
+      - name: gofmt and vet
+        working-directory: infrastructure/shop-mac/backup-runner
+        run: test -z "$(gofmt -l .)" && go vet ./...
+      - name: the programs the owner installs by hand
+        run: |
+          brew install postgresql@16 node@22
+          echo "/opt/homebrew/opt/node@22/bin" >> "$GITHUB_PATH"
+      - name: Use the same Xcode as the project (27.3)
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: two releases, the second one with the booth app
+        run: |
+          VERSION=ci-1 ./infrastructure/shop-mac/build-release.sh --without-app "$RUNNER_TEMP/releases"
+          VERSION=ci-2 ./infrastructure/shop-mac/build-release.sh "$RUNNER_TEMP/releases"
+      - name: from the first install to the restore
+        run: node infrastructure/shop-mac/test/whole-shop.ts "$RUNNER_TEMP/releases/cumulus-shop-ci-1.tar.gz" "$RUNNER_TEMP/releases/cumulus-shop-ci-2.tar.gz"
 
   # Digital files, from the booth to the customer's phone: the shop side, the cloud side, then both together.
   photos-to-cloud:
