@@ -41,13 +41,28 @@ cat >"$DIST/dev-config.json" <<'EOF'
   "deviceFile": "devices.json",
   "deviceReloadIntervalSec": 2,
   "services": {
-    "payment": "http://127.0.0.1:7001"
+    "payment": "http://127.0.0.1:7001",
+    "print": "http://127.0.0.1:7004",
+    "media": "http://127.0.0.1:7003"
   },
   "routes": [
     {
       "prefix": "/api/payment/",
       "upstream": "payment",
       "stripPrefix": true
+    },
+    {
+      "prefix": "/api/print/",
+      "upstream": "print",
+      "stripPrefix": true,
+      "maxBodyBytes": 20971520
+    },
+    {
+      "prefix": "/api/media/",
+      "upstream": "media",
+      "stripPrefix": true,
+      "maxBodyBytes": 209715200,
+      "responseSec": 120
     }
   ],
   "deviceKinds": {
@@ -55,10 +70,10 @@ cat >"$DIST/dev-config.json" <<'EOF'
       "allowedPrefixes": ["/api/payment/pos/"]
     },
     "staff-pc": {
-      "allowedPrefixes": ["/api/payment/staff/"]
+      "allowedPrefixes": ["/api/payment/staff/", "/api/print/staff/"]
     },
     "booth": {
-      "allowedPrefixes": ["/api/payment/booth/"]
+      "allowedPrefixes": ["/api/payment/booth/", "/api/print/booth/", "/api/media/booth/"]
     }
   },
   "static": {

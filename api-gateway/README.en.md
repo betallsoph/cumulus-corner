@@ -2,7 +2,7 @@ Vietnamese version: [`README.md`](README.md). The two versions match section by 
 
 # Cumulus API gateway
 
-Single entry on the shop Mac for the door iPad ticket page, the counter staff board, and booths (add-on orders on `/api/payment/booth/`). The gateway checks device keys by kind (`pos-ipad`, `staff-pc`, `booth`), routes to payment, serves the built pages, rate-limits callers, proxies the live SSE channel, and exposes `/healthz`.
+Single entry on the shop Mac for the door iPad ticket page, the counter staff board, and booths (add-on orders on `/api/payment/booth/`). The gateway checks device keys by kind (`pos-ipad`, `staff-pc`, `booth`), routes to payment, printing (`/api/print/`) and digital files (`/api/media/`), serves the built pages, rate-limits callers, proxies the live SSE channel, and exposes `/healthz`.
 
 ## Try it locally
 
@@ -20,6 +20,8 @@ Press Ctrl+C to stop fake payment and the gateway.
 
 To run with the real payment service (orders survive a restart, a fake bank to test with): `PAYMENT=real ./scripts/dev-up.sh`, see [`services/core-services/payment/README.en.md`](../services/core-services/payment/README.en.md).
 
+To also run the print service with a fake printer: `PRINT=fake ./scripts/dev-up.sh`, on its own or together with `PAYMENT=real`. It needs PostgreSQL, the same one as `PAYMENT=real` (`DATABASE_URL`, or Docker when that is not set). The script prints one line that sends a sample picture and one line that jams the printer; printed sheets appear as PNG files in `dist/printed/`. See [`services/core-services/print-worker/README.en.md`](../services/core-services/print-worker/README.en.md).
+
 ## Commands
 
 ```bash
@@ -35,7 +37,7 @@ fake-payment -listen 127.0.0.1:7001 -settings <file.json>
 fake-booth -gateway http://127.0.0.1:8080 -prints 1 -pay cash   # requires CUMULUS_BOOTH_DEVICE_KEY
 ```
 
-Device keys look like `ccd_…` (see [`shared-contracts/api/gateway.en.md`](../shared-contracts/api/gateway.en.md)). The `booth` kind may only call `/api/payment/booth/`; staff or POS routes return 403.
+Device keys look like `ccd_…` (see [`shared-contracts/api/gateway.en.md`](../shared-contracts/api/gateway.en.md)). The `booth` kind may only call `/api/payment/booth/`, `/api/print/booth/` and `/api/media/booth/`; staff or POS routes return 403.
 
 ## Fake booth (`fake-booth`)
 
@@ -63,10 +65,10 @@ Copy [`config.example.json`](config.example.json). Important fields:
 | `listen` | Gateway bind address (plan default `0.0.0.0:8080`) |
 | `shopId` | Shop code on gateway headers |
 | `deviceFile` | Path to `devices.json` (mount outside the image in Docker) |
-| `services.payment` | Payment upstream base URL |
-| `routes` | Prefix → upstream, optional `stripPrefix` |
+| `services.payment` / `print` / `media` | Upstream base URLs (default ports 7001, 7004 and 7003; 7002 belongs to the payment service, which takes the bank's calls there) |
+| `routes` | Prefix → upstream, optional `stripPrefix`; `maxBodyBytes` and `responseSec` replace the common value for that route |
 | `static.posDir` / `staffDir` | Built page folders for `/pos/` and `/staff/` |
-| `deviceKinds.booth.allowedPrefixes` | Booth may only call `/api/payment/booth/` |
+| `deviceKinds.*.allowedPrefixes` | What each kind may call; a booth only the `booth` part of payment, print and media |
 | `limits.*` | Rate limits and max body size (plan section 8) |
 | `timeouts.*` | Connect, response, and health probe seconds |
 | `corsAllowedOrigins` | Extra browser origins (empty in the shop) |
@@ -88,7 +90,7 @@ Add-on prices: [`shared-contracts/data/addons.json`](../shared-contracts/data/ad
 
 ## Limits (defaults in `config.example.json`)
 
-Per device 20/s (burst 40); per IP without a valid key 5/s (burst 10); `reveal-pin` 10/min; body 1 MiB; upstream connect 2s; response 10s (not SSE).
+Per device 20/s (burst 40); per IP without a valid key 5/s (burst 10); `reveal-pin` 10/min; body 1 MiB (print 20 MiB, media 200 MiB); upstream connect 2s; response 10s (media 120s, not SSE). Bodies are passed on piece by piece, never held in memory.
 
 ## Errors
 
@@ -102,6 +104,7 @@ Gateway: `docs/plans/04-cong-api.en.md`. Staff board part 2 (shifts, add-ons, fa
 
 - Go 1.27 module `github.com/betallsoph/cumulus-corner/api-gateway`
 - Fake payment listens on `127.0.0.1:7001` for local runs only (not in the Docker image)
+- The log never holds a device key, and only the first 4 characters of a visit code under `/api/media/`
 - `fake-booth` is built by `build-dist.sh` into `dist/fake-booth`
 
 ## End-to-end test

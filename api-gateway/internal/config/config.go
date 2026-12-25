@@ -28,6 +28,10 @@ type Route struct {
 	Prefix      string `json:"prefix"`
 	Upstream    string `json:"upstream"`
 	StripPrefix bool   `json:"stripPrefix"`
+	// MaxBodyBytes and ResponseSec replace limits.maxBodyBytes and timeouts.responseSec for this
+	// route. 0 keeps the common value.
+	MaxBodyBytes int64 `json:"maxBodyBytes"`
+	ResponseSec  int   `json:"responseSec"`
 }
 
 type KindRule struct {
@@ -158,6 +162,12 @@ func (c *Config) validate() error {
 		}
 		if _, ok := c.Services[r.Upstream]; !ok {
 			return fieldErr(fmt.Sprintf("routes[%d].upstream", i), "unknown service "+r.Upstream)
+		}
+		if r.MaxBodyBytes < 0 {
+			return fieldErr(fmt.Sprintf("routes[%d].maxBodyBytes", i), "must not be negative")
+		}
+		if r.ResponseSec < 0 {
+			return fieldErr(fmt.Sprintf("routes[%d].responseSec", i), "must not be negative")
 		}
 	}
 	if c.Limits.PerDevicePerSec <= 0 {

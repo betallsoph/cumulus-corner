@@ -65,7 +65,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	prefix, ps := h.matchRoute(r.URL.Path)
+	ps := h.matchRoute(r.URL.Path)
 	if ps == nil {
 		WriteError(w, requestID, http.StatusNotFound, "route_not_found", "route not found")
 		return
@@ -96,14 +96,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, requestID, http.StatusForbidden, "forbidden_route", "forbidden route")
 			return
 		}
-		if r.ContentLength > h.cfg.Limits.MaxBodyBytes {
+		if r.ContentLength > ps.maxBody {
 			WriteError(w, requestID, http.StatusRequestEntityTooLarge, "request_too_large", "request body too large")
 			return
 		}
 		if r.Body != nil && r.Method != http.MethodGet && r.Method != http.MethodHead {
-			r.Body = http.MaxBytesReader(&maxBytesWriter{ResponseWriter: w, requestID: requestID}, r.Body, h.cfg.Limits.MaxBodyBytes)
+			r.Body = http.MaxBytesReader(&maxBytesWriter{ResponseWriter: w, requestID: requestID}, r.Body, ps.maxBody)
 		}
-		_ = prefix
 		forwardUpstream(ps, w, r, dev.ID, dev.Kind, dev.ShopID, requestID, clientIP)
 		return
 	}
@@ -111,13 +110,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	WriteError(w, requestID, http.StatusNotFound, "route_not_found", "route not found")
 }
 
-func (h *Handler) matchRoute(path string) (string, *proxySet) {
+func (h *Handler) matchRoute(path string) *proxySet {
 	for _, route := range h.routes {
 		if strings.HasPrefix(path, route.Prefix) {
-			return route.Prefix, h.proxies[route.Prefix]
+			return h.proxies[route.Prefix]
 		}
 	}
-	return "", nil
+	return nil
 }
 
 func clientIP(r *http.Request) string {

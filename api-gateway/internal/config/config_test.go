@@ -42,6 +42,26 @@ func TestLoadExampleConfig(t *testing.T) {
 	if cfg.ShopID != "DL01" {
 		t.Fatalf("shopId %q", cfg.ShopID)
 	}
+	limits := map[string]int64{}
+	for _, r := range cfg.Routes {
+		limits[r.Upstream] = r.MaxBodyBytes
+	}
+	if limits["payment"] != 0 || limits["print"] != 20<<20 || limits["media"] != 200<<20 {
+		t.Errorf("body limits %v", limits)
+	}
+}
+
+func TestValidateRouteLimits(t *testing.T) {
+	for field, change := range map[string]func(*Route){
+		"maxBodyBytes": func(r *Route) { r.MaxBodyBytes = -1 },
+		"responseSec":  func(r *Route) { r.ResponseSec = -1 },
+	} {
+		c := validConfig()
+		change(&c.Routes[0])
+		if err := c.validate(); err == nil || !strings.Contains(err.Error(), field) {
+			t.Errorf("%s: got %v", field, err)
+		}
+	}
 }
 
 func TestValidateUnknownService(t *testing.T) {
