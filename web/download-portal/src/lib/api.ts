@@ -3,7 +3,7 @@
 import { PUBLIC_DOWNLOAD_API } from "$app/env/public";
 import type { DownloadSession, UnlockPayment, UnlockStatus } from "./types.ts";
 
-export type DownloadApiErrorKind = "not-found" | "too-many" | "conflict" | "network";
+export type DownloadApiErrorKind = "not-found" | "too-many" | "conflict" | "unavailable" | "network";
 
 export class DownloadApiError extends Error {
   constructor(
@@ -29,6 +29,7 @@ export function mapDownloadApiStatus(status: number): DownloadApiError {
   if (status === 404) return new DownloadApiError("not-found");
   if (status === 409) return new DownloadApiError("conflict");
   if (status === 429) return new DownloadApiError("too-many");
+  if (status === 503) return new DownloadApiError("unavailable");
   return new DownloadApiError("network", `HTTP ${status}`);
 }
 

@@ -47,6 +47,28 @@ test.describe("fake download API (PUBLIC_DOWNLOAD_API set)", () => {
     await expect(page.locator("#grid-locked .grid-item")).toHaveCount(4);
   });
 
+  test("buying is not open: the page sends the customer to the counter", async ({ page }) => {
+    await openSession(page, "counter");
+    await expectView(page, "#view-locked");
+    await expect(page.locator("#locked-banner")).toContainText(/ở quầy|at the counter/);
+    await expect(page.locator("#unlock-btn")).toBeHidden();
+    await page.locator("#grid-locked .thumb-btn").nth(3).click();
+    await expect(page.locator("#overlay-media img")).toBeVisible();
+    await expect(page.locator("#overlay-media video")).toHaveCount(0);
+    await expect(page.locator("#overlay-save")).toBeHidden();
+  });
+
+  test("buying closes while the page is open", async ({ page }) => {
+    await openSession(page, "closing");
+    await expectView(page, "#view-locked");
+    await page.locator("#unlock-btn").click();
+    await expect(page.locator("#locked-banner")).toContainText(/ở quầy|at the counter/);
+    await expect(page.locator("#unlock-btn")).toBeHidden();
+    await expect(page.locator("#payment-sheet")).toBeHidden();
+    await page.locator("#lang").click();
+    await expect(page.locator("#locked-banner")).toContainText(/ở quầy|at the counter/);
+  });
+
   test("unlock flow through payment to ready", async ({ page }) => {
     await openSession(page, "locked");
     await expectView(page, "#view-locked");

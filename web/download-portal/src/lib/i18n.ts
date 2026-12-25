@@ -17,6 +17,8 @@ export const dict = {
     lockedBanner:
       "Gói của bạn chưa có bản số. Mua ảnh số và video với {amount}.",
     unlock: "Mua bản số {amount}",
+    unlockClosed:
+      "Gói của bạn chưa có bản số. Trang này chưa mở bán, bạn hỏi nhân viên ở quầy để mua ảnh số và video nhé.",
     paymentTitle: "Thanh toán chuyển khoản",
     qrHint:
       "Nhấn giữ mã QR để lưu, rồi mở ảnh trong ứng dụng ngân hàng để quét.",
@@ -35,7 +37,7 @@ export const dict = {
     expiredBody: "Liên kết này hết hạn ngày {date}. Không còn ảnh để tải.",
     notFoundTitle: "Không tìm thấy ảnh",
     notFoundBody:
-      "Kiểm tra lại liên kết trong tin nhắn Zalo hoặc mã quét trên ảnh in.",
+      "Vừa chụp xong thì đợi vài phút rồi mở lại. Nếu vẫn không thấy, kiểm tra liên kết trong tin nhắn Zalo hoặc mã quét trên ảnh in.",
     tooManyTitle: "Thử quá nhiều lần",
     tooManyBody: "Vui lòng thử lại sau vài phút.",
     networkTitle: "Không tải được",
@@ -59,6 +61,8 @@ export const dict = {
     lockedBanner:
       "Your package has no digital copy. Get digital files and video for {amount}.",
     unlock: "Buy digital copy {amount}",
+    unlockClosed:
+      "Your package has no digital copy. Buying on this page is not open yet, please ask at the counter to get the digital files and video.",
     paymentTitle: "Bank transfer payment",
     qrHint: "Long-press the QR code to save it, then open it in your banking app to scan.",
     bankName: "Bank",
@@ -75,7 +79,8 @@ export const dict = {
     expiredTitle: "This link has expired",
     expiredBody: "This link expired on {date}. There are no files to download.",
     notFoundTitle: "Photos not found",
-    notFoundBody: "Check the link in your Zalo message or the QR code on your printed photo.",
+    notFoundBody:
+      "If you have just left the booth, wait a few minutes and open the link again. Otherwise check the link in your Zalo message or the QR code on your printed photo.",
     tooManyTitle: "Too many attempts",
     tooManyBody: "Please try again in a few minutes.",
     networkTitle: "Could not load",
