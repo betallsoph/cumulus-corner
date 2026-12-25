@@ -6,6 +6,7 @@ import type { Ctx } from "../context.ts";
 import * as devices from "../devices.ts";
 import { ApiError } from "../errors.ts";
 import * as orders from "../orders.ts";
+import { repeatOffer } from "../repeat.ts";
 import * as shifts from "../shifts.ts";
 import * as tickets from "../tickets.ts";
 import { shopDay } from "../time.ts";
@@ -118,6 +119,9 @@ export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance 
     r.get("/status", async () => status());
     r.post<{ Body: orders.CreateOrder }>("/orders", body(schemas.createOrder), async (req, reply) =>
       reply.code(201).send(await orders.createOrder(ctx, deviceId(req), req.body)),
+    );
+    r.post<{ Body: { code: string } }>("/repeat-offers", body(schemas.repeatOffer), (req) =>
+      repeatOffer(ctx, deviceId(req), req.body.code),
     );
     r.get<Id>("/orders/:id", (req) => orders.getPosOrder(ctx, deviceId(req), req.params.id));
     r.post<Id>("/orders/:id/cash", (req) => orders.switchToCash(ctx, deviceId(req), req.params.id));

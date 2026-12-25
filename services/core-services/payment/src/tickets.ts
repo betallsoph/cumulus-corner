@@ -1,10 +1,11 @@
+import { openGuard, tooManyAttempts } from "./codeGuard.ts";
 import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Tx } from "./db.ts";
 import { ApiError } from "./errors.ts";
 import { newId, randomPin } from "./ids.ts";
 import type { Lang } from "./orders.ts";
 import { queueOrder } from "./orders.ts";
-import { addMs, minutes, seconds, shopDay } from "./time.ts";
+import { addMs, dayRange, minutes, seconds, shopDay } from "./time.ts";
 
 export interface TicketRow {
   id: string;
@@ -70,29 +71,15 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
   const shop = ctx.settings.shop.code;
   const result = await withTx(ctx.pool, async (tx): Promise<RedeemedTicket | ApiError> => {
     const now = ctx.clock();
-    // Locking the booth's own row makes its attempts count one at a time.
-    await tx.query("INSERT INTO booth_guards (shop_code, device_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-      shop,
-      deviceId,
-    ]);
-    const guard = (
-      await tx.query<{ wrong_count: number; locked_until: Date | null }>(
-        "SELECT wrong_count, locked_until FROM booth_guards WHERE shop_code = $1 AND device_id = $2 FOR UPDATE",
-        [shop, deviceId],
-      )
-    ).rows[0]!;
+    const guard = await openGuard(ctx, tx, deviceId);
     const log = (outcome: Outcome, ticketId: string | null = null) =>
       tx.query("INSERT INTO redeem_attempts (shop_code, device_id, at, outcome, ticket_id) VALUES ($1, $2, $3, $4, $5)", [
         shop, deviceId, now, outcome, ticketId,
       ]);
-    const setGuard = (wrongCount: number, lockedUntil: Date | null) =>
-      tx.query("UPDATE booth_guards SET wrong_count = $3, locked_until = $4 WHERE shop_code = $1 AND device_id = $2", [
-        shop, deviceId, wrongCount, lockedUntil,
-      ]);
 
-    if (guard.locked_until && guard.locked_until > now) {
+    if (guard.lockedUntil) {
       await log("locked");
-      return tooManyAttempts(guard.locked_until, now);
+      return tooManyAttempts(guard.lockedUntil, now);
     }
 
     const ticket = (
@@ -103,20 +90,15 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
       const resendUntil = addMs(ticket.used_at, seconds(ctx.settings.times.redeemResendSeconds));
       if (ticket.used_by_device === deviceId && now < resendUntil) {
         await log("resent", ticket.id);
-        await setGuard(0, null);
+        await guard.right();
         return readSession(tx, ticket.id);
       }
     }
 
     if (!ticket || ticket.used_at || ticket.expires_at <= now) {
       await log(!ticket ? "unknown" : ticket.used_at ? "used" : "expired", ticket?.id ?? null);
-      const wrong = guard.wrong_count + 1;
-      if (wrong < ctx.settings.codeGuard.maxWrong) {
-        await setGuard(wrong, null);
-        return new ApiError(404, "ticket_not_usable", "this code cannot be used");
-      }
-      const until = addMs(now, minutes(ctx.settings.codeGuard.lockMinutes));
-      await setGuard(0, until);
+      const until = await guard.wrong();
+      if (!until) return new ApiError(404, "ticket_not_usable", "this code cannot be used");
       const lock: BoothLock = { boothNumber: booth, lockedUntil: until.toISOString() };
       tx.afterCommit(() => {
         ctx.log.warn({ deviceId, booth }, "booth locked after wrong ticket codes");
@@ -125,25 +107,25 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
       return tooManyAttempts(until, now);
     }
 
-    await tx.query("UPDATE tickets SET used_at = $2, used_by_device = $3 WHERE id = $1", [ticket.id, now, deviceId]);
+    // A full-price ticket keeps its code for the discount on another round; a discounted one earns no more.
+    await tx.query(
+      `UPDATE tickets t SET used_at = $2, used_by_device = $3, repeat_code = CASE WHEN o.discount_vnd = 0 THEN t.pin END
+         FROM orders o WHERE t.id = $1 AND o.id = t.order_id`,
+      [ticket.id, now, deviceId],
+    );
     await tx.query(
       `INSERT INTO photo_sessions (id, shop_code, ticket_id, booth_number, device_id, started_at)
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [newId("ses"), shop, ticket.id, booth, deviceId, now],
     );
     await log("ok", ticket.id);
-    await setGuard(0, null);
+    await guard.right();
     queueOrder(ctx, tx, ticket.order_id);
     return readSession(tx, ticket.id);
   });
   // Returned, not thrown, inside the write: a wrong try must be saved, not rolled back.
   if (result instanceof ApiError) throw result;
   return result;
-}
-
-function tooManyAttempts(until: Date, now: Date): ApiError {
-  const wait = Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 1000));
-  return new ApiError(429, "too_many_attempts", "too many wrong codes, wait before trying again", wait);
 }
 
 async function readSession(tx: Tx, ticketId: string): Promise<RedeemedTicket> {
@@ -179,6 +161,10 @@ export async function activeBoothLocks(ctx: Ctx): Promise<BoothLock[]> {
 /** Erases codes that can no longer be used. Only the history stays. */
 export async function eraseDeadPins(ctx: Ctx): Promise<number> {
   const now = ctx.clock();
+  await ctx.pool.query("UPDATE tickets SET repeat_code = NULL WHERE shop_code = $1 AND repeat_code IS NOT NULL AND used_at < $2", [
+    ctx.settings.shop.code,
+    dayRange(shopDay(now))!.from,
+  ]);
   const { rowCount } = await ctx.pool.query(
     `UPDATE tickets SET pin = NULL
       WHERE shop_code = $1 AND pin IS NOT NULL

@@ -70,6 +70,7 @@ test("request checks accept exactly the fields of the shared contracts", async (
     JSON.parse(readFileSync(new URL(`../../../../shared-contracts/schemas/${file}.schema.json`, import.meta.url), "utf8")).$defs;
   const pairs: [{ required: string[]; properties: object }, any][] = [
     [bodySchemas.createOrder, defs("pos").CreateOrderRequest],
+    [bodySchemas.repeatOffer, defs("pos").RepeatOfferRequest],
     [bodySchemas.heartbeat, defs("pos").Heartbeat],
     [bodySchemas.note, defs("staff").NoteRequest],
     [bodySchemas.manualTicket, defs("staff").ManualTicketRequest],

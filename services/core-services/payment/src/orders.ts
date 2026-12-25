@@ -3,6 +3,7 @@ import { nextNumber, withTx, type Queryable, type Tx } from "./db.ts";
 import { ApiError, invalidRequest, invalidState, noOpenShift, orderNotFound } from "./errors.ts";
 import { newId } from "./ids.ts";
 import { keepRequest, requireBank } from "./qr.ts";
+import { checkRepeatCode, repeatPrice, takeRepeatDiscount } from "./repeat.ts";
 import { addCashEntry, lockOpenShift, queueShiftState } from "./shifts.ts";
 import { issueTicket, type TicketRow } from "./tickets.ts";
 import { addMs, dayRange, minutes, shopDay } from "./time.ts";
@@ -24,6 +25,7 @@ export interface OrderRow {
   package_id: string;
   people: number;
   amount_vnd: number;
+  discount_vnd: number;
   lang: Lang;
   zalo_phone: string | null;
   zalo: "none" | "queued" | "sent" | "failed";
@@ -83,6 +85,7 @@ function posJson(o: OrderView) {
     packageId: o.package_id,
     people: o.people,
     amountVnd: o.amount_vnd,
+    discountVnd: o.discount_vnd,
     lang: o.lang,
     zaloPhone: o.zalo_phone,
     createdAt: o.created_at.toISOString(),
@@ -122,6 +125,7 @@ function staffJson(o: OrderView) {
     packageId: o.package_id,
     people: o.people,
     amountVnd: o.amount_vnd,
+    discountVnd: o.discount_vnd,
     lang: o.lang,
     zaloPhone: maskPhone(o.zalo_phone),
     zalo: o.zalo,
@@ -218,11 +222,15 @@ export interface CreateOrder {
   zaloConsent: boolean;
   lang: Lang;
   method: "bank" | "cash";
+  /** Code of a ticket used earlier the same day, for the discount on another round. */
+  repeatCode?: string;
 }
 
 export async function createOrder(ctx: Ctx, deviceId: string, req: CreateOrder): Promise<PosOrder> {
   if (req.method === "bank") requireBank(ctx);
   const pkg = findPackage(ctx, req.packageId, req.people);
+  if (req.repeatCode) await checkRepeatCode(ctx, deviceId, req.repeatCode);
+  const amount = req.repeatCode ? repeatPrice(ctx, pkg) : pkg.priceVnd;
   const now = ctx.clock();
   // Without consent the number is not kept at all.
   const phone = req.zaloConsent ? req.zaloPhone : null;
@@ -232,21 +240,22 @@ export async function createOrder(ctx: Ctx, deviceId: string, req: CreateOrder):
   // The provider is asked before the write starts, so a slow one never holds the database. When
   // none of them works the number is lost, which leaves a gap and nothing else.
   const { number, code } = await nextOrderCode(ctx, ctx.pool);
-  const qr = cash ? null : await ctx.qr.make(ctx, code, pkg.priceVnd, expiresAt);
+  const qr = cash ? null : await ctx.qr.make(ctx, code, amount, expiresAt);
   await withTx(ctx.pool, async (tx) => {
     await tx.query(
       `INSERT INTO orders (id, shop_code, number, code, source, device_id, status, method, package_id, people,
          amount_vnd, lang, zalo_phone, zalo_consent_at, created_at, expires_at,
-         bank_qr_payload, bank_transfer_note, bank_expires_at, needs_action, needs_action_reason)
-       VALUES ($1, $2, $3, $4, 'ipad', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+         bank_qr_payload, bank_transfer_note, bank_expires_at, needs_action, needs_action_reason, discount_vnd)
+       VALUES ($1, $2, $3, $4, 'ipad', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
       [
         id, ctx.settings.shop.code, number, code, deviceId,
         cash ? "awaiting_cash" : "awaiting_payment", req.method, pkg.id, req.people,
-        pkg.priceVnd, req.lang, phone, phone ? now : null, now, expiresAt,
+        amount, req.lang, phone, phone ? now : null, now, expiresAt,
         qr?.payload ?? null, qr?.note ?? null, qr ? qrExpiry(ctx) : null,
-        cash, cash ? "awaiting_cash" : null,
+        cash, cash ? "awaiting_cash" : null, pkg.priceVnd - amount,
       ],
     );
+    if (req.repeatCode) await takeRepeatDiscount(ctx, tx, req.repeatCode, id);
     if (qr) await keepRequest(ctx, tx, { orderId: id }, qr);
     await addHistory(ctx, tx, id, "created");
     queueOrder(ctx, tx, id);

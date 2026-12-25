@@ -1,4 +1,5 @@
 {
+  "repeatPercentOff": 20,
   "packages": [
     {
       "id": "hoc-sinh",

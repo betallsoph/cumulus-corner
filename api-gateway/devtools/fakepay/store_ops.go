@@ -25,9 +25,23 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 	if price == 0 {
 		return nil, errors.New("unknown package")
 	}
+	percentOff, err := s.repeatPercentOff()
+	if err != nil {
+		return nil, err
+	}
 	now := s.now()
 	id := fmt.Sprintf("ord-%d", now.UnixNano())
 	s.mu.Lock()
+	amount := int(price)
+	if repeatCode, _ := req["repeatCode"].(string); repeatCode != "" {
+		used, err := s.checkRepeatCodeLocked(deviceID, repeatCode)
+		if err != nil {
+			s.mu.Unlock()
+			return nil, err
+		}
+		amount = repeatPrice(amount, percentOff)
+		s.holdRepeatDiscountLocked(used, id)
+	}
 	code := s.nextCodeLocked()
 	status := "awaiting_payment"
 	if method == "cash" {
@@ -38,7 +52,7 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 	lang, _ := req["lang"].(string)
 	pos := map[string]any{
 		"id": id, "code": code, "status": status, "method": method,
-		"packageId": pkgID, "people": int(people), "amountVnd": int(price),
+		"packageId": pkgID, "people": int(people), "amountVnd": amount, "discountVnd": int(price) - amount,
 		"lang": lang, "zaloPhone": req["zaloPhone"],
 		"createdAt": now.Format(time.RFC3339), "expiresAt": expires.Format(time.RFC3339),
 		"bank": nil, "ticket": nil,
@@ -52,7 +66,8 @@ func (s *Store) createOrder(deviceID, shop string, req map[string]any, method st
 	staff := map[string]any{
 		"id": id, "code": code, "shopCode": shop, "source": "ipad", "deviceId": deviceID,
 		"status": status, "method": method, "packageId": pkgID, "people": int(people),
-		"amountVnd": int(price), "lang": lang, "zaloPhone": req["zaloPhone"], "zalo": "none",
+		"amountVnd": amount, "discountVnd": int(price) - amount,
+		"lang": lang, "zaloPhone": req["zaloPhone"], "zalo": "none",
 		"createdAt": now.Format(time.RFC3339), "expiresAt": expires.Format(time.RFC3339),
 		"payments": []any{}, "ticket": nil,
 		"needsAction": status == "awaiting_cash", "needsActionReason": nil,
