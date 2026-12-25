@@ -6,7 +6,8 @@ export type StaffAction =
   | "issueTicket"
   | "resolve"
   | "cancel"
-  | "revealPin";
+  | "revealPin"
+  | "showQr";
 
 export type StatusFilter = OrderStatus | "all";
 
@@ -57,6 +58,7 @@ export function validActions(order: StaffOrder): StaffAction[] {
 
   switch (status) {
     case "awaiting_payment":
+      if (order.bank) actions.push("showQr");
       actions.push("cancel");
       break;
     case "awaiting_cash":

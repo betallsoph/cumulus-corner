@@ -17,6 +17,7 @@ function stripMockForProdBuild(): Plugin {
   if (!prodApi) return { name: "staff-mock-dev" };
   const remap: Array<[suffix: string, stub: string]> = [
     ["mock/staff-mock.ts", "mock/prod-stub.ts"],
+    ["mock/print-mock.ts", "mock/prod-stub-print.ts"],
     ["mock/Panel.svelte", "mock/prod-stub-panel.svelte"],
     ["mock/scenarios.ts", "mock/prod-stub-scenarios.ts"],
     ["mock/seed.ts", "mock/prod-stub-seed.ts"],

@@ -45,7 +45,7 @@ Biến môi trường ghi trong [`.env.example`](.env.example). Cài đặt củ
 | `shop.orderCodePrefix` | Phần đầu của mã đơn, mỗi tiệm một cái, dài bằng nhau, tối đa 3 ký tự nếu dùng payOS: `DL1` cho ra `DL1-417` |
 | `bank` | Tài khoản SePay canh và in trong mã QR của SePay; thử bên nào trước (`order`); đợi mỗi bên bao lâu. `enabled: false` thì tiệm chỉ nhận tiền mặt |
 | `times` | Mã QR 10 phút, giữ đơn 30 phút, mã vé 45 phút, giữ đơn mua thêm 30 phút |
-| `codeGuard` | Sai 5 mã liền thì khóa buồng 5 phút. iPad mua vé nhập sai mã vé cũ 5 lần cũng khóa ô giảm giá 5 phút |
+| `codeGuard` | Sai 5 mã liền thì khóa buồng 5 phút. iPad mua vé hoặc máy quầy nhập sai mã vé cũ 5 lần cũng khóa ô giảm giá 5 phút |
 | `boothDevices` | Id thiết bị của buồng là buồng số mấy |
 | `deviceNames` | Tên iPad hiện trên bảng nhân viên. iPad không đặt tên thì tắt 10 phút là bảng bỏ ra |
 | `backup.dir` | Thư mục chép bản dự phòng sau mỗi lần đóng ca, giữ `keepDays` ngày. Để `null` là không chép |
@@ -62,6 +62,8 @@ Bỏ khóa vào biến môi trường là bên đó chạy, không có khóa th�
 | SePay (dự phòng) | `SEPAY_WEBHOOK_SECRET`, `SEPAY_API_TOKEN` | `POST /webhooks/sepay`, chọn kiểu chứng thực HMAC-SHA256 |
 
 payOS không tạo được mã QR thì đơn đó tự dùng mã của SePay. Hai bên báo cùng một khoản thì chỉ tính một lần. Lâu không thấy báo thì dịch vụ tự hỏi lại. Có khóa thật thì không được đặt `FAKE_BANK_SECRET`.
+
+Vé bán tay trên bảng nhân viên đi cùng đường đó: `POST /tickets` với `"method": "bank"` tạo đơn có mã QR, không cần ca đang mở, rồi luật tiền về tự cấp vé. Không có `method` thì là vé tiền mặt, phải có ca đang mở.
 
 Phần này mới chạy với bản giả, chưa thử tài khoản thật.
 

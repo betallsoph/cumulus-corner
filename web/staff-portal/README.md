@@ -6,7 +6,9 @@ Bản tiếng Anh: [`README.en.md`](README.en.md). Hai bản khớp từng mục
 
 **Phần 2** — ca làm việc và đối soát tiền mặt; đơn mua thêm từ booth (in thêm, nâng cấp ảnh số và video): mở và đóng ca, thu tiền mặt gắn với ca mở, thẻ đơn mua thêm trong cột cần xử lý, banner đỏ khi chênh lệch đủ ngưỡng báo cáo.
 
-Chạy bằng dữ liệu giả cho đến khi cấu hình `VITE_STAFF_API` trỏ tới api-gateway.
+**Phần in**: các máy in trong tiệm, một thẻ cho mỗi lệnh in bị dừng, và danh sách in hôm nay để in lại.
+
+Chạy bằng dữ liệu giả cho đến khi cấu hình `VITE_STAFF_API` trỏ tới api-gateway. `VITE_PRINT_API` là địa chỉ của máy chủ in, ví dụ `/api/print/staff`. Để trống cả hai thì máy in cũng là máy giả; chỉ có `VITE_STAFF_API` thì bảng không hiện phần in.
 
 Chữ trên bảng nằm ở `src/copy.ts` (tiếng Việt). Số tạm ở `src/config.ts` (gồm `addonWaitingWarnMin`: phút nhắc màu thẻ đơn mua thêm chờ thu).
 
@@ -34,6 +36,20 @@ Qua gateway: chạy `api-gateway/scripts/dev-up.sh`, mở link bảng nhân viê
 
 Ngưỡng chênh lệch (mặc định 10.000 VND) và danh sách người nhận báo cáo nằm ở cấu hình fake payment (`discrepancyThresholdVnd`, `reportRecipients`); không cố định trong mã bảng.
 
+## Vé tay
+
+- **Tạo vé tay** hỏi gói, số người và khách trả bằng gì. Tiền mặt cần mở ca; chuyển khoản thì không.
+- Chuyển khoản: mã QR lớn cho khách quét, kèm số tiền, tài khoản và nội dung. Tiền về thì mã vé tự hiện. Đóng hộp thì đơn vẫn còn: chọn đơn trong danh sách rồi bấm **Hiện mã QR**, hoặc **Hủy**.
+- Mã vé cũ trong ngày giảm giá 20%, mỗi vé cũ một lần. Trong mock, mã vé cũ là `246810`.
+- Mock: khách trả tiền sau 10 giây. Mã QR giả cố ý có mã kiểm sai, nên không app ngân hàng nào nhận.
+
+## Máy in
+
+- Cột phải hiện từng máy in: trạng thái, còn bao nhiêu tờ, sắp hết giấy, mực nếu biết, số lệnh đang chờ. **Đã nạp giấy** hỏi trong khay đang có mấy tờ.
+- Lệnh in bị dừng là một thẻ ở đầu cột cần xử lý: đang bị gì, cần làm gì, và các nút **Thử lại**, **In lại** (lý do, 1 tới 12 bản), **Hủy in** (lý do). Sửa xong máy in thì lệnh đó tự in tiếp.
+- **Danh sách in hôm nay** mở danh sách trong ngày.
+- Máy chủ in không trả lời thì có một dòng đỏ báo, những gì đã biết vẫn còn trên màn hình, phần còn lại của bảng vẫn chạy.
+
 ## Đơn mua thêm từ booth
 
 - Booth tạo đơn (in thêm 15.000 VND/tấm, nâng cấp ảnh số và video 10.000 VND, chụp lại 1 tấm 15.000 VND hoặc 3 tấm 20.000 VND — từ `shared-contracts/data/addons.json` trên máy chủ).
@@ -57,6 +73,18 @@ Ngưỡng chênh lệch (mặc định 10.000 VND) và danh sách người nhậ
 | `zalo-fail` | Gửi Zalo lỗi trên vài đơn |
 | `unauthorized` | Máy chưa được cấp quyền (401) |
 
+## Máy in giả (`?print=`, dùng cùng `?demo=`)
+
+| Mã | Tình huống |
+|---|---|
+| `ok` | Máy in sẵn sàng, còn 14 trên 20 tờ (mặc định) |
+| `low` | Còn 2 tờ |
+| `busy` | Một lệnh đang in, một lệnh chờ |
+| `paper-empty`, `paper-jam`, `cover-open`, `ink-empty`, `printer-offline`, `too-slow`, `unknown` | Một lệnh bị dừng vì lý do đó |
+| `all-stuck` | Mỗi lý do một lệnh bị dừng, để đọc đủ các thẻ |
+| `down` | Máy chủ in không trả lời |
+| `none` | Tiệm chưa có máy in |
+
 ## Bảng mô phỏng (`&panel=1`)
 
 Cùng các nút phần 1 (thêm đơn, iPad, ngân hàng, kênh…). Thêm:
@@ -65,16 +93,20 @@ Cùng các nút phần 1 (thêm đơn, iPad, ngân hàng, kênh…). Thêm:
 |---|---|
 | Thêm đơn mua thêm tiền mặt | Một đơn booth chờ thu tiền mặt |
 | Thêm đơn mua thêm quét mã | Đơn chờ thanh toán mã (mock tự “đã trả” sau vài giây) |
+| Vé tay: tiền về đủ, Vé tay: tiền về thiếu | Đơn vé tay chuyển khoản mới nhất nhận đủ tiền, hoặc thiếu tiền |
+| Máy in: (9 nút), Phần in bật/tắt | Thêm lệnh in, dừng máy in vì từng lý do, cho chạy lại, tắt hoặc bật máy chủ in |
 
-Cần **mở ca** trên bảng (hoặc qua API) trước khi thu tiền mặt hoặc tạo vé tay.
+Cần **mở ca** trên bảng (hoặc qua API) trước khi thu tiền mặt hoặc tạo vé tay trả tiền mặt.
 
 ## Hợp đồng API
 
-Nhân viên: [`shared-contracts/api/staff.md`](../../../shared-contracts/api/staff.md), OpenAPI [`staff.openapi.yaml`](../../../shared-contracts/api/staff.openapi.yaml), schema trong [`shared-contracts/schemas/staff.schema.json`](../../../shared-contracts/schemas/staff.schema.json) — thêm `shift`, `addons`, `alerts` và sự kiện live `shift`, `addon`, `alert`.
+Nhân viên: [`shared-contracts/api/staff.md`](../../shared-contracts/api/staff.md), OpenAPI [`staff.openapi.yaml`](../../shared-contracts/api/staff.openapi.yaml), schema trong [`shared-contracts/schemas/staff.schema.json`](../../shared-contracts/schemas/staff.schema.json) — thêm `shift`, `addons`, `alerts` và sự kiện live `shift`, `addon`, `alert`.
 
-Booth (tạo đơn mua thêm qua gateway): [`shared-contracts/api/booth.md`](../../../shared-contracts/api/booth.md), [`booth.openapi.yaml`](../../../shared-contracts/api/booth.openapi.yaml).
+Phần in: [`shared-contracts/api/print.md`](../../shared-contracts/api/print.md), mục 4.
 
-Giá mua thêm: [`shared-contracts/data/addons.json`](../../../shared-contracts/data/addons.json).
+Booth (tạo đơn mua thêm qua gateway): [`shared-contracts/api/booth.md`](../../shared-contracts/api/booth.md), [`booth.openapi.yaml`](../../shared-contracts/api/booth.openapi.yaml).
+
+Giá mua thêm: [`shared-contracts/data/addons.json`](../../shared-contracts/data/addons.json).
 
 ## Phím tắt
 
@@ -88,13 +120,14 @@ Giá mua thêm: [`shared-contracts/data/addons.json`](../../../shared-contracts/
 
 ## Ngân sách kích thước
 
-`npm run size` với `VITE_STAFF_API=/api/payment/staff`. Trần: 120 KB JS, 20 KB CSS gzip. Chạy lại `npm run size` trên nhánh hiện tại để có số đo mới sau phần 2.
+`npm run size` dựng bảng với `VITE_STAFF_API=/api/payment/staff` và `VITE_PRINT_API=/api/print/staff`, và kiểm luôn rằng không có dữ liệu giả trong bản dựng. Trần: 120 KB JS, 20 KB CSS gzip. Ngày 26/12: 68,7 KB JS và 7,6 KB CSS.
 
 ## Phiên bản thư viện (`package.json`)
 
 | Gói | Phiên bản |
 |---|---|
 | svelte | 5.61.1 |
+| qrcode-generator | ^2.0.4 |
 | @sveltejs/kit | ^3.5.3 |
 | vite | ^8.4.0 |
 | typescript | ~6.0.3 |
@@ -104,6 +137,6 @@ Giá mua thêm: [`shared-contracts/data/addons.json`](../../../shared-contracts/
 
 ## Kế hoạch
 
-Phần 1: [`docs/plans/03-bang-nhan-vien.md`](../../../docs/plans/03-bang-nhan-vien.md) mục 12–13; khớp trang mua vé trong [`docs/plans/02-trang-mua-ve.md`](../../../docs/plans/02-trang-mua-ve.md) mục 12.
+Phần 1: [`docs/plans/03-bang-nhan-vien.md`](../../docs/plans/03-bang-nhan-vien.md) mục 12–13; khớp trang mua vé trong [`docs/plans/02-trang-mua-ve.md`](../../docs/plans/02-trang-mua-ve.md) mục 12.
 
-Phần 2: [`docs/plans/06-bang-nhan-vien-phan-2.md`](../../../docs/plans/06-bang-nhan-vien-phan-2.md).
+Phần 2: [`docs/plans/06-bang-nhan-vien-phan-2.md`](../../docs/plans/06-bang-nhan-vien-phan-2.md).

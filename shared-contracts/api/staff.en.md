@@ -6,7 +6,7 @@ Proposed version, to be decided when building api-gateway and payment
 
 This contract is **proposed**; it lives in `shared-contracts` like the ticket page contract. Real calls go through api-gateway to payment; the board only knows one base address.
 
-OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contracts/schemas/staff.schema.json`. Reuses `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `ErrorBody` from `pos.schema.json`, `Lang` from `common.schema.json`, and `Catalog` from `package.schema.json`.
+OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contracts/schemas/staff.schema.json`. Reuses `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `RepeatOffer`, `ErrorBody` from `pos.schema.json`, `Lang` from `common.schema.json`, and `Catalog` from `package.schema.json`.
 
 ## 8.1 General
 
@@ -20,14 +20,17 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contract
 | 401 | `unauthorized_device` | Cover the whole board with "Máy này chưa được cấp quyền. Báo quản lý." |
 | 404 | `order_not_found` | Show "Không tìm thấy đơn", reload the list |
 | 404 | `payment_not_found` | The payment is no longer listed, reload |
+| 404 | `repeat_code_not_usable` | The old ticket code brings no discount: say why below the code field, keep the regular price |
 | 409 | `invalid_state` | The order changed elsewhere: show "Đơn vừa thay đổi, xem lại rồi bấm lại", reload that order |
 | 409 | `shift_already_open` | Show the error inside the open shift dialog, keep the dialog open |
 | 409 | `no_open_shift` | Show "Open a shift before collecting cash"; do not call the server for cash collection until a shift is open |
+| 429 | `too_many_attempts` | Too many wrong old codes: say to wait 5 minutes or sell at the regular price |
+| 503 | `payment_offline` | No QR can be made now: say to sell for cash, keep the dialog open |
 | other, or network error | | Show "Chưa làm được, thử lại", change nothing on the board |
 
 ## 8.2 Data types
 
-Reuses `Lang`, `Text`, `Package`, `Catalog`, `PosStatus`, `OrderStatus`, `Screen` from the ticket page contract.
+Reuses `Lang`, `Text`, `Package`, `Catalog`, `PosStatus`, `OrderStatus`, `Screen`, `Bank`, `RepeatOffer` from the ticket page contract.
 
 ```ts
 interface StaffStatus extends PosStatus {
@@ -69,6 +72,7 @@ interface StaffOrder {
   zalo: "none" | "queued" | "sent" | "failed";
   createdAt: string;
   expiresAt: string;
+  bank?: Bank | null;         // only for a hand-sold transfer still waiting for the money
   payments: Payment[];
   ticket: {
     queueNumber: string;
@@ -104,7 +108,17 @@ interface DeviceStatus {
 }
 
 interface NoteRequest { note: string }
-interface ManualTicketRequest { packageId: string; people: number; note: string | null }
+interface ManualTicketRequest {
+  packageId: string;
+  people: number;
+  note: string | null;
+  method?: "cash" | "bank";   // missing = cash
+  repeatCode?: string;        // 6-digit code of a ticket used today, for the discount
+}
+interface ManualTicketResponse {
+  order: StaffOrder;
+  handover: Handover | null;  // null for a transfer: there is no ticket before the money
+}
 
 type ShiftStatus = "open" | "closed";
 interface Shift {
@@ -211,6 +225,7 @@ Add-on prices and maximum extra prints per order: `shared-contracts/data/addons.
 The board never receives a full Zalo number; the server masks it first.
 
 - `StaffOrder.discountVnd`: taken off because this is another round the same day; `amountVnd` is what to collect, already lower.
+- `StaffOrder.bank`: what the customer scans at the counter. Filled only when `source = manual`, `method = bank` and the order is `awaiting_payment`; otherwise `null` or missing, because the QR of an iPad order belongs on the iPad. It comes with every list and every `order` event, so the board can show the QR again after a reload.
 - `ticket.usedAt` and `usedByBooth`: when and which booth took the ticket code. Once set, the board no longer offers to show the code.
 - `AddonOrder.code` and `bank`: the add-on order code and transfer details, only when paid by QR.
 - `AddonOrder.sessionId`: the photo session the order belongs to, when the booth sent one. The items `reshoot_1` and `reshoot_3` are 1 or 3 more shots (see `booth.en.md`).
@@ -230,7 +245,8 @@ The board never receives a full Zalo number; the server masks it first.
 | `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 if there is nothing to handle |
 | `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 if the order has a ticket |
 | `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 if there is no ticket, or the code has expired or been used |
-| `POST {API}/tickets` | `ManualTicketRequest` | 201 `{ order, handover }`; 409 `no_open_shift` |
+| `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts` with `Retry-After` |
+| `POST {API}/tickets` | `ManualTicketRequest` | 201 `ManualTicketResponse`. Cash: 409 `no_open_shift`. Transfer: 503 `payment_offline`. With `repeatCode`, also the 404 and 429 of the line above |
 | `GET {API}/shift` | | 200 `ShiftState` |
 | `POST {API}/shift/open` | `OpenShiftRequest` | 201 `Shift`; 409 `shift_already_open` |
 | `POST {API}/shift/close` | `CloseShiftRequest` | 200 `ShiftCloseResult`; 409 `no_open_shift` |
@@ -246,6 +262,7 @@ The board never receives a full Zalo number; the server masks it first.
 | `GET {API}/events` | | Live channel, section 8.4 |
 
 - Today's lists (`/orders`, `/unmatched-payments`) also carry older items that still need staff, so nothing is lost after midnight.
+- Selling by hand: cash is in the drawer already, so the ticket comes at once and a shift must be open. A transfer moves no cash and needs no shift: the order waits (`awaiting_payment`) with the same transfer code, QR and deadline as an iPad order, and the usual rules for incoming money issue the ticket. The `order` event then carries the ticket, and `reveal-pin` gives the code to show.
 - Handling a payment: with an `orderCode` the money goes to that order and the usual rules for incoming money apply (the right amount gives a ticket, also when the order is no longer kept; wrong amount, duplicate, a cancelled order or a late one from another day goes to the "Cần xử lý" column). A bare number works too, for example `417` means `DL1-417`. With `orderCode` `null` only the note is recorded, for example a refund.
 
 ## 8.4 Live channel

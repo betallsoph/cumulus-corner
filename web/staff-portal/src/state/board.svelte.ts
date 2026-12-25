@@ -14,6 +14,7 @@ import type {
 } from "../api/types.ts";
 import { now, syncServerTime } from "../clock.ts";
 import { pollWhileDisconnectedSec, reconnectBackoffSec } from "../config.ts";
+import { trackReloads, upsert } from "./reloads.ts";
 
 export interface BoardSnapshot {
   /** True until the first complete answer: an empty board would look like "no orders, no shift". */
@@ -41,6 +42,8 @@ export interface BoardSnapshot {
 type RefreshResult = "ok" | "unauthorized" | "failed";
 
 export type Board = BoardSnapshot & {
+  /** Shows an order this page has just made, without waiting for the live channel. */
+  addOrder: (order: StaffOrder) => void;
   refreshOrder: (id: string) => Promise<void>;
   refreshAll: () => Promise<RefreshResult>;
   start: () => () => void;
@@ -52,12 +55,6 @@ const emptyShiftState = (): ShiftState => ({
   entries: [],
   cashCollectedVnd: 0,
 });
-
-/** Replaces the item with the same id, or adds it when it is new. */
-function upsert<T extends { id: string }>(list: T[], item: T, where: "start" | "end" = "start"): T[] {
-  if (list.some((x) => x.id === item.id)) return list.map((x) => (x.id === item.id ? item : x));
-  return where === "start" ? [item, ...list] : [...list, item];
-}
 
 export function createBoard(): Board {
   let loading = $state(true);
@@ -87,28 +84,7 @@ export function createBoard(): Board {
     lastUpdateAt = now();
   };
 
-  /**
-   * A reload answers with what the server knew when it read the lists, so an event that
-   * arrives meanwhile is newer. Each running reload collects those events and applies them
-   * again on top of its answer; without this a new card could disappear.
-   */
-  let reloads: (() => void)[][] = [];
-  const applyEvent = (change: () => void) => {
-    change();
-    touch();
-    for (const missed of reloads) missed.push(change);
-  };
-  const reload = async <T>(read: () => Promise<T>, apply: (answer: T) => void) => {
-    const missed: (() => void)[] = [];
-    reloads.push(missed);
-    try {
-      apply(await read());
-      for (const change of missed) change();
-      touch();
-    } finally {
-      reloads = reloads.filter((r) => r !== missed);
-    }
-  };
+  const { applyEvent, reload } = trackReloads(touch);
 
   const mergeShiftState = (st: ShiftState) => {
     shiftState = st;
@@ -323,6 +299,14 @@ export function createBoard(): Board {
     },
     get boothLocks() {
       return boothLocks;
+    },
+    addOrder(order) {
+      // An event may already have brought a newer state of it.
+      if (!orders.some((o) => o.id === order.id)) {
+        applyEvent(() => {
+          orders = upsert(orders, order);
+        });
+      }
     },
     refreshOrder,
     refreshAll,

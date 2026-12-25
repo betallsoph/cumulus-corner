@@ -53,6 +53,19 @@ body {
   overflow: visible;
 }
 
+.staff-side-stack {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Room for the cards' shadows, as in the other columns. */
+.staff-printers {
+  padding: 2px;
+}
+
 .staff-shell .staff-columns button,
 .staff-shell .staff-filters button {
   scroll-margin-top: 11rem;
@@ -292,4 +305,67 @@ body {
 
 .staff-addon-section {
   margin-top: 1.5rem;
+}
+
+.staff-package-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The customer scans from the other side of the counter: the code gets most of the window. */
+.staff-transfer {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+.staff-qr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.staff-transfer__amount {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.staff-transfer__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 1.25rem 0;
+}
+
+.staff-transfer__facts dt {
+  font-size: 0.875rem;
+}
+
+.staff-transfer__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A long day fills the window: only the rows scroll, the close button stays in view. */
+.staff-print-jobs {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.staff-print-jobs th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+}
+
+.staff-print-jobs td:last-child {
+  padding-right: 4px;
+  text-align: right;
+}
+
+.staff-print-jobs__note {
+  overflow-wrap: anywhere;
 }

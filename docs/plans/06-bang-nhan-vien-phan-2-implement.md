@@ -100,6 +100,17 @@ web/staff-portal/
 - [ ] Đẩy nhánh `staff-board-part2` và chờ GitHub Actions chạy xanh ở lần lưu code cuối.
 - [ ] Viết tệp báo cáo bằng cách **chạy** khối lệnh dưới (không tự gõ báo cáo), thêm mục ngắn "## What I changed", rồi đẩy lên thành lần lưu cuối, chỉ chứa tệp đó.
 
+## Giai đoạn 7. Vé tay trả bằng chuyển khoản, và thẻ máy in (thêm ngày 26/12)
+
+Mục 12 của kế hoạch ghi làm gì và vì sao. Đã làm trên nhánh `staff-print`:
+
+- [x] Hợp đồng: `method` và `repeatCode` trong `POST /tickets`, câu trả lời `{ order, handover }`, thông tin chuyển khoản trong `StaffOrder.bank`, `POST /repeat-offers`, ở `staff.md`, `staff.en.md`, tệp OpenAPI và schema.
+- [x] Dịch vụ thanh toán và máy chủ thanh toán giả bằng Go, kiểm bằng cùng một bộ bài kiểm hợp đồng. Luật tiền chạy trên PostgreSQL thật: đúng và sai số tiền, về trễ, trả hai lần, hai cổng cùng báo một khoản, hủy rồi tiền mới về.
+- [x] Bảng nhân viên: chọn tiền mặt hay chuyển khoản, hộp mã QR, mã vé tự hiện, mở lại hoặc hủy, mã vé cũ.
+- [x] Thẻ máy in theo mục 4 của `print.md`, có `VITE_PRINT_API`, máy in giả cho mọi trạng thái (`?print=`), bài kiểm nhỏ và bài kiểm trên trình duyệt.
+- [ ] Dựng bảng với địa chỉ in và cho phép địa chỉ đó ở cổng, khi `print-worker` đã gộp vào.
+- [ ] Thử cả hai trên máy của tiệm: chuyển khoản thật qua payOS và SePay, máy in thật.
+
 ## Thế nào là xong
 
 - Phần kiểm Go, `npm run check` và `npm run e2e` của bảng nhân viên, bài kiểm trọn luồng qua cổng đều qua, trên máy agent và trên GitHub Actions.

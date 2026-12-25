@@ -127,6 +127,13 @@
         "zalo": { "$ref": "#/$defs/ZaloDelivery" },
         "createdAt": { "type": "string", "format": "date-time" },
         "expiresAt": { "type": "string", "format": "date-time" },
+        "bank": {
+          "description": "What the customer scans at the counter; only for a hand-sold transfer still waiting for the money.",
+          "oneOf": [
+            { "$ref": "pos.schema.json#/$defs/Bank" },
+            { "type": "null" }
+          ]
+        },
         "payments": {
           "type": "array",
           "items": { "$ref": "#/$defs/Payment" }
@@ -289,9 +296,31 @@
         "people": { "type": "integer", "minimum": 1 },
         "note": {
           "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "method": {
+          "description": "Missing means cash.",
+          "type": "string",
+          "enum": ["cash", "bank"]
+        },
+        "repeatCode": {
+          "description": "6-digit code of a ticket used today, for the discount.",
+          "type": "string",
+          "pattern": "^[0-9]{6}$"
         }
       },
       "required": ["packageId", "people", "note"],
+      "additionalProperties": false
+    },
+    "ManualTicketResponse": {
+      "type": "object",
+      "properties": {
+        "order": { "$ref": "#/$defs/StaffOrder" },
+        "handover": {
+          "description": "Null for a transfer: there is no ticket before the money.",
+          "oneOf": [{ "$ref": "#/$defs/Handover" }, { "type": "null" }]
+        }
+      },
+      "required": ["order", "handover"],
       "additionalProperties": false
     },
     "EmptyCatalogEvent": {

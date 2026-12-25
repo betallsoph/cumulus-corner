@@ -7,8 +7,10 @@ import type {
   DeviceStatus,
   DiscrepancyAlert,
   Handover,
+  ManualTicketResponse,
   OpenShiftRequest,
   OrderHandoverResponse,
+  RepeatOffer,
   ResolvePaymentRequest,
   Shift,
   ShiftCloseResult,
@@ -19,47 +21,8 @@ import type {
   StreamHandlers,
   UnmatchedPayment,
 } from "./types.ts";
-import { ApiError, apiErrorFromResponse } from "./errors.ts";
-import { createSseParser } from "./sse.ts";
-import { readDeviceKey } from "../storage.ts";
-import { reconnectBackoffSec, streamSilenceSec } from "../config.ts";
-
-const REQUEST_TIMEOUT_MS = 8000;
-
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit = {},
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch {
-    throw new ApiError("network");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function authHeaders(): Record<string, string> {
-  const key = readDeviceKey();
-  const h: Record<string, string> = {
-    "content-type": "application/json",
-    accept: "application/json",
-  };
-  if (key) h.authorization = `Device ${key}`;
-  return h;
-}
-
-async function jsonRequest<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetchWithTimeout(url, {
-    ...init,
-    headers: { ...authHeaders(), ...(init?.headers as Record<string, string>) },
-  });
-  if (!res.ok) throw await apiErrorFromResponse(res);
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+import { jsonRequest, postJson } from "./http.ts";
+import { openLiveChannel } from "./live.ts";
 
 export function httpStaffApi(base: string): StaffApi {
   const root = base.replace(/\/+$/, "");
@@ -100,11 +63,8 @@ export function httpStaffApi(base: string): StaffApi {
         `${root}/orders/${encodeURIComponent(id)}/reveal-pin`,
         { method: "POST", body: "{}" },
       ),
-    createManualTicket: (body) =>
-      jsonRequest<OrderHandoverResponse>(`${root}/tickets`, {
-        method: "POST",
-        body: JSON.stringify(body),
-      }),
+    repeatOffer: (code) => postJson<RepeatOffer>(`${root}/repeat-offers`, { code }),
+    createManualTicket: (body) => postJson<ManualTicketResponse>(`${root}/tickets`, body),
     listDevices: async () => {
       const body = await jsonRequest<{ devices: DeviceStatus[] }>(`${root}/devices`);
       return body.devices;
@@ -164,137 +124,32 @@ export function httpStaffApi(base: string): StaffApi {
         `${root}/unmatched-payments/${encodeURIComponent(id)}/resolve`,
         { method: "POST", body: JSON.stringify(body) },
       ),
-    subscribe(handlers: StreamHandlers) {
-      let stopped = false;
-      let attempt = 0;
-      let connecting = false;
-      let silenceReconnect = false;
-      let silenceTimer: ReturnType<typeof setTimeout> | undefined;
-      let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-      let streamAbort: AbortController | undefined;
-
-      const resetSilence = () => {
-        if (silenceTimer) clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => {
-          silenceReconnect = true;
-          handlers.onDisconnect?.();
-          connecting = false;
-          void streamAbort?.abort();
-          if (stopped) return;
-          const delay = reconnectBackoffSec[0] * 1000;
-          attempt = 1;
-          setTimeout(() => {
-            void connect();
-          }, delay);
-        }, streamSilenceSec * 1000);
-      };
-
-      const parser = createSseParser((ev) => {
-        resetSilence();
-        if (ev.event === "order") {
-          try {
-            handlers.onOrder?.(JSON.parse(ev.data) as StaffOrder);
-          } catch {
-            /* ignore */
+    subscribe: (handlers: StreamHandlers) =>
+      openLiveChannel(`${root}/events`, {
+        onConnect: handlers.onConnect,
+        onDisconnect: handlers.onDisconnect,
+        onEvent(event, data) {
+          switch (event) {
+            case "order":
+              return handlers.onOrder?.(data as StaffOrder);
+            case "device":
+              return handlers.onDevice?.(data as DeviceStatus);
+            case "status":
+              return handlers.onStatus?.(data as StaffStatus);
+            case "catalog":
+              return handlers.onCatalog?.();
+            case "shift":
+              return handlers.onShift?.(data as ShiftState);
+            case "addon":
+              return handlers.onAddon?.(data as AddonOrder);
+            case "alert":
+              return handlers.onAlert?.(data as DiscrepancyAlert);
+            case "unmatched_payment":
+              return handlers.onUnmatchedPayment?.(data as UnmatchedPayment);
+            case "booth_lock":
+              return handlers.onBoothLock?.(data as BoothLock);
           }
-        } else if (ev.event === "device") {
-          try {
-            handlers.onDevice?.(JSON.parse(ev.data) as DeviceStatus);
-          } catch {
-            /* ignore */
-          }
-        } else if (ev.event === "status") {
-          try {
-            handlers.onStatus?.(JSON.parse(ev.data) as StaffStatus);
-          } catch {
-            /* ignore */
-          }
-        } else if (ev.event === "catalog") {
-          handlers.onCatalog?.();
-        } else if (ev.event === "shift") {
-          try {
-            handlers.onShift?.(JSON.parse(ev.data) as ShiftState);
-          } catch {
-            /* ignore */
-          }
-        } else if (ev.event === "addon") {
-          try {
-            handlers.onAddon?.(JSON.parse(ev.data) as AddonOrder);
-          } catch {
-            /* ignore */
-          }
-        } else if (ev.event === "alert") {
-          try {
-            handlers.onAlert?.(JSON.parse(ev.data) as DiscrepancyAlert);
-          } catch {
-            /* ignore */
-          }
-        } else if (ev.event === "unmatched_payment") {
-          try {
-            handlers.onUnmatchedPayment?.(JSON.parse(ev.data) as UnmatchedPayment);
-          } catch {
-            /* ignore */
-          }
-        } else if (ev.event === "booth_lock") {
-          try {
-            handlers.onBoothLock?.(JSON.parse(ev.data) as BoothLock);
-          } catch {
-            /* ignore */
-          }
-        }
-      });
-
-      const connect = async () => {
-        if (stopped || connecting) return;
-        connecting = true;
-        silenceReconnect = false;
-        try {
-          if (reader) {
-            try {
-              await reader.cancel();
-            } catch {
-              /* ignore */
-            }
-          }
-          streamAbort = new AbortController();
-          const res = await fetch(`${root}/events`, {
-            headers: { ...authHeaders(), accept: "text/event-stream" },
-            signal: streamAbort.signal,
-          });
-          if (!res.ok || !res.body) throw new Error("sse failed");
-          handlers.onConnect?.();
-          attempt = 0;
-          reader = res.body.getReader();
-          const decoder = new TextDecoder();
-          resetSilence();
-          while (!stopped) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            resetSilence();
-            parser.feed(decoder.decode(value, { stream: true }));
-          }
-          throw new Error("stream ended");
-        } catch {
-          if (silenceReconnect) return;
-          handlers.onDisconnect?.();
-          if (stopped) return;
-          const idx = Math.min(attempt, reconnectBackoffSec.length - 1);
-          const delay = reconnectBackoffSec[idx] * 1000;
-          attempt += 1;
-          setTimeout(() => void connect(), delay);
-        } finally {
-          connecting = false;
-        }
-      };
-
-      void connect();
-      return () => {
-        stopped = true;
-        if (silenceTimer) clearTimeout(silenceTimer);
-        streamAbort?.abort();
-        void reader?.cancel().catch(() => {});
-        handlers.onDisconnect?.();
-      };
-    },
+        },
+      }),
   };
 }

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
+import { MOCK_USED_CODE } from "../../src/api/mock/hand-sold.ts";
 import { createMockStaffApi } from "../../src/api/mock/staff-mock.ts";
 import { ALL_SCENARIOS } from "../../src/api/mock/scenarios.ts";
 import { ApiError } from "../../src/api/errors.ts";
@@ -142,6 +143,23 @@ describe("unmatched payments in the mock", () => {
     await expect(
       api.resolvePayment(payment!.id, { note: "x", orderCode: null }),
     ).rejects.toMatchObject({ kind: "conflict" });
+  });
+});
+
+describe("tickets sold by hand in the mock", () => {
+  it("match the schema, for cash and by transfer", async () => {
+    const validate = ajv.getSchema("staff.schema.json#/$defs/ManualTicketResponse")!;
+    const validateOffer = ajv.getSchema("pos.schema.json#/$defs/RepeatOffer")!;
+    const api = createMockStaffApi({ scenario: "quiet", attachWindowMock: false });
+    await api.openShift({ staffName: "Test", openingAmountVnd: 0 });
+    const ask = { packageId: "hoc-sinh", people: 2, note: null, repeatCode: MOCK_USED_CODE };
+    for (const method of ["bank", "cash"] as const) {
+      expect(validateOffer(await api.repeatOffer(MOCK_USED_CODE))).toBe(true);
+      const sold = await api.createManualTicket({ ...ask, method });
+      expect(validate(sold), JSON.stringify(validate.errors)).toBe(true);
+      expect(sold.handover === null).toBe(method === "bank");
+      expect(sold.order.bank != null).toBe(method === "bank");
+    }
   });
 });
 

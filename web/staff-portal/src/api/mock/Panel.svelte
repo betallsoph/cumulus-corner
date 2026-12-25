@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MOCK_BANNER_TEXT } from "./MockBanner.svelte";
-  import { loadStaffApi } from "../index.ts";
+  import { loadPrintApi, loadStaffApi } from "../index.ts";
+  import type { PrintMockPanel } from "./print-mock.ts";
 
   type MockFn =
     | "addPaidOrder"
@@ -8,6 +9,7 @@
     | "addLatePayment"
     | "addWrongAmount"
     | "addDuplicatePayment"
+    | "payTransfer"
     | "setBankOnline"
     | "setStreamUp"
     | "setDeviceOffline"
@@ -31,6 +33,26 @@
       mock?.[fn]?.(arg);
     });
   }
+
+  function runPrint(act: (panel: PrintMockPanel) => void) {
+    void loadPrintApi().then(() => {
+      const mock = (window as unknown as { __printMock?: PrintMockPanel }).__printMock;
+      if (mock) act(mock);
+    });
+  }
+
+  const printButtons: [text: string, act: (panel: PrintMockPanel) => void][] = [
+    ["Máy in: thêm lệnh in", (p) => p.addJob()],
+    ["Máy in: hết giấy", (p) => p.setProblem("paper_empty")],
+    ["Máy in: kẹt giấy", (p) => p.setProblem("paper_jam")],
+    ["Máy in: nắp mở", (p) => p.setProblem("cover_open")],
+    ["Máy in: hết mực", (p) => p.setProblem("ink_empty")],
+    ["Máy in: mất kết nối", (p) => p.setProblem("printer_offline")],
+    ["Máy in: in lâu quá", (p) => p.setProblem("too_slow")],
+    ["Máy in: lỗi lạ", (p) => p.setProblem("unknown")],
+    ["Máy in: chạy lại bình thường", (p) => p.setProblem("")],
+    ["Phần in bật/tắt", (p) => p.toggleService()],
+  ];
 </script>
 
 {#if panelEnabled}
@@ -73,6 +95,20 @@
       onclick={() => run("addDuplicatePayment")}
     >
       Thêm chuyển trùng
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("payTransfer")}
+    >
+      Vé tay: tiền về đủ
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("payTransfer", "short")}
+    >
+      Vé tay: tiền về thiếu
     </button>
     <button
       type="button"
@@ -144,5 +180,14 @@
     >
       Khóa buồng 1
     </button>
+    {#each printButtons as [text, act] (text)}
+      <button
+        type="button"
+        class="roomio-button-white w-full mb-1"
+        onclick={() => runPrint(act)}
+      >
+        {text}
+      </button>
+    {/each}
   </aside>
 {/if}
