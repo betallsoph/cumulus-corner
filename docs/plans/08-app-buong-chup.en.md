@@ -5,7 +5,7 @@ This file is the plan for part 1 of the booth app (`cumulus-corner-app/`): from 
 Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 to 5.10, 6.1 to 6.3, 7.3, 7.6, 8.4, 13.7; existing contract `shared-contracts/api/booth.en.md`.
-- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. Stage 6 (the shop server, without shooting again) was built on 25/12. The other stages come later, after the PO answers section 14.
+- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. Stage 6 (the shop server) was built on 25/12, shooting again on 26/12. The other stages come later, after the PO answers section 14.
 
 **How to read this file**
 
@@ -19,7 +19,7 @@ Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two vers
 
 When part 1 is done, a whole session runs on the Mac: type the ticket code, pick a frame and a background, shoot with a countdown, place photos into the frame, buy extras, answer the TV questions, then see the screen that sends the customer to the counter. The result is print-ready image files on the booth machine's disk.
 
-The picture side starts simple: camera to screen, with the person cut out by Apple's built-in tools. The background may not be smooth yet and hair edges may not look good. Part 2 replaces this piece with Metal 4 without touching the customer steps.
+The picture side: people are cut out by Apple's built-in tools and put into the scene with Metal 4 (since 26/12, the same steps that were measured in plan 10). The mirror and the photo go through the same steps, so what customers see is what is printed. A Mac without Metal 4 only offers the booth's own backdrop.
 
 ## 2. What is decided
 
@@ -60,7 +60,7 @@ The picture side starts simple: camera to screen, with the person cut out by App
 | 1. Waiting | Number pad for the 6-digit ticket code | Booth number, invitation to enter a code |
 | 2. Frame and background | Pick a frame, pick a background | Customers see themselves in the chosen frame and background |
 | 3. Shooting | Shoot button, poses left, time left | Mirror picture, countdown, each new photo shown for 2 seconds |
-| 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with two choices, 1 shot and 3 shots, with their prices | The sheet exactly as it will print |
+| 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with two choices, 1 shot and 3 shots, with their prices | The sheet exactly as it will print. While the customers buy more shots, the prices and the QR code |
 | 5. Extras | Extra prints, digital upgrade; pay at the counter or by QR | Price, and the QR code if they scan |
 | 6. Consent | Two separate questions: show on the TV, use in the mosaic | The photos they chose |
 | 7. Done | Go to the counter for the photos; the ticket code once more, with "For another round today, enter this code on the door iPad and get 20% off" (proposed). A discounted ticket does not show this line | Go to the counter for the photos |
@@ -74,8 +74,8 @@ The picture side starts simple: camera to screen, with the person cut out by App
 - Both questions in step 6 default to no. No answer before time ends counts as no.
 - The last screen returns to waiting after 15 seconds.
 - One pose is one press of the shoot button. Single shots cannot be thrown away and retaken for free.
-- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still from the press until the extra shots are done. Earlier shots are kept, and the customer chooses from old and new ones.
-- Without the shop network the "Shoot again" button is hidden, because no money can be collected.
+- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still from the press until the extra shots are done. Earlier shots are kept, and the customer chooses from old and new ones. How the app does it is in section 8.
+- Without the shop network, or when the prices cannot be read, the "Shoot again" button is hidden, because no money can be collected.
 - The mirror picture is flipped like a mirror. Printed photos have the true direction, so text on clothes reads correctly. Photo booth software has the same default ([source](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); a switch in the settings changes it.
 
 ## 5. Frames and print sheets (detailed proposal)
@@ -91,7 +91,8 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 - A template is two things in `shared-contracts/layout/`: a coordinate file (sheet size, position and number of slots, text area, QR area, safe area against edge trimming) and an overlay image with a transparent background, 1200 × 1800. Any number of slots works; the app does not fix it.
 - When the PO finishes a template, dropping the two files into the folder is enough, with no code change. Landscape or portrait is stated in the coordinate file.
 - The download QR stands on every strip, where the coordinate file reserves a place for it (`codes`, at least 22 mm wide, so the code itself is never under 15 mm). As long as the shop has no download page the place stays white; a fake code is never printed.
-- Part 1 backgrounds: "keep the booth backdrop" and three sample backgrounds drawn with color. Dropping the PO's landscape photos into the background folder makes them appear, with no code change.
+- Part 1 backgrounds: "the booth's own backdrop" and three sample scenes painted in code. The PO's landscape photos appear from the next visit on once they are in the `Scenes` folder on the booth's Mac, with no code change; the painted ones then make room. How to do it is in [`README.en.md`](../../cumulus-corner-app/docs/README.en.md).
+- A photo with a scene is kept as two files: the original exactly as the camera gave it, and the one with the scene. The sheet and the customer's digital copy use the second. Should that step fail, the original is what the customers choose from, and no shot is lost.
 
 ## 6. Who holds what
 
@@ -157,7 +158,17 @@ Contract additions; older versions keep working:
 - Photos are sent as JPEG, upright, without the place where they were taken. The visit is closed when the customers reach the last screen, or up to 30 minutes later while the digital upgrade is not paid. If the money comes later than that (up to 12 hours), the app tells the server again and the digital photos still open.
 - What the server refuses (400, 409, 413) is set aside and stays on disk. The menu "Máy chủ" shows how many, and sends them again. Everything else is tried again after 1, 2, 5 and then every 10 seconds.
 
-**Still waiting for others:** the print service, the service that takes the digital files, and their two routes in the gateway. Until they are there the prints and photos stay in the booth's outbox and go out later by themselves. Shooting again is in the contract, but how it runs in the booth is not decided, so the app does not offer it.
+**Shooting again, built on 26/12.** The prices, the number of shots and how often are the PO's decision (section 2). What follows is a proposal.
+
+- The "Chụp lại" button (in English "Shoot more") is at the choosing step. It opens the choices from the price list and the two ways to pay: at the counter or by QR code. "Back" leads to the photos again, and without paying nothing is lost.
+- When the money arrives the app goes to the shooting step by itself, for exactly the shots that were bought, with the same frame and scene. A failed shot does not count. After the last one the app returns to choosing; what the customers had chosen is still chosen, and the new shots are at the end.
+- Customers who stopped waiting still get the shots when the money arrives later, as long as they have not pressed print. At a step before choosing the app does not pull them away; the shots are there when they reach the shooting step.
+- Another number of shots or another way to pay sends a new order, and the server cancels the old one. The money for an order gives the shots of that order.
+- While an order for more shots is unpaid, the choosing step says so next to the print button: after printing no more can be taken.
+- With poses of the package left, more shots are still for sale, but the screen says that going back and using those costs nothing.
+- The try-out without a server shows the sample prices, like the extras step, and lets people shoot at once.
+
+**Still waiting for others:** the print service, the service that takes the digital files, and their two routes in the gateway. Until they are there the prints and photos stay in the booth's outbox and go out later by themselves.
 
 ## 9. Camera
 
@@ -216,6 +227,8 @@ Discussed one at a time in this order. A decided question moves to section 2 and
 4. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
 5. **Packages with several sheets**: may the customer choose another frame and other photos for each sheet, or is it the same sheet several times (section 8).
 6. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
+7. **Late money for more shots**: once the customers pressed print, money that arrives gives no more shots. Is it paid back, or turned into something else (section 8).
+8. **Poses left in the package**: should the "Shoot again" button stay hidden until all poses of the package are used (section 8).
 
 Decided on 23/12: many templates, designed by the PO; shooting again is allowed for an extra charge below the ticket price; prints have the true direction.
 

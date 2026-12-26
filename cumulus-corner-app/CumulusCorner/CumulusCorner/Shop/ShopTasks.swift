@@ -14,7 +14,10 @@ struct ShopTasks: ViewModifier {
             .task(id: flow.choices.ticket.check == .asking) { await shop?.checkTicket() }
             .task(id: flow.choices.ticket.isLocked) { await shop?.waitForUnlock() }
             .task(id: flow.step) { await shop?.readPrices() }
-            .task(id: flow.choices.addons.order == .asking) {
+            .task(id: flow.choices.reshoot.payment.order == .asking) {
+                await shop?.placeReshoot(in: studio.folder)
+            }
+            .task(id: flow.choices.addons.payment.order == .asking) {
                 await shop?.placeOrder(in: studio.folder)
             }
             .onChange(of: flow.choices.select.isConfirmed) { studio.printSheet() }

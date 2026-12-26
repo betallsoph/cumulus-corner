@@ -32,7 +32,8 @@ public struct PrintItem: OutboxItem {
     }
 }
 
-/// An order for extras that may still be paid, also after the customers left the booth.
+/// An order for extras or more photos that may still be paid, also after the customers left the
+/// booth.
 public struct OrderItem: OutboxItem {
     public static let kind = "order"
     /// Made before the order is paid. It becomes the job id of the extra prints, so asking twice
@@ -42,17 +43,20 @@ public struct OrderItem: OutboxItem {
     public var orderID: String
     public var extraPrints: Int
     public var hasDigital: Bool
+    /// More photos for the customers in the booth. `nil` for extras.
+    public var shots: Int?
     public var sessionID: String
     public var createdAt: Date
 
     public init(
-        id: String, orderID: String, extraPrints: Int, hasDigital: Bool, sessionID: String,
-        createdAt: Date
+        id: String, orderID: String, extraPrints: Int, hasDigital: Bool, shots: Int? = nil,
+        sessionID: String, createdAt: Date
     ) {
         self.id = id
         self.orderID = orderID
         self.extraPrints = extraPrints
         self.hasDigital = hasDigital
+        self.shots = shots
         self.sessionID = sessionID
         self.createdAt = createdAt
     }

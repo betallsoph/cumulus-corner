@@ -29,6 +29,8 @@ struct ShootPanel: View {
     }
 
     private var shotCount: String {
-        ShootText.shotCount(shoot.count, of: shoot.poses, flow.language)
+        shoot.extraLeft > 0
+            ? ShootText.reshoot(shoot.extraLeft, flow.language)
+            : ShootText.shotCount(shoot.count, of: shoot.allowed, flow.language)
     }
 }

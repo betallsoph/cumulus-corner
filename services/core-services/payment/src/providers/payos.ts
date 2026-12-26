@@ -87,6 +87,12 @@ export function payosProvider(keys: PayosKeys, options: PayosOptions): Provider 
 
     answer: () => ({ success: true }),
 
+    async reach(lastId) {
+      if (!lastId) return false;
+      await call(`/v2/payment-requests/${encodeURIComponent(lastId)}`);
+      return true;
+    },
+
     async ask(open) {
       const answers = await Promise.allSettled(
         open.flatMap(({ providerId }) => (providerId ? [paidOn(providerId)] : [])),

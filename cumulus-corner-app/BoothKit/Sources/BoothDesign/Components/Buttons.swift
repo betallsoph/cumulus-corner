@@ -64,26 +64,3 @@ public struct ChoiceButton: View {
             .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
-
-/// A tile that stays pressed in while chosen, like the package cards on the ticket page.
-public struct TileButton: View {
-    private let name: String
-    private let isChosen: Bool
-    private let height: CGFloat
-    private let action: () -> Void
-
-    public init(name: String, isChosen: Bool, height: CGFloat = 180, action: @escaping () -> Void) {
-        self.name = name
-        self.isChosen = isChosen
-        self.height = height
-        self.action = action
-    }
-
-    public var body: some View {
-        Button(action: action) {
-            Text(name).frame(maxWidth: .infinity, minHeight: height)
-        }
-        .buttonStyle(ChoiceStyle(isChosen: isChosen))
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-}

@@ -1,7 +1,10 @@
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type FastifyRequest } from "fastify";
 import * as addons from "../addons.ts";
+import { listAlerts } from "../alerts.ts";
 import * as bank from "../bank.ts";
 import type { Backup } from "../backup.ts";
+import type { Checklists } from "../checklists.ts";
+import type { ChecklistKind } from "../checks.ts";
 import type { Ctx } from "../context.ts";
 import * as devices from "../devices.ts";
 import { ApiError } from "../errors.ts";
@@ -14,6 +17,7 @@ import * as schemas from "./schemas.ts";
 import { openStream, type Stream } from "./sse.ts";
 
 type Id = { Params: { id: string } };
+type Kind = { Params: { kind: ChecklistKind } };
 type Day = { Querystring: { day?: string } };
 
 /** Device kinds of the gateway, checked here again in case a route rule there is ever wrong. */
@@ -44,11 +48,12 @@ export interface ApiDeps {
   ctx: Ctx;
   watch: devices.DeviceWatch;
   backup: Backup | null;
+  checklists: Checklists;
   log: FastifyBaseLogger;
 }
 
 /** Routes for the ticket page, the staff board and the booths. Only the gateway may reach this port. */
-export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance {
+export function buildApi({ ctx, watch, backup, checklists, log }: ApiDeps): FastifyInstance {
   const app = Fastify({
     loggerInstance: log,
     bodyLimit: 1024 * 1024,
@@ -183,7 +188,7 @@ export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance 
       },
     );
     r.get<Day>("/shifts", async (req) => ({ shifts: await shifts.listShifts(ctx, today(req.query.day)) }));
-    r.get<Day>("/alerts", async (req) => ({ alerts: await shifts.listAlerts(ctx, today(req.query.day)) }));
+    r.get<Day>("/alerts", async (req) => ({ alerts: await listAlerts(ctx, today(req.query.day)) }));
     r.get<Day>("/addons", async (req) => ({ orders: await addons.listAddons(ctx, today(req.query.day)) }));
     r.post<Id>("/addons/:id/confirm-cash", (req) => addons.confirmAddonCash(ctx, req.params.id));
     r.post<Id & { Body: { reason: string } }>("/addons/:id/cancel", body(schemas.cancelAddon), (req) =>
@@ -195,6 +200,21 @@ export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance 
       body(schemas.resolvePayment),
       (req) => bank.resolveUnmatched(ctx, req.params.id, req.body.note.trim(), req.body.orderCode),
     );
+    const list = (schema?: object) => ({ schema: { params: schemas.checklistKind, ...(schema ? { body: schema } : {}) } });
+    r.get("/checklists", () => checklists.today());
+    r.get<Kind>("/checklists/:kind", list(), (req) => checklists.get(req.params.kind));
+    r.post<Kind & { Body: { key: string; done: boolean } }>("/checklists/:kind/tick", list(schemas.tickItem), (req) =>
+      checklists.tick(req.params.kind, req.body.key, req.body.done),
+    );
+    r.post<Kind & { Body: { key: string; staffName: string; note: string | null } }>(
+      "/checklists/:kind/skip",
+      list(schemas.skipItem),
+      (req) => checklists.skip(req.params.kind, req.body.key, req.body.staffName.trim(), req.body.note?.trim() || null),
+    );
+    r.post<Kind & { Body: { staffName: string } }>("/checklists/:kind/finish", list(schemas.finishChecklist), (req) =>
+      checklists.finish(req.params.kind, req.body.staffName.trim()),
+    );
+    r.post<Kind>("/checklists/:kind/restart", list(), (req) => checklists.restart(req.params.kind));
     r.get("/devices", async () => ({ devices: await devices.listDevices(ctx) }));
     r.post<Id>("/devices/:id/reset", async (req, reply) => {
       await devices.resetDevice(ctx, watch, req.params.id);
@@ -207,6 +227,7 @@ export function buildApi({ ctx, watch, backup, log }: ApiDeps): FastifyInstance 
       stream.send("status", staffStatus());
       ctx.live.enqueue(async () => {
         stream.send("shift", await shifts.shiftState(ctx));
+        stream.send("checklists", await checklists.today());
         for (const d of await devices.listDevices(ctx)) stream.send("device", d);
         for (const lock of await tickets.activeBoothLocks(ctx)) stream.send("booth_lock", lock);
       });

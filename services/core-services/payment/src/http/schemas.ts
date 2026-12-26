@@ -59,4 +59,8 @@ export const createAddon = object(
   ["items", "paymentMethod"],
 );
 export const redeemTicket = object({ code: ticketCode });
+export const tickItem = object({ key: text(200), done: { type: "boolean" } });
+export const skipItem = object({ key: text(200), staffName: text(100), note: nullable({ type: "string", maxLength: 200 }) });
+export const finishChecklist = object({ staffName: text(100) });
+export const checklistKind = object({ kind: { enum: ["opening", "closing"] } });
 export const resolvePayment = object({ note: text(200), orderCode: nullable(text(50)) });

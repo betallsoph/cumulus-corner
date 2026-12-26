@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Metal
 import Testing
 import XCUIAutomation
 
@@ -52,7 +53,18 @@ struct CumulusCornerUITests {
         next.click()
         #expect(title.value as? String == "Chọn ảnh")
         #expect(!next.isEnabled)
-        for number in [4, 2, 1, 3] { app.buttons["photo-\(number)"].click() }
+
+        // One more photo. While trying the app nobody has to pay for it.
+        app.buttons["reshoot"].click()
+        app.buttons["reshoot-1"].click()
+        app.buttons["pay-qr"].click()
+        keepPictures("reshoot")
+        next.click()
+        #expect(title.value as? String == "Chụp ảnh")
+        app.buttons["shoot"].click()
+        let choosing = NSPredicate(format: "identifier == 'title' AND value == %@", "Chọn ảnh")
+        #expect(app.staticTexts.matching(choosing).firstMatch.waitForExistence(timeout: 10))
+        for number in [4, 2, 5, 3] { app.buttons["photo-\(number)"].click() }
         #expect(next.isEnabled)
         #expect(app.descendants(matching: .any)["sheet"].firstMatch.waitForExistence(timeout: 5))
         keepPictures("select")
@@ -65,6 +77,46 @@ struct CumulusCornerUITests {
             #expect(title.value as? String == expected)
         }
         #expect(!next.isEnabled)
+    }
+
+    nonisolated private static let hasMetal4 =
+        MTLCreateSystemDefaultDevice()?.supportsFamily(.metal4) == true
+
+    /// The drawn person is the red half. Only the other half may become the scene.
+    @Test(.enabled(if: hasMetal4, "This machine has no Metal 4 GPU"))
+    func theChosenSceneIsInTheMirror() throws {
+        #expect(app.staticTexts["title"].waitForExistence(timeout: 10))
+        for digit in 1...6 { app.buttons["key-\(digit)"].click() }
+        for _ in 1...2 { app.buttons["next"].click() }
+        let scene = app.buttons["scene-painted-evening"]
+        #expect(scene.waitForExistence(timeout: 10))
+        scene.click()
+        let mirror = app.descendants(matching: .any)["mirror"].firstMatch
+        let changed = try waitForMirror(mirror) { $0.blueComponent < 0.9 || $0.redComponent > 0.3 }
+        keepPictures("background")
+        #expect(changed, "the left side of the mirror is still the blue of the camera")
+
+        for _ in 1...2 { app.buttons["next"].click() }
+        #expect(try waitForMirror(mirror) { $0.blueComponent < 0.9 || $0.redComponent > 0.3 })
+        app.buttons["shoot"].click()
+        let count = NSPredicate(
+            format: "identifier == 'shot-count' AND value BEGINSWITH %@", "Đã chụp 1")
+        #expect(app.staticTexts.matching(count).firstMatch.waitForExistence(timeout: 20))
+        keepPictures("shoot-scene")
+    }
+
+    /// Looks at the left side of the mirror until the color is right, for at most 10 seconds.
+    private func waitForMirror(
+        _ mirror: XCUIElement, _ isRight: (NSColor) -> Bool
+    ) throws -> Bool {
+        let end = ContinuousClock.now + .seconds(10)
+        while ContinuousClock.now < end {
+            let shot = try #require(NSBitmapImageRep(data: mirror.screenshot().pngRepresentation))
+            let found = shot.colorAt(x: shot.pixelsWide / 5, y: shot.pixelsHigh / 3)
+            if isRight(try #require(found?.usingColorSpace(.sRGB))) { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return false
     }
 
     /// The fake camera is red on the left; in a mirror red must be on the right.

@@ -7,16 +7,27 @@ public protocol ExtrasServer: Sendable {
     func order(id: String) async throws -> ExtrasOrder
 }
 
-/// What the customers want to buy.
+/// What the customers want to buy: extras, or more photos. The server takes more photos only
+/// alone on their order, so there is no way to ask for both.
 public struct ExtrasWish: Equatable, Sendable {
-    public var extraPrints: Int
-    public var hasDigital: Bool
-    public var payWay: AddonChoice.PayWay
-    public var sessionID: String
+    public let extraPrints: Int
+    public let hasDigital: Bool
+    public let reshoot: Reshoot?
+    public let payWay: Payment.Way
+    public let sessionID: String
 
-    public init(extraPrints: Int, hasDigital: Bool, payWay: AddonChoice.PayWay, sessionID: String) {
+    public init(extraPrints: Int, hasDigital: Bool, payWay: Payment.Way, sessionID: String) {
         self.extraPrints = extraPrints
         self.hasDigital = hasDigital
+        reshoot = nil
+        self.payWay = payWay
+        self.sessionID = sessionID
+    }
+
+    public init(reshoot: Reshoot, payWay: Payment.Way, sessionID: String) {
+        extraPrints = 0
+        hasDigital = false
+        self.reshoot = reshoot
         self.payWay = payWay
         self.sessionID = sessionID
     }
@@ -54,8 +65,8 @@ public struct ExtrasOrder: Decodable, Equatable, Sendable {
     }
 }
 
-/// The item names of `shared-contracts/data/addons.json`. Shooting again is on that list too,
-/// but how it works in the booth is not decided, so the app does not offer it.
+/// The item names of `shared-contracts/data/addons.json`. More photos have no name here: they are
+/// the items that say how many `shots` they give.
 private enum Extra {
     static let print = "extra_print"
     static let digital = "digital_upgrade"
@@ -70,6 +81,7 @@ extension GatewayClient: ExtrasServer {
                 var id: String
                 var priceVnd: Int
                 var maxPerOrder: Int
+                var shots: Int?
             }
             var items: [Item]
         }
@@ -79,7 +91,10 @@ extension GatewayClient: ExtrasServer {
         let digital = items.first { $0.id == Extra.digital }
         return AddonPrices(
             extraPrintVnd: print?.priceVnd, maxExtraPrints: print?.maxPerOrder ?? 0,
-            digitalVnd: digital?.priceVnd)
+            digitalVnd: digital?.priceVnd,
+            reshoots: items.compactMap { item in
+                item.shots.map { Reshoot(id: item.id, priceVnd: item.priceVnd, shots: $0) }
+            })
     }
 
     public func order(_ wish: ExtrasWish) async throws -> ExtrasOrder {
@@ -98,6 +113,7 @@ extension GatewayClient: ExtrasServer {
             request.items.append(.init(id: Extra.print, quantity: wish.extraPrints))
         }
         if wish.hasDigital { request.items.append(.init(id: Extra.digital, quantity: 1)) }
+        if let reshoot = wish.reshoot { request.items.append(.init(id: reshoot.id, quantity: 1)) }
         // Making a bank code can take the server a few seconds.
         let body = try await call(
             "POST", "\(Self.extras)/addons", content: .json(request), seconds: 20)

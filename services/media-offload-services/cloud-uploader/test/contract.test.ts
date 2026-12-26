@@ -9,10 +9,11 @@ import { checkShape, contractPath } from "./shapes.ts";
 
 const read = (file: string) => readFileSync(contractPath(file), "utf8");
 
+const BASES: Record<string, string> = { API: "/api/media/booth", SHOP: "/shop", CLOUD: "" };
 /** "put /api/media/booth/sessions/{code}" for each row of the route tables. */
 function inMarkdown(md: string): string[] {
-  const rows = [...md.matchAll(/^\| `([A-Z]+) \{(API|CLOUD)\}([^`]+)`/gm)];
-  return rows.map(([, method, base, route]) => `${method!.toLowerCase()} ${base === "API" ? "/api/media/booth" : ""}${route}`).sort();
+  const rows = [...md.matchAll(/^\| `([A-Z]+) \{(API|SHOP|CLOUD)\}([^`]+)`/gm)];
+  return rows.map(([, method, base, route]) => `${method!.toLowerCase()} ${BASES[base!]}${route!.split("?")[0]}`).sort();
 }
 function inOpenApi(yaml: string): string[] {
   const found: string[] = [];
@@ -27,7 +28,7 @@ function inOpenApi(yaml: string): string[] {
 
 test("both languages and the OpenAPI file list the same routes", () => {
   const routes = inOpenApi(read("api/media.openapi.yaml"));
-  assert.equal(routes.length, 8);
+  assert.equal(routes.length, 9);
   assert.deepEqual(inMarkdown(read("api/media.md")), routes);
   assert.deepEqual(inMarkdown(read("api/media.en.md")), routes);
 });
@@ -36,7 +37,7 @@ test("both languages name the same error codes and types, and OpenAPI knows the 
   const [vi, en, yaml] = [read("api/media.md"), read("api/media.en.md"), read("api/media.openapi.yaml")];
   const codes = (text: string) => [...new Set([...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map((m) => m[1]!))].sort();
   assert.deepEqual(codes(vi), codes(en));
-  const states = ["waiting_to_upload"];
+  const states = ["waiting_to_upload", "not_connected"];
   for (const code of codes(en)) if (!states.includes(code)) assert.ok(yaml.includes(code), code);
   const types = (text: string) => [...text.matchAll(/^(?:interface \w+ \{|  \w+: [^;]+;|\})/gm)].map((m) => m[0]);
   assert.deepEqual(types(vi), types(en));

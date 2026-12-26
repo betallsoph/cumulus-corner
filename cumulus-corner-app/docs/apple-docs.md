@@ -39,6 +39,10 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | [Bộ lọc viền có sẵn của Apple](https://developer.apple.com/documentation/metalperformanceshaders/mpsimageguidedfilter) | xài được trong chuỗi lệnh Metal 4 không | 26/12/2026 |
 | [Phần lõi của Metal 4](https://developer.apple.com/documentation/metal/understanding-the-metal-4-core-api) | nối nhiều bước tính trong một lượt | 26/12/2026 |
 | [Bảng khả năng của GPU](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf) | loại ảnh nào đọc ghi được | 26/12/2026, bản ngày 23/10/2026 |
+| [Hình chỉ đọc của Core Video](https://developer.apple.com/documentation/corevideo/cvreadonlypixelbuffer) và [câu trả lời của Vision](https://developer.apple.com/documentation/vision/pixelbufferobservation) | giữ mặt nạ được bao lâu | 26/12/2026 |
+| [Core Image vẽ vào bộ nhớ hình](https://developer.apple.com/documentation/coreimage/cicontext) và [cách gửi không phải chờ](https://developer.apple.com/documentation/coreimage/cirenderdestination) | đổi tấm ảnh qua kiểu màu của camera | 26/12/2026 |
+| [Kiểu màu ghi kèm hình camera](https://developer.apple.com/documentation/corevideo/image-buffer-ycbcr-matrix-constants) | hình theo chuẩn màu nào | 26/12/2026 |
+| [Số điểm ảnh của lớp vẽ](https://developer.apple.com/documentation/quartzcore/cametallayer/drawablesize) | màn soi nét cỡ nào | 26/12/2026 |
 
 ## Đang đúng ở thời điểm đọc
 
@@ -57,6 +61,11 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 - **Bộ lọc viền có sẵn** (`MPSImageGuidedFilter`) chỉ nhận chuỗi lệnh Metal kiểu cũ, nên mình tự viết bước này trong `Live.metal`.
 - **Bảng tham số của Metal 4** được đọc ngay lúc ghi lệnh, nên một bảng dùng lại được cho nhiều bước nối nhau. Bước sau đọc thứ bước trước vừa ghi thì phải tự đặt rào chờ.
 - **Ảnh 32 bit** đọc ghi được trên mọi chip M, nhưng đọc kiểu làm mượt thì M1 và M2 không chắc có, nên mình chỉ đọc từng điểm.
+
+- **`CIContext` dùng chung được giữa nhiều luồng** và Apple dặn đừng tạo nhiều cái. App có một cái, để đổi tấm ảnh qua đúng kiểu màu của camera. Trang đó không nói rõ lúc vẽ thì nó có theo kiểu màu mình ghi kèm hay không, nên `CameraPictureTests` coi lại bằng hai màu đỏ và xanh.
+- **Số điểm ảnh của lớp vẽ** mặc định là cỡ lớp nhân độ phóng của màn hình. App vẽ mọi thứ theo một cỡ rồi phóng lên cho vừa cửa sổ, nên phải nhân thêm độ phóng đó, không thì màn soi bị mờ.
+- **Mức Nhanh của lệnh tách nền mới (`GeneratePersonSegmentationRequest`) trả về số ngẫu nhiên trên máy Mac ảo của GitHub**, hình nào cũng vậy, chạy bằng GPU hay CPU cũng vậy. Mức Vừa và mức Kỹ, hai mức app buồng xài, thì đúng; lệnh cũ `VNGeneratePersonSegmentationRequest` thì mức Nhanh cũng đúng. Máy ảo đó không có Neural Engine. Trên MacBook Air M4 mức Nhanh qua bài kiểm. In số ra coi ngày 26/12/2026; trang tài liệu không ghi.
+- **Vision trên macOS 27.3 lâu lâu tự sập** khi hai việc tách người bắt đầu cùng một lúc. Không trang nào ghi; thấy khi chạy đi chạy lại bài kiểm. App cho các việc này xếp hàng, xem `Turns.swift`. Lên bản macOS mới thì thử lại.
 
 - **Địa chỉ `http` thường trong tiệm** cần mục `NSAllowsLocalNetworking`: từ macOS 14, thiếu mục này thì hệ thống chặn luôn cả số như `192.168.1.10`. Địa chỉ ngoài internet vẫn phải là `https`. Xcode không có mục cài đặt cho khóa này nên nó nằm trong `CumulusCorner-Info.plist`; các mục khác vẫn để Xcode tự tạo.
 - **Từ macOS 15, máy hỏi một lần** trước khi app gọi máy khác trong mạng nội bộ. Gọi lúc chưa trả lời thì có thể bị hụt, nên app chỉ việc thử lại. Gọi vào chính máy đó thì không hỏi.

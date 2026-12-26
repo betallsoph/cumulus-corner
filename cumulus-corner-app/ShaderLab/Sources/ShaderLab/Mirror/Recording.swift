@@ -1,4 +1,5 @@
 import BoothCamera
+import BoothMirror
 import BoothRender
 import Foundation
 
@@ -24,16 +25,7 @@ nonisolated struct MachineState: Equatable, Sendable {
 
 /// The numbers of one measuring run. No picture is kept, only times.
 nonisolated struct Recording: Sendable {
-    struct Shot: Sendable {
-        /// When the camera took it, in seconds.
-        var time: Double
-        /// From that moment until it got here, in milliseconds.
-        var arrival: Double
-        /// Finding the people, in milliseconds.
-        var matte: Double
-        /// Every GPU stage in milliseconds, in the order of `LiveStage`.
-        var stages: [Double]
-    }
+    typealias Shot = MirrorLoop.Shot
 
     /// The numbers of one stretch of time.
     struct Numbers: Sendable {

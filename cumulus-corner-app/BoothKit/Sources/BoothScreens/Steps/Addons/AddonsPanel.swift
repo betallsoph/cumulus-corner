@@ -3,23 +3,29 @@ import BoothDesign
 import SwiftUI
 
 struct AddonsPanel: View {
-    let flow: FlowModel
+    @Bindable var flow: FlowModel
     let pictures: BoothPictures
 
     private var addons: AddonChoice { flow.choices.addons }
     private var language: Language { flow.language }
 
     var body: some View {
-        switch addons.order {
+        switch addons.payment.order {
         case .choosing, .failed, .ended:
             switch addons.offer {
             case .asking: message(AddonsText.askingPrices(language))
             case .closed: message(AddonsText.closed(language))
             case .open(let prices): AddonsChooser(flow: flow, prices: prices)
             }
-        case .asking: message(AddonsText.asking(language))
-        case .waiting(let bill): AddonsBill(flow: flow, bill: bill, code: pictures.payCode)
-        case .paid: message(AddonsText.paid(language))
+        case .asking: message(CommonText.ordering(language))
+        case .waiting(let bill):
+            // The customers may walk on: the app keeps asking.
+            PayBill(
+                payment: $flow.choices.addons.payment, bill: bill,
+                code: pictures.payCodes[bill.orderID],
+                hint: bill.way == .qr ? AddonsText.payNow(language) : AddonsText.payLater(language),
+                language: language)
+        case .paid: message(CommonText.paid(language))
         }
     }
 
@@ -59,19 +65,12 @@ private struct AddonsChooser: View {
                 }
             }
             HStack {
-                Text(AddonsText.total(language))
+                Text(CommonText.total(language))
                 Spacer()
                 Text(CommonText.money(flow.choices.addons.totalVnd))
             }
             .font(Theme.bold(28))
-            HStack(spacing: 12) {
-                ChoiceButton(name: AddonsText.payAtCounter(language), isChosen: flow.choices.addons.payWay == .counter) {
-                    flow.choices.addons.payWay = .counter
-                }
-                ChoiceButton(name: AddonsText.payByQr(language), isChosen: flow.choices.addons.payWay == .qr) {
-                    flow.choices.addons.payWay = .qr
-                }
-            }
+            PayWayButtons(payment: $flow.choices.addons.payment, language: language)
             if flow.ticket != nil && flow.choices.addons.totalVnd > 0 {
                 Button(AddonsText.nothing(language)) { flow.choices.addons.chooseNothing() }
                     .buttonStyle(BoothButtonStyle(fill: .white))
@@ -83,9 +82,9 @@ private struct AddonsChooser: View {
     }
 
     private var problem: String? {
-        switch flow.choices.addons.order {
+        switch flow.choices.addons.payment.order {
         case .failed: AddonsText.failed(language)
-        case .ended: AddonsText.ended(language)
+        case .ended: CommonText.orderEnded(language)
         default: nil
         }
     }
@@ -99,30 +98,5 @@ private struct AddonsChooser: View {
         }
         .padding(16)
         .boxed()
-    }
-}
-
-/// How to pay for an order the server has. The customers may walk on: the app keeps asking.
-private struct AddonsBill: View {
-    let flow: FlowModel
-    let bill: AddonChoice.Bill
-    let code: CGImage?
-
-    private var language: Language { flow.language }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(CommonText.money(bill.totalVnd)).font(Theme.bold(48))
-            switch bill.payWay {
-            case .counter:
-                Text(AddonsText.payLater(language)).font(Theme.bold(24))
-            case .qr:
-                Text(AddonsText.payNow(language)).font(Theme.bold(24))
-                if let code { CodeView(code: code).frame(width: 220, height: 220) }
-                if let note = bill.transferNote { Text(AddonsText.note(note, language)) }
-            }
-            Button(AddonsText.changeMind(language)) { flow.choices.addons.changeMind() }
-                .buttonStyle(BoothButtonStyle(fill: .white))
-        }
     }
 }

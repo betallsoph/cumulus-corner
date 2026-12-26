@@ -5,7 +5,7 @@ Tệp này là kế hoạch phần 1 của app buồng chụp (`cumulus-corner-a
 Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 tới 5.10, 6.1 tới 6.3, 7.3, 7.6, 8.4, 13.7; hợp đồng đang có `shared-contracts/api/booth.md`.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Giai đoạn 6 (nối máy chủ, chưa có chụp lại) làm ngày 25/12. Các giai đoạn khác để sau, chờ PO chốt mục 14.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Giai đoạn 6 (nối máy chủ) làm ngày 25/12, phần chụp lại làm ngày 26/12. Các giai đoạn khác để sau, chờ PO chốt mục 14.
 
 **Cách đọc tệp này**
 
@@ -19,7 +19,7 @@ Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai b�
 
 Làm xong phần 1 thì đi được trọn một phiên trên máy Mac: nhập mã vé, chọn khung và nền, chụp có đếm ngược, chọn ảnh vào khung, mua thêm, trả lời câu hỏi chiếu TV, rồi màn hình mời ra quầy. Kết quả là các tệp ảnh sẵn sàng đem in, nằm trên ổ cứng của máy buồng.
 
-Phần hình làm đơn giản trước: hình từ camera lên màn, tách nền bằng công cụ có sẵn của Apple. Nền có thể chưa mượt, viền tóc có thể chưa đẹp. Phần 2 thay khúc này bằng Metal 4 mà không phải sửa các bước khách bấm.
+Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép người vô cảnh bằng Metal 4 (từ 26/12, lấy nguyên phần đã đo ở kế hoạch 10). Màn soi và tấm ảnh đi qua cùng một khúc ghép, nên khách thấy sao thì in ra vậy. Máy không có Metal 4 thì chỉ có phông của buồng.
 
 ## 2. Những gì đã chốt
 
@@ -60,7 +60,7 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 | 1. Chờ khách | Bàn phím số để nhập mã vé 6 số | Số buồng, lời mời nhập mã vé |
 | 2. Khung và nền | Chọn khung, chọn nền | Khách thấy mình trong khung và nền đang chọn |
 | 3. Chụp | Nút chụp, số kiểu còn lại, giờ còn lại | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
-| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in |
+| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in. Đang mua chụp lại thì hiện giá và mã QR |
 | 5. Mua thêm | In thêm, nâng cấp ảnh số; trả ở quầy hoặc quét mã | Giá và mã QR nếu khách quét |
 | 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
 | 7. Xong | Mời ra quầy nhận ảnh; hiện lại mã vé, kèm câu "Muốn chụp thêm lượt nữa hôm nay, nhập mã này trên iPad ở cửa để được giảm 20%" (đề xuất). Vé đã giảm thì không hiện câu này | Mời ra quầy nhận ảnh |
@@ -74,8 +74,8 @@ Phần hình làm đơn giản trước: hình từ camera lên màn, tách nề
 - Hai câu ở bước 6 mặc định là không. Hết giờ mà chưa trả lời thì tính là không.
 - Màn cuối tự về màn chờ sau 15 giây.
 - Một kiểu là một lần bấm chụp. Không bỏ từng tấm để chụp lại miễn phí.
-- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới.
-- Mất mạng nội bộ thì ẩn nút "Chụp lại", vì không thu tiền được.
+- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên từ lúc bấm tới lúc chụp lại xong. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới. Cách app làm nằm ở mục 8.
+- Mất mạng nội bộ hay không đọc được bảng giá thì ẩn nút "Chụp lại", vì không thu tiền được.
 - Ảnh soi trên màn lật như gương. Ảnh in ra đúng chiều thật, để chữ trên áo đọc được. Phần mềm photobooth cũng để sẵn như vậy ([nguồn](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); có một công tắc trong cài đặt để đổi.
 
 ## 5. Khung và tờ in (đề xuất chi tiết)
@@ -91,7 +91,8 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - Một mẫu khung gồm hai thứ trong `shared-contracts/layout/`: tệp tọa độ (cỡ tờ, vị trí và số ô, chỗ để chữ, chỗ để mã QR, vùng an toàn để khỏi bị xén mép) và tệp hình phủ lên trên, nền trong suốt, 1200 × 1800. Mẫu mấy ô cũng được, app không cố định số ô.
 - PO thiết kế xong một mẫu thì bỏ hai tệp vào thư mục là có, không phải sửa code. Nằm ngang hay đứng ghi trong tệp tọa độ.
 - Mã QR tải ảnh nằm trên từng dải, đúng chỗ tệp tọa độ đã chừa (`codes`, rộng từ 22 mm, để riêng phần mã không bao giờ dưới 15 mm). Tiệm chưa có trang tải ảnh thì chỗ đó để trắng, không bao giờ in mã giả.
-- Nền của phần 1: "giữ nguyên phông buồng" và ba nền mẫu vẽ bằng màu. Ảnh phong cảnh của PO bỏ vào thư mục nền là hiện lên, không phải sửa code.
+- Nền của phần 1: "phông của buồng" và ba cảnh mẫu vẽ bằng code. Ảnh phong cảnh của PO bỏ vào thư mục `Scenes` trên máy buồng là hiện lên từ lượt khách kế tiếp, không phải sửa code; có ảnh thật thì ba cảnh mẫu tự nhường chỗ. Cách làm ở [`README.md`](../../cumulus-corner-app/docs/README.md).
+- Ảnh nào có cảnh thì lưu hai tệp: tấm gốc y như camera cho, và tấm đã ghép cảnh. Tờ in và ảnh số gửi khách dùng tấm đã ghép. Ghép hỏng thì vẫn giữ tấm gốc cho khách chọn, không mất kiểu chụp.
 
 ## 6. Ai giữ cái gì
 
@@ -157,7 +158,17 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 - Ảnh gửi đi là JPEG, đúng chiều, không kèm nơi chụp. Lượt khách được khép lại khi khách tới màn cuối, hoặc trễ nhất 30 phút sau đó nếu còn chờ tiền ảnh số. Tiền về trễ hơn nữa (tới 12 tiếng) thì app báo lại cho máy chủ, ảnh số vẫn mở.
 - Việc nào máy chủ từ chối (400, 409, 413) thì để riêng và vẫn nằm trên ổ cứng. Menu "Máy chủ" cho biết có mấy việc và cho gửi lại. Mọi lỗi khác thì thử lại sau 1, 2, 5 rồi cứ 10 giây một lần.
 
-**Còn chờ phần khác:** dịch vụ in, dịch vụ nhận ảnh số, và hai đường của chúng trong cổng API. Trong lúc chưa có, ảnh in và ảnh số nằm chờ trong buồng rồi tự đi sau. Chụp lại đã có trong hợp đồng, nhưng cách chạy trong buồng chưa chốt nên app chưa bán.
+**Chụp lại, làm ngày 26/12.** Giá, số tấm và số lần là PO chốt (mục 2). Những chỗ dưới đây là đề xuất.
+
+- Nút "Chụp lại" nằm ở bước chọn ảnh. Bấm vô thì bảng hiện các lựa chọn trong bảng giá và hai cách trả tiền: ở quầy hoặc quét mã. Bấm "Quay lại" là về chọn ảnh, chưa trả thì không mất gì.
+- Tiền về thì app tự qua bước chụp, đúng số tấm đã mua, vẫn khung đó và cảnh đó. Chụp hỏng không tính. Đủ số tấm thì app tự về bước chọn ảnh; những tấm khách đã chọn vẫn được chọn, tấm mới nằm cuối.
+- Khách thôi không đợi nữa mà tiền về sau, lúc chưa bấm in, thì vẫn được chụp. Đang ở màn trước bước chọn ảnh thì app không kéo khách đi, tới bước chụp là có.
+- Đổi số tấm hay đổi cách trả thì app gửi đơn mới, máy chủ hủy đơn cũ. Tiền về cho đơn nào thì được số tấm của đơn đó.
+- Còn đơn chụp lại chưa trả tiền mà khách sắp bấm in thì màn chọn ảnh nhắc một câu: in rồi là không chụp lại được nữa.
+- Gói còn kiểu chưa chụp thì vẫn bán chụp lại, nhưng màn mua nói rõ là quay lại chụp tiếp thì không phải trả thêm.
+- Bản chạy thử không có máy chủ thì hiện giá mẫu như bước mua thêm, và cho chụp luôn.
+
+**Còn chờ phần khác:** dịch vụ in, dịch vụ nhận ảnh số, và hai đường của chúng trong cổng API. Trong lúc chưa có, ảnh in và ảnh số nằm chờ trong buồng rồi tự đi sau.
 
 ## 9. Camera
 
@@ -216,6 +227,8 @@ Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó 
 4. **Tắt ngang giữa phiên**: có hỏi tiếp tục phiên dở không, trong bao lâu; giữ ảnh trên máy bao nhiêu ngày (mục 7).
 5. **Gói có nhiều tờ**: khách được chọn khung và ảnh khác nhau cho từng tờ, hay in cùng một tờ nhiều lần (mục 8).
 6. **Hủy đơn mua thêm**: khách đổi ý thì đơn chưa trả tiền vẫn nằm trên bảng nhân viên tới khi nhân viên hủy. Có cho buồng tự hủy không (mục 8).
+7. **Tiền chụp lại về trễ**: khách đã bấm in rồi tiền mới về thì không chụp thêm được nữa. Trả lại tiền, hay đổi thành món khác (mục 8).
+8. **Gói còn kiểu chưa chụp**: có nên ẩn nút "Chụp lại" tới khi khách chụp hết số kiểu trong gói không (mục 8).
 
 Đã chốt ngày 23/12: nhiều mẫu khung do PO thiết kế; có chụp lại, trả thêm tiền, rẻ hơn giá vé; ảnh in đúng chiều thật.
 

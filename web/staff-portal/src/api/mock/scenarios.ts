@@ -50,6 +50,12 @@ export function readDemoFromLocation(): string {
   return params.get("demo") ?? "demo";
 }
 
+/** Opened with `?checklist=<name>`, see CHECKLIST_SCENARIOS. */
+export function readChecklistFromLocation(): string {
+  if (typeof location === "undefined") return "ok";
+  return new URLSearchParams(location.search).get("checklist") ?? "ok";
+}
+
 export function resolveScenario(name: string): ScenarioConfig {
   const n = (name || "demo") as ScenarioName;
   const base: ScenarioConfig = {

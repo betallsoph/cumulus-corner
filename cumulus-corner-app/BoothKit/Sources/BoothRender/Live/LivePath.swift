@@ -21,6 +21,22 @@ public actor LivePath {
         }
     }
 
+    /// How many pixels people and scene are put together at. The camera picture and the scene
+    /// both lose what does not fit into this shape.
+    public struct Size: Equatable, Sendable {
+        public let width: Int
+        public let height: Int
+
+        /// The largest one of a shape (width divided by height) that fits. Without a limit it is
+        /// what a mirror on a 5K screen needs.
+        public init(shape: Double, width: Int = 2560, height: Int = 1440) {
+            let (across, down) = (Double(width), Double(height))
+            // Even, because camera pictures keep one color for two pixels.
+            self.width = Int(min(across, down * shape) / 2) * 2
+            self.height = Int(min(down, across / shape) / 2) * 2
+        }
+    }
+
     /// The same layout as `Live` in Live.metal.
     struct Numbers {
         var size: SIMD2<Float>
@@ -33,30 +49,32 @@ public actor LivePath {
         var match: Float
         var rim: Float
         var shadow: Float
+        var finer: Float
 
         /// `scene` is how much of the scene is used, across and down.
-        init(_ look: LiveLook, for picture: CVPixelBuffer, scene: SIMD2<Float>) {
+        init(_ look: LiveLook, for picture: CVPixelBuffer, size: Size, scene: SIMD2<Float>) {
             let matrix = CVBufferCopyAttachment(picture, kCVImageBufferYCbCrMatrixKey, nil) as? String
             let isOld = matrix == kCVImageBufferYCbCrMatrix_ITU_R_601_4 as String
-            size = [Float(LivePath.width), Float(LivePath.height)]
+            self.size = [Float(size.width), Float(size.height)]
             crop = LivePath.crop(
-                width: CVPixelBufferGetWidth(picture), height: CVPixelBufferGetHeight(picture))
+                width: CVPixelBufferGetWidth(picture), height: CVPixelBufferGetHeight(picture),
+                to: size)
             sceneCrop = scene
             weights = isOld ? [0.299, 0.114] : [0.2126, 0.0722]
             range = [16.0 / 255, 255.0 / 219, 255.0 / 224, look.mirrored ? 1 : 0]
             (edge, grow) = (look.edge, look.grow)
             (match, rim, shadow) = (look.match, look.rim, look.shadow)
+            finer = log2(self.size.y / 1440)
         }
     }
 
-    /// People and scene are put together at this size, then enlarged for a 5K screen.
-    static let width = 2560
-    static let height = 1440
+    /// The mirror is this many times larger on a 5K screen.
     static let enlarged = 2
     private static let mostEffects = 8
     /// Every group of numbers for a shader starts at a multiple of this many bytes.
     private static let slot = 256
 
+    private let size: Size
     private let engine: Engine
     private let device: any MTLDevice
     private let queue: any MTL4CommandQueue
@@ -71,11 +89,11 @@ public actor LivePath {
     private let cutout: LiveCutout
     private let compose: any MTLComputePipelineState
     private let show: any MTLComputePipelineState
-    private let scaler: any MTL4FXSpatialScaler
 
     private let first: any MTLTexture
     private let second: any MTLTexture
-    private let large: any MTLTexture
+    /// Missing when nothing goes to a screen.
+    private let large: (texture: any MTLTexture, scaler: any MTL4FXSpatialScaler)?
     /// Metal 4 does not track memory by itself: what every picture needs, and what one needs.
     private let always: any MTLResidencySet
     private let once: any MTLResidencySet
@@ -86,11 +104,13 @@ public actor LivePath {
     private var isDrawing = false
     private var knownScreen: ObjectIdentifier?
 
-    public init(scene image: CGImage) throws {
+    /// With `isForScreen` off, every picture stops at `size` and is only read with `picture`.
+    public init(
+        scene image: CGImage, size: Size = Size(shape: 16.0 / 9), isForScreen: Bool = true
+    ) throws {
         let engine = try Engine()
         let device = engine.device
-        guard MTLFXSpatialScalerDescriptor.supportsMetal4FX(device),
-            let queue = device.makeMTL4CommandQueue(),
+        guard let queue = device.makeMTL4CommandQueue(),
             let allocator = device.makeCommandAllocator(),
             let commands = device.makeCommandBuffer(),
             let numbers = device.makeBuffer(
@@ -120,22 +140,11 @@ public actor LivePath {
         compose = try engine.compiler.pipeline("compose", in: library, file: name)
         show = try engine.compiler.pipeline("show", in: library, file: name)
 
-        let size = MTLFXSpatialScalerDescriptor()
-        size.inputWidth = Self.width
-        size.inputHeight = Self.height
-        size.outputWidth = Self.width * Self.enlarged
-        size.outputHeight = Self.height * Self.enlarged
-        size.colorTextureFormat = Picture.format
-        size.outputTextureFormat = Picture.format
-        size.colorProcessingMode = .linear
-        guard let scaler = size.makeSpatialScaler(device: device, compiler: engine.compiler.metal)
-        else { throw RenderError.noMetal4 }
-        self.scaler = scaler
-
+        let scaler = try isForScreen ? Self.scaler(for: size, engine) : nil
         func texture(_ scale: Int, levels: Bool = false, usage: MTLTextureUsage = []) throws -> any MTLTexture {
             let description = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: Picture.format, width: Self.width * scale,
-                height: Self.height * scale, mipmapped: levels)
+                pixelFormat: Picture.format, width: size.width * scale,
+                height: size.height * scale, mipmapped: levels)
             description.usage = usage.union([.shaderRead, .shaderWrite])
             description.storageMode = .private
             guard let texture = device.makeTexture(descriptor: description) else {
@@ -146,23 +155,43 @@ public actor LivePath {
         cutout = try LiveCutout(into: texture(1, levels: true), device: device) {
             try engine.compiler.pipeline($0, in: library, file: name)
         }
-        first = try texture(1, usage: scaler.colorTextureUsage)
-        second = try texture(1, usage: scaler.colorTextureUsage)
-        large = try texture(Self.enlarged, usage: scaler.outputTextureUsage)
+        first = try texture(1, usage: scaler?.colorTextureUsage ?? [])
+        second = try texture(1, usage: scaler?.colorTextureUsage ?? [])
+        large = try scaler.map {
+            (texture: try texture(Self.enlarged, usage: $0.outputTextureUsage), scaler: $0)
+        }
 
         always = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
         always.addAllocations(cutout.textures)
-        always.addAllocations([first, second, large, numbers])
+        always.addAllocations([first, second, numbers])
+        if let large { always.addAllocation(large.texture) }
         always.commit()
         once = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
 
         scene = try Picture(image, levels: true, device: device)
+        self.size = size
         self.engine = engine
         self.device = device
         self.queue = queue
         self.allocator = allocator
         self.commands = commands
         self.numbers = numbers
+    }
+
+    private static func scaler(for size: Size, _ engine: Engine) throws -> any MTL4FXSpatialScaler {
+        let description = MTLFXSpatialScalerDescriptor()
+        description.inputWidth = size.width
+        description.inputHeight = size.height
+        description.outputWidth = size.width * enlarged
+        description.outputHeight = size.height * enlarged
+        description.colorTextureFormat = Picture.format
+        description.outputTextureFormat = Picture.format
+        description.colorProcessingMode = .linear
+        guard MTLFXSpatialScalerDescriptor.supportsMetal4FX(engine.device),
+            let scaler = description.makeSpatialScaler(
+                device: engine.device, compiler: engine.compiler.metal)
+        else { throw RenderError.noMetal4 }
+        return scaler
     }
 
     public func setScene(_ image: CGImage) throws {
@@ -237,17 +266,19 @@ public actor LivePath {
                 swap(&finished, &spare)
             }
         }
-        scaler.colorTexture = finished
-        scaler.inputContentWidth = Self.width
-        scaler.inputContentHeight = Self.height
-        scaler.outputTexture = large
-        scaler.encode(commandBuffer: commands)
+        if let large {
+            large.scaler.colorTexture = finished
+            large.scaler.inputContentWidth = size.width
+            large.scaler.inputContentHeight = size.height
+            large.scaler.outputTexture = large.texture
+            large.scaler.encode(commandBuffer: commands)
+        }
         commands.writeTimestamp(counterHeap: clock, index: LiveStage.upscale.rawValue + 1)
 
         // Asked for as late as possible: it may have to wait for the screen.
         let drawable = screen.flatMap(nextDrawable)
         try stage(.show) { encoder in
-            if let drawable { run(show, [large, drawable.texture], encoder) }
+            if let large, let drawable { run(show, [large.texture, drawable.texture], encoder) }
         }
         commands.endCommandBuffer()
         if let onScreen, let drawable {
@@ -261,9 +292,9 @@ public actor LivePath {
         return try report()
     }
 
-    /// The picture before it is enlarged, for tests.
-    func picture() async throws -> Picture {
-        let copy = try Picture(width: Self.width, height: Self.height, device: device)
+    /// The last picture that was drawn, in the true direction and before it is enlarged.
+    public func picture() async throws -> Picture {
+        let copy = try Picture(width: size.width, height: size.height, device: device)
         let memory = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
         memory.addAllocation(copy.texture)
         memory.commit()
@@ -349,14 +380,15 @@ public actor LivePath {
 
     private func write(_ look: LiveLook, for picture: CVPixelBuffer) {
         let value = Numbers(
-            look, for: picture, scene: Self.crop(width: scene.width, height: scene.height))
+            look, for: picture, size: size,
+            scene: Self.crop(width: scene.width, height: scene.height, to: size))
         numbers.contents().storeBytes(of: value, as: Numbers.self)
     }
 
     private func write(_ time: Double) {
         let common = Engine.Common(
-            size: [Float(Self.width), Float(Self.height)], time: Float(time),
-            scale: Float(Self.height) / 1000)
+            size: [Float(size.width), Float(size.height)], time: Float(time),
+            scale: Float(size.height) / 1000)
         numbers.contents().storeBytes(of: common, toByteOffset: Self.slot, as: Engine.Common.self)
         for (index, item) in effects.enumerated() {
             for (place, value) in item.values.enumerated() {
@@ -366,10 +398,10 @@ public actor LivePath {
         }
     }
 
-    /// The part of a picture that fills the screen without stretching.
-    static func crop(width: Int, height: Int) -> SIMD2<Float> {
+    /// The part of a picture that fills `size` without stretching.
+    static func crop(width: Int, height: Int, to size: Size) -> SIMD2<Float> {
         let shape = Float(width) / Float(height)
-        let wanted = Float(Self.width) / Float(Self.height)
+        let wanted = Float(size.width) / Float(size.height)
         return shape > wanted ? [wanted / shape, 1] : [1, shape / wanted]
     }
 

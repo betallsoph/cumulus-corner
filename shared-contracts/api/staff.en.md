@@ -21,6 +21,8 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contract
 | 404 | `order_not_found` | Show "Không tìm thấy đơn", reload the list |
 | 404 | `payment_not_found` | The payment is no longer listed, reload |
 | 404 | `repeat_code_not_usable` | The old ticket code brings no discount: say why below the code field, keep the regular price |
+| 404 | `checklist_item_not_found` | The item is no longer on the list (for example a printer was just taken away): reload the list |
+| 409 | `checklist_not_ready` | Some items are not green yet, so it cannot be finished: reload the list |
 | 409 | `invalid_state` | The order changed elsewhere: show "Đơn vừa thay đổi, xem lại rồi bấm lại", reload that order |
 | 409 | `shift_already_open` | Show the error inside the open shift dialog, keep the dialog open |
 | 409 | `no_open_shift` | Show "Open a shift before collecting cash"; do not call the server for cash collection until a shift is open |
@@ -218,6 +220,69 @@ interface UnmatchedPayment {
 interface ResolvePaymentRequest { note: string; orderCode: string | null }
 
 interface BoothLock { boothNumber: number; lockedUntil: string }
+
+type ChecklistKind = "opening" | "closing";
+type ChecklistCheck =
+  | "database" | "disk" | "internet" | "cloud" | "bank" | "photos_sent"
+  | "printer" | "ipad" | "drawer_open" | "test_print" | "test_shot"
+  | "ticket_sales" | "booth_empty" | "orders_waiting" | "prints_waiting"
+  | "drawer_closed" | "clean_booth" | "switch_off";
+type ChecklistItemState = "ok" | "waiting" | "problem" | "todo" | "off" | "skipped";
+type ChecklistReason =
+  | "no_answer" | "not_connected" | "never_used" | "low_disk"
+  | "photos_waiting" | "photos_failed" | "booth_sending"
+  | "printer_offline" | "printer_stopped" | "paper_low" | "ipad_offline"
+  | "shift_not_open" | "shift_left_open" | "shift_not_counted" | "shift_still_open"
+  | "customer_buying" | "customer_in_booth" | "orders_waiting" | "prints_waiting" | "print_stuck";
+type ChecklistSkipReason = "tomorrow" | "cash_only" | "send_later" | "out_of_use";
+interface ChecklistMark { at: string; staffName: string | null; note: string | null }
+interface ChecklistItem {
+  key: string;
+  check: ChecklistCheck;
+  subject: string | null;
+  by: "machine" | "person";
+  state: ChecklistItemState;
+  reason: ChecklistReason | null;
+  count: number | null;
+  at: string | null;
+  skip: ChecklistSkipReason | null;
+  mark: ChecklistMark | null;
+}
+interface Checklist {
+  kind: ChecklistKind;
+  day: string;
+  checkedAt: string;
+  items: ChecklistItem[];
+  ready: boolean;
+  finishedAt: string | null;
+  finishedBy: string | null;
+}
+interface ChecklistDone { finishedAt: string | null; finishedBy: string | null }
+interface ChecklistsToday {
+  day: string;
+  opensAt: string;
+  closingDueAt: string;
+  closesAt: string;
+  opening: ChecklistDone;
+  closing: ChecklistDone;
+}
+interface ChecklistTickRequest { key: string; done: boolean }
+interface ChecklistSkipRequest { key: string; staffName: string; note: string | null }
+interface ChecklistFinishRequest { staffName: string }
+interface ChecklistSkipAlert {
+  id: string;
+  shopCode: string;
+  type: "checklist_skip";
+  checklist: ChecklistKind;
+  check: ChecklistCheck;
+  subject: string | null;
+  reason: ChecklistSkipReason;
+  staffName: string;
+  note: string | null;
+  recipients: string[];
+  createdAt: string;
+}
+type StaffAlert = DiscrepancyAlert | ChecklistSkipAlert;
 ```
 
 Add-on prices and maximum extra prints per order: `shared-contracts/data/addons.json`.
@@ -251,7 +316,7 @@ The board never receives a full Zalo number; the server masks it first.
 | `POST {API}/shift/open` | `OpenShiftRequest` | 201 `Shift`; 409 `shift_already_open` |
 | `POST {API}/shift/close` | `CloseShiftRequest` | 200 `ShiftCloseResult`; 409 `no_open_shift` |
 | `GET {API}/shifts?day=YYYY-MM-DD` | | 200 `{ shifts: Shift[] }` |
-| `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: DiscrepancyAlert[] }` |
+| `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: StaffAlert[] }` |
 | `GET {API}/addons?day=YYYY-MM-DD` | | 200 `{ orders: AddonOrder[] }` |
 | `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` if no longer `awaiting_cash`; 409 `no_open_shift` |
 | `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` if no longer `awaiting_cash` |
@@ -259,6 +324,12 @@ The board never receives a full Zalo number; the server masks it first.
 | `POST {API}/unmatched-payments/{id}/resolve` | `ResolvePaymentRequest` | 200 `UnmatchedPayment`; 404 `payment_not_found`, 404 `order_not_found`; 409 `invalid_state` if already handled or the add-on order cannot take this payment |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |
 | `POST {API}/devices/{id}/reset` | | 204; the server sends `reset` to that iPad |
+| `GET {API}/checklists` | | 200 `ChecklistsToday` |
+| `GET {API}/checklists/{kind}` | | 200 `Checklist`; `kind` is `opening` or `closing` |
+| `POST {API}/checklists/{kind}/tick` | `ChecklistTickRequest` | 200 `Checklist`; 404 `checklist_item_not_found`; 409 `invalid_state` |
+| `POST {API}/checklists/{kind}/skip` | `ChecklistSkipRequest` | 200 `Checklist`; 404 `checklist_item_not_found`; 409 `invalid_state` if this item cannot be skipped |
+| `POST {API}/checklists/{kind}/finish` | `ChecklistFinishRequest` | 200 `Checklist`; 409 `checklist_not_ready`; 409 `invalid_state` if it is finished already |
+| `POST {API}/checklists/{kind}/restart` | | 200 a fresh `Checklist`; 409 `invalid_state` if this one is not finished |
 | `GET {API}/events` | | Live channel, section 8.4 |
 
 - Today's lists (`/orders`, `/unmatched-payments`) also carry older items that still need staff, so nothing is lost after midnight.
@@ -289,7 +360,7 @@ event: addon
 data: {AddonOrder}
 
 event: alert
-data: {DiscrepancyAlert}
+data: {StaffAlert}
 
 event: unmatched_payment
 data: {UnmatchedPayment}
@@ -297,9 +368,57 @@ data: {UnmatchedPayment}
 event: booth_lock
 data: {BoothLock}
 
+event: checklists
+data: {ChecklistsToday}
+
 : ping
 ```
 
 - The server sends `: ping` every 15 seconds.
 - `booth_lock` is sent when a booth gets locked, and again when a board connects while the booth is still locked. After `lockedUntil` the board hides it by itself; there is no unlock event.
+- `checklists` is sent when a board connects, and whenever somebody ticks, skips, finishes or restarts a checklist, so a second board of the shop follows along.
 - When the channel drops: reconnect after 1, 2, 5, 10 seconds, then every 10 seconds; more than 35 seconds of silence counts as dropped. While dropped: poll `GET /orders`, `GET /devices`, `GET /status` every 5 seconds.
+
+## 8.5 Opening and closing checklists
+
+The `opening` list is done in the morning, the `closing` list shortly before closing time. What a machine can check it checks itself (`by: "machine"`); staff only tick what no machine can see (`by: "person"`). The lists record and remind; they do not lock the ticket page yet.
+
+- **The list follows what the shop really has.** Each printer of `print-worker`, each iPad named in the settings and each booth in the settings is an item of its own. `key` is the name of the item, or that name plus the id of the machine, for example `printer:may-1`, `clean_booth:1`; the board sends `key` back unchanged when ticking. `subject` is the name of the printer or iPad, or the number of the booth.
+- **Every call checks again.** The items are checked at the same time, and each one waits a few seconds at most (a setting, 3 seconds). When a service does not answer, its item is a `problem` with `reason: "no_answer"`, and the other items still get their result. The call never fails just because one service is down, not even the database.
+
+| `state` | Means | Holds `ready` up |
+|---|---|---|
+| `ok` | The machine sees no trouble, or staff ticked it | no |
+| `waiting` | Passes by itself with time, for example customers still in a booth | yes |
+| `problem` | Somebody has to do something | yes |
+| `todo` | Work for staff, not ticked yet | yes |
+| `off` | The shop has not connected this part, so there is nothing to check. Not green | no |
+| `skipped` | Staff let it pass; `mark` has the name | no |
+
+| `check` | List | Checks |
+|---|---|---|
+| `database` | opening | The database answers |
+| `disk` | opening | `count` is the free space in GB; below the setting it is `low_disk` |
+| `internet` | opening | An address on the internet answers |
+| `cloud` | opening | The cloud answers the photo uploader; `at` is the last time it did |
+| `bank` | opening | The payment provider answers; `at` is the last contact. Without keys it is `off` with `not_connected`; with keys that were never used it is `off` with `never_used` |
+| `photos_sent` | opening, closing | Morning: all photos of yesterday are in the cloud. Evening: all photos of today are, and no booth is still sending. `count` is how many visits are left |
+| `printer` | opening | Each printer: connected, not jammed, has paper. `count` is the sheets left |
+| `ipad` | opening | Each iPad at the door: connected |
+| `drawer_open` | opening | The drawer is counted and today's shift is open |
+| `test_print` | opening | Each printer: staff print a test sheet |
+| `test_shot` | opening | Each booth: staff take a test photo |
+| `ticket_sales` | closing | No iPad is in the middle of a sale; `count` is how many are |
+| `booth_empty` | closing | Each booth: the customers are out; `at` is when they went in |
+| `orders_waiting` | closing | No ticket or add-on order waits for money |
+| `prints_waiting` | closing | No print job is waiting, printing or stuck |
+| `drawer_closed` | closing | The drawer is counted and today's shift is closed |
+| `clean_booth` | closing | Each booth: staff clean it |
+| `switch_off` | closing | Staff switch off the lights and the printers |
+
+- **Skipping.** An item with a `skip` other than `null` can be skipped, and `skip` says what that means: `tomorrow` (evening, waits for the internet until the morning), `cash_only` (morning without internet: open anyway and sell for cash), `send_later` (morning, yesterday's photos go later), `out_of_use` (this booth, printer or iPad stays off today). The last booth and the last printer still in use cannot be out of use. Whoever skips types their name; it is kept in `mark` and goes to the area manager the same way as a cash difference (`ChecklistSkipAlert` in `GET {API}/alerts` and in the `alert` event).
+- Skipping `internet` in the morning also lets `cloud`, `bank` and `photos_sent` pass while they wait for the internet, under the same name, with one report only. When a printer is out of use, its test sheet is no longer on the list.
+- A skipped item that the machine sees fine again becomes `ok` by itself. `tick` with `done: false` takes back a tick or a skip. Nobody can tick for the machine: 409 `invalid_state`.
+- `ready` means nothing holds the list up. `finish` checks once more before it accepts, then keeps the name and the result of every item. After that `GET` answers with what was kept and checks no more, until somebody restarts the list or a new day begins.
+- The day of a checklist begins at 4 in the morning (a setting), so closing late after midnight still counts as the evening before.
+- `opensAt`, `closesAt` and `closingDueAt` (15 minutes before `closesAt` by default) come from the shop's settings. The board compares them with the server's clock to remind staff, and keeps no such number itself.

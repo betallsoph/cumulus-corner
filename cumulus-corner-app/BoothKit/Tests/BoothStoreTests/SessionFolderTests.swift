@@ -21,6 +21,24 @@ struct SessionFolderTests {
         #expect(try Data(contentsOf: first.url.appending(path: "sheet-1.png")) == Data([4]))
     }
 
+    /// These are the ones the customers download.
+    @Test func aPhotoWithASceneGoesBeforeItsOriginal() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = try SessionFolder.create(in: root)
+        for number in 1...10 { try folder.savePhoto(Data([0, 0]), number: number) }
+        try folder.saveScenePhoto(Data([1]), number: 2)
+        try folder.saveScenePhoto(Data([1]), number: 10)
+        try folder.saveSheet(Data([3]))
+
+        let photos = try folder.photos()
+        #expect(photos.count == 10)
+        #expect(Array(photos.prefix(3)) == ["photo-1.heic", "photo-2-scene.jpg", "photo-3.heic"])
+        #expect(photos.last == "photo-10-scene.jpg")
+        #expect(photos.compactMap { SessionFolder.number(ofPhoto: $0) } == Array(1...10))
+        #expect(SessionFolder.number(ofPhoto: "sheet-1.png") == nil)
+    }
+
     @Test func theNameIsTheTime() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

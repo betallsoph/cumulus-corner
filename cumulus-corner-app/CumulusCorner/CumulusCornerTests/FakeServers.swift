@@ -4,7 +4,7 @@ import Foundation
 @testable import CumulusCorner
 
 /// The shop server as the contracts describe it, in memory: a job id prints once, a finished
-/// visit takes no more files. `isDown` makes every call fail.
+/// visit takes no more files, a visit pays for more photos once. `isDown` makes every call fail.
 @MainActor
 final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
     var isDown = false
@@ -13,7 +13,12 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
     var tickets: [String: Ticket] = [:]
     private(set) var triedCodes: [String] = []
 
-    var catalog = AddonPrices(extraPrintVnd: 15_000, maxExtraPrints: 10, digitalVnd: 10_000)
+    var catalog = AddonPrices(
+        extraPrintVnd: 15_000, maxExtraPrints: 10, digitalVnd: 10_000,
+        reshoots: [
+            Reshoot(id: "reshoot_1", priceVnd: 16_000, shots: 1),
+            Reshoot(id: "reshoot_3", priceVnd: 21_000, shots: 3),
+        ])
     private(set) var wishes: [ExtrasWish] = []
     var orders: [String: ExtrasOrder.Status] = [:]
 
@@ -53,10 +58,19 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
 
     func order(_ wish: ExtrasWish) async throws -> ExtrasOrder {
         try answer()
+        if wish.reshoot != nil {
+            for (index, old) in wishes.enumerated()
+            where old.reshoot != nil && old.sessionID == wish.sessionID {
+                let id = "add_\(index + 1)"
+                if orders[id] == .paid { throw ServerError.refused("invalid_state") }
+                orders[id] = .cancelled
+            }
+        }
         wishes.append(wish)
         let id = "add_\(wishes.count)"
         orders[id] = wish.payWay == .qr ? .awaitingPayment : .awaitingCash
-        let total = wish.extraPrints * 15_000 + (wish.hasDigital ? 10_000 : 0)
+        let total =
+            wish.reshoot?.priceVnd ?? wish.extraPrints * 15_000 + (wish.hasDigital ? 10_000 : 0)
         return ExtrasOrder(
             id: id, totalVnd: total, status: orders[id]!,
             bank: wish.payWay == .qr ? .init(qrPayload: "000201", transferNote: "DL1-M001") : nil)

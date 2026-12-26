@@ -19,11 +19,15 @@ struct OutboxTests {
             let order = OrderItem(
                 id: "a", orderID: "add_1", extraPrints: 1, hasDigital: true, sessionID: "ses_1",
                 createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+            let reshoot = OrderItem(
+                id: "b", orderID: "add_2", extraPrints: 0, hasDigital: false, shots: 3,
+                sessionID: "ses_1", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
             var files = FilesItem(
                 code: "AAAAAAAAAAAAAAAAAAAAAA", sessionID: "ses_1", packageID: "hoc-sinh",
                 hasDigital: false, language: "vi", shotAt: "2026-12-25T10:00:00Z")
             try visit.keep(print)
             try visit.keep(order)
+            try visit.keep(reshoot)
             try visit.keep(files)
             files.hasDigital = true
             try visit.keep(files)
@@ -31,8 +35,23 @@ struct OutboxTests {
             let found = SessionFolder.all(in: root)
             #expect(found == [visit])
             #expect(found[0].waiting(PrintItem.self) == [print])
-            #expect(found[0].waiting(OrderItem.self) == [order])
+            #expect(found[0].waiting(OrderItem.self) == [order, reshoot])
             #expect(found[0].waiting(FilesItem.self) == [files])
+        }
+    }
+
+    /// Written before the app sold more photos. Its extra print is still owed.
+    @Test func anOrderOfAnOlderAppIsStillRead() throws {
+        try inFolder { root in
+            let visit = try SessionFolder.create(in: root)
+            try visit.keep(print)
+            let old = #"""
+                {"format":1,"item":{"id":"a","orderID":"add_1","extraPrints":2,"hasDigital":false,
+                "sessionID":"ses_1","createdAt":800000000}}
+                """#
+            try Data(old.utf8).write(to: visit.url.appending(path: "to-send/order-a.json"))
+            let found = visit.waiting(OrderItem.self)
+            #expect(found.map(\.extraPrints) == [2] && found.map(\.shots) == [nil])
         }
     }
 

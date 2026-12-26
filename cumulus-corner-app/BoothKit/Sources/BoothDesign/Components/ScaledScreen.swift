@@ -14,6 +14,7 @@ public struct ScaledScreen<Content: View>: View {
         GeometryReader { window in
             let scale = min(window.size.width / size.width, window.size.height / size.height)
             content
+                .environment(\.screenScale, scale)
                 .frame(width: size.width, height: size.height)
                 .scaleEffect(scale)
                 .frame(width: window.size.width, height: window.size.height)
@@ -21,4 +22,10 @@ public struct ScaledScreen<Content: View>: View {
         .background(.white)
         .environment(\.colorScheme, .light)
     }
+}
+
+extension EnvironmentValues {
+    /// How much larger or smaller everything is drawn than it was laid out. A live picture needs
+    /// this many times its own size in pixels to be sharp.
+    @Entry public var screenScale: CGFloat = 1
 }

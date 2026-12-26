@@ -1,5 +1,6 @@
 import BoothCamera
 import BoothMatte
+import BoothMirror
 import BoothRender
 import Foundation
 
@@ -28,12 +29,12 @@ enum Measure {
     }
 
     private static func printMirror(_ level: VisionMatte.Level) async throws {
-        let path = try LivePath(scene: TestPicture.draw(width: 2700, height: 1800, onlyScene: true))
+        let path = try LivePath(scene: TestPicture.scene())
         try await path.setEffects(EffectFiles.all(in: Drafts.folder).map { ($0, nil) })
         let recorder = Recorder()
         recorder.restart(keepsAll: true)
         let loop = MirrorLoop(
-            matte: VisionMatte(level), path: path, screen: nil, recorder: recorder, look: { LiveLook() })
+            matte: VisionMatte(level), path: path, screen: nil, onShot: { recorder.add($0) })
         let feed = try await FakeCamera().start()
         let running = Task { try await loop.run(feed.frames) }
         try await Task.sleep(for: .seconds(12))

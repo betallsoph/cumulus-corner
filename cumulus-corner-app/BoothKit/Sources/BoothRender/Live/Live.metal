@@ -1,5 +1,6 @@
 // The live picture: cut the people out, put them in the scene, show the result.
-// Everything between `cutout` and `show` is linear Display P3.
+// Everything between `cutout` and `show` is linear Display P3 and in the true direction; only
+// `show` turns it into a mirror. So a print has the same scene behind the same person.
 
 // The same layout as `Numbers` in LivePath.swift.
 struct Live {
@@ -13,18 +14,13 @@ struct Live {
     float match;        // how much people take over the light of the scene
     float rim;          // light of the scene that wraps around the edge
     float shadow;       // how dark the shadow behind people is
+    float finer;        // 0 in the mirror, 1 when the picture is twice as high, 2 for four times
 };
 
 constexpr sampler smooth(filter::linear, mip_filter::linear, address::clamp_to_edge);
 
 // Uses only the middle part of a picture that has another shape.
 inline float2 inside(float2 spot, float2 crop) { return 0.5 + (spot - 0.5) * crop; }
-
-// A place in the finished picture, found in the camera picture.
-inline float2 cameraSpot(float2 spot, constant Live &live) {
-    if (live.range.w > 0.5) { spot.x = 1 - spot.x; }
-    return inside(spot, live.crop);
-}
 
 // From the camera's brightness and two color numbers to linear Display P3.
 inline float3 cameraColor(texture2d<float> brightnessPlane, texture2d<float> colorPlane, float2 spot,
@@ -72,7 +68,7 @@ kernel void gather(texture2d<float> brightnessPlane [[texture(0)]],
     float part = 0;
     for (int i = 0; i < 4; i++) {
         float2 corner = float2(i % 2, i / 2) * 0.5 + 0.25;
-        float2 spot = cameraSpot((float2(pixel) + corner) / size, live);
+        float2 spot = inside((float2(pixel) + corner) / size, live.crop);
         color += cameraColor(brightnessPlane, colorPlane, spot, live) / 4;
         part += smoothstep(0.25, 0.75, mask.sample(smooth, spot).r) / 4;
     }
@@ -219,7 +215,7 @@ kernel void cutout(texture2d<float> brightnessPlane [[texture(0)]],
                    constant Live &live [[buffer(0)]],
                    uint2 pixel [[thread_position_in_grid]]) {
     float2 spot = (float2(pixel) + 0.5) / live.size;
-    float3 color = cameraColor(brightnessPlane, colorPlane, cameraSpot(spot, live), live);
+    float3 color = cameraColor(brightnessPlane, colorPlane, inside(spot, live.crop), live);
     float part = personPart(line.sample(smooth, spot), toEye(color) - 0.5, live);
 
     // What the pixel would be if there were no room in it.
@@ -231,8 +227,10 @@ kernel void cutout(texture2d<float> brightnessPlane [[texture(0)]],
     people.write(float4(color * part, part), pixel);
 }
 
-// How much person there is around a spot, very soft.
-inline float around(texture2d<float> people, float2 spot, float size) {
+// How much person there is around a spot, very soft. It reaches equally far in a picture with
+// more pixels.
+inline float around(texture2d<float> people, float2 spot, float size, constant Live &live) {
+    size += live.finer;
     float2 step = exp2(size) / float2(people.get_width(), people.get_height());
     float sum = 0;
     for (int y = -1; y <= 1; y++) {
@@ -255,7 +253,7 @@ kernel void compose(texture2d<float> people [[texture(0)]],
     float3 back = scene.sample(smooth, sceneSpot, level(0)).rgb;
 
     // The shadow falls a little down and to the side.
-    float shade = around(people, spot - float2(0.012, 0.02), 5);
+    float shade = around(people, spot - float2(0.012, 0.02), 5, live);
     back *= 1 - live.shadow * shade;
 
     // Take over part of the scene's brightness and only a hint of its tint: under a blue sky the
@@ -270,7 +268,7 @@ kernel void compose(texture2d<float> people [[texture(0)]],
     float3 color = person.rgb * mix(float3(1), change, live.match);
 
     // Near the edge the scene shines around the person.
-    float edge = person.a * saturate(1 - around(people, spot, 4)) * 2;
+    float edge = person.a * saturate(1 - around(people, spot, 4, live)) * 2;
     color += scene.sample(smooth, sceneSpot, level(6)).rgb * edge * live.rim;
 
     result.write(float4(color + back * (1 - person.a), 1), pixel);
@@ -279,12 +277,15 @@ kernel void compose(texture2d<float> people [[texture(0)]],
 // Makes the finished picture as small as the window. Four samples keep thin lines calm.
 kernel void show(texture2d<float> picture [[texture(0)]],
                  texture2d<float, access::write> screen [[texture(1)]],
+                 constant Live &live [[buffer(0)]],
                  uint2 pixel [[thread_position_in_grid]]) {
     float2 size = float2(screen.get_width(), screen.get_height());
     float3 color = 0;
     for (int i = 0; i < 4; i++) {
         float2 corner = float2(i % 2, i / 2) * 0.5 + 0.25;
-        color += picture.sample(smooth, (float2(pixel) + corner) / size, level(0)).rgb;
+        float2 spot = (float2(pixel) + corner) / size;
+        if (live.range.w > 0.5) { spot.x = 1 - spot.x; }
+        color += picture.sample(smooth, spot, level(0)).rgb;
     }
     screen.write(float4(color / 4, 1), pixel);
 }

@@ -5,6 +5,7 @@ public struct Choices: Equatable, Sendable {
     public var background = BackgroundChoice()
     public var shoot = Shooting()
     public var select = PhotoPicks()
+    public var reshoot = ReshootChoice()
     public var addons = AddonChoice()
     public var consent = ConsentAnswers()
 

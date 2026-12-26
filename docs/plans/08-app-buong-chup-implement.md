@@ -100,7 +100,8 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 - [x] Giành quyền Center Stage, tắt khi chụp.
 - [ ] Canh camera không ra hình: 2 giây thì mở lại, ba lần thì báo.
 - [x] Màn soi lật như gương; ảnh chụp lưu đúng chiều, lưu cả tấm gốc.
-- [ ] Tách nền bằng Vision, ghép nền bằng Core Image. Phần này nằm sau một khuôn chung để phần 2 thay bằng Metal 4.
+- [x] Tách nền bằng Vision, ghép cảnh bằng Metal 4, cho cả màn soi lẫn tấm ảnh. Ban đầu định ghép bằng Core Image rồi mới thay; bỏ bước đó vì khúc Metal 4 đã đo xong ở kế hoạch 10.
+- [x] Kho cảnh: ảnh trong thư mục `Scenes`, chưa có ảnh thì ba cảnh vẽ bằng code. Màn "Chọn nền" bày hình thu nhỏ, bấm cái nào màn lớn đổi liền cái đó.
 - [x] Khung nào trễ thì bỏ, không dồn lại.
 
 **Xong khi**: PO mở app trên Air M4 thấy mình trước nền mẫu, cửa sổ cài đặt hiện số hình mỗi giây.
@@ -140,7 +141,7 @@ Làm ngày 25/12, nằm ở khối `BoothServer`, hàng đợi trong `BoothStore
 - [x] Mã của lượt khách, buồng tự tạo; mã QR của nó nằm trên từng dải và hiện lớn ở màn cuối.
 - [x] Gửi tờ đã ghép đi in, mã lệnh in cất trên ổ cứng trước lần gửi đầu tiên.
 - [x] Mua thêm, trả ở quầy và quét mã; biết khi tiền về; không gọi được thì bước này nói rõ và phiên đi tiếp.
-- [ ] Chụp lại. **Chờ PO**: chưa chốt chạy trong buồng ra sao.
+- [x] Chụp lại: mua ở bước chọn ảnh, trả ở quầy hoặc quét mã; tiền về thì chụp đúng số tấm rồi tự về chọn ảnh (26/12).
 - [x] Giao ảnh và tờ in để đẩy lên cloud, ảnh là JPEG không kèm nơi chụp.
 - [x] Hàng đợi việc chưa gửi, gửi lại khi có mạng và sau khi mở lại app, không bao giờ in hai lần.
 - [x] Bài kiểm với máy chủ giả cho mọi mục ở trên, và một lần gọi qua đường mạng thật.

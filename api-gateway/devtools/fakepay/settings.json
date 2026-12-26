@@ -7,5 +7,14 @@
   "addonAutoPaySeconds": 8,
   "boothDevices": {
     "dev-booth-1": 1
+  },
+  "deviceNames": {},
+  "checklists": {
+    "opensAt": "09:00",
+    "closesAt": "21:00",
+    "closingMinutesBefore": 15,
+    "newDayAt": "04:00",
+    "printers": ["Máy in 1"],
+    "silent": []
   }
 }

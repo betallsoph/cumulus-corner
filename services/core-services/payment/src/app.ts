@@ -3,6 +3,7 @@ import { pino, type LoggerOptions } from "pino";
 import { askProviders } from "./ask.ts";
 import { Backup } from "./backup.ts";
 import { loadCatalog } from "./catalog.ts";
+import { Checklists } from "./checklists.ts";
 import type { Ctx } from "./context.ts";
 import { createPool, migrate } from "./db.ts";
 import { DeviceWatch } from "./devices.ts";
@@ -78,7 +79,7 @@ export async function createApp(options: AppOptions): Promise<App> {
   };
   const watch = new DeviceWatch(ctx);
   const backup = new Backup(settings, databaseUrl, clock, log);
-  const api = buildApi({ ctx, watch, backup, log });
+  const api = buildApi({ ctx, watch, backup, checklists: new Checklists(ctx), log });
   const webhooks = buildWebhooks(ctx, log);
   const loops = options.autoSweep === false ? [] : [
     startLoop(ctx, "sweeper", () => sweepOnce(ctx, watch)),

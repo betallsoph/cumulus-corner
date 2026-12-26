@@ -22,13 +22,19 @@ public struct Shooting: Equatable, Sendable {
     public private(set) var count = 0
     /// The last press gave no photo. It does not cost a pose.
     public private(set) var hasFailed = false
+    /// Photos the customers bought on top of the package.
+    public private(set) var extra = 0
+    /// Those of them that are not taken yet. They go first, before what is left of the package.
+    public private(set) var extraLeft = 0
 
     public init(poses: Int? = Shooting.samplePoses) {
         self.poses = poses
     }
 
     public var isBusy: Bool { phase != .ready }
-    public var canPress: Bool { !isBusy && count < poses ?? Self.mostPhotos }
+    /// The package and what was bought. `nil`: no number to show.
+    public var allowed: Int? { poses.map { $0 + extra } }
+    public var canPress: Bool { !isBusy && count < (poses ?? Self.mostPhotos) + extra }
 
     public mutating func press(countdown seconds: Int = Shooting.countdownSeconds) {
         guard canPress else { return }
@@ -46,7 +52,14 @@ public struct Shooting: Equatable, Sendable {
         guard phase == .taking else { return }
         phase = .ready
         hasFailed = !photoTaken
-        if photoTaken { count += 1 }
+        guard photoTaken else { return }
+        count += 1
+        if extraLeft > 0 { extraLeft -= 1 }
+    }
+
+    mutating func add(_ shots: Int) {
+        extra += shots
+        extraLeft += shots
     }
 
     /// The customer went somewhere else in the middle of a countdown.

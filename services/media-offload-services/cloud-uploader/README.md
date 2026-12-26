@@ -68,6 +68,8 @@ Biến môi trường ghi trong [`.env.example`](.env.example). Cài đặt củ
 
 `GET /healthz` trả về `{"ok": true, "waiting": 3}`: có ba lần chụp đã xong mà chưa lên cloud. Con số cứ tăng hoài là việc đẩy lên đã đứng; vì sao thì xem nhật ký.
 
+`GET /shop/outbox` nói kỹ hơn cho checklist mở cửa và đóng cửa của tiệm: cloud có trả lời không, còn mấy lần chụp chưa lên, buồng nào đã gửi xong lần gần nhất. Xem `shared-contracts/api/media.md`, mục 2.1.
+
 ## Mã nằm ở đâu
 
 | Tệp | Lo việc gì |

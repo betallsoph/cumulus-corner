@@ -17,14 +17,18 @@ public enum DigitalPhoto {
         ]
         guard let photo = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { throw SheetError.cannotRead }
+        return try jpeg(photo, quality: 0.92)
+    }
 
+    /// `quality` from 0 to 1.
+    public static func jpeg(_ photo: CGImage, quality: Double) throws -> Data {
         let copy = NSMutableData()
         guard
             let writer = CGImageDestinationCreateWithData(
                 copy, UTType.jpeg.identifier as CFString, 1, nil)
         else { throw SheetError.cannotDraw }
-        let quality = [kCGImageDestinationLossyCompressionQuality: 0.92]
-        CGImageDestinationAddImage(writer, photo, quality as CFDictionary)
+        let options = [kCGImageDestinationLossyCompressionQuality: quality]
+        CGImageDestinationAddImage(writer, photo, options as CFDictionary)
         guard CGImageDestinationFinalize(writer) else { throw SheetError.cannotDraw }
         return copy as Data
     }

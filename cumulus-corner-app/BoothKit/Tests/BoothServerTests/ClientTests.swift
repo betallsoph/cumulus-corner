@@ -73,12 +73,14 @@ struct ClientTests {
                 body: """
                     {"items":[
                       {"id":"extra_print","name":{"vi":"a","en":"b"},"priceVnd":16000,"maxPerOrder":4},
-                      {"id":"reshoot_1","name":{"vi":"a","en":"b"},"priceVnd":15000,"maxPerOrder":1,"shots":1},
+                      {"id":"reshoot_2","name":{"vi":"a","en":"b"},"priceVnd":17000,"maxPerOrder":1,"shots":2},
                       {"id":"new_item","name":{"vi":"a","en":"b"},"priceVnd":1,"maxPerOrder":1}]}
                     """))
         #expect(
             try await client.prices()
-                == AddonPrices(extraPrintVnd: 16_000, maxExtraPrints: 4, digitalVnd: nil))
+                == AddonPrices(
+                    extraPrintVnd: 16_000, maxExtraPrints: 4, digitalVnd: nil,
+                    reshoots: [Reshoot(id: "reshoot_2", priceVnd: 17_000, shots: 2)]))
         #expect(FakeGateway.calls(to: host).first?.path == "/api/payment/booth/catalog")
     }
 
@@ -109,6 +111,24 @@ struct ClientTests {
             calls[0].json == """
                 {"items":[{"id":"extra_print","quantity":2},{"id":"digital_upgrade","quantity":1}],\
                 "paymentMethod":"qr","sessionId":"ses_1"}
+                """)
+    }
+
+    /// Alone on its order, once, and for a visit the server knows. It takes nothing else.
+    @Test func morePhotosAreOrderedAlone() async throws {
+        let (client, host) = try FakeGateway.client(
+            .init(status: 201, body: #"{"id":"add_3","totalVnd":20000,"status":"awaiting_cash"}"#),
+            .no(409, "invalid_state"))
+        let wish = ExtrasWish(
+            reshoot: Reshoot(id: "reshoot_3", priceVnd: 20_000, shots: 3), payWay: .counter,
+            sessionID: "ses_1")
+        #expect(try await client.order(wish).status == .awaitingCash)
+        await #expect(throws: ServerError.refused("invalid_state")) {
+            try await client.order(wish)
+        }
+        #expect(
+            FakeGateway.calls(to: host).first?.json == """
+                {"items":[{"id":"reshoot_3","quantity":1}],"paymentMethod":"cash","sessionId":"ses_1"}
                 """)
     }
 

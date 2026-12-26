@@ -14,7 +14,9 @@ let package = Package(
             dependencies: [
                 .product(name: "BoothCamera", package: "BoothKit"),
                 .product(name: "BoothMatte", package: "BoothKit"),
+                .product(name: "BoothMirror", package: "BoothKit"),
                 .product(name: "BoothRender", package: "BoothKit"),
+                .product(name: "BoothScenes", package: "BoothKit"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)],
             // There is no app bundle, so the sentence macOS shows when it asks for the camera

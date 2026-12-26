@@ -44,6 +44,7 @@ struct PackageTests {
                 var id: String
                 var priceVnd: Int
                 var maxPerOrder: Int
+                var shots: Int?
             }
             var items: [Item]
         }
@@ -54,6 +55,9 @@ struct PackageTests {
             AddonPrices.sample
                 == AddonPrices(
                     extraPrintVnd: print.priceVnd, maxExtraPrints: print.maxPerOrder,
-                    digitalVnd: digital.priceVnd))
+                    digitalVnd: digital.priceVnd,
+                    reshoots: items.compactMap { item in
+                        item.shots.map { Reshoot(id: item.id, priceVnd: item.priceVnd, shots: $0) }
+                    }))
     }
 }

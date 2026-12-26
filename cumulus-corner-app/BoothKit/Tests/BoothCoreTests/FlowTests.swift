@@ -21,13 +21,13 @@ struct FlowTests {
         for digit in 1...6 { flow.choices.ticket.type(digit) }
         flow.goForward()
         flow.choices.frame.layoutID = "strip"
-        flow.choices.background.tile = 1
+        flow.choices.background.sceneID = "lake.jpg"
         flow.choices.shoot.press(countdown: 0)
         flow.choices.shoot.finish(photoTaken: true)
         flow.choices.select.toggle(3, limit: 4)
         flow.choices.addons.changeExtraPrints(by: 2)
         flow.choices.addons.wantsDigital = true
-        flow.choices.addons.payWay = .qr
+        flow.choices.addons.payment.way = .qr
         flow.choices.consent.allowsTv = true
         flow.choices.consent.allowsMosaic = false
         flow.jump(to: .done)
@@ -36,13 +36,24 @@ struct FlowTests {
         #expect(flow.step == .ticket)
         #expect(flow.choices.ticket.digits.isEmpty)
         #expect(flow.choices.frame.layoutID == nil)
-        #expect(flow.choices.background.tile == nil)
+        #expect(flow.choices.background.sceneID == nil)
         #expect(flow.choices.shoot.count == 0)
         #expect(flow.choices.select.numbers.isEmpty)
         #expect(flow.choices.addons.totalVnd == 0)
-        #expect(flow.choices.addons.payWay == nil)
+        #expect(flow.choices.addons.payment.way == nil)
         #expect(flow.choices.consent.allowsTv == nil)
         #expect(flow.choices.consent.allowsMosaic == nil)
+    }
+
+    @Test func theBoothsOwnBackdropStaysUntilASceneIsChosen() {
+        let flow = FlowModel()
+        flow.scenes = [BackgroundScene(id: "lake.jpg", vi: "Hồ", en: "Lake")]
+        #expect(flow.scene == nil)
+        flow.choices.background.sceneID = "lake.jpg"
+        #expect(flow.scene?.en == "Lake")
+        // The picture was taken out of the folder.
+        flow.scenes = []
+        #expect(flow.scene == nil)
     }
 
     @Test func aJourneyWithoutSomeStepsMovesPastThem() {

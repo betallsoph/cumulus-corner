@@ -65,6 +65,9 @@ cumulus-corner-app/
 │   │   │   ├── Shared/                phần chung mọi shader đều dùng
 │   │   │   ├── Effects/               hiệu ứng đã duyệt, mỗi cái một thư mục
 │   │   │   └── Looks/                 bộ màu: nhiều hiệu ứng nối nhau (sau)
+│   │   ├── BoothMatte/                tách người khỏi hình, bản thật và bản giả
+│   │   ├── BoothMirror/               nối camera, tách người, vẽ hình: màn soi và tấm ảnh
+│   │   ├── BoothScenes/               kho cảnh nền khách chọn
 │   │   ├── BoothCamera/               camera thật (của Mac hay iPhone) và camera giả
 │   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung, vẽ mã QR
 │   │   ├── BoothStore/                tệp của từng lượt và hàng đợi của lượt đó; lưu phiên (sau)
@@ -91,9 +94,11 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, mạng, Metal. Hình sống được đưa vào từ ngoài |
 | `BoothRender` | không gọi ai | giao diện, phiên chụp |
 | `BoothMatte` | không gọi ai | giao diện, camera, vẽ hình. Chỉ nhận hình vô, trả người ra |
+| `BoothMirror` | `BoothCamera`, `BoothMatte`, `BoothRender` | giao diện, phiên chụp, tệp |
+| `BoothScenes` | `BoothCore` | giao diện, Metal |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` sau này thêm `BoothRender` | gọi lẫn nhau |
 | App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
-| `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte` | app buồng |
+| `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte`, `BoothMirror`, `BoothScenes` | app buồng |
 
 Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai bản đứng sau cùng một cửa. Chỉ có tệp mở app được chọn bản nào.
 
@@ -109,7 +114,8 @@ Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai
 | Đổi màu, phông, kiểu nút cho cả app | `BoothDesign/` |
 | Thử một hiệu ứng mới | `ShaderLab/Drafts/<Tên>/` |
 | Đưa hiệu ứng đã ưng vào buồng | dời thư mục đó qua `BoothRender/Effects/` |
-| Thêm khung ảnh, nền, gói, giá | tệp dữ liệu trong `shared-contracts/`, không đụng code |
+| Thêm khung ảnh, gói, giá | tệp dữ liệu trong `shared-contracts/`, không đụng code |
+| Thêm cảnh nền | bỏ ảnh vào thư mục `Scenes` trên máy buồng, không đụng code |
 | Đổi luật thời gian, số kiểu | `BoothCore/` |
 | Sửa một lần gọi máy chủ của tiệm | `BoothServer/`, mỗi hợp đồng một tệp |
 | Đổi lúc nào gửi, lúc nào gửi lại | `Shop/Sender.swift` trong app |
@@ -169,7 +175,7 @@ Mở bằng Terminal (`swift run ShaderLab`) hoặc mở riêng `ShaderLab/Packa
 |---|---|
 | Nối hiệu ứng vào màn soi của buồng | Cần camera; PO coi ShaderLab trước đã |
 | Bộ màu (nối nhiều hiệu ứng), công tắc | Làm khi có hiệu ứng đầu tiên được duyệt |
-| Tách nền bằng AI trong Metal 4 | Phần riêng (docx 5.9) |
+| Mô hình tách nền chạy trong chuỗi lệnh Metal 4 | Phần riêng (docx 5.9). Từ 26/12 buồng tách nền bằng Vision, ghép cảnh bằng Metal 4 |
 | Danh sách thay đổi của từng bản | Làm cùng booth-agent, lúc bắt đầu đưa bản xuống buồng |
 
 ## 10. Để sống được mười năm

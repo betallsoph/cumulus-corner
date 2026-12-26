@@ -4,16 +4,17 @@ import type {
   BoothLock,
   CashEntry,
   Catalog,
+  ChecklistsToday,
   DeviceStatus,
-  DiscrepancyAlert,
   Shift,
   ShiftState,
+  StaffAlert,
   StaffOrder,
   StaffStatus,
   UnmatchedPayment,
 } from "../api/types.ts";
 import { now, syncServerTime } from "../clock.ts";
-import { pollWhileDisconnectedSec, reconnectBackoffSec } from "../config.ts";
+import { checklistsRefreshSec, pollWhileDisconnectedSec, reconnectBackoffSec } from "../config.ts";
 import { trackReloads, upsert } from "./reloads.ts";
 
 export interface BoardSnapshot {
@@ -31,12 +32,14 @@ export interface BoardSnapshot {
   mock: boolean;
   shiftState: ShiftState;
   shiftsToday: Shift[];
-  alertsToday: DiscrepancyAlert[];
+  alertsToday: StaffAlert[];
   addons: AddonOrder[];
   cashEntries: CashEntry[];
   unmatchedPayments: UnmatchedPayment[];
   /** Last lock heard per booth; the ones already over are filtered out when shown. */
   boothLocks: BoothLock[];
+  /** When the opening and closing lists of today are due, and whether they are done. */
+  checklists: ChecklistsToday | null;
 }
 
 type RefreshResult = "ok" | "unauthorized" | "failed";
@@ -69,11 +72,12 @@ export function createBoard(): Board {
   let mock = $state(!staffApiBase());
   let shiftState = $state<ShiftState>(emptyShiftState());
   let shiftsToday = $state<Shift[]>([]);
-  let alertsToday = $state<DiscrepancyAlert[]>([]);
+  let alertsToday = $state<StaffAlert[]>([]);
   let addons = $state<AddonOrder[]>([]);
   let cashEntries = $state<CashEntry[]>([]);
   let unmatchedPayments = $state<UnmatchedPayment[]>([]);
   let boothLocks = $state<BoothLock[]>([]);
+  let checklists = $state<ChecklistsToday | null>(null);
 
   let apiRef: Awaited<ReturnType<typeof loadStaffApi>> | null = null;
   let connectedRef = false;
@@ -107,8 +111,9 @@ export function createBoard(): Board {
             api.listAlerts(),
             api.listAddons(),
             api.listUnmatchedPayments(),
+            api.getChecklists(),
           ]),
-        ([st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons, dayUnmatched]) => {
+        ([st, cat, ords, devs, shift, dayShifts, dayAlerts, dayAddons, dayUnmatched, lists]) => {
           syncServerTime(st.serverTime);
           status = st;
           catalog = cat;
@@ -119,6 +124,7 @@ export function createBoard(): Board {
           alertsToday = dayAlerts;
           addons = dayAddons;
           unmatchedPayments = dayUnmatched;
+          checklists = lists;
         },
       );
       stale = false;
@@ -218,6 +224,10 @@ export function createBoard(): Board {
                 lock,
               ];
             }),
+          onChecklists: (today) =>
+            applyEvent(() => {
+              checklists = today;
+            }),
           onConnect: () => {
             connectedRef = true;
             connected = true;
@@ -239,11 +249,22 @@ export function createBoard(): Board {
     const pollTimer = setInterval(() => {
       if (!loading && !unauthorized && (!connectedRef || stale)) void refreshAll();
     }, pollWhileDisconnectedSec * 1000);
+    // No event says that a new day has begun.
+    const dayTimer = setInterval(() => {
+      if (loading || unauthorized || !connected) return;
+      void apiRef?.getChecklists().then(
+        (today) => {
+          checklists = today;
+        },
+        () => {},
+      );
+    }, checklistsRefreshSec * 1000);
 
     return () => {
       dead = true;
       unsub?.();
       clearInterval(pollTimer);
+      clearInterval(dayTimer);
       clearTimeout(retryTimer);
     };
   };
@@ -299,6 +320,9 @@ export function createBoard(): Board {
     },
     get boothLocks() {
       return boothLocks;
+    },
+    get checklists() {
+      return checklists;
     },
     addOrder(order) {
       // An event may already have brought a newer state of it.

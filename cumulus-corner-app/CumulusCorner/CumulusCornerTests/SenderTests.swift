@@ -211,6 +211,25 @@ struct SenderTests {
         #expect(folder.waiting(OrderItem.self).isEmpty)
     }
 
+    /// There is nothing to print or to open: the booth only has to hear about the money.
+    @Test func anOrderForMorePhotosSurvivesARestart() async throws {
+        defer { clean() }
+        let (folder, _, _) = try await makeVisit()
+        let order = OrderItem(
+            id: UUID().uuidString.lowercased(), orderID: "add_1", extraPrints: 0,
+            hasDigital: false, shots: 3, sessionID: "ses_1", createdAt: .now)
+        try makeSender().follow(order, in: folder)
+
+        shop.orders["add_1"] = .paid
+        let second = makeSender()
+        var shots: [Int?] = []
+        second.orderChanged = { order, _ in shots.append(order.shots) }
+        #expect(await second.followOrders())
+        #expect(await second.sendPrints())
+        #expect(shots == [3] && second.orders.isEmpty && shop.printed.isEmpty)
+        #expect(folder.finished(OrderItem.self).map(\.shots) == [3])
+    }
+
     /// The app stops after the extra print was sent but before the order was put away.
     @Test func aPaidOrderIsNotPrintedAgainAfterACrash() async throws {
         defer { clean() }
@@ -289,7 +308,7 @@ struct SenderTests {
         shop.orders = ["cancelled": .cancelled, "old": .awaitingCash, "young": .awaitingCash]
         let sender = makeSender()
         var heard: [String: ExtrasOrder.Status] = [:]
-        sender.orderChanged = { heard[$0] = $1 }
+        sender.orderChanged = { heard[$0.orderID] = $1 }
         #expect(await sender.followOrders())
         #expect(sender.orders.map(\.item.orderID) == ["young"])
         #expect(heard == ["cancelled": .cancelled, "unknown": .cancelled, "old": .awaitingCash])

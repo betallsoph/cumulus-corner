@@ -43,6 +43,8 @@ type alertRecord struct {
 	note              *string
 	recipients        []string
 	createdAt         time.Time
+	// skip is the whole alert when it is about a skipped checklist item instead.
+	skip map[string]any
 }
 
 func (s *Store) shopDay(at time.Time) string {
@@ -348,6 +350,9 @@ func cashEntryToJSON(e cashEntry) map[string]any {
 }
 
 func alertToJSON(a *alertRecord) map[string]any {
+	if a.skip != nil {
+		return a.skip
+	}
 	var note any
 	if a.note != nil {
 		note = *a.note

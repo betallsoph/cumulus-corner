@@ -40,9 +40,11 @@ type Store struct {
 	settings Settings
 	shifts   []*shiftRecord
 	alerts   []*alertRecord
-	addons   map[string]*addonRecord
-	sessions map[string]*sessionRecord
-	guards   map[string]*boothGuard
+	// checklists holds one run per list and day, e.g. "opening 2026-12-26".
+	checklists map[string]*checklistRun
+	addons     map[string]*addonRecord
+	sessions   map[string]*sessionRecord
+	guards     map[string]*boothGuard
 	// repeatOrders maps an order with a used ticket to the order that took its discount last.
 	repeatOrders map[string]string
 }
@@ -112,6 +114,7 @@ func NewStore(shopCode string, autoPaySec int, settingsFile string) (*Store, err
 		sessions:       make(map[string]*sessionRecord),
 		guards:         make(map[string]*boothGuard),
 		repeatOrders:   make(map[string]string),
+		checklists:     make(map[string]*checklistRun),
 	}
 	return s, nil
 }

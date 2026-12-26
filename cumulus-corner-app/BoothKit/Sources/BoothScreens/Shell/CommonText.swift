@@ -15,6 +15,39 @@ public enum CommonText {
         "\(package), \(people) " + language.pick("người", people == 1 ? "person" : "people")
     }
 
+    static func cameraProblem(_ language: Language) -> String {
+        language.pick("Camera đang bị ngắt, đang mở lại", "The camera was lost. Starting it again")
+    }
+
+    static func total(_ language: Language) -> String { language.pick("Tổng cộng", "Total") }
+    static func payAtCounter(_ language: Language) -> String {
+        language.pick("Trả ở quầy", "Pay at the counter")
+    }
+    static func payByQr(_ language: Language) -> String {
+        language.pick("Quét mã QR", "Scan a QR code")
+    }
+    static func bigQr(_ language: Language) -> String {
+        language.pick("Mã QR trả tiền", "The QR code to pay")
+    }
+    static func order(_ language: Language) -> String { language.pick("Đặt mua", "Order") }
+    static func ordering(_ language: Language) -> String {
+        language.pick("Đang đặt mua", "Placing your order")
+    }
+    static func changeOrder(_ language: Language) -> String {
+        language.pick("Đổi ý, chọn lại", "Change my order")
+    }
+    static func orderEnded(_ language: Language) -> String {
+        language.pick(
+            "Đơn vừa rồi đã hủy hoặc hết giờ chờ. Bạn đặt lại được.",
+            "That order was cancelled or ran out of time. You can order again.")
+    }
+    static func transferNote(_ text: String, _ language: Language) -> String {
+        language.pick("Nội dung chuyển khoản: ", "Transfer note: ") + text
+    }
+    static func paid(_ language: Language) -> String {
+        language.pick("Đã nhận tiền. Cảm ơn bạn!", "Payment received. Thank you!")
+    }
+
     static let undecided = "Chưa chốt"
     static let later = "Làm sau"
     static let tryOut = "Chạy thử"

@@ -3,6 +3,7 @@
   import { loadStaffApi } from "../api/index.ts";
   import type {
     AddonOrder,
+    ChecklistKind,
     DeviceStatus,
     Handover,
     StaffOrder,
@@ -23,6 +24,8 @@
   import { createBoard } from "../state/board.svelte.ts";
   import { createPrintBoard } from "../state/print.svelte.ts";
   import AlertBanner from "../components/AlertBanner.svelte";
+  import ChecklistBar from "../components/ChecklistBar.svelte";
+  import ChecklistDialog from "../components/ChecklistDialog.svelte";
   import CloseShiftDialog from "../components/CloseShiftDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import DeviceColumn from "../components/DeviceColumn.svelte";
@@ -86,6 +89,7 @@
   /** The hand-sold transfer whose QR code is on screen. */
   let transferId = $state<string | null>(null);
   let handover = $state<Handover | null>(null);
+  let checklistOpen = $state<ChecklistKind | null>(null);
   let openShiftDlg = $state(false);
   let closeShiftDlg = $state(false);
   let paperPrinter = $state<PrinterStatus | null>(null);
@@ -180,6 +184,7 @@
         transferId = null;
         handover = null;
         resetDevice = null;
+        checklistOpen = null;
         openShiftDlg = false;
         closeShiftDlg = false;
         paperPrinter = null;
@@ -233,6 +238,14 @@
           closeShiftDlg = true;
         }}
       />
+      {#if board.checklists}
+        <ChecklistBar
+          today={board.checklists}
+          onOpen={(kind) => {
+            checklistOpen = kind;
+          }}
+        />
+      {/if}
       <div class="staff-columns">
       <NeedsActionColumn
         orders={board.orders}
@@ -322,6 +335,29 @@
 
       <TodaysShifts shifts={board.shiftsToday} />
     </div>
+
+    <!-- First of the dialogs, so the shift and paper dialogs it opens lie on top of it. -->
+    {#key checklistOpen}
+      {#if checklistOpen}
+        <ChecklistDialog
+          kind={checklistOpen}
+          changes={[board.checklists, board.shiftState]}
+          printers={print.printers}
+          onOpenShift={() => {
+            openShiftDlg = true;
+          }}
+          onCloseShift={() => {
+            closeShiftDlg = true;
+          }}
+          onPaperLoaded={(printer) => {
+            paperPrinter = printer;
+          }}
+          onClose={() => {
+            checklistOpen = null;
+          }}
+        />
+      {/if}
+    {/key}
 
     {#key transferId}
       {#if transferOrder}

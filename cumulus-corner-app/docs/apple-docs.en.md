@@ -39,6 +39,10 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | [Apple's own edge filter](https://developer.apple.com/documentation/metalperformanceshaders/mpsimageguidedfilter) | whether it fits into the Metal 4 command chain | 26/12/2026 |
 | [The core of Metal 4](https://developer.apple.com/documentation/metal/understanding-the-metal-4-core-api) | many steps in one go | 26/12/2026 |
 | [What each GPU can do](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf) | which kinds of pictures can be read and written | 26/12/2026, version of 23/10/2026 |
+| [Core Video's read-only picture](https://developer.apple.com/documentation/corevideo/cvreadonlypixelbuffer) and [Vision's answer](https://developer.apple.com/documentation/vision/pixelbufferobservation) | how long a mask can be kept | 26/12/2026 |
+| [Core Image drawing into picture memory](https://developer.apple.com/documentation/coreimage/cicontext) and [the way that does not wait](https://developer.apple.com/documentation/coreimage/cirenderdestination) | turning a photo into the camera's color format | 26/12/2026 |
+| [The color format written on a camera picture](https://developer.apple.com/documentation/corevideo/image-buffer-ycbcr-matrix-constants) | which color standard a picture follows | 26/12/2026 |
+| [The pixels of a drawing layer](https://developer.apple.com/documentation/quartzcore/cametallayer/drawablesize) | how sharp the mirror is | 26/12/2026 |
 
 ## True at the time of reading
 
@@ -57,6 +61,11 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 - **The built-in edge filter** (`MPSImageGuidedFilter`) only takes the older Metal command buffer, so this step is our own, in `Live.metal`.
 - **An argument table of Metal 4** is read at the moment a command is written, so one table serves many steps in a row. When a step reads what the one before it wrote, we must place the barrier ourselves.
 - **32-bit pictures** can be read and written on every M chip, but smooth reading is not certain on M1 and M2, so we only read single pixels.
+
+- **One `CIContext` works for many threads**, and Apple says not to make many. The app has one, to turn a photo into the camera's own color format. The page does not say whether it follows the format written on the picture, so `CameraPictureTests` checks it with red and blue.
+- **The pixels of a drawing layer** are its size times the scale of the screen. The app lays everything out at one size and then enlarges it to fit the window, so that enlargement has to be multiplied in, or the mirror is blurred.
+- **The fast level of the new request (`GeneratePersonSegmentationRequest`) returns random numbers on GitHub's virtual Mac**, for every picture, on the GPU and on the CPU. The balanced and accurate levels, the two the booth uses, are right, and so is the fast level of the old `VNGeneratePersonSegmentationRequest`. That virtual Mac has no Neural Engine. On a MacBook Air M4 the fast level passes the test. Printed and looked at on 26/12/2026; no page says so.
+- **Vision on macOS 27.3 sometimes crashes by itself** when two requests for people start at the same moment. No page says so; it showed when the tests ran over and over. The app lets these requests take turns, see `Turns.swift`. Try again on a new macOS.
 
 - **A plain `http` address in the shop** needs the key `NSAllowsLocalNetworking`: since macOS 14 the system also blocks numbers like `192.168.1.10` without it. Addresses on the internet still need `https`. Xcode has no build setting for this key, so it is in `CumulusCorner-Info.plist`; everything else is still generated.
 - **macOS 15 and later ask once** before an app reaches other machines in the local network. A call made before the answer can fail, so the app simply tries again. Calls to the same Mac are not asked about.
