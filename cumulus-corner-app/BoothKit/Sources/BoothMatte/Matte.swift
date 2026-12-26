@@ -12,20 +12,4 @@ public protocol Matte: Sendable {
 public struct MatteMask: @unchecked Sendable {
     /// Only read from here on.
     public let pixelBuffer: CVPixelBuffer
-
-    struct NoMemory: Error {}
-
-    /// Memory of its own that the GPU can read, not filled yet.
-    static func buffer(width: Int, height: Int) throws -> CVPixelBuffer {
-        var created: CVPixelBuffer?
-        let options =
-            [
-                kCVPixelBufferIOSurfacePropertiesKey: [String: Any](),
-                kCVPixelBufferMetalCompatibilityKey: true,
-            ] as CFDictionary
-        CVPixelBufferCreate(
-            nil, width, height, kCVPixelFormatType_OneComponent8, options, &created)
-        guard let buffer = created else { throw NoMemory() }
-        return buffer
-    }
 }

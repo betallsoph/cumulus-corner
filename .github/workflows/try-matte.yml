@@ -1,5 +1,5 @@
-# For one question only, removed right after: what does Vision's mask of an empty picture hold,
-# and when? Fourth try: the numbers themselves, without the code of the booth in between.
+# For one question only, removed right after: does a mask stay as it was while
+# others follow, without copying it?
 name: try matte
 on:
   push:
@@ -17,109 +17,20 @@ jobs:
       - run: |
           xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
-          cat > Tests/BoothMatteTests/Probe.swift <<'SWIFT'
-          import CoreML
-          import CoreVideo
-          import Foundation
-          import Testing
-          import Vision
-
-          struct Probe {
-              func picture(_ width: Int, _ height: Int, flat: Bool) -> CVPixelBuffer {
-                  var made: CVPixelBuffer?
-                  CVPixelBufferCreate(
-                      nil, width, height, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-                      [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &made)
-                  let buffer = made!
-                  CVPixelBufferLockBaseAddress(buffer, [])
-                  for plane in 0..<2 {
-                      let base = CVPixelBufferGetBaseAddressOfPlane(buffer, plane)!
-                      let row = CVPixelBufferGetBytesPerRowOfPlane(buffer, plane)
-                      let height = CVPixelBufferGetHeightOfPlane(buffer, plane)
-                      memset(base, 128, row * height)
-                      if !flat, plane == 0 {
-                          for y in 0..<height {
-                              for x in 0..<width {
-                                  (base + y * row + x).storeBytes(
-                                      of: UInt8(40 + (x * 90 / width) + (y * 60 / height)), as: UInt8.self)
-                              }
-                          }
-                      }
-                  }
-                  CVPixelBufferUnlockBaseAddress(buffer, [])
-                  return buffer
-              }
-
-              func numbers(_ buffer: CVPixelBuffer) -> String {
-                  CVPixelBufferLockBaseAddress(buffer, .readOnly)
-                  defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-                  let base = CVPixelBufferGetBaseAddress(buffer)!
-                  let (w, h) = (CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer))
-                  var (low, high, sum, white) = (255, 0, 0, 0)
-                  for y in 0..<h {
-                      for v in UnsafeRawBufferPointer(
-                          start: base + y * CVPixelBufferGetBytesPerRow(buffer), count: w)
-                      {
-                          low = min(low, Int(v)); high = max(high, Int(v)); sum += Int(v)
-                          if v >= 128 { white += 1 }
-                      }
-                  }
-                  return "\(w)x\(h) low \(low) high \(high) mean \(sum / (w * h)) white \(white * 1000 / (w * h))/1000"
-              }
-
-              func request(_ level: GeneratePersonSegmentationRequest.QualityLevel, cpu: Bool)
-                  -> GeneratePersonSegmentationRequest
-              {
-                  let request = GeneratePersonSegmentationRequest()
-                  request.qualityLevel = level
-                  request.outputPixelFormatType = kCVPixelFormatType_OneComponent8
-                  if cpu {
-                      for device in MLComputeDevice.allComputeDevices {
-                          if case .cpu = device { request.setComputeDevice(device, for: .main) }
-                      }
-                  }
-                  return request
-              }
-
-              @Test func probe() async throws {
-                  print("PROBE devices", MLComputeDevice.allComputeDevices)
-                  for (name, image) in [
-                      ("flat 640", picture(640, 360, flat: true)),
-                      ("shaded 640", picture(640, 360, flat: false)),
-                      ("shaded 1920", picture(1920, 1080, flat: false)),
-                  ] {
-                      for cpu in [false, true] {
-                          for level in [GeneratePersonSegmentationRequest.QualityLevel.fast, .balanced, .fast] {
-                              let request = request(level, cpu: cpu)
-                              for n in 1...3 {
-                                  let answer = try await request.perform(on: image)
-                                  let now = answer.pixelBuffer.withUnsafeBuffer { numbers($0) }
-                                  try await Task.sleep(for: .milliseconds(150))
-                                  let later = answer.pixelBuffer.withUnsafeBuffer { numbers($0) }
-                                  print("PROBE", name, cpu ? "cpu" : "any", level, n, "now", now, "| later", later == now ? "same" : later)
-                                  withExtendedLifetime(answer) {}
-                              }
-                          }
-                      }
-                  }
-                  for quality in [VNGeneratePersonSegmentationRequest.QualityLevel.fast, .balanced] {
-                      let old = VNGeneratePersonSegmentationRequest()
-                      old.qualityLevel = quality
-                      old.outputPixelFormat = kCVPixelFormatType_OneComponent8
-                      for n in 1...3 {
-                          let image = picture(640, 360, flat: true)
-                          try VNImageRequestHandler(cvPixelBuffer: image).perform([old])
-                          if let mask = old.results?.first?.pixelBuffer {
-                              print("PROBE old way", quality.rawValue, n, numbers(mask))
-                          }
-                      }
-                  }
-              }
-          }
-          SWIFT
       - run: swift build --build-tests 2>&1 | grep -E "error:|Build" | tail -15
       - run: |
-          for i in 1 2 3; do
-            swift test --skip-build --filter 'Probe' 2>&1 | grep -aE 'PROBE|✘|signal' || true
-            echo "RESULT: ---- $i"
+          # Do the masks of these pictures differ at all? Otherwise the test could not see a mix-up.
+          sed -i '' 's|#expect(try numbers(first) == before)|&\
+          let other = try await matte.mask(of: picture(gray: 235)); let same = try numbers(other) == before; print("PROBE", level, "other picture, same mask:", same)|' \
+            Tests/BoothMatteTests/MatteTests.swift
+          swift test --filter 'MatteTests\.' 2>&1 | grep -aE 'PROBE|error:|✘|signal|Test run' || true
+          git checkout Tests && swift build --build-tests 2>&1 | grep -E 'error:|Build'
+      - run: |
+          crashed=0; failed=0
+          for i in $(seq 40); do
+            swift test --skip-build --filter 'MatteTests\.|TurnsTests' > /tmp/run.log 2>&1 || {
+              if grep -aq 'unexpected signal' /tmp/run.log; then crashed=$((crashed + 1)); else failed=$((failed + 1)); fi
+              grep -aoE 'unexpected signal.*|✘.*recorded.*' /tmp/run.log | head -4
+            }
           done
+          echo "RESULT: of 40, $crashed crashed and $failed failed"

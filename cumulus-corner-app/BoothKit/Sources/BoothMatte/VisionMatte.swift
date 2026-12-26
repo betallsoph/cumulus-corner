@@ -24,33 +24,9 @@ public final class VisionMatte: Matte {
     public func mask(of picture: CVPixelBuffer) async throws -> MatteMask {
         await Self.turns.take()
         defer { Self.turns.giveBack() }
-        let answer = try await request.perform(on: picture)
-        // The memory of the mask belongs to the answer, not to the buffer. Swift lets go of an
-        // answer right after its last use, so without this others already write into it.
-        return try withExtendedLifetime(answer) {
-            try answer.pixelBuffer.withUnsafeBuffer { MatteMask(pixelBuffer: try Self.copy($0)) }
+        return try await request.perform(on: picture).pixelBuffer.withUnsafeBuffer {
+            MatteMask(pixelBuffer: $0)
         }
-    }
-
-    /// In memory of its own, because the GPU reads it long after the answer is gone.
-    private static func copy(_ mask: CVPixelBuffer) throws -> CVPixelBuffer {
-        let (width, height) = (CVPixelBufferGetWidth(mask), CVPixelBufferGetHeight(mask))
-        let copy = try MatteMask.buffer(width: width, height: height)
-        CVPixelBufferLockBaseAddress(mask, .readOnly)
-        CVPixelBufferLockBaseAddress(copy, [])
-        defer {
-            CVPixelBufferUnlockBaseAddress(copy, [])
-            CVPixelBufferUnlockBaseAddress(mask, .readOnly)
-        }
-        guard let from = CVPixelBufferGetBaseAddress(mask),
-            let to = CVPixelBufferGetBaseAddress(copy)
-        else { throw MatteMask.NoMemory() }
-        for y in 0..<height {
-            memcpy(
-                to + y * CVPixelBufferGetBytesPerRow(copy),
-                from + y * CVPixelBufferGetBytesPerRow(mask), width)
-        }
-        return copy
     }
 
     /// Shared by the whole app: on macOS 27.3 Vision itself sometimes crashes when two of these
