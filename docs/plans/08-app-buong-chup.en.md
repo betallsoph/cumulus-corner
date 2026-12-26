@@ -35,7 +35,7 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 - **Decided** (PO, 25/12): **1 more shot for 15,000đ** or **3 more shots for 20,000đ**, the same for every package, **once per session**.
 - **Decided** (PO, 25/12): for a whole new round the customer buys a new ticket on the door iPad, and gets 20% off with the old ticket code (plan 02, screen 2).
 - **Decided** (PO, 23/12): photo direction follows the habit of photo booths: the screen is a mirror, prints have the true direction.
-- **Decided** (PO, 26/12): **every step has its own clock**, as in traditional photo booths. When the time for choosing photos is up the customers get **1 more minute, once**, and then the machine fills the empty places and prints. If no photo was taken, the machine takes them.
+- **Decided** (PO, 26/12): **every step has its own clock**, as in traditional photo booths. When the time for choosing photos is up the customers get **1 more minute, once**, and then the machine fills the empty places and prints.
 - **Decided** (8.4): photos in the package print at once, only extras wait for payment.
 - **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
 - **Decided** (13.7): no emoji or icons. Customer pages follow the look of the ticket page.

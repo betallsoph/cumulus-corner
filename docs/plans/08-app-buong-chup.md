@@ -35,7 +35,7 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 - **Đã chốt** (PO, 25/12): chụp thêm **1 tấm giá 15.000đ** hoặc **3 tấm giá 20.000đ**, gói nào cũng vậy, **mỗi phiên một lần**.
 - **Đã chốt** (PO, 25/12): muốn chụp lại nguyên lượt thì ra iPad ở cửa mua vé mới, nhập mã vé cũ là được giảm 20% (kế hoạch 02, màn 2).
 - **Đã chốt** (PO, 23/12): chiều ảnh theo thói quen của tiệm chụp: màn soi như gương, ảnh in đúng chiều thật.
-- **Đã chốt** (PO, 26/12): **mỗi bước một đồng hồ riêng**, như buồng chụp truyền thống. Hết giờ chọn ảnh thì khách được **thêm 1 phút, một lần**, hết phút đó máy tự điền ảnh vào ô trống rồi in. Chưa chụp tấm nào thì máy tự chụp.
+- **Đã chốt** (PO, 26/12): **mỗi bước một đồng hồ riêng**, như buồng chụp truyền thống. Hết giờ chọn ảnh thì khách được **thêm 1 phút, một lần**, hết phút đó máy tự điền ảnh vào ô trống rồi in.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
 - **Đã chốt** (13.7): không dùng emoji hay biểu tượng. Giao diện các trang của khách theo trang mua vé.

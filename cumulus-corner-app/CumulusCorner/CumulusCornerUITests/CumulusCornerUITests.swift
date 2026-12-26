@@ -79,30 +79,6 @@ struct CumulusCornerUITests {
         #expect(!next.isEnabled)
     }
 
-    /// Nobody presses anything after the ticket. The clock runs 20 times as fast.
-    @Test func anEmptyBoothFinishesTheVisitByItself() {
-        app.terminate()
-        app.launchArguments += ["-clockSpeed", "20"]
-        app.launch()
-        let title = app.staticTexts["title"]
-        #expect(title.waitForExistence(timeout: 10))
-        for digit in 1...6 { app.buttons["key-\(digit)"].click() }
-        app.buttons["next"].click()
-        #expect(app.staticTexts["time-left"].waitForExistence(timeout: 5))
-        let titles = [
-            "Chọn nền", "Chụp ảnh", "Chọn ảnh",
-            "Vui lòng ra quầy thanh toán để nhận ảnh và quà tặng", "Nhập mã vé",
-        ]
-        for (index, expected) in titles.enumerated() {
-            let reached = NSPredicate(format: "identifier == 'title' AND value == %@", expected)
-            #expect(
-                app.staticTexts.matching(reached).firstMatch.waitForExistence(timeout: 40),
-                "never reached \(expected)")
-            keepPictures("clock-\(index + 1)")
-        }
-        #expect(!app.staticTexts["time-left"].exists)
-    }
-
     nonisolated private static let hasMetal4 =
         MTLCreateSystemDefaultDevice()?.supportsFamily(.metal4) == true
 
