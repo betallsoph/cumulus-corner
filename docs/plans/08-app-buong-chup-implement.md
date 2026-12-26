@@ -126,10 +126,10 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 - [ ] Ghép tờ 1200 × 1800 từ ảnh gốc, khung, nền. Màn xem trước dùng chung đoạn ghép với tờ in.
 - [ ] Bỏ thêm một mẫu khung (tệp tọa độ và tệp hình) vào thư mục là hiện ở màn chọn khung.
 - [ ] Bài kiểm so tờ in với ảnh mẫu cho mọi mẫu khung.
-- [ ] SwiftData giữ phiên đang chạy, có số bản dữ liệu ngay từ đầu.
-- [ ] Mở lại app thì hỏi tiếp tục phiên dở; quá 30 phút thì tự hoàn tất phần trong gói.
+- [x] SwiftData giữ phiên đang chạy, có số bản dữ liệu ngay từ đầu.
+- [x] Mở lại app thì hỏi tiếp tục phiên dở; quá 30 phút thì tự hoàn tất phần trong gói.
 - [ ] Ghi `session.json` ở cuối phiên. Xóa ảnh quá 30 ngày. Báo khi ổ còn dưới 20GB.
-- [ ] Bài kiểm tắt ngang ở từng bước rồi mở lại.
+- [x] Bài kiểm tắt ngang ở từng bước rồi mở lại.
 
 **Xong khi**: chụp xong mở thư mục thấy đúng số tờ của gói, tắt app giữa chừng không mất tấm nào.
 

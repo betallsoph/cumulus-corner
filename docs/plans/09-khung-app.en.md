@@ -70,7 +70,7 @@ cumulus-corner-app/
 │   │   ├── BoothScenes/               the scenes customers choose from
 │   │   ├── BoothCamera/               real camera (the Mac's or an iPhone) and a fake one
 │   │   ├── BoothSheets/               composes the print from photos and a frame, draws the QR code
-│   │   ├── BoothStore/                files of every visit and its outbox; saved session (later)
+│   │   ├── BoothStore/                files of every visit, its outbox, the running visit
 │   │   ├── BoothServer/               calls the shop gateway: tickets, extras, prints, digital files
 │   │   └── BoothLink/                 connects the Mac and the iPad (later)
 │   └── Tests/                         one test folder per part, same name

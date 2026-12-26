@@ -5,7 +5,7 @@ This file is the plan for part 1 of the booth app (`cumulus-corner-app/`): from 
 Vietnamese version: [`08-app-buong-chup.md`](08-app-buong-chup.md). The two versions match section by section; whenever one changes, change the other in the same commit.
 
 - Source of every decision: `docs/cumulus-plan-context-global.docx`, sections 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 to 5.10, 6.1 to 6.3, 7.3, 7.6, 8.4, 13.7; existing contract `shared-contracts/api/booth.en.md`.
-- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. Stage 6 (the shop server) was built on 25/12, shooting again on 26/12. The other stages come later, after the PO answers section 14.
+- Status: **proposed**, written by Claude on 23/12, after the PO created the Xcode project and decided to build the customer flow first. The PO said the same day: discuss what is not decided before building it. Allowed now: stage 0 and the screen skeleton (stage 0b): the whole flow can be clicked through, the camera is not touched, and whatever is undecided shows a placeholder with an explanation. Stage 6 (the shop server) was built on 25/12, shooting again, the clock of every step and going on after a crash on 26/12. The other stages come later, after the PO answers section 14.
 
 **How to read this file**
 
@@ -36,6 +36,7 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 - **Decided** (PO, 25/12): for a whole new round the customer buys a new ticket on the door iPad, and gets 20% off with the old ticket code (plan 02, screen 2).
 - **Decided** (PO, 23/12): photo direction follows the habit of photo booths: the screen is a mirror, prints have the true direction.
 - **Decided** (PO, 26/12): **every step has its own clock**, as in traditional photo booths. When the time for choosing photos is up the customers get **1 more minute, once**, and then the machine fills the empty places and prints.
+- **Decided** (PO, 26/12): when the machine goes down in the middle of a session, it **asks the customers whether to go on** once it is back. The photos are all there and the time goes on from where it stopped. After more than **30 minutes** the machine finishes by itself and prints the package.
 - **Decided** (8.4): photos in the package print at once, only extras wait for payment.
 - **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
 - **Decided** (13.7): no emoji or icons. Customer pages follow the look of the ticket page.
@@ -117,13 +118,21 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 
 ## 7. Saving, and continuing after a crash
 
-- SwiftData holds the running session (step, time left, shots, choices).
+Built on 26/12. The rules are in `BoothCore/Flow/SavedVisit.swift`, the store in `BoothStore/VisitStore.swift`, and `VisitKeeper.swift` connects them to the app.
+
+- SwiftData holds the running session (step, time left, number of shots, choices, orders waiting for money). Every change is written at once, at least once a second.
 - The queue of work not sent yet is a folder `to-send` inside the folder of each visit, one small file per item. Photos and what is still to be sent cannot drift apart that way (proposed, built on 25/12).
 - Photos and sheets are files in the app's own folder, one folder per session. SwiftData only stores file names.
-- After a crash the app asks "Continue the unfinished session". Time continues from the last save; the time it was closed does not count. After 30 minutes it stops asking and finishes the package prints itself.
+- After a crash the app asks "Shall we go on?" (decided). Time continues from the last save; the time it was closed does not count. After 30 minutes it stops asking and finishes the package prints itself.
+- The question shows only the package, the number of people and the number of photos, never the photos, because another group may stand in the booth by then (proposed).
+- When customers choose "No", the machine fills the empty places, prints, and goes to the last screen. With fewer photos than places the photos repeat; the machine never shoots an empty booth. Without a single photo the session ends and nothing is printed (proposed).
+- The photos on disk are the truth. One that does not open moves to the folder `aside`, and the customers take it again without losing a shot.
+- The package is printed only once, however often the machine goes down. Money for extras that comes in while the machine is off or asking still counts.
+- A session that is still unfinished after 5 starts is given up, in case it is what brings the app down (proposed).
+- If customers left without a single photo, their ticket code counts as used. Staff have no button to open it again yet.
 - At the end the app writes `session.json` next to the photos: session id, package, frame, background, which sheet uses which photo, add-on order, both consent answers. Printing and uploading will read this file later.
 - Photos are kept for 30 days, then deleted. Below 20GB of free disk the app warns; it does not delete early.
-- The SwiftData store has a version number from day one, because booth-agent may later roll the app back (4.10).
+- The SwiftData store has a version number from day one, because booth-agent may later roll the app back (4.10). Data of another version is dropped, and the app runs as usual.
 
 ## 8. Talking to the server
 
@@ -204,7 +213,7 @@ Contract additions; older versions keep working:
 | Clock stands still while buying more shots | at most 2 minutes for the money, 2 minutes for shooting |
 | Last screen returns to waiting | 60 seconds |
 | iPad lost, clock stops | after 3 seconds |
-| Unfinished session can be continued | within 30 minutes |
+| Unfinished session can be continued | within 30 minutes (decided) |
 | Photos kept on the machine | 30 days |
 | Shooting again | 1 shot 15,000đ, 3 shots 20,000đ (decided, in the price list of extras) |
 | How often | once per session (decided) |
@@ -239,7 +248,7 @@ Written down from the search on 23/12 so it need not be repeated. Nothing is cho
 Discussed one at a time in this order. A decided question moves to section 2 and into the docx. Nothing is built before it is decided.
 
 1. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
-2. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
+2. **Photos on the booth machine**: how many days they stay (section 7).
 3. **Packages with several sheets**: may the customer choose another frame and other photos for each sheet, or is it the same sheet several times (section 8).
 4. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
 5. **Late money for more shots**: once the customers pressed print, money that arrives gives no more shots. Is it paid back, or turned into something else (section 8).
@@ -250,4 +259,4 @@ Decided on 23/12: many templates, designed by the PO; shooting again is allowed 
 
 Decided on 25/12: shooting again with 1 or 3 shots, the prices and how often (section 2).
 
-Decided on 26/12: every step has its own clock; when the time for choosing is up there is 1 more minute, then the machine finishes (section 2).
+Decided on 26/12: every step has its own clock; when the time for choosing is up there is 1 more minute, then the machine finishes; after going down in the middle the machine asks whether to go on (section 2).

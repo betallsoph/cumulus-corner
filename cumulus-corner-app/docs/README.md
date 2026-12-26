@@ -26,6 +26,8 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Thêm một mẫu khung | bỏ một tệp `.json` vào `BoothKit/Sources/BoothSheets/Layouts/`. `codes` là chỗ để mã QR |
 | Sửa cách ghép ảnh vào khung | `BoothKit/Sources/BoothSheets/SheetComposer.swift` |
 | Đổi chỗ cất ảnh, tên tệp, hay những gì hàng đợi giữ | `BoothKit/Sources/BoothStore/` |
+| Sửa luật mở lại lượt đang dở sau khi máy tắt ngang | `BoothKit/Sources/BoothCore/Flow/SavedVisit.swift`; câu hỏi trên màn ở `BoothScreens/Shell/ResumePanel.swift` |
+| Sửa cách cất và tìm lại lượt đang dở | `CumulusCorner/CumulusCorner/VisitKeeper.swift` |
 | Sửa một lần gọi máy chủ của tiệm | `BoothKit/Sources/BoothServer/`: `Tickets`, `Extras`, `Prints`, `Media` |
 | Đổi lúc nào gửi, lúc nào gửi lại | `CumulusCorner/CumulusCorner/Shop/Sender.swift` |
 | Sửa cách nối vé, mua thêm và chụp lại vào luồng | `CumulusCorner/CumulusCorner/Shop/ShopLink.swift` |
@@ -65,6 +67,8 @@ Không bỏ ảnh thật vào repo này, vì ai cũng xem được. Máy không 
 5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc `photo-1`, ảnh có cảnh `photo-1-scene.jpg` và `sheet-1.png` cỡ 1200 × 1800.
 
 Mỗi bước có đồng hồ riêng, hết giờ là app tự đi tiếp. Muốn coi nhanh thì thêm `-clockSpeed 10` vào phần Arguments, đồng hồ chạy nhanh gấp 10.
+
+Đang dở lượt mà bấm Stop trong Xcode thì lần sau mở lên app hỏi làm tiếp không, y như lúc máy tắt ngang. Không muốn bị hỏi thì thêm `-forgetVisit YES` vào phần Arguments.
 
 Muốn chạy mà không mở camera: thêm `-fakeCamera YES` vào phần Arguments của scheme trong Xcode. Ảnh chụp thử không tự xóa, xóa tay trong thư mục đó.
 

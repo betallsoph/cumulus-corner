@@ -26,6 +26,8 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Add a frame | drop a `.json` file into `BoothKit/Sources/BoothSheets/Layouts/`. `codes` is where the QR code goes |
 | Change how photos are put into a frame | `BoothKit/Sources/BoothSheets/SheetComposer.swift` |
 | Change where photos are kept, their names, or what the outbox keeps | `BoothKit/Sources/BoothStore/` |
+| Change how an unfinished visit goes on after the Mac went down | `BoothKit/Sources/BoothCore/Flow/SavedVisit.swift`; the question on the screens is in `BoothScreens/Shell/ResumePanel.swift` |
+| Change how the running visit is kept and found again | `CumulusCorner/CumulusCorner/VisitKeeper.swift` |
 | Change a call to the shop server | `BoothKit/Sources/BoothServer/`: `Tickets`, `Extras`, `Prints`, `Media` |
 | Change when something is sent or sent again | `CumulusCorner/CumulusCorner/Shop/Sender.swift` |
 | Change how ticket, extras and shooting again are connected to the flow | `CumulusCorner/CumulusCorner/Shop/ShopLink.swift` |
@@ -65,6 +67,8 @@ No real photo goes into this repository, because anybody can see it. On a Mac wi
 5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original `photo-1`, the one with the scene `photo-1-scene.jpg`, and `sheet-1.png` at 1200 × 1800.
 
 Every step has its own clock, and the app goes on by itself when the time is up. To see that quickly, add `-clockSpeed 10` under Arguments: the clock runs 10 times as fast.
+
+Press Stop in Xcode in the middle of a visit, and the next start asks whether to go on, just as after a power cut. To start without that question, add `-forgetVisit YES` under Arguments.
 
 To run without opening a camera, add `-fakeCamera YES` under Arguments in the scheme in Xcode. Test photos are not deleted by themselves; delete them by hand in that folder.
 

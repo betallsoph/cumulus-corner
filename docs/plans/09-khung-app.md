@@ -70,7 +70,7 @@ cumulus-corner-app/
 │   │   ├── BoothScenes/               kho cảnh nền khách chọn
 │   │   ├── BoothCamera/               camera thật (của Mac hay iPhone) và camera giả
 │   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung, vẽ mã QR
-│   │   ├── BoothStore/                tệp của từng lượt và hàng đợi của lượt đó; lưu phiên (sau)
+│   │   ├── BoothStore/                tệp của từng lượt, hàng đợi của lượt đó, lượt đang dở
 │   │   ├── BoothServer/               gọi gateway của tiệm: vé, mua thêm, in, ảnh số
 │   │   └── BoothLink/                 nối máy Mac với iPad (sau)
 │   └── Tests/                         mỗi khối một thư mục bài kiểm, cùng tên

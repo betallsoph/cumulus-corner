@@ -5,7 +5,7 @@ Tệp này là kế hoạch phần 1 của app buồng chụp (`cumulus-corner-a
 Bản tiếng Anh: [`08-app-buong-chup.en.md`](08-app-buong-chup.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 3.1, 3.2, 3.10, 4.7, 4.10, 5.1 tới 5.10, 6.1 tới 6.3, 7.3, 7.6, 8.4, 13.7; hợp đồng đang có `shared-contracts/api/booth.md`.
-- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Giai đoạn 6 (nối máy chủ) làm ngày 25/12, phần chụp lại làm ngày 26/12. Các giai đoạn khác để sau, chờ PO chốt mục 14.
+- Tình trạng: **bản đề xuất**, Claude viết ngày 23/12, sau khi PO tạo project Xcode và chốt làm luồng khách bấm trước. PO dặn cùng ngày: chỗ chưa chốt thì bàn rồi mới làm. Đang được làm: giai đoạn 0 và khung các màn (giai đoạn 0b): đi hết luồng bằng chuột, chưa đụng camera, chỗ chưa chốt thì để ô giữ chỗ kèm lời giải thích. Giai đoạn 6 (nối máy chủ) làm ngày 25/12, phần chụp lại, đồng hồ từng bước và phần mở lại lượt đang dở làm ngày 26/12. Các giai đoạn khác để sau, chờ PO chốt mục 14.
 
 **Cách đọc tệp này**
 
@@ -36,6 +36,7 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 - **Đã chốt** (PO, 25/12): muốn chụp lại nguyên lượt thì ra iPad ở cửa mua vé mới, nhập mã vé cũ là được giảm 20% (kế hoạch 02, màn 2).
 - **Đã chốt** (PO, 23/12): chiều ảnh theo thói quen của tiệm chụp: màn soi như gương, ảnh in đúng chiều thật.
 - **Đã chốt** (PO, 26/12): **mỗi bước một đồng hồ riêng**, như buồng chụp truyền thống. Hết giờ chọn ảnh thì khách được **thêm 1 phút, một lần**, hết phút đó máy tự điền ảnh vào ô trống rồi in.
+- **Đã chốt** (PO, 26/12): máy tắt ngang giữa lượt thì mở lên **hỏi khách làm tiếp không**. Ảnh cũ còn nguyên, giờ tính tiếp từ lúc tắt. Tắt quá **30 phút** thì máy tự hoàn tất và in phần trong gói.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
 - **Đã chốt** (13.7): không dùng emoji hay biểu tượng. Giao diện các trang của khách theo trang mua vé.
@@ -117,13 +118,21 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 
 ## 7. Lưu trên máy và chạy tiếp khi tắt ngang
 
-- SwiftData giữ phiên đang chụp (bước, giờ còn lại, các tấm đã chụp, lựa chọn).
+Đã làm ngày 26/12. Luật nằm ở `BoothCore/Flow/SavedVisit.swift`, chỗ cất ở `BoothStore/VisitStore.swift`, chỗ nối vào app ở `VisitKeeper.swift`.
+
+- SwiftData giữ phiên đang chụp (bước, giờ còn lại, số tấm đã chụp, lựa chọn, đơn đang chờ tiền). Có gì đổi là ghi liền, mỗi giây ít nhất một lần.
 - Hàng đợi các việc chưa gửi được là thư mục `to-send` nằm trong thư mục của từng lượt khách, mỗi việc một tệp nhỏ. Nhờ vậy ảnh và việc còn phải gửi không bao giờ lệch nhau (đề xuất, đã làm ngày 25/12).
 - Ảnh và tờ in là tệp trong thư mục riêng của app, mỗi phiên một thư mục. SwiftData chỉ ghi tên tệp.
-- App tắt ngang thì mở lên hỏi "Tiếp tục phiên đang dở". Giờ tính tiếp từ lần lưu gần nhất, không trừ khoảng bị tắt. Quá 30 phút thì không hỏi nữa, tự hoàn tất phần trong gói.
+- App tắt ngang thì mở lên hỏi "Mình làm tiếp nhé?" (đã chốt). Giờ tính tiếp từ lần lưu gần nhất, không trừ khoảng bị tắt. Quá 30 phút thì không hỏi nữa, tự hoàn tất phần trong gói.
+- Màn hỏi chỉ ghi gói, số người, số tấm đã chụp, không hiện ảnh, vì lúc đó người đứng trong buồng có thể là nhóm khác (đề xuất).
+- Khách chọn "Không" thì máy điền ảnh vào ô trống rồi in, qua màn cuối. Ảnh ít hơn số ô thì lặp lại cho đủ, máy không tự chụp buồng trống. Chưa có tấm nào thì kết thúc, không in gì (đề xuất).
+- Ảnh trên ổ cứng là chuẩn. Tấm nào hỏng không mở được thì dời qua thư mục `aside`, khách chụp lại tấm đó, không mất lượt.
+- Tờ trong gói chỉ in một lần dù máy tắt bao nhiêu lần. Tiền mua thêm về trong lúc máy tắt hay đang hỏi vẫn được tính.
+- Mở lên 5 lần mà lượt đó vẫn dở thì bỏ luôn, phòng khi chính lượt đó làm app sập (đề xuất).
+- Khách mà bỏ về không chụp tấm nào thì mã vé coi như dùng rồi. Hiện nhân viên chưa có nút mở lại mã vé đó.
 - Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên cloud sau này đọc tệp này.
 - Ảnh giữ 30 ngày rồi xóa. Ổ còn dưới 20GB thì báo, không tự xóa sớm.
-- Dữ liệu trong SwiftData có số bản ngay từ đầu, vì booth-agent sau này có thể lùi app về bản cũ (4.10).
+- Dữ liệu trong SwiftData có số bản ngay từ đầu, vì booth-agent sau này có thể lùi app về bản cũ (4.10). Gặp dữ liệu của bản khác thì app bỏ lượt dở và chạy bình thường.
 
 ## 8. Nói chuyện với máy chủ
 
@@ -204,7 +213,7 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Đồng hồ đứng yên khi mua chụp lại | tối đa 2 phút lúc chờ tiền, 2 phút lúc chụp |
 | Màn cuối tự về màn chờ | 60 giây |
 | Mất kết nối iPad thì dừng đồng hồ | sau 3 giây |
-| Phiên dở còn hỏi tiếp | trong 30 phút |
+| Phiên dở còn hỏi tiếp | trong 30 phút (đã chốt) |
 | Giữ ảnh trên máy | 30 ngày |
 | Chụp lại | 1 tấm 15.000đ, 3 tấm 20.000đ (đã chốt, nằm trong bảng giá món mua thêm) |
 | Số lần chụp lại | 1 lần mỗi phiên (đã chốt) |
@@ -239,7 +248,7 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó lên mục 2 và ghi vào docx. Chưa chốt thì chưa làm.
 
 1. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
-2. **Tắt ngang giữa phiên**: có hỏi tiếp tục phiên dở không, trong bao lâu; giữ ảnh trên máy bao nhiêu ngày (mục 7).
+2. **Giữ ảnh trên máy buồng** bao nhiêu ngày (mục 7).
 3. **Gói có nhiều tờ**: khách được chọn khung và ảnh khác nhau cho từng tờ, hay in cùng một tờ nhiều lần (mục 8).
 4. **Hủy đơn mua thêm**: khách đổi ý thì đơn chưa trả tiền vẫn nằm trên bảng nhân viên tới khi nhân viên hủy. Có cho buồng tự hủy không (mục 8).
 5. **Tiền chụp lại về trễ**: khách đã bấm in rồi tiền mới về thì không chụp thêm được nữa. Trả lại tiền, hay đổi thành món khác (mục 8).
@@ -250,4 +259,4 @@ Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó 
 
 Đã chốt ngày 25/12: chụp lại 1 tấm hoặc 3 tấm, giá và số lần (mục 2).
 
-Đã chốt ngày 26/12: mỗi bước một đồng hồ; hết giờ chọn ảnh thì thêm 1 phút rồi máy tự làm nốt (mục 2).
+Đã chốt ngày 26/12: mỗi bước một đồng hồ; hết giờ chọn ảnh thì thêm 1 phút rồi máy tự làm nốt; máy tắt ngang thì mở lên hỏi khách làm tiếp không (mục 2).

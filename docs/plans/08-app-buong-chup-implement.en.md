@@ -126,10 +126,10 @@ Done early because a shop with one booth needs these two things first (docx sect
 - [ ] Compose the 1200 × 1800 sheet from the originals, frame and background. The preview uses the same composing code as the sheet.
 - [ ] Dropping one more template (coordinate file and image file) into the folder makes it appear on the frame screen.
 - [ ] Tests comparing sheets with sample images for every template.
-- [ ] SwiftData holds the running session, with a data version from day one.
-- [ ] On reopening, ask to continue the unfinished session; after 30 minutes finish the package prints automatically.
+- [x] SwiftData holds the running session, with a data version from day one.
+- [x] On reopening, ask to continue the unfinished session; after 30 minutes finish the package prints automatically.
 - [ ] Write `session.json` at the end. Delete photos older than 30 days. Warn below 20GB of free disk.
-- [ ] Tests that quit at every step and reopen.
+- [x] Tests that quit at every step and reopen.
 
 **Done when**: after shooting, the folder holds the right number of sheets for the package, and quitting midway loses no photo.
 
