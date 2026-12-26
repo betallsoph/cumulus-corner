@@ -82,7 +82,7 @@ jobs:
               }
 
               @Test func probe() async throws {
-                  print("PROBE devices", request(.fast, cpu: false).supportedComputeStageDevices)
+                  print("PROBE devices", MLComputeDevice.allComputeDevices)
                   for (name, image) in [
                       ("flat 640", picture(640, 360, flat: true)),
                       ("shaded 640", picture(640, 360, flat: false)),
