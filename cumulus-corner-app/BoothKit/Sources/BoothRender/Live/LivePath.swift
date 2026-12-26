@@ -14,10 +14,13 @@ public actor LivePath {
         public var picture: CVPixelBuffer
         /// One byte per pixel, any size, white where there is a person.
         public var mask: CVPixelBuffer
+        /// Only needed when `LiveLook.skin` is above 0.
+        public var faces: [LiveFace]
 
-        public init(picture: CVPixelBuffer, mask: CVPixelBuffer) {
+        public init(picture: CVPixelBuffer, mask: CVPixelBuffer, faces: [LiveFace] = []) {
             self.picture = picture
             self.mask = mask
+            self.faces = faces
         }
     }
 
@@ -51,6 +54,7 @@ public actor LivePath {
         var shadow: Float
         var finer: Float
         var front: Float
+        var skin: Float
 
         /// `scene` is how much of the scene is used, across and down.
         init(
@@ -70,6 +74,7 @@ public actor LivePath {
             (match, rim, shadow) = (look.match, look.rim, look.shadow)
             finer = log2(self.size.y / 1440)
             front = hasFront ? 1 : 0
+            skin = look.skin
         }
     }
 
@@ -78,6 +83,8 @@ public actor LivePath {
     private static let mostEffects = 8
     /// Every group of numbers for a shader starts at a multiple of this many bytes.
     private static let slot = 256
+    /// The faces come after everything else.
+    private static let faceSlot = 2 + mostEffects
 
     private let size: Size
     private let engine: Engine
@@ -92,6 +99,7 @@ public actor LivePath {
     private let planes: CVMetalTextureCache
 
     private let cutout: LiveCutout
+    private let smoothSkin: any MTLComputePipelineState
     private let compose: any MTLComputePipelineState
     private let show: any MTLComputePipelineState
 
@@ -123,7 +131,7 @@ public actor LivePath {
             let allocator = device.makeCommandAllocator(),
             let commands = device.makeCommandBuffer(),
             let numbers = device.makeBuffer(
-                length: Self.slot * (2 + Self.mostEffects), options: .storageModeShared)
+                length: Self.slot * Self.faceSlot + LiveFace.bytes, options: .storageModeShared)
         else { throw RenderError.noMetal4 }
 
         let table = MTL4ArgumentTableDescriptor()
@@ -146,6 +154,7 @@ public actor LivePath {
         else { throw RenderError.noKernel }
         let name = file.lastPathComponent
         let library = try engine.compiler.library(String(contentsOf: file, encoding: .utf8), file: name)
+        smoothSkin = try engine.compiler.pipeline("smoothSkin", in: library, file: name)
         compose = try engine.compiler.pipeline("compose", in: library, file: name)
         show = try engine.compiler.pipeline("show", in: library, file: name)
 
@@ -258,6 +267,8 @@ public actor LivePath {
         let mask = try plane(0, of: input.mask, format: .r8Unorm)
         write(look, for: input.picture)
         write(time)
+        let isSmooth = look.skin > 0 && !input.faces.isEmpty
+        if isSmooth { write(input.faces) }
 
         // The GPU is done with the picture before this one, so its memory can be let go.
         once.removeAllAllocations()
@@ -282,7 +293,14 @@ public actor LivePath {
             if needsCopies { encoder.generateMipmaps(texture: scene.texture) }
         }
         try stage(.compose) { encoder in
-            run(compose, [cutout.people, scene.texture, front.texture, first], encoder)
+            if isSmooth {
+                run(smoothSkin, [cutout.people, second], slots: [0, Self.faceSlot], encoder)
+                waitInside(encoder)
+            }
+            run(
+                compose,
+                [cutout.people, scene.texture, front.texture, isSmooth ? second : cutout.people, first],
+                encoder)
         }
         var (finished, spare) = (first, second)
         try stage(.effects) { encoder in
@@ -410,6 +428,13 @@ public actor LivePath {
             scene: Self.crop(width: scene.width, height: scene.height, to: size),
             hasFront: front.texture !== nothing.texture)
         numbers.contents().storeBytes(of: value, as: Numbers.self)
+    }
+
+    private func write(_ faces: [LiveFace]) {
+        for (index, value) in LiveFace.numbers(faces).enumerated() {
+            numbers.contents().storeBytes(
+                of: value, toByteOffset: Self.slot * Self.faceSlot + index * 16, as: SIMD4<Float>.self)
+        }
     }
 
     private func write(_ time: Double) {
