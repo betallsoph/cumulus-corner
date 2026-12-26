@@ -59,6 +59,13 @@ Every folder in `BoothScreens/Steps/` has three files: `<Step>Panel.swift` is th
 
 No real photo goes into this repository, because anybody can see it. On a Mac without Metal 4 the panel only offers the booth's own backdrop.
 
+## Adding a character
+
+1. Make the folder `Characters` next to `Scenes`. Every character is a folder in it, named like `Gấu - Bear`, the same way as a scene.
+2. Put in `body.png`, the whole figure, and `arm.png`, the arm around the customers. Without `arm.png` the character only stands behind them. The background has to be clear, both pictures have the same size, and from 2400 pixels in height they print sharp.
+3. Draw it as the camera sees it: at the right edge and as high as the photo, with the arm to the left and the hand about 42% up from the bottom. In the mirror the customers see it on the left.
+4. The next customers see it. Once there is a picture, the drawn bear and cow are gone.
+
 ## Taking test photos
 
 1. Open the project `CumulusCorner` in Xcode and press Run. The first time macOS asks for the camera; allow it.
@@ -100,6 +107,16 @@ Without the file `booth.json` the app is a try-out: any 6 digits open the booth 
 - For a gateway on another machine, write its address, for example `http://192.168.1.10:8080`. The first time macOS asks whether the app may reach the local network; allow it.
 - The key opens the shop server, so never put `booth.json` into git, a chat or a picture of the screen.
 - What is still to be sent is in the folder `to-send` of every visit; what the server has moves to `sent`.
+
+## Switching features off
+
+For a weak booth, or a shop that does not want something, add this line to `booth.json`. Without it everything is on, and `[]` switches everything off:
+
+```json
+"features": ["character", "pose-game", "smooth-skin", "video"]
+```
+
+`character` is the character, `pose-game` the pose game, `smooth-skin` the button for smooth skin, `video` the fast film. With a word it does not know the app still runs, and says so in the menu "Máy chủ". Open the app again after a change.
 
 ## Opening ShaderLab
 

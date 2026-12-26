@@ -66,10 +66,12 @@ cumulus-corner-app/
 │   │   │   ├── Effects/               approved effects, one folder each
 │   │   │   └── Looks/                 color looks: several effects in a row (later)
 │   │   ├── BoothMatte/                finds the people in a picture, real and fake
+│   │   ├── BoothFaces/                finds faces, eyes, eyebrows and lips, for smooth skin
+│   │   ├── BoothPoses/                finds shoulders, elbows and wrists, for the pose game
 │   │   ├── BoothMirror/               joins camera, people and drawing: the mirror and the photo
-│   │   ├── BoothScenes/               the scenes customers choose from
+│   │   ├── BoothScenes/               the scenes and characters customers choose from
 │   │   ├── BoothCamera/               real camera (the Mac's or an iPhone) and a fake one
-│   │   ├── BoothSheets/               composes the print from photos and a frame, draws the QR code
+│   │   ├── BoothSheets/               composes the print, draws the QR code, makes the GIF and the fast film
 │   │   ├── BoothStore/                files of every visit, its outbox, the running visit
 │   │   ├── BoothServer/               calls the shop gateway: tickets, extras, prints, digital files
 │   │   └── BoothLink/                 connects the Mac and the iPad (later)
@@ -94,7 +96,9 @@ Arrows go one way, top to bottom. No circles.
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, network, Metal. The live picture is handed in from outside |
 | `BoothRender` | nothing | interface, sessions |
 | `BoothMatte` | nothing | interface, camera, drawing. A picture goes in, the people come out |
-| `BoothMirror` | `BoothCamera`, `BoothMatte`, `BoothRender` | interface, sessions, files |
+| `BoothFaces` | `BoothMatte` (to wait for a turn at Vision), `BoothRender` | interface, camera |
+| `BoothPoses` | `BoothCore`, `BoothMatte` (to wait for a turn at Vision) | interface, camera, drawing |
+| `BoothMirror` | `BoothCamera`, `BoothFaces`, `BoothMatte`, `BoothRender` | interface, sessions, files |
 | `BoothScenes` | `BoothCore` | interface, Metal |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` later also `BoothRender` | each other |
 | Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
@@ -207,7 +211,7 @@ Rules that keep the frame from rotting:
 Decided by the PO on 26/12: the app gets every feature, a Mac mini has some of them locked, and an M5 Max opens them later. How to do it, below, is Claude's proposal.
 
 - There is **one app and one build**. No "mini version" and "Max version".
-- Every feature that can be locked has an id in words, for example `character-live`, `relight`. The booth's config file lists the open ones. Changing the machine means changing this file, not the code.
+- Every feature that can be locked has an id in words. There are four now: `character`, `pose-game`, `smooth-skin`, `video`. The list `features` in `booth.json` names the open ones; without it all of them are open. Changing the machine means changing this file, not the code. More in [plan 17](17-nhan-vat-dang-video.en.md).
 - A customer sees a feature when both are true: **the package sells it** and **the booth has it open**. The ticket page looks at this too, so it never sells what the booth cannot do.
 - Locked means gone: no model loaded into memory, no greyed-out button that makes customers feel they miss something.
 - A feature is opened on a kind of machine only after measuring on that kind: the mirror still shows 30 pictures per second, and customers do not wait longer than the PO accepts.
@@ -217,9 +221,9 @@ Decided by the PO on 26/12: the app gets every feature, a Mac mini has some of t
 | Feature | Mac mini M4 | M5 Max |
 |---|---|---|
 | Mirror with a new background, color match, rim light, shadow | open (measured on the Air M4 with drawn pictures) | open |
-| Our own backgrounds, the customer's photo, frames, smooth skin | open | open |
-| Ready-made characters, pose game | open, measure when built | open |
-| GIF, time-lapse video | open, measure when built | open |
+| Our own backgrounds, the customer's photo, frames | open | open |
+| Ready-made characters, smooth skin | open (measured on the Air M4 with drawn pictures) | open |
+| Pose game, GIF, time-lapse video | open, built, measure again with the real camera | open |
 | AI backgrounds drawn ahead while the shop is quiet | open, measure when built | open |
 | Lighting by depth in the mirror | not known yet, must be measured | open |
 | AI background drawn in front of the customer | locked | open |

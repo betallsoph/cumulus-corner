@@ -20,6 +20,10 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Đổi cách dò khuôn mặt, để làm mịn da | `BoothKit/Sources/BoothFaces/`; phần làm mịn nằm trong `Live.metal` |
 | Thêm một cảnh nền | bỏ ảnh vào thư mục `Scenes`, xem mục dưới |
 | Sửa cách đọc kho cảnh, hay ba cảnh vẽ sẵn | `BoothKit/Sources/BoothScenes/` |
+| Thêm một nhân vật | bỏ hình vào thư mục `Characters`, xem mục dưới |
+| Thêm một dáng cho trò khớp dáng, đổi cách chấm điểm | `BoothKit/Sources/BoothCore/Steps/Character/Pose.swift` |
+| Đổi độ dài hay cỡ của video tua nhanh | `BoothKit/Sources/BoothSheets/FastFilm.swift` |
+| Thêm một tính năng tắt được theo từng buồng | `BoothKit/Sources/BoothCore/Booth/Feature.swift`, xem mục "Tắt bớt tính năng" |
 | Sửa cách nối camera, tách người và vẽ hình, cho màn soi hay cho tấm ảnh | `BoothKit/Sources/BoothMirror/` |
 | Sửa lúc nào màn soi có cảnh, lúc nào không | `CumulusCorner/CumulusCorner/SceneStage.swift` |
 | Sửa màn đo máy | `ShaderLab/Sources/ShaderLab/Mirror/` |
@@ -58,6 +62,13 @@ Mỗi thư mục trong `BoothScreens/Steps/` có ba file: `<Bước>Panel.swift`
 4. Khách kế tiếp là thấy cảnh mới, không cần mở lại app. Có ảnh rồi thì ba cảnh vẽ sẵn không hiện nữa.
 
 Không bỏ ảnh thật vào repo này, vì ai cũng xem được. Máy không có Metal 4 thì bảng bấm chỉ có phông của buồng.
+
+## Thêm nhân vật
+
+1. Tạo thư mục `Characters` cạnh thư mục `Scenes`. Mỗi nhân vật là một thư mục con, tên kiểu `Gấu - Bear`, giống cách đặt tên cảnh nền.
+2. Trong đó bỏ `body.png` là cả người, và `arm.png` là cánh tay khoác vai khách. Không có `arm.png` thì nhân vật chỉ đứng sau lưng. Nền phải trong suốt, hai hình cùng một cỡ, cao từ 2400 điểm ảnh thì in mới nét.
+3. Vẽ theo chiều máy ảnh nhìn: nhân vật đứng sát mép phải và cao bằng tấm ảnh, tay đưa qua trái, bàn tay cao chừng 42% tính từ dưới lên. Trong gương thì khách thấy nhân vật bên trái.
+4. Khách kế tiếp là thấy. Có hình rồi thì gấu và bò vẽ tạm không hiện nữa.
 
 ## Chụp thử
 
@@ -100,6 +111,16 @@ Không có tệp `booth.json` thì app là bản chạy thử: gõ 6 số nào c
 - Cổng API nằm ở máy khác thì ghi địa chỉ máy đó, ví dụ `http://192.168.1.10:8080`. Lần đầu macOS hỏi có cho app dùng mạng nội bộ không, cho phép.
 - Khóa này mở được máy chủ của tiệm, nên đừng bỏ `booth.json` vào git, tin nhắn hay hình chụp màn hình.
 - Việc còn phải gửi nằm trong thư mục `to-send` của từng lượt khách; máy chủ nhận rồi thì tệp chuyển qua `sent`.
+
+## Tắt bớt tính năng
+
+Buồng nào yếu, hay tiệm không muốn một món nào đó, thì thêm dòng này vào `booth.json`. Không có dòng này thì mở hết, `[]` là tắt hết:
+
+```json
+"features": ["character", "pose-game", "smooth-skin", "video"]
+```
+
+`character` là nhân vật, `pose-game` là trò khớp dáng, `smooth-skin` là nút làm mịn da, `video` là video tua nhanh. Gõ sai một mã thì app vẫn chạy và nhắc trong menu "Máy chủ". Sửa xong phải mở lại app.
 
 ## Mở ShaderLab
 
