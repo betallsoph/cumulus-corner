@@ -41,8 +41,9 @@ extension ShopLinkTests {
         #expect(flow.interrupted?.ticket == ticket("cap-doi"))
         #expect(studio.pictures.photos.isEmpty, "nobody sees them before the answer")
         await answer(.goOn, studio)
+        old.flow.choices.shoot.cancel()
         #expect(flow.step == .shoot && flow.choices == old.flow.choices)
-        #expect(flow.secondsLeft == 299)
+        #expect(flow.choices.clock?.left(in: .shoot) == 299)
         #expect(studio.folder == old.folder && studio.pictures.photos.count == 3)
 
         try await shootAndConfirm(studio)

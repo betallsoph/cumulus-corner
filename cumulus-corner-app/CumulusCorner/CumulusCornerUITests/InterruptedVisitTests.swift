@@ -8,7 +8,7 @@ final class InterruptedVisitTests: XCTestCase {
 
     private func launch(forgetting: Bool) {
         app.launchArguments = [
-            "-fakeCamera", "YES", "-tryOut", "YES", "-countdown", "1",
+            "-fakeCamera", "YES", "-tryOut", "YES", "-countdown", "5",
             "-forgetVisit", forgetting ? "YES" : "NO",
         ]
         app.launch()
@@ -38,7 +38,6 @@ final class InterruptedVisitTests: XCTestCase {
         waitForTitle("Chụp ảnh")
         let one = NSPredicate(
             format: "identifier == 'shot-count' AND value BEGINSWITH %@", "Đã chụp 1")
-        app.buttons["shoot"].click()
         XCTAssert(app.staticTexts.matching(one).firstMatch.waitForExistence(timeout: 15))
         app.terminate()
 
@@ -48,7 +47,7 @@ final class InterruptedVisitTests: XCTestCase {
         app.buttons["go-on"].click()
         waitForTitle("Chụp ảnh")
         XCTAssert(app.staticTexts.matching(one).firstMatch.exists)
-        XCTAssert(app.staticTexts["time-left"].exists)
+        XCTAssert(app.staticTexts["countdown"].waitForExistence(timeout: 5), "it goes on by itself")
         app.terminate()
 
         launch(forgetting: false)

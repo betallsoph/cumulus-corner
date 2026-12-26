@@ -57,7 +57,7 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 - [x] Khối `BoothCamera`: camera của Mac, iPhone, hoặc camera giả phát hình vẽ. Menu "Camera" để chọn; để tự chọn thì có iPhone là lấy iPhone.
 - [x] Chụp ảnh ở cỡ lớn nhất camera cho, đúng chiều thật. Chụp hụt thì không tính vào số kiểu.
 - [x] Màn lớn soi như gương, cắt đúng hình dạng ô ảnh của khung, nên khách thấy sao thì in ra vậy.
-- [x] Đếm ngược 5 giây (số tạm, chưa chốt).
+- [x] Máy tự đếm ngược rồi chụp hết tấm này tới tấm kia (PO chốt 26/12). Mỗi tấm 10 giây, số tạm, chưa chốt.
 - [x] Camera bị ngắt thì báo trên màn lớn, 2 giây tìm lại một lần.
 - [x] Khối `BoothSheets`: ghép ảnh vào khung thành tờ 1200 × 1800, 300 dpi, có vạch cắt ngắn ở hai đầu. Màn lớn hiện chính tờ đó.
 - [x] Hai mẫu khung tạm: dải 4 ảnh in đôi, và tấm lớn một ảnh. Tệp tọa độ đang nằm trong `BoothSheets/Layouts/`; mở giai đoạn 1 thì dời qua `shared-contracts/layout/`.

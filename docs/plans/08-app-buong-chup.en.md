@@ -61,7 +61,7 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 |---|---|---|
 | 1. Waiting | Number pad for the 6-digit ticket code | Booth number, invitation to enter a code |
 | 2. Frame and background | Pick a frame, pick a background | Customers see themselves in the chosen frame and background |
-| 3. Shooting | Shoot button, poses left, time left | Mirror picture, countdown, each new photo shown for 2 seconds |
+| 3. Shooting | Poses taken, the photos so far, a button to go on once there are enough for the frame | Mirror picture, countdown, each new photo shown for 2 seconds |
 | 4. Choosing photos | Grid of shots, tap to place into slots; a "Shoot again" button with two choices, 1 shot and 3 shots, with their prices | The sheet exactly as it will print. While the customers buy more shots, the prices and the QR code |
 | 5. Extras | Extra prints, digital upgrade; pay at the counter or by QR | Price, and the QR code if they scan |
 | 6. Consent | Two separate questions: show on the TV, use in the mosaic | The photos they chose |
@@ -76,8 +76,9 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 - Both questions in step 6 default to no. No answer before time ends counts as no.
 - With 20 seconds left the clock turns red and one line says what happens when the time is up. Both screens show the clock.
 - The last screen returns to waiting after 60 seconds, so there is time to scan the download code.
-- One pose is one press of the shoot button. Single shots cannot be thrown away and retaken for free.
-- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still while the customers pay and while they shoot, each for at most 2 minutes. After 2 minutes without money the clock goes on; when it is paid and nobody presses the shoot button for 2 minutes, the machine takes the shots. Earlier shots are kept, and the customer chooses from old and new ones. How the app does it is in section 8.
+- **The machine shoots by itself** (decided by the PO on 26/12, like a traditional booth): at the shooting step it counts down and takes a photo, then counts down for the next one, and nobody presses anything. 10 seconds per photo is our number, not decided. When all poses of the package are taken it goes on to choosing. Once there are enough photos for the frame the customers may go on earlier, and come back to take the rest. A package without a limit shoots until the time is up. A package with a number of poses shows only the countdown of each photo, not a second clock for the whole step. While the camera is broken the countdown waits.
+- One pose is one photo the machine takes. Single shots cannot be thrown away and retaken for free.
+- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still while the customers pay and while they shoot, each for at most 2 minutes. After 2 minutes without money the clock goes on; once it is paid the machine counts down and takes the shots. Earlier shots are kept, and the customer chooses from old and new ones. How the app does it is in section 8.
 - Without the shop network, or when the prices cannot be read, the "Shoot again" button is hidden, because no money can be collected.
 - The mirror picture is flipped like a mirror. Printed photos have the true direction, so text on clothes reads correctly. Photo booth software has the same default ([source](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); a switch in the settings changes it.
 
@@ -200,7 +201,7 @@ Contract additions; older versions keep working:
 
 | Number | Value |
 |---|---|
-| Countdown before a shot | 5 seconds |
+| Countdown before each photo | 10 seconds |
 | Showing the new photo | 2 seconds |
 | Frame | 60 seconds |
 | Background | 60 seconds |

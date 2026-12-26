@@ -31,7 +31,7 @@ struct ResumeTests {
 
     private func shoot(_ count: Int, _ flow: FlowModel) {
         for _ in 0..<count {
-            flow.pressShoot()
+            flow.startShot()
             flow.finishPhoto(taken: true)
         }
     }
@@ -60,8 +60,10 @@ struct ResumeTests {
         old.togglePhoto(5)
         old.togglePhoto(2)
         let flow = try restart(old, photos: 5, .goOn)
+        // A photo that was on its way is started anew.
+        old.choices.shoot.cancel()
         #expect(flow.step == step && flow.choices == old.choices)
-        #expect(flow.secondsLeft == old.secondsLeft && flow.secondsLeft != nil)
+        #expect(flow.choices.clock?.left(in: step) != nil)
         #expect(flow.language == .en)
     }
 
@@ -92,9 +94,9 @@ struct ResumeTests {
 
     @Test func aCountdownStartsAnew() throws {
         let old = visit(at: .shoot, photos: 1)
-        old.choices.shoot.press(countdown: 5)
+        old.choices.shoot.start(countdown: 5)
         let flow = try restart(old, photos: 1, .goOn)
-        #expect(!flow.choices.shoot.isBusy && flow.choices.shoot.canPress)
+        #expect(!flow.choices.shoot.isBusy && flow.choices.shoot.canStart)
     }
 
     @Test func photosThatWereBoughtAreStillThere() throws {

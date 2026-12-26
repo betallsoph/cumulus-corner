@@ -22,7 +22,7 @@ struct FlowTests {
         flow.goForward()
         flow.choices.frame.layoutID = "strip"
         flow.choices.background.sceneID = "lake.jpg"
-        flow.choices.shoot.press(countdown: 0)
+        flow.choices.shoot.start(countdown: 0)
         flow.choices.shoot.finish(photoTaken: true)
         flow.choices.select.toggle(3, limit: 4)
         flow.choices.addons.changeExtraPrints(by: 2)

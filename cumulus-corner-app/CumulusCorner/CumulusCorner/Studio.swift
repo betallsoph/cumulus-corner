@@ -246,7 +246,8 @@ final class Studio {
         while case .counting = flow.choices.shoot.phase {
             try? await Task.sleep(for: .seconds(1))
             guard isStillWanted else { return }
-            flow.choices.shoot.tick()
+            // Nobody poses for a camera that is away, so the countdown waits for it.
+            if !pictures.hasCameraProblem { flow.choices.shoot.tick() }
         }
         guard flow.choices.shoot.phase == .taking else { return }
         var isTaken = false

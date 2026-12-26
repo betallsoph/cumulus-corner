@@ -52,8 +52,8 @@ struct ShopLinkTests {
     func shoot(_ studio: Studio, until count: Int) async {
         let flow = studio.flow
         let camera = Task { await studio.runCamera() }
-        while flow.choices.shoot.count < count && flow.choices.shoot.canPress {
-            flow.pressShoot()
+        while flow.choices.shoot.count < count && flow.choices.shoot.canStart {
+            flow.startShot()
             await studio.shoot()
             await Task.yield()
         }

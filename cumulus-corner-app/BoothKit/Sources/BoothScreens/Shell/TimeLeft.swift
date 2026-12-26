@@ -23,8 +23,8 @@ enum ClockText {
         case nil: return nil
         case .machineShoots:
             return language.pick(
-                "Hết giờ chụp. Máy tự chụp cho đủ khung, bạn nhìn vào màn lớn nhé.",
-                "Shooting time is over. The rest is taken by itself, please look at the big screen.")
+                "Hết giờ chụp. Máy chụp nốt cho đủ khung, bạn nhìn vào màn lớn nhé.",
+                "Shooting time is over. The booth takes the photos that are missing, please look at the big screen.")
         case .extraMinute:
             return language.pick(
                 "Tiệm cho bạn thêm 1 phút. Hết phút này máy tự chọn ảnh giúp bạn rồi in.",

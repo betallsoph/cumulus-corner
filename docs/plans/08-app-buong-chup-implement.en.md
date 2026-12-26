@@ -57,7 +57,7 @@ Done early because a shop with one booth needs these two things first (docx sect
 - [x] The part `BoothCamera`: the Mac's camera, an iPhone, or a fake camera that plays drawn pictures. A "Camera" menu picks one; automatic takes an iPhone when there is one.
 - [x] Photos at the largest size the camera offers, in the true direction. A failed photo does not cost a pose.
 - [x] The big screen is a mirror in the shape of the frame's photo place, so what customers see is what gets printed.
-- [x] A countdown of 5 seconds (temporary, undecided).
+- [x] The machine counts down and shoots one photo after the other by itself (decided by the PO on 26/12). 10 seconds per photo is temporary and undecided.
 - [x] A camera that breaks off is reported on the big screen and looked for again every 2 seconds.
 - [x] The part `BoothSheets`: puts the photos into a frame as a 1200 × 1800 sheet at 300 dpi, with short cutting marks at both ends. The big screen shows that same sheet.
 - [x] Two temporary frames: a strip of 4 photos printed twice, and one large photo. Their coordinate files are in `BoothSheets/Layouts/` for now; they move to `shared-contracts/layout/` when stage 1 opens.

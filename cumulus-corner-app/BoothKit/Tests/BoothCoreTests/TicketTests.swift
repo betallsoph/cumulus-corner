@@ -53,7 +53,7 @@ struct TicketTests {
         flow.open(with: Self.ticket("vip-dem"))
         #expect(flow.choices.shoot.poses == nil)
         for _ in 0..<Shooting.mostPhotos + 5 {
-            flow.pressShoot()
+            flow.startShot()
             flow.choices.shoot.finish(photoTaken: true)
         }
         #expect(flow.choices.shoot.count == Shooting.mostPhotos)
@@ -107,7 +107,7 @@ struct TicketTests {
         #expect(!flow.canGoBack, "the code is used up")
         flow.jump(to: .shoot)
         #expect(flow.canGoBack)
-        flow.pressShoot()
+        flow.startShot()
         flow.choices.shoot.finish(photoTaken: true)
         flow.goForward()
         flow.togglePhoto(1)

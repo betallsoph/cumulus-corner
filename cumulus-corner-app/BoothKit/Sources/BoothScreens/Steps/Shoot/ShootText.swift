@@ -4,11 +4,19 @@ import BoothDesign
 enum ShootText {
     static func title(_ language: Language) -> String { language.pick("Chụp ảnh", "Take photos") }
     static let notes = [
-        Note(label: CommonText.undecided, body: "Đếm ngược mấy giây, đang để tạm \(Shooting.countdownSeconds) giây."),
+        Note(label: CommonText.undecided, body: "Mỗi tấm đếm ngược mấy giây, đang để tạm \(Shooting.countdownSeconds) giây."),
         Note(label: CommonText.later, body: "Màn lớn soi như gương, còn ảnh in ra đúng chiều thật. Nhân vật đứng cạnh khách làm sau."),
     ]
 
-    static func shoot(_ language: Language) -> String { language.pick("Chụp", "Shoot") }
+    static func byItself(_ language: Language) -> String {
+        language.pick(
+            "Máy tự đếm rồi chụp. Bạn nhìn lên màn lớn nhé!",
+            "The booth counts down and shoots by itself. Look at the big screen!")
+    }
+    static func allTaken(_ language: Language) -> String {
+        language.pick(
+            "Đã chụp hết. Bạn đi tiếp để chọn ảnh nhé.", "All photos are taken. Go on to choose.")
+    }
     /// Without a number for a package that has no limit.
     static func shotCount(_ count: Int, of poses: Int?, _ language: Language) -> String {
         guard let poses else { return language.pick("Đã chụp \(count) kiểu", "Photos taken: \(count)") }
@@ -17,12 +25,12 @@ enum ShootText {
     static func reshoot(_ left: Int, _ language: Language) -> String {
         language.pick("Chụp lại: còn \(left) tấm", "Photos left to take: \(left)")
     }
-    static func atLeast(_ count: Int, _ language: Language) -> String {
+    static func mayLeave(after count: Int, _ language: Language) -> String {
         language.pick(
-            "Chụp ít nhất \(count) kiểu cho đủ khung đã chọn",
-            "Take at least \(count) photos to fill the chosen frame")
+            "Đủ \(count) kiểu là bạn đi tiếp được, không cần chờ máy chụp hết.",
+            "After \(count) photos you can go on. No need to wait for all of them.")
     }
     static func failed(_ language: Language) -> String {
-        language.pick("Chưa chụp được, bạn bấm lại nhé", "No photo was taken. Please press again")
+        language.pick("Tấm này chưa chụp được, máy chụp lại nhé.", "That photo did not work. The booth takes it again.")
     }
 }
