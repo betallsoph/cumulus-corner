@@ -34,6 +34,10 @@ struct MirrorTests {
         #expect(model.problem == nil)
         #expect(model.isRunning)
 
+        // Everything that can be switched while it runs.
+        model.look.skin = 1
+        model.hasArm = true
+        model.isClear = true
         model.measure(seconds: 3)
         #expect(model.secondsLeft == 3)
         try await wait(15) { model.result != nil }

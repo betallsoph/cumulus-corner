@@ -14,6 +14,13 @@ struct FaceFinderTests {
         #expect(FaceFinder.around([]) == nil)
     }
 
+    @Test func afterPreparingASearchIsQuick() async throws {
+        try await FaceFinder().prepare()
+        let start = ContinuousClock.now
+        try await FaceFinder().prepare()
+        #expect(ContinuousClock.now - start < .seconds(1))
+    }
+
     @Test func nobodyInAnEmptyPicture() async throws {
         var created: CVPixelBuffer?
         CVPixelBufferCreate(

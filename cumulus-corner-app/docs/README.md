@@ -17,6 +17,7 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Sửa cách chạy shader trên GPU | `BoothKit/Sources/BoothRender/` |
 | Sửa cách ghép người vô cảnh: viền, bóng, ánh sáng, hợp màu | `BoothKit/Sources/BoothRender/Live/Live.metal` |
 | Đổi cách tách người khỏi nền | `BoothKit/Sources/BoothMatte/` |
+| Đổi cách dò khuôn mặt, để làm mịn da | `BoothKit/Sources/BoothFaces/`; phần làm mịn nằm trong `Live.metal` |
 | Thêm một cảnh nền | bỏ ảnh vào thư mục `Scenes`, xem mục dưới |
 | Sửa cách đọc kho cảnh, hay ba cảnh vẽ sẵn | `BoothKit/Sources/BoothScenes/` |
 | Sửa cách nối camera, tách người và vẽ hình, cho màn soi hay cho tấm ảnh | `BoothKit/Sources/BoothMirror/` |
@@ -162,7 +163,7 @@ cd cumulus-corner-app/CumulusCorner && xcodebuild test -project CumulusCorner.xc
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure
 ```
 
-Đo một buồng như đang có khách: dựng một tấm có cảnh nền, ghép tờ in, làm GIF mất bao lâu, lúc đó gương có giật không, và sau mười lượt khách thì ăn bao nhiêu bộ nhớ. Chừng bốn phút, chỉ xài hình vẽ. Tính mua máy nào cho buồng thì chạy lệnh này trên máy đó trước:
+Đo một buồng như đang có khách: dựng một tấm có cảnh nền, ghép tờ in, làm GIF mất bao lâu, lúc đó gương có giật không, thêm tay nhân vật với mịn da thì nặng thêm bao nhiêu, và sau mười lượt khách thì ăn bao nhiêu bộ nhớ. Chừng bốn phút, chỉ xài hình vẽ. Tính mua máy nào cho buồng thì chạy lệnh này trên máy đó trước:
 
 ```bash
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --booth

@@ -1,10 +1,12 @@
 import BoothCamera
 import BoothCore
+import BoothFaces
 import BoothMatte
 import BoothMirror
 import BoothRender
 import BoothSheets
 import CoreGraphics
+import CoreVideo
 import Foundation
 
 /// `swift run -c release ShaderLab --booth`: how long customers wait for a photo and a sheet, and
@@ -14,6 +16,7 @@ final class BoothMeasure {
     nonisolated private enum Step: String, CaseIterable {
         case open = "open the photo"
         case scene = "put the people into the scene"
+        case dressed = "the same with an arm in front and smooth skin"
         case save = "save it"
         case copies = "copies for the screens"
         case sheet = "draw the sheet"
@@ -32,6 +35,7 @@ final class BoothMeasure {
 
     private let file: Data
     private let scene: CGImage
+    private let arm: CGImage
     private let layout: SheetLayout
     private let path: LivePath
     private let photos = ScenePhotos { VisionMatte(.accurate) }
@@ -47,6 +51,8 @@ final class BoothMeasure {
         try await Task.sleep(for: .seconds(20))
         await stop(mirror)
         report("mirror alone", recorder)
+
+        try await measure.printLooks(recorder)
 
         mirror = try await measure.startMirror(recorder)
         try await measure.visit(pause: pause)
@@ -70,15 +76,63 @@ final class BoothMeasure {
         self.layout = layout
         file = try DigitalPhoto.jpeg(TestPicture.draw(width: 4032, height: 3024), quality: 0.95)
         scene = TestPicture.scene()
+        arm = TestPicture.arm()
         path = try LivePath(scene: scene, size: LivePath.Size(shape: layout.photoShape))
+    }
+
+    // MARK: Looks
+
+    /// The drawn camera shows nobody. Vision works on every picture as always, but what it finds is
+    /// replaced by a person on the left half with a large face, or nothing would be drawn.
+    nonisolated private struct DrawnMatte: Matte {
+        let real = VisionMatte(.balanced)
+
+        func mask(of picture: CVPixelBuffer) async throws -> MatteMask {
+            _ = try await real.mask(of: picture)
+            return try await FakeMatte().mask(of: picture)
+        }
+    }
+
+    nonisolated private static func drawnFace(_ picture: CVPixelBuffer) async throws -> [LiveFace] {
+        _ = try await FaceFinder().faces(in: picture)
+        return [LiveFace(box: CGRect(x: 0.15, y: 0.25, width: 0.2, height: 0.4))]
+    }
+
+    /// What an arm in front and smooth skin cost, one after the other.
+    private func printLooks(_ recorder: Recorder) async throws {
+        var smooth = LiveLook()
+        smooth.skin = 1
+        let arm = TestPicture.arm(width: scene.width, height: scene.height)
+        let start = ContinuousClock.now
+        try await FaceFinder().prepare()
+        print("getting ready to find faces: \(Self.text((ContinuousClock.now - start) / .milliseconds(1))) ms")
+        let looks: [(name: String, front: CGImage?, look: LiveLook)] = [
+            ("somebody in front of the scene", nil, LiveLook()),
+            ("the same with an arm in front", arm, LiveLook()),
+            ("the same with an arm and smooth skin", arm, smooth),
+        ]
+        for look in looks {
+            try await path.setScene(scene, front: look.front)
+            let mirror = try await startMirror(
+                recorder, DrawnMatte(), look: look.look, faces: Self.drawnFace)
+            try await Task.sleep(for: .seconds(10))
+            await Self.stop(mirror)
+            Self.report(look.name, recorder)
+        }
+        try await path.setScene(scene)
     }
 
     // MARK: Mirror
 
-    private func startMirror(_ recorder: Recorder) async throws -> Task<Void, any Error> {
+    private func startMirror(
+        _ recorder: Recorder, _ matte: any Matte = VisionMatte(.balanced),
+        look: LiveLook = LiveLook(),
+        faces: @escaping @Sendable (CVPixelBuffer) async throws -> [LiveFace] = { _ in [] }
+    ) async throws -> Task<Void, any Error> {
         recorder.restart(keepsAll: true)
         let loop = MirrorLoop(
-            matte: VisionMatte(.balanced), path: path, screen: nil, onShot: { recorder.add($0) })
+            matte: matte, path: path, screen: nil, look: { look }, faces: faces,
+            onShot: { recorder.add($0) })
         let feed = try await FakeCamera().start()
         return Task { try await loop.run(feed.frames) }
     }
@@ -100,6 +154,7 @@ final class BoothMeasure {
         print("\(name), \(Int(end - 2)) s: \(LabText.line(all))")
         print("  pictures in the worst second: \(Int(seconds.min() ?? 0))")
         print("  Vision, slowest in 100: \(Self.text(all.matte.slow)); GPU: \(Self.text(all.gpu.slow))")
+        print("  GPU, putting it together: \(Self.text(all.stages[LiveStage.compose.rawValue].middle))")
         print("  most memory: \(Int(all.state.memoryMegabytes)) MB")
     }
 
@@ -114,7 +169,9 @@ final class BoothMeasure {
             try await Task.sleep(until: next)
             let start = ContinuousClock.now
             let photo = try await takePhoto()
-            wholePhotos.append((ContinuousClock.now - start) / .milliseconds(1))
+            // The booth makes only one of the two pictures.
+            let twice = times[.dressed]?.last ?? 0
+            wholePhotos.append((ContinuousClock.now - start) / .milliseconds(1) - twice)
             files.append(photo.file)
             large.append(photo.large)
         }
@@ -147,6 +204,12 @@ final class BoothMeasure {
         }
         let finished = try await timed(.scene) {
             try await photos.photo(photo, in: scene, shape: shape)
+        }
+        var smooth = LiveLook()
+        smooth.skin = 1
+        let (look, arm) = (smooth, arm)
+        _ = try await timed(.dressed) {
+            try await photos.photo(photo, in: scene, front: arm, shape: shape, look: look)
         }
         let saved = try await timed(.save) { try DigitalPhoto.jpeg(finished, quality: 0.95) }
         let large = try await timed(.copies) {
