@@ -1,5 +1,5 @@
 /// A few more photos for one price, as the price list has it.
-public struct Reshoot: Equatable, Identifiable, Sendable {
+public struct Reshoot: Codable, Equatable, Identifiable, Sendable {
     /// The name on the price list, which the order needs.
     public var id: String
     public var priceVnd: Int
@@ -13,7 +13,7 @@ public struct Reshoot: Equatable, Identifiable, Sendable {
 }
 
 /// More photos, bought while choosing and before anything is printed. Once per visit.
-public struct ReshootChoice: Equatable, Sendable {
+public struct ReshootChoice: Codable, Equatable, Sendable {
     /// Empty until the prices are there, and when the shop cannot sell any.
     public var offers = AddonPrices.sample.reshoots
     public var wanted: Reshoot?

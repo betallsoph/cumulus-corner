@@ -66,6 +66,18 @@ public struct SessionFolder: Equatable, Sendable {
         return photos.sorted { $0.key < $1.key }.map(\.value)
     }
 
+    /// Photos that cannot be used go into the folder `aside`, so the next one can have the number.
+    public func setAside(photosAfter count: Int) throws {
+        let aside = url.appending(path: "aside", directoryHint: .isDirectory)
+        for name in try FileManager.default.contentsOfDirectory(atPath: url.path) {
+            guard let number = Self.number(ofPhoto: name), number > count else { continue }
+            try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
+            let target = aside.appending(path: name)
+            try? FileManager.default.removeItem(at: target)
+            try FileManager.default.moveItem(at: url.appending(path: name), to: target)
+        }
+    }
+
     /// 12 for `photo-12.heic` and for `photo-12-scene.jpg`.
     public static func number(ofPhoto name: String) -> Int? {
         name.wholeMatch(of: /photo-(\d+)(?:-scene)?\.\w+/).flatMap { Int($0.1) }

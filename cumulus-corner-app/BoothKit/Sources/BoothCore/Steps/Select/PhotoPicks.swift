@@ -1,4 +1,4 @@
-public struct PhotoPicks: Equatable, Sendable {
+public struct PhotoPicks: Codable, Equatable, Sendable {
     /// Numbers of the chosen photos, in the order they were pressed.
     public private(set) var numbers: [Int] = []
     /// The sheet is on its way to the printer, so the choice stays as it is.
@@ -20,6 +20,18 @@ public struct PhotoPicks: Equatable, Sendable {
     mutating func fill(from count: Int, limit: Int) {
         let unused = (0..<count).map { $0 + 1 }.filter { !numbers.contains($0) }
         numbers += unused.prefix(max(limit - numbers.count, 0))
+    }
+
+    /// Nobody comes back to take the photos that are missing, so the ones that are there come
+    /// again until the sheet is full.
+    mutating func fillAndRepeat(from count: Int, limit: Int) {
+        fill(from: count, limit: limit)
+        while count > 0 && numbers.count < limit { numbers.append(numbers.count % count + 1) }
+    }
+
+    /// Photos that are gone cannot be chosen.
+    mutating func drop(after count: Int) {
+        numbers.removeAll { $0 > count }
     }
 
     /// Another frame may have fewer places.

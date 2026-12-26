@@ -11,7 +11,9 @@ struct CumulusCornerUITests {
     let app = XCUIApplication()
 
     init() {
-        app.launchArguments = ["-fakeCamera", "YES", "-tryOut", "YES", "-countdown", "1"]
+        app.launchArguments = [
+            "-fakeCamera", "YES", "-tryOut", "YES", "-forgetVisit", "YES", "-countdown", "1",
+        ]
         app.launch()
     }
 

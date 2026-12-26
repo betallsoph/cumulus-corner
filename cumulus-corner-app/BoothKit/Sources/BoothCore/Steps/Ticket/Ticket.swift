@@ -1,5 +1,5 @@
 /// What a right ticket code opens.
-public struct Ticket: Equatable, Sendable {
+public struct Ticket: Codable, Equatable, Sendable {
     /// The server's name for this visit.
     public var sessionID: String
     public var package: PhotoPackage

@@ -153,17 +153,37 @@ final class ShopLink {
                     shots: wish.reshoot?.shots, sessionID: wish.sessionID, createdAt: .now),
                 in: folder)
             guard flow.ticket == ticket else { return }
-            pictures.payCodes[order.id] = try order.bank.flatMap {
-                try QRCode($0.qrPayload).picture()
-            }
-            flow.choices[keyPath: payment].wait(
-                for: Payment.Bill(
-                    orderID: order.id, totalVnd: order.totalVnd, way: wish.payWay,
-                    transferNote: order.bank?.transferNote))
+            let bill = Payment.Bill(
+                orderID: order.id, totalVnd: order.totalVnd, way: wish.payWay,
+                transferNote: order.bank?.transferNote, qrText: order.bank?.qrPayload)
+            try drawCode(of: bill)
+            flow.choices[keyPath: payment].wait(for: bill)
         } catch {
             guard !Task.isCancelled else { return }
             log.error("order: \(String(describing: error), privacy: .public)")
             flow.choices[keyPath: payment].fail()
+        }
+    }
+
+    private func drawCode(of bill: Payment.Bill) throws {
+        pictures.payCodes[bill.orderID] = try bill.qrText.flatMap { try QRCode($0).picture() }
+    }
+
+    /// After a restart. The codes to pay with are drawn again. Orders that were settled while the
+    /// question was on the screen are asked about once more, so the money still counts; nothing
+    /// is printed twice, because an order keeps its job id.
+    func reopenOrders(in folder: SessionFolder?) {
+        var paid: [String] = []
+        for payment in [flow.choices.reshoot.payment, flow.choices.addons.payment] {
+            switch payment.order {
+            case .waiting(let bill): try? drawCode(of: bill)
+            case .paid(let bill): paid.append(bill.orderID)
+            case .choosing, .asking, .failed, .ended: break
+            }
+        }
+        guard let folder else { return }
+        for order in folder.finished(OrderItem.self) where !paid.contains(order.orderID) {
+            try? sender.follow(order, in: folder)
         }
     }
 }

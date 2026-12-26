@@ -17,12 +17,18 @@ public struct BigScreenView: View {
     }
 
     public var body: some View {
-        StepCatalog.bigScreen(flow, pictures, mirror)
-            .foregroundStyle(.black)
-            .padding(48)
-            .frame(width: Self.size.width, height: Self.size.height)
-            .overlay(alignment: .top) { time }
-            .background(.white)
+        Group {
+            if let visit = flow.interrupted {
+                ResumeBig(visit: visit)
+            } else {
+                StepCatalog.bigScreen(flow, pictures, mirror)
+            }
+        }
+        .foregroundStyle(.black)
+        .padding(48)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .overlay(alignment: .top) { time }
+        .background(.white)
     }
 
     /// In the empty edge above the step, so nothing moves when a line comes or goes.

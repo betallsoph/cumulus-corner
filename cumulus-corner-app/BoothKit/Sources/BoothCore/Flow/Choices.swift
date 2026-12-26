@@ -1,5 +1,6 @@
-/// Everything one customer chose, one part per step. A new customer gets a whole new value.
-public struct Choices: Equatable, Sendable {
+/// Everything one customer chose, one part per step. A new customer gets a whole new value. All of
+/// it is saved while the visit goes on, see `SavedVisit`.
+public struct Choices: Codable, Equatable, Sendable {
     public var ticket = TicketEntry()
     public var frame = FrameChoice()
     public var background = BackgroundChoice()

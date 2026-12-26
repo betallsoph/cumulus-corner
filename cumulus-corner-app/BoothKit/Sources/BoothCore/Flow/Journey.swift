@@ -13,6 +13,7 @@ public struct Journey: Equatable, Sendable {
     }
 
     public var first: FlowStep { steps[0] }
+    public var last: FlowStep { steps[steps.count - 1] }
 
     /// 1 for the first step.
     public func position(of step: FlowStep) -> Int? {

@@ -1,6 +1,6 @@
 /// The ticket code being typed, and what the shop says about it.
-public struct TicketEntry: Equatable, Sendable {
-    public enum Check: Equatable, Sendable {
+public struct TicketEntry: Codable, Equatable, Sendable {
+    public enum Check: Codable, Equatable, Sendable {
         case typing
         case asking
         /// Wrong, used or expired. The server does not say which.

@@ -46,7 +46,7 @@ let package = Package(
         .target(name: "BoothScenes", dependencies: ["BoothCore"]),
         // Puts the photos into a frame, ready to print.
         .target(name: "BoothSheets", dependencies: ["BoothCore"], resources: [.copy("Layouts")]),
-        // The files of one visit, and what is still to be sent.
+        // The files of one visit, where it stands, and what is still to be sent.
         .target(name: "BoothStore"),
         // Calls the shop server: tickets, extras, prints, digital files.
         .target(name: "BoothServer", dependencies: ["BoothCore"]),

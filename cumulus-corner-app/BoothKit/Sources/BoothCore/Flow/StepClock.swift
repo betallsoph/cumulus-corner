@@ -1,6 +1,6 @@
 /// Every step has its own time, as in the photo booths people know. It counts the seconds that
 /// went by and never looks at the time of day, so a Mac that was off costs the customers nothing.
-public struct StepClock: Equatable, Sendable {
+public struct StepClock: Codable, Equatable, Sendable {
     /// One more minute for choosing photos, once per visit. The owner decided this on 26/12.
     public static let extraSeconds = 60
     /// Paying for more photos and taking them stops the clock, each for at most this long.

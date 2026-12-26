@@ -18,6 +18,8 @@ final class Studio {
     let pictures: BoothPictures
     /// The way to the shop server. `nil` while trying the app without one.
     let shop: ShopLink?
+    /// Keeps the running visit on disk. `nil` in most tests.
+    let keeper: VisitKeeper?
     /// Why `booth.json` cannot be used, for staff.
     let settingsProblem: SettingsError?
     /// For the camera menu.
@@ -51,12 +53,13 @@ final class Studio {
 
     init(
         flow: FlowModel, pictures: BoothPictures = BoothPictures(), usesFakeCamera: Bool,
-        shop: ShopLink? = nil, settingsProblem: SettingsError? = nil,
+        shop: ShopLink? = nil, keeper: VisitKeeper? = nil, settingsProblem: SettingsError? = nil,
         scenes: SceneCatalog = SceneCatalog(), root: URL = SessionFolder.root
     ) {
         self.flow = flow
         self.pictures = pictures
         self.shop = shop
+        self.keeper = keeper
         self.settingsProblem = settingsProblem
         self.root = root
         fakeCamera = usesFakeCamera ? FakeCamera() : nil
@@ -82,6 +85,32 @@ final class Studio {
         shop?.sender.closeVisit()
     }
 
+    // MARK: After a restart
+
+    /// The question is answered, or nobody was there to answer it. The photos come back from disk
+    /// before the flow goes on.
+    func reopenVisit() async {
+        guard flow.interrupted?.answer != nil else { return }
+        let found = keeper?.interruptedFolder
+        var opened: [(large: CGImage, small: CGImage)] = []
+        for name in (try? found?.photos()) ?? [] {
+            guard SessionFolder.number(ofPhoto: name) == opened.count + 1,
+                let copies = await Self.copies(of: { try found?.read(name) })
+            else { break }
+            opened.append(copies)
+        }
+        guard !Task.isCancelled, flow.interrupted?.answer != nil else { return }
+        try? found?.setAside(photosAfter: opened.count)
+        folder = found
+        visitCode = found?.visitCode
+        photos = opened.map { $0.large }
+        pictures.photos = opened.map { $0.small }
+        log.notice("a visit is open again, with \(opened.count) photos")
+        flow.reopen(photoCount: opened.count)
+        // Without a photo there may be nothing to go on with.
+        if flow.isFirst { clear() } else { shop?.reopenOrders(in: folder) }
+    }
+
     // MARK: Time
 
     /// How long the clock of the steps takes for one second. Shorter only to try the app.
@@ -96,6 +125,7 @@ final class Studio {
             try? await Task.sleep(for: Self.second)
             guard !Task.isCancelled else { return }
             flow.tick()
+            keeper?.finishWhenTooLate()
         }
     }
 
@@ -222,7 +252,7 @@ final class Studio {
             guard let camera else { throw CameraError.photoFailed }
             let file = try await camera.takePhoto()
             let sceneFile = await withScene(file)
-            let copies = await Self.copies(of: sceneFile ?? file)
+            let copies = await Self.copies(of: { sceneFile ?? file })
             guard !Task.isCancelled else { return }
             guard let copies else { throw CameraError.photoFailed }
             let folder = try folder ?? SessionFolder.create(in: root)
@@ -244,10 +274,13 @@ final class Studio {
     }
 
     /// Opened away from the main thread, so the mirror keeps moving.
-    private static func copies(of file: Data) async -> (large: CGImage, small: CGImage)? {
+    private static func copies(
+        of file: @escaping @Sendable () throws -> Data?
+    ) async -> (large: CGImage, small: CGImage)? {
         await Task.detached(priority: .userInitiated) {
             () -> (large: CGImage, small: CGImage)? in
-            guard let large = PhotoReader.read(file, longestSide: 2400),
+            guard let file = try? file(),
+                let large = PhotoReader.read(file, longestSide: 2400),
                 let small = PhotoReader.read(file, longestSide: 480)
             else { return nil }
             return (large, small)
@@ -301,7 +334,8 @@ final class Studio {
     }
 
     /// The customers are done choosing. The sheet is drawn once more from exactly that choice,
-    /// kept on disk and handed over, while they move on.
+    /// kept on disk and handed over, while they move on. After a restart it may have been handed
+    /// over already, and a visit prints its package only once.
     func printSheet() {
         guard flow.choices.select.isConfirmed, let shop, let ticket = flow.ticket, let folder,
             let layout = flow.layout
@@ -309,6 +343,10 @@ final class Studio {
         let picked = pickedPhotos
         let code = codeOfThisVisit()
         let link = downloadLink
+        guard !folder.hasPackagePrint else {
+            pictures.downloadCode = link.flatMap { try? QRCode($0).picture() }
+            return
+        }
         Task {
             do {
                 let (sheet, turned) = try await Task.detached(priority: .userInitiated) {
@@ -366,9 +404,10 @@ extension Studio {
                 flow: flow, pictures: pictures, settings: $0, servers: Servers(GatewayClient($0)))
         }
         if let shop { Task { await shop.sender.run() } }
+        if options.bool(forKey: "forgetVisit") { VisitStore.remove() }
         return Studio(
             flow: flow, pictures: pictures,
             usesFakeCamera: isTesting || options.bool(forKey: "fakeCamera"), shop: shop,
-            settingsProblem: problem)
+            keeper: isTesting ? nil : VisitKeeper(flow: flow), settingsProblem: problem)
     }
 }

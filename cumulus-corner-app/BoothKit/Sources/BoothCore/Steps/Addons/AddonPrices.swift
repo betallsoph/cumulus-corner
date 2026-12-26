@@ -1,5 +1,5 @@
 /// What the booth sells on top of the package. `nil` means not sold now.
-public struct AddonPrices: Equatable, Sendable {
+public struct AddonPrices: Codable, Equatable, Sendable {
     public var extraPrintVnd: Int?
     public var maxExtraPrints: Int
     public var digitalVnd: Int?

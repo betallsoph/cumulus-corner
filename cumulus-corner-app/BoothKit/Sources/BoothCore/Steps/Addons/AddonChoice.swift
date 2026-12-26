@@ -1,6 +1,6 @@
 /// What the customers want on top of the package.
-public struct AddonChoice: Equatable, Sendable {
-    public enum Offer: Equatable, Sendable {
+public struct AddonChoice: Codable, Equatable, Sendable {
+    public enum Offer: Codable, Equatable, Sendable {
         /// The price list is on its way.
         case asking
         case open(AddonPrices)

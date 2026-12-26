@@ -36,6 +36,16 @@ extension SessionFolder {
     /// What `finish` put away.
     public func finished<Item: OutboxItem>(_ type: Item.Type) -> [Item] { items(in: sent) }
 
+    /// The sheet of the package was handed over, sent or not. A visit prints it only once.
+    public var hasPackagePrint: Bool {
+        (waiting(PrintItem.self) + finished(PrintItem.self)).contains { $0.purpose == .package }
+    }
+
+    /// The code that opens the customers' photos, once it was handed over.
+    public var visitCode: String? {
+        (waiting(FilesItem.self) + finished(FilesItem.self)).first?.code
+    }
+
     /// A file of a newer app, or a broken one, is left alone.
     private func items<Item: OutboxItem>(in place: URL) -> [Item] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []

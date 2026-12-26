@@ -17,6 +17,21 @@ public struct PanelView: View {
     private var language: Language { flow.language }
 
     public var body: some View {
+        Group {
+            if let visit = flow.interrupted {
+                ResumePanel(flow: flow, visit: visit)
+            } else {
+                step
+            }
+        }
+        .font(Theme.text())
+        .foregroundStyle(.black)
+        .padding(28)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background(.white)
+    }
+
+    private var step: some View {
         VStack(alignment: .leading, spacing: 20) {
             header
             HStack(alignment: .top, spacing: 24) {
@@ -47,11 +62,6 @@ public struct PanelView: View {
                     .accessibilityIdentifier("next")
             }
         }
-        .font(Theme.text())
-        .foregroundStyle(.black)
-        .padding(28)
-        .frame(width: Self.size.width, height: Self.size.height)
-        .background(.white)
     }
 
     private var header: some View {

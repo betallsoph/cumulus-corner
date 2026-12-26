@@ -1,7 +1,7 @@
 /// What a package on the price list means inside the booth. The numbers are those of
 /// `shared-contracts/data/packages.json`, and a test compares them.
-public struct PhotoPackage: Equatable, Identifiable, Sendable {
-    public enum Paper: Equatable, Sendable {
+public struct PhotoPackage: Codable, Equatable, Identifiable, Sendable {
+    public enum Paper: String, Codable, Equatable, Sendable {
         /// A 4x6 sheet that is cut into two strips.
         case strip
         case large

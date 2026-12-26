@@ -24,7 +24,7 @@ struct ImportTests {
             "BoothCore", "CoreGraphics", "CoreImage", "Foundation", "ImageIO",
             "UniformTypeIdentifiers",
         ],
-        "BoothStore": ["Foundation"],
+        "BoothStore": ["Foundation", "SwiftData"],
     ]
 
     static let sources = URL(filePath: #filePath)
