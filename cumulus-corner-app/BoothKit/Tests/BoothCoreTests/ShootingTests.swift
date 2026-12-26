@@ -67,6 +67,26 @@ struct ShootingTests {
         #expect(flow.choices.select.numbers == [3] && flow.canContinue)
     }
 
+    /// The app starts a photo whenever this number changes, and it does not look in between.
+    @Test func everyPressIsAnotherShot() {
+        let flow = FlowModel(countdownSeconds: 0)
+        flow.jump(to: .shoot)
+        #expect(flow.currentShot == nil)
+        flow.pressShoot()
+        let first = flow.currentShot
+        flow.pressShoot()
+        #expect(first != nil && flow.currentShot == first, "pressed again before the photo")
+        flow.finishPhoto(taken: true)
+        flow.pressShoot()
+        let second = flow.currentShot
+        #expect(second != nil && second != first)
+        flow.jump(to: .background)
+        #expect(flow.currentShot == nil)
+        flow.jump(to: .shoot)
+        flow.pressShoot()
+        #expect(flow.currentShot != second)
+    }
+
     @Test func leavingInTheMiddleOfACountdownStopsIt() {
         let flow = FlowModel()
         flow.jump(to: .shoot)

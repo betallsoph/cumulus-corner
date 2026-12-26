@@ -26,6 +26,7 @@ public final class FlowModel {
     public var choices = Choices()
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
+    private var presses = 0
 
     public init(
         journey: Journey = .standard, booth: BoothIdentity = BoothIdentity(number: 1),
@@ -109,8 +110,14 @@ public final class FlowModel {
     }
 
     public func pressShoot() {
+        guard choices.shoot.canPress else { return }
+        presses += 1
         choices.shoot.press(countdown: countdownSeconds)
     }
+
+    /// The photo that is being taken, another number for every press. `isBusy` does not tell two
+    /// photos apart when the second press comes right after the first photo. `nil`: none.
+    public var currentShot: Int? { choices.shoot.isBusy ? presses : nil }
 
     public func togglePhoto(_ number: Int) {
         choices.select.toggle(number, limit: photoCount)
