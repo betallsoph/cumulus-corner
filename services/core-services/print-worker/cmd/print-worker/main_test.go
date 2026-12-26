@@ -141,6 +141,21 @@ func TestKilledAtRandomMoments(t *testing.T) {
 		}
 		return res.StatusCode, job
 	}
+	pressRetry := func(id string) {
+		req, err := http.NewRequest(http.MethodPost, "http://"+address+"/staff/jobs/"+id+"/retry", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header = http.Header{"X-Device-Id": {"staff-1"}, "X-Device-Kind": {"staff-pc"}, "X-Shop-Id": {"DL01"}}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Errorf("retry of %s: status %d", id, res.StatusCode)
+		}
+	}
 	var picture bytes.Buffer
 	if err := fakeprinter.WriteSample(&picture); err != nil {
 		t.Fatal(err)
@@ -210,11 +225,17 @@ func TestKilledAtRandomMoments(t *testing.T) {
 	}
 	last := start()
 	booth.Wait()
+	// Killed three times in a row while sending one and the same sheet, the program stops and asks
+	// staff. It knows that nothing came out, so staff may press without looking at the tray.
+	const nothingCameOut = "chưa có tờ nào ra thêm"
 	for i := range jobs {
 		for until := time.Now().Add(30 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 			_, job := call(http.MethodGet, id(i), nil)
 			if job["state"] == "done" {
 				break
+			}
+			if note, _ := job["note"].(string); job["state"] == "stuck" && strings.Contains(note, nothingCameOut) {
+				pressRetry(id(i))
 			}
 			if time.Now().After(until) {
 				t.Fatalf("job %d is not done: %v", i, job)
