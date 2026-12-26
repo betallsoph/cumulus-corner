@@ -1,4 +1,5 @@
 import BoothCamera
+import BoothFaces
 import BoothMatte
 import BoothMirror
 import BoothRender
@@ -21,6 +22,15 @@ final class MirrorModel {
     }
     var look = LiveLook() {
         didSet { sharedLook.value.withLock { $0 = look } }
+    }
+
+    /// A drawn arm in front of the people.
+    var hasArm = false {
+        didSet { if hasArm != oldValue { sceneChanged() } }
+    }
+    /// The real room instead of the scene.
+    var isClear = false {
+        didSet { if isClear != oldValue { sceneChanged() } }
     }
 
     private(set) var isRunning = false
@@ -105,10 +115,27 @@ final class MirrorModel {
             problem = LabText.explain(error)
             return
         }
+        sceneChanged()
+    }
+
+    private func sceneChanged() {
         guard let path else { return }
-        Task { [scene] in
-            do { try await path.setScene(scene) } catch { problem = LabText.explain(error) }
+        let (scene, front) = pictures
+        Task {
+            do {
+                try await path.setScene(scene, front: front)
+            } catch {
+                problem = LabText.explain(error)
+            }
         }
+    }
+
+    /// What stands behind and in front of the people. The arm gets the shape of the scene.
+    private var pictures: (scene: CGImage, front: CGImage?) {
+        (
+            isClear ? TestPicture.clear(width: scene.width, height: scene.height) : scene,
+            hasArm ? TestPicture.arm(width: scene.width, height: scene.height) : nil
+        )
     }
 
     /// Creates the folder first, so there is always something to show.
@@ -133,9 +160,12 @@ final class MirrorModel {
     private func run() async {
         let source: any CameraSource = camera == .real ? RealCamera() : FakeCamera()
         do {
-            let path = try self.path ?? LivePath(scene: scene)
+            let (scene, front) = pictures
+            let path = try self.path ?? LivePath(scene: scene, front: front)
             self.path = path
             try await path.setEffects(EffectFiles.all(in: Drafts.folder).map { ($0, nil) })
+            // The slider for skin can be moved at any time.
+            try await FaceFinder().prepare()
             let feed = try await source.start()
             cameraFormat = feed.format
             recorder.restart(keepsAll: false)

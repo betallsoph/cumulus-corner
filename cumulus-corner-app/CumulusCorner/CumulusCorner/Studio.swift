@@ -1,5 +1,6 @@
 import BoothCamera
 import BoothCore
+import BoothFaces
 import BoothPoses
 import BoothScenes
 import BoothScreens
@@ -193,6 +194,18 @@ final class Studio {
             if mirrorNeed == nil, let keep = reel.next() {
                 keep { try FastFilm.image(of: frame.pixelBuffer) }
             }
+        }
+    }
+
+    /// Once, when the app starts. Without it the mirror could stand still for seconds in front of
+    /// the first customers.
+    func prepareModels() async {
+        guard fakeCamera == nil else { return }
+        do {
+            if stage != nil && flow.has(.smoothSkin) { try await FaceFinder().prepare() }
+            if flow.has(.poseGame) { try await PoseFinder().prepare() }
+        } catch {
+            log.error("models are not ready: \(String(describing: error), privacy: .public)")
         }
     }
 

@@ -17,6 +17,7 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change how shaders run on the GPU | `BoothKit/Sources/BoothRender/` |
 | Change how people sit in the scene: edge, shadow, light, color match | `BoothKit/Sources/BoothRender/Live/Live.metal` |
 | Change how people are cut out | `BoothKit/Sources/BoothMatte/` |
+| Change how faces are found, for smooth skin | `BoothKit/Sources/BoothFaces/`; the smoothing itself is in `Live.metal` |
 | Add a scene | put a picture into the folder `Scenes`, see below |
 | Change how the scenes are read, or the three painted ones | `BoothKit/Sources/BoothScenes/` |
 | Change how camera, people and drawing are joined, for the mirror or for a photo | `BoothKit/Sources/BoothMirror/` |
@@ -162,7 +163,7 @@ Measure the GPU, the time from saving a file to the new picture, and try the mir
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure
 ```
 
-Measure one booth as if customers were in it: how long a photo with a scene, the sheet and the GIF take, whether the mirror stutters meanwhile, and how much memory it needs after ten visits. About four minutes, drawn pictures only. Run it on any Mac before buying it for a booth:
+Measure one booth as if customers were in it: how long a photo with a scene, the sheet and the GIF take, whether the mirror stutters meanwhile, what an arm in front of people and smooth skin cost, and how much memory it needs after ten visits. About four minutes, drawn pictures only. Run it on any Mac before buying it for a booth:
 
 ```bash
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --booth

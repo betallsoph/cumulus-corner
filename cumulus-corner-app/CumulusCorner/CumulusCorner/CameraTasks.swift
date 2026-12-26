@@ -8,6 +8,7 @@ struct CameraTasks: ViewModifier {
     func body(content: Content) -> some View {
         let shot = studio.flow.currentShot
         content
+            .task { await studio.prepareModels() }
             .task(id: studio.cameraNeed) {
                 if studio.cameraNeed != nil { await studio.runCamera() }
             }

@@ -61,6 +61,9 @@ struct MirrorView: View {
             slider(LabText.match, $model.look.match)
             slider(LabText.rim, $model.look.rim)
             slider(LabText.shadow, $model.look.shadow)
+            slider(LabText.skin, $model.look.skin)
+            Toggle(LabText.arm, isOn: $model.hasArm)
+            Toggle(LabText.clearScene, isOn: $model.isClear)
             Toggle(LabText.mirrored, isOn: $model.look.mirrored)
 
             Divider()

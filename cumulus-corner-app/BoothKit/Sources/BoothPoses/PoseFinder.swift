@@ -22,6 +22,16 @@ public struct PoseFinder: PoseReader {
 
     public init() {}
 
+    /// The first look on a Mac can take seconds, because macOS gets its model ready, and the
+    /// mirror waits for the same part of the Mac. Call this before customers see it.
+    public func prepare() async throws {
+        var created: CVPixelBuffer?
+        CVPixelBufferCreate(
+            nil, 640, 480, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+            [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &created)
+        if let picture = created { _ = try await bodies(in: picture) }
+    }
+
     public func bodies(in picture: CVPixelBuffer) async throws -> [Body] {
         var request = DetectHumanBodyPoseRequest()
         request.detectsHands = false

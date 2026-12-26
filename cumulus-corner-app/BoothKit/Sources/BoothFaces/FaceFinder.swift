@@ -15,6 +15,25 @@ public struct FaceFinder: Sendable {
         return try await DetectFaceLandmarksRequest().perform(on: picture).map(Self.face)
     }
 
+    /// The first search on a Mac can take seconds, because macOS gets its models ready. Call this
+    /// before customers see the mirror, or it stands still for that long.
+    public func prepare() async throws {
+        var created: CVPixelBuffer?
+        CVPixelBufferCreate(
+            nil, 640, 480, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+            [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &created)
+        guard let picture = created else { return }
+        _ = try await faces(in: picture)
+        // Nobody is in it, so say there is a face, or the model for eyes and lips stays unprepared.
+        var request = DetectFaceLandmarksRequest()
+        request.inputFaceObservations = [
+            FaceObservation(boundingBox: NormalizedRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4))
+        ]
+        await VisionMatte.turns.take()
+        defer { VisionMatte.turns.giveBack() }
+        _ = try await request.perform(on: picture)
+    }
+
     private static func face(_ found: FaceObservation) -> LiveFace {
         // In a picture of 1 by 1, places in the picture are the shares we need.
         let whole = CGSize(width: 1, height: 1)

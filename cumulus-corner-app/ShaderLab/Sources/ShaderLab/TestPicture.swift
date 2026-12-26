@@ -37,6 +37,32 @@ enum TestPicture {
         PaintedScene.morning.picture(width: width, height: height)!
     }
 
+    /// Nothing at all, so the mirror shows the real room.
+    static func clear(width: Int = 2700, height: Int = 1800) -> CGImage {
+        seeThrough(width, height).makeImage()!
+    }
+
+    /// Only an arm that reaches in from the right, for lying on somebody's shoulder.
+    static func arm(width: Int = 2700, height: Int = 1800) -> CGImage {
+        let context = seeThrough(width, height)
+        context.scaleBy(x: CGFloat(width) / 2700, y: CGFloat(height) / 1800)
+        context.setLineCap(.round)
+        context.setLineWidth(210)
+        context.setStrokeColor(color(0x8A5A3A).cgColor)
+        context.addLines(between: [
+            CGPoint(x: 2800, y: 700), CGPoint(x: 2050, y: 860), CGPoint(x: 1500, y: 760),
+        ])
+        context.strokePath()
+        return context.makeImage()!
+    }
+
+    private static func seeThrough(_ width: Int, _ height: Int) -> CGContext {
+        CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    }
+
     private static func color(_ hex: Int) -> NSColor {
         NSColor(
             srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,
