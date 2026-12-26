@@ -64,7 +64,7 @@ struct CharacterPanel: View {
         let picture = picture()
         return Button(action: action) {
             VStack(spacing: 10) {
-                picture.frame(maxWidth: .infinity).frame(height: 110)
+                picture.frame(maxWidth: .infinity).frame(height: 88)
                 Text(name).lineLimit(2, reservesSpace: true)
             }
             .padding(.vertical, 12)

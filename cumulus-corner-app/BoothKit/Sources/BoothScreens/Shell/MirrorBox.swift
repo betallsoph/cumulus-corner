@@ -2,13 +2,15 @@ import BoothCore
 import BoothDesign
 import SwiftUI
 
-/// The mirror in the shape of the printed photo, with a message on top when there is one.
+/// The mirror in the shape of the printed photo, with messages on top when there are any.
 struct MirrorBox: View {
     struct Message {
         var text: String
         var size: CGFloat
         var identifier: String
-        var alignment = Alignment.center
+        /// Above and below the text, and twice as much next to it.
+        var padding: CGFloat = 20
+        var fill = Color.white
     }
 
     let flow: FlowModel
@@ -16,7 +18,8 @@ struct MirrorBox: View {
     let mirror: AnyView
     /// Lies over the mirror for the customers to copy.
     var pose: Pose?
-    var message: Message?
+    var messages: [Message] = []
+    var alignment = Alignment.center
 
     var body: some View {
         mirror
@@ -28,22 +31,24 @@ struct MirrorBox: View {
                         isCopied: flow.isPoseCopied)
                 }
             }
-            .overlay(alignment: shownMessage?.alignment ?? .center) {
-                if let message = shownMessage {
-                    Text(message.text)
-                        .font(Theme.bold(message.size))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
-                        .padding(.vertical, 20)
-                        .boxed()
-                        .padding(16)
-                        .accessibilityIdentifier(message.identifier)
+            .overlay(alignment: pictures.hasCameraProblem ? .center : alignment) {
+                VStack(alignment: .trailing, spacing: 16) {
+                    ForEach(shownMessages, id: \.identifier) { message in
+                        Text(message.text)
+                            .font(Theme.bold(message.size))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 2 * message.padding)
+                            .padding(.vertical, message.padding)
+                            .boxed(message.fill)
+                            .accessibilityIdentifier(message.identifier)
+                    }
                 }
+                .padding(16)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var shownMessage: Message? { pictures.hasCameraProblem ? cameraProblem : message }
+    private var shownMessages: [Message] { pictures.hasCameraProblem ? [cameraProblem] : messages }
 
     private var cameraProblem: Message {
         Message(

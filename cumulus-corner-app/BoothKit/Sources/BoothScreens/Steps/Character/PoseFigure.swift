@@ -33,9 +33,9 @@ struct PoseFigure: View {
 
     var body: some View {
         Canvas { context, size in
-            // In one layer, so the parts do not shine through each other.
+            // On the finished layer, so the parts do not shine through each other.
+            context.opacity = 0.6
             context.drawLayer { layer in
-                layer.opacity = 0.6
                 draw(in: &layer, size, color: .black, line: size.height * 0.012)
                 draw(in: &layer, size, color: isCopied ? Theme.blue200 : .white, line: 0)
             }

@@ -75,7 +75,9 @@ Trên MacBook Air M4 của PO, cắm sạc, chỉ xài hình vẽ:
 | Thêm tay và da mịn | 30 | 16,9 ms |
 
 - Một tấm ảnh in có cảnh nền mất 186 ms, thêm tay và da mịn thì 214 ms.
-- Lúc bật da mịn, phần dò người và dò mặt có lúc ăn hết 33 ms của một hình. Chơi khớp dáng cùng lúc thì gần như không còn dư.
+- Bật hết một lượt, thêm trò khớp dáng với quay video: vẫn 30 hình mỗi giây, không rớt hình nào. Dò một dáng mất khoảng 9 ms, mỗi giây chừng năm lần.
+- Phần dò người và dò mặt thường mất 22 tới 29 ms, lâu lâu lên 40 ms, trong khi một hình chỉ có 33 ms. Chưa rớt hình nhưng cũng không còn dư, nên người thật mà nặng hơn hình vẽ thì tắt bớt một món.
+- App ăn khoảng 1,2 GB bộ nhớ, mười lượt khách liền không phình thêm.
 
 ## 9. Câu hỏi cho PO
 

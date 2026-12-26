@@ -11,7 +11,7 @@ enum ShootText {
     static func byItself(_ language: Language) -> String {
         language.pick(
             "Máy tự đếm rồi chụp. Bạn nhìn lên màn lớn nhé!",
-            "The booth counts down and shoots by itself. Look at the big screen!")
+            "The booth shoots by itself. Look at the big screen!")
     }
     static func allTaken(_ language: Language) -> String {
         language.pick(
@@ -28,13 +28,12 @@ enum ShootText {
     static func mayLeave(after count: Int, _ language: Language) -> String {
         language.pick(
             "Đủ \(count) kiểu là bạn đi tiếp được, không cần chờ máy chụp hết.",
-            "After \(count) photos you can go on. No need to wait for all of them.")
+            "After \(count) \(count == 1 ? "photo" : "photos") you can go on. No need to wait for all of them.")
     }
     /// Nobody is filmed without knowing it.
     static func isFilming(_ language: Language) -> String {
         language.pick(
-            "Máy đang quay video tua nhanh cho bạn, từ lúc vào bước này tới lúc chụp xong.",
-            "The booth is filming a fast video for you, from this step until the last photo.")
+            "Máy đang quay video tua nhanh cho bạn.", "The booth is filming a fast video for you.")
     }
     static func failed(_ language: Language) -> String {
         language.pick("Tấm này chưa chụp được, máy chụp lại nhé.", "That photo did not work. The booth takes it again.")

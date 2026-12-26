@@ -74,6 +74,33 @@ struct FastFilmTests {
         #expect(try color(shown, 0.75).blue > 200 && color(shown, 0.75).red < 60)
     }
 
+    /// Skin and grey must not come out brighter than in the photos.
+    @Test func theFilmKeepsTheColors() async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (red, blue) in [(64, 64), (128, 128), (217, 133)] {
+            let context = try #require(
+                CGContext(
+                    data: nil, width: 1280, height: 720, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.setFillColor(
+                CGColor(
+                    srgbRed: Double(red) / 255, green: Double(red + blue) / 510,
+                    blue: Double(blue) / 255, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: 1280, height: 720))
+            let place = folder.appending(path: "\(red).jpg")
+            try FastFilm.picture(try #require(context.makeImage()), shape: 1.5).write(to: place)
+            let file = folder.appending(path: "\(red).mp4")
+            try await FastFilm.mp4(of: Array(repeating: place, count: 30), to: file)
+
+            let reader = AVAssetImageGenerator(asset: AVURLAsset(url: file))
+            let shown = try color(
+                try await reader.image(at: CMTime(value: 1, timescale: 2)).image, 0.5)
+            #expect(abs(shown.red - red) <= 6 && abs(shown.blue - blue) <= 6, "\(red): \(shown)")
+        }
+    }
+
     @Test func withoutAPictureThereIsNoFilm() async {
         let file = folder.appending(path: "film.mp4")
         await #expect(throws: SheetError.self) { try await FastFilm.mp4(of: [], to: file) }

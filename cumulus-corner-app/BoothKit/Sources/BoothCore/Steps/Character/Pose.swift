@@ -51,10 +51,10 @@ extension Pose {
     /// The first poses, for trying it out. Drawn as seen by the camera, with shoulders 2 apart.
     public static let all: [Pose] = [
         Pose(
-            id: "arm-around-left", vi: "Khoác vai bên trái", en: "Arm around, left",
+            id: "arm-around-left", vi: "Khoác vai bên trái", en: "Arm out left",
             body: aroundLeft),
         Pose(
-            id: "arm-around-right", vi: "Khoác vai bên phải", en: "Arm around, right",
+            id: "arm-around-right", vi: "Khoác vai bên phải", en: "Arm out right",
             body: aroundLeft.flipped),
         Pose(
             id: "hands-up", vi: "Giơ hai tay", en: "Hands up",

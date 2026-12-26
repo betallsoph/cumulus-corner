@@ -50,6 +50,8 @@ Mọi đường dẫn bên dưới tính từ `cumulus-corner-app/`.
 
 - [ ] Coi trên camera thật: viền tóc, da mặt, nhận dáng, chỗ đặt tay nhân vật trên vai khách.
 - [ ] Chỉnh mức da mịn theo mặt thật.
+- [ ] Hai khách đứng với nhân vật thì hơi chật, tay nhân vật chạm mặt người kế bên. Coi lại với người thật rồi mới dời.
+- [ ] Mở video trên vài điện thoại Android coi màu có đúng không, mới coi bằng trình phát của Apple.
 - [ ] Hình thật cho nhân vật của tiệm.
 - [ ] Trang mua vé không bán món mà buồng không làm được.
 

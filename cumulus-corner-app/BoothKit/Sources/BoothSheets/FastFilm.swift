@@ -109,7 +109,9 @@ public enum FastFilm {
             CVPixelBufferLockBaseAddress(memory, [])
             defer { CVPixelBufferUnlockBaseAddress(memory, []) }
             let (width, height) = (CVPixelBufferGetWidth(memory), CVPixelBufferGetHeight(memory))
-            guard let space = CGColorSpace(name: CGColorSpace.itur_709),
+            // Not `itur_709`: players read the film with the curve of Core Media, and with the other
+            // one everything between black and white comes out too bright.
+            guard let space = CGColorSpace(name: CGColorSpace.coreMedia709),
                 let context = CGContext(
                     data: CVPixelBufferGetBaseAddress(memory), width: width, height: height,
                     bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(memory),

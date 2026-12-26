@@ -50,6 +50,8 @@ All paths below start at `cumulus-corner-app/`.
 
 - [ ] Look at it with the real camera: hair, skin, finding poses, where the character's arm lies on the shoulder.
 - [ ] Set the strength of smooth skin with real faces.
+- [ ] Two customers next to a character have little room, its arm reaches the face of the nearer one. Look at it with real people before moving anything.
+- [ ] Open the film on a few Android phones and look at the colors; only Apple's player was checked.
 - [ ] Real pictures of the shop's characters.
 - [ ] The ticket page does not sell what a booth cannot do.
 

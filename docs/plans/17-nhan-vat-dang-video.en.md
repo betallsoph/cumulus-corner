@@ -75,7 +75,9 @@ On the PO's MacBook Air M4, on power, with drawn pictures only:
 | With arm and smooth skin | 30 | 16.9 ms |
 
 - A photo for print in front of a scene takes 186 ms, with arm and smooth skin 214 ms.
-- With smooth skin on, finding the people and their faces sometimes takes all 33 ms of a picture. With the pose game at the same time there is almost nothing left.
+- With everything on, the pose game and the filming as well: still 30 pictures per second and none dropped. Finding one pose takes about 9 ms, about five times a second.
+- Finding the people and their faces usually takes 22 to 29 ms, now and then 40 ms, while one picture only has 33 ms. No picture was dropped, but nothing is left over either. If real people are heavier than drawn ones, one of these has to be switched off.
+- The app uses about 1.2 GB of memory and does not grow over ten visits in a row.
 
 ## 9. Questions for the PO
 
