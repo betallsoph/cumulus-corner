@@ -241,9 +241,8 @@ struct StudioTests {
         while folder.filmPictures().count < 2 && .now < end {
             try await Task.sleep(for: .milliseconds(50))
         }
-        let picture = try #require(
-            PhotoReader.read(
-                Data(contentsOf: try #require(folder.filmPictures().last)), longestSide: 4000))
+        let last = try #require(folder.filmPictures().last)
+        let picture = try #require(PhotoReader.read(Data(contentsOf: last), longestSide: 4000))
         // The drawn person is the red half, and the blue one became night.
         #expect(try color(picture, 0.95, 0.5)[2] < 200)
         #expect(try color(picture, 0.1, 0.5)[0] > 150)
