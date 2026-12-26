@@ -26,6 +26,11 @@ public struct SessionFolder: Equatable, Sendable {
         return SessionFolder(url: url)
     }
 
+    /// The folder of an earlier visit, which may be gone by now.
+    public static func named(_ name: String, in root: URL = root) -> SessionFolder {
+        SessionFolder(url: root.appending(path: name, directoryHint: .isDirectory))
+    }
+
     public func savePhoto(_ file: Data, number: Int) throws {
         let isJPEG = file.starts(with: [0xFF, 0xD8])
         try save(file, as: "photo-\(number).\(isJPEG ? "jpg" : "heic")")

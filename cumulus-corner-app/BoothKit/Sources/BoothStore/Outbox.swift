@@ -63,6 +63,6 @@ extension SessionFolder {
     public static func all(in root: URL = root) -> [SessionFolder] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
         return names.sorted().filter { !$0.hasPrefix(".") }
-            .map { SessionFolder(url: root.appending(path: $0, directoryHint: .isDirectory)) }
+            .map { named($0, in: root) }
     }
 }

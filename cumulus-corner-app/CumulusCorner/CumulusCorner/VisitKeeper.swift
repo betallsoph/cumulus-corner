@@ -48,9 +48,7 @@ final class VisitKeeper {
         guard found.format == SavedVisit.format,
             let visit = try? JSONDecoder().decode(SavedVisit.self, from: found.state)
         else { return false }
-        let folder = found.folder.map {
-            SessionFolder(url: root.appending(path: $0, directoryHint: .isDirectory))
-        }
+        let folder = found.folder.map { SessionFolder.named($0, in: root) }
         let photoCount = (try? folder?.photos().count) ?? 0
         guard flow.ask(about: visit, photoCount: photoCount) else { return false }
         log.notice("a visit was interrupted after \(photoCount) photos")
