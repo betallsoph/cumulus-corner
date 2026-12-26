@@ -22,6 +22,14 @@ public struct PanelView: View {
             HStack(alignment: .top, spacing: 24) {
                 StepCatalog.panel(flow, pictures).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 VStack(spacing: 16) {
+                    if let notice = ClockText.notice(flow) {
+                        Text(notice)
+                            .font(Theme.bold())
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .boxed()
+                            .accessibilityIdentifier("time-notice")
+                    }
                     ForEach(StepCatalog.notes(flow), id: \.body) { PlaceholderNote($0) }
                 }
                 .frame(width: 340)
@@ -52,12 +60,15 @@ public struct PanelView: View {
                 .font(Theme.bold(40))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("title")
+            Spacer(minLength: 0)
             if let ticket = flow.ticket {
-                Spacer(minLength: 0)
                 Text(CommonText.visit(ticket.package.name, people: ticket.people, language))
                     .foregroundStyle(Theme.zinc500)
                     .fixedSize()
                     .accessibilityIdentifier("visit")
+            }
+            if let seconds = flow.secondsLeft {
+                TimeLeft(seconds: seconds).accessibilityIdentifier("time-left")
             }
         }
     }

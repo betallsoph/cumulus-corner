@@ -19,6 +19,7 @@ struct PackageTests {
             struct Entry: Decodable {
                 var id: String
                 var name: [String: String]
+                var minutes: [String: Int]
                 var poses: Int?
                 var digital: Bool
                 var outputs: [String: String]
@@ -29,6 +30,11 @@ struct PackageTests {
         #expect(shared.map(\.id) == PhotoPackage.all.map(\.id))
         for (entry, package) in zip(shared, PhotoPackage.all) {
             #expect(entry.name == ["vi": package.name, "en": package.name])
+            #expect(
+                entry.minutes == [
+                    "shoot": package.shootMinutes, "select": package.selectMinutes,
+                    "total": package.shootMinutes + package.selectMinutes,
+                ])
             #expect(entry.poses == package.poses)
             #expect(entry.digital == package.hasDigital)
             // The two large packages promise everything, so their text does not name it.

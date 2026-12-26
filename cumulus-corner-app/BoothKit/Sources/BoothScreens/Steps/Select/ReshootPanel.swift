@@ -43,7 +43,7 @@ struct ReshootPanel: View {
         }
         PayWayButtons(payment: $flow.choices.reshoot.payment, language: language)
         // Nobody should pay for what the package still gives.
-        if flow.choices.shoot.canPress { Text(SelectText.packageHasMore(language)) }
+        if flow.canShootMore { Text(SelectText.packageHasMore(language)) }
         if let problem { Text(problem).font(Theme.bold()) }
     }
 

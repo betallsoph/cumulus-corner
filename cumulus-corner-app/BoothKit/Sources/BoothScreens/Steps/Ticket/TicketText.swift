@@ -26,8 +26,8 @@ enum TicketText {
             ]
         case .locked(let seconds):
             [
-                "Nhập sai nhiều lần quá. Bạn thử lại sau \(clock(seconds)), hoặc gọi nhân viên.",
-                "Too many wrong codes. Try again in \(clock(seconds)), or call our staff.",
+                "Nhập sai nhiều lần quá. Bạn thử lại sau \(CommonText.clock(seconds)), hoặc gọi nhân viên.",
+                "Too many wrong codes. Try again in \(CommonText.clock(seconds)), or call our staff.",
             ]
         case .noAnswer:
             [
@@ -42,10 +42,4 @@ enum TicketText {
         "Buồng này chưa dùng được. Bạn gọi nhân viên giúp nhé.",
         "This booth is not ready. Please call our staff.",
     ]
-
-    /// 4:05
-    private static func clock(_ seconds: Int) -> String {
-        let rest = seconds % 60
-        return "\(seconds / 60):\(rest < 10 ? "0" : "")\(rest)"
-    }
 }

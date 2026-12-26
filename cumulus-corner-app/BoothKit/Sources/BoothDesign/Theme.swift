@@ -24,6 +24,7 @@ public enum Theme {
 
     public static let blue100 = Color(red: 219 / 255, green: 234 / 255, blue: 254 / 255)
     public static let blue200 = Color(red: 191 / 255, green: 219 / 255, blue: 254 / 255)
+    public static let red700 = Color(red: 185 / 255, green: 28 / 255, blue: 28 / 255)
     public static let zinc100 = Color(red: 244 / 255, green: 244 / 255, blue: 245 / 255)
     public static let zinc200 = Color(red: 228 / 255, green: 228 / 255, blue: 231 / 255)
     public static let zinc500 = Color(red: 113 / 255, green: 113 / 255, blue: 122 / 255)

@@ -82,6 +82,23 @@ final class Studio {
         shop?.sender.closeVisit()
     }
 
+    // MARK: Time
+
+    /// How long the clock of the steps takes for one second. Shorter only to try the app.
+    static let second: Duration = {
+        let speed = UserDefaults.standard.double(forKey: "clockSpeed")
+        return speed > 0 ? .seconds(1 / speed) : .seconds(1)
+    }()
+
+    /// Runs until the surrounding task is cancelled.
+    func runClock() async {
+        while true {
+            try? await Task.sleep(for: Self.second)
+            guard !Task.isCancelled else { return }
+            flow.tick()
+        }
+    }
+
     // MARK: Camera
 
     /// Changes whenever the camera has to start, stop or be another one.

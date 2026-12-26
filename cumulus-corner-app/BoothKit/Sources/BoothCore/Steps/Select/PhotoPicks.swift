@@ -16,6 +16,12 @@ public struct PhotoPicks: Equatable, Sendable {
         }
     }
 
+    /// The machine fills what is still empty with the photos nobody chose, first the first ones.
+    mutating func fill(from count: Int, limit: Int) {
+        let unused = (0..<count).map { $0 + 1 }.filter { !numbers.contains($0) }
+        numbers += unused.prefix(max(limit - numbers.count, 0))
+    }
+
     /// Another frame may have fewer places.
     public mutating func keepFirst(_ limit: Int) {
         numbers = Array(numbers.prefix(limit))

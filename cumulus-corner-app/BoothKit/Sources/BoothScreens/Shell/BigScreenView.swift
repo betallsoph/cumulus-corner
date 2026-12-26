@@ -21,6 +21,19 @@ public struct BigScreenView: View {
             .foregroundStyle(.black)
             .padding(48)
             .frame(width: Self.size.width, height: Self.size.height)
+            .overlay(alignment: .top) { time }
             .background(.white)
+    }
+
+    /// In the empty edge above the step, so nothing moves when a line comes or goes.
+    private var time: some View {
+        HStack(spacing: 24) {
+            if let notice = ClockText.notice(flow) { Text(notice).font(Theme.bold(22)) }
+            Spacer(minLength: 0)
+            if let seconds = flow.secondsLeft { TimeLeft(seconds: seconds) }
+        }
+        .foregroundStyle(.black)
+        .padding(.horizontal, 48)
+        .frame(height: 48)
     }
 }
