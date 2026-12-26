@@ -1,3 +1,4 @@
+import BoothCore
 import SwiftUI
 
 /// The camera, the scene behind the customers, the photos and the sheet.
@@ -12,7 +13,7 @@ struct CameraTasks: ViewModifier {
             }
             .task(id: studio.mirrorNeed) { await studio.runScene() }
             .task(id: studio.flow.isFirst) { if studio.flow.isFirst { await studio.loadScenes() } }
-            .task(id: shot) { if shot != nil { await studio.shoot() } }
+            .task(id: shot != nil) { await studio.shoot() }
             .task(id: studio.sheetNeed) { await studio.drawSheet() }
     }
 }
