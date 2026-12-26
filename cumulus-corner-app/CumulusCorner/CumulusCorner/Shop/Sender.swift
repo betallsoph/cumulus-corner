@@ -256,54 +256,20 @@ final class Sender {
         guard state.isReceiving else { return true }
 
         var all: [VisitFile] = []
-        let hasGIF = PhotoPackage.with(id: item.packageID)?.hasGIF == true
-        for (name, path) in try await Self.digitalCopies(in: errand.folder, withGIF: hasGIF) {
-            let file = try await Self.read(path, in: errand.folder)
-            let facts = VisitFile(name: name, bytes: file.count)
+        let package = PhotoPackage.with(id: item.packageID)
+        let copies = try await DigitalFiles.make(
+            in: errand.folder, withGIF: package?.hasGIF == true, withFilm: package?.hasVideo == true)
+        for copy in copies {
+            let file = try await Self.read(copy.path, in: errand.folder)
+            let facts = VisitFile(name: copy.name, bytes: file.count)
             if !state.files.contains(facts) {
-                try await servers.media.send(file, name: name, to: item.code)
+                try await servers.media.send(file, name: copy.name, to: item.code)
             }
             all.append(facts)
         }
         guard isLast else { return false }
         try await servers.media.complete(item.code, files: all)
         return true
-    }
-
-    /// The sheet, every photo as a JPEG, and the GIF of these. All are made only once.
-    private static func digitalCopies(
-        in folder: SessionFolder, withGIF: Bool
-    ) async throws -> [(name: String, path: String)] {
-        try await Task.detached(priority: .utility) {
-            () throws -> [(name: String, path: String)] in
-            var copies = [(name: SessionFolder.sheet, path: SessionFolder.sheet)]
-            for photo in try folder.photos() {
-                guard let number = SessionFolder.number(ofPhoto: photo) else { continue }
-                let name = "photo-\(number).jpg"
-                let path = SessionFolder.digital(name)
-                if !folder.has(path) {
-                    // A photo that does not open must not hold up the others.
-                    guard let copy = try? DigitalPhoto.jpeg(from: folder.read(photo)) else {
-                        continue
-                    }
-                    try folder.saveDigital(copy, as: name)
-                }
-                copies.append((name: name, path: path))
-            }
-            guard withGIF else { return copies }
-            let gif = SessionFolder.digital("gif-1.gif")
-            if !folder.has(gif) {
-                let photos = try copies.dropFirst().compactMap {
-                    PhotoReader.read(
-                        try folder.read($0.path), longestSide: MovingPhoto.longestSide)
-                }
-                // The photos matter more than the GIF, so they never wait for it.
-                guard let file = try? MovingPhoto.gif(of: photos) else { return copies }
-                try folder.saveDigital(file, as: "gif-1.gif")
-            }
-            copies.append((name: "gif-1.gif", path: gif))
-            return copies
-        }.value
     }
 
     /// Away from the main thread, so the mirror of the next customers keeps moving.

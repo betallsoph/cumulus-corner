@@ -5,7 +5,7 @@ enum ShootText {
     static func title(_ language: Language) -> String { language.pick("Chụp ảnh", "Take photos") }
     static let notes = [
         Note(label: CommonText.undecided, body: "Mỗi tấm đếm ngược mấy giây, đang để tạm \(Shooting.countdownSeconds) giây."),
-        Note(label: CommonText.later, body: "Màn lớn soi như gương, còn ảnh in ra đúng chiều thật. Nhân vật đứng cạnh khách làm sau."),
+        Note(label: CommonText.later, body: "Màn lớn soi như gương, còn ảnh in ra đúng chiều thật."),
     ]
 
     static func byItself(_ language: Language) -> String {
@@ -29,6 +29,12 @@ enum ShootText {
         language.pick(
             "Đủ \(count) kiểu là bạn đi tiếp được, không cần chờ máy chụp hết.",
             "After \(count) photos you can go on. No need to wait for all of them.")
+    }
+    /// Nobody is filmed without knowing it.
+    static func isFilming(_ language: Language) -> String {
+        language.pick(
+            "Máy đang quay video tua nhanh cho bạn, từ lúc vào bước này tới lúc chụp xong.",
+            "The booth is filming a fast video for you, from this step until the last photo.")
     }
     static func failed(_ language: Language) -> String {
         language.pick("Tấm này chưa chụp được, máy chụp lại nhé.", "That photo did not work. The booth takes it again.")

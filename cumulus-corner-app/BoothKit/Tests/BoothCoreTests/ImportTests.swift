@@ -17,14 +17,14 @@ struct ImportTests {
             "BoothCamera", "BoothFaces", "BoothMatte", "BoothRender", "CoreGraphics", "CoreImage",
             "CoreVideo", "QuartzCore",
         ],
-        "BoothPoses": ["BoothMatte", "CoreVideo", "Foundation", "Vision"],
+        "BoothPoses": ["BoothCore", "BoothMatte", "CoreVideo", "Vision"],
         "BoothRender": ["CoreGraphics", "CoreVideo", "Foundation", "Metal", "MetalFX", "QuartzCore"],
         "BoothScenes": ["BoothCore", "CoreGraphics", "Foundation", "ImageIO"],
         "BoothScreens": ["BoothDesign", "BoothCore", "Observation", "SwiftUI"],
         "BoothServer": ["BoothCore", "Foundation"],
         "BoothSheets": [
-            "BoothCore", "CoreGraphics", "CoreImage", "Foundation", "ImageIO",
-            "UniformTypeIdentifiers",
+            "AVFoundation", "BoothCore", "CoreGraphics", "CoreImage", "CoreMedia", "CoreVideo",
+            "Foundation", "ImageIO", "UniformTypeIdentifiers", "VideoToolbox",
         ],
         "BoothStore": ["Foundation", "SwiftData"],
     ]

@@ -33,14 +33,17 @@ public struct MirrorLoop: Sendable {
     private let look: @Sendable () -> LiveLook
     private let onShown: @Sendable (_ time: Double, _ moment: Double) -> Void
     private let onShot: @Sendable (Shot) -> Void
+    private let copying: @Sendable () -> (@Sendable (Picture) -> Void)?
 
     /// `look` is read for every picture. `onShown` gets the time of a picture and the moment it
-    /// appeared; `onShot` comes when the GPU is done with one.
+    /// appeared; `onShot` comes when the GPU is done with one. `copying` is asked after every
+    /// picture who wants a copy of it, mostly nobody.
     public init(
         matte: any Matte, path: LivePath, screen: LiveScreen?,
         look: @escaping @Sendable () -> LiveLook = { LiveLook() },
         onShown: @escaping @Sendable (_ time: Double, _ moment: Double) -> Void = { _, _ in },
-        onShot: @escaping @Sendable (Shot) -> Void = { _ in }
+        onShot: @escaping @Sendable (Shot) -> Void = { _ in },
+        copying: @escaping @Sendable () -> (@Sendable (Picture) -> Void)? = { nil }
     ) {
         self.matte = matte
         self.path = path
@@ -48,6 +51,7 @@ public struct MirrorLoop: Sendable {
         self.look = look
         self.onShown = onShown
         self.onShot = onShot
+        self.copying = copying
     }
 
     /// Runs until the pictures end or the task is cancelled.
@@ -64,7 +68,8 @@ public struct MirrorLoop: Sendable {
                 let milliseconds = (ContinuousClock.now - began) / .milliseconds(1)
                 try await drawing?.value
 
-                let input = LivePath.Input(picture: frame.pixelBuffer, mask: mask.pixelBuffer, faces: found)
+                let input = LivePath.Input(
+                    picture: frame.pixelBuffer, mask: mask.pixelBuffer, faces: found)
                 let time = frame.time - (start ?? frame.time)
                 start = start ?? frame.time
                 drawing = Task {
@@ -75,6 +80,8 @@ public struct MirrorLoop: Sendable {
                         Shot(
                             time: frame.time, arrival: arrival, matte: milliseconds,
                             stages: report.stages))
+                    // A copy that does not work must not stop the mirror.
+                    if let keep = copying(), let copy = try? await path.picture() { keep(copy) }
                 }
             }
         } catch {

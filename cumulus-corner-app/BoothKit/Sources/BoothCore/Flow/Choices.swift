@@ -4,6 +4,7 @@ public struct Choices: Codable, Equatable, Sendable {
     public var ticket = TicketEntry()
     public var frame = FrameChoice()
     public var background = BackgroundChoice()
+    public var character = CharacterChoice()
     public var shoot = Shooting()
     public var select = PhotoPicks()
     public var reshoot = ReshootChoice()

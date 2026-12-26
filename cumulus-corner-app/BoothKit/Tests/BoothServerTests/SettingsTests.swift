@@ -38,6 +38,23 @@ struct SettingsTests {
         #expect(slash.downloadLink(for: "abc") == "https://b.vn/s/abc")
     }
 
+    @Test func aBoothCanLeaveFeaturesOut() throws {
+        func features(_ list: String) throws -> BoothSettings {
+            try parse(#"{"gateway":"http://a","deviceKey":"k","booth":1\#(list)}"#)
+        }
+        #expect(try features("").features == Feature.standard)
+        #expect(try features(#","features":[]"#).features == [])
+        let some = try features(#","features":["video","pose-game","video"]"#)
+        #expect(some.features == [.video, .poseGame] && some.unknownFeatures.isEmpty)
+    }
+
+    /// The file may be for a newer app. The booth opens anyway, and staff can read the word.
+    @Test func aFeatureNobodyKnowsIsShownToStaff() throws {
+        let settings = try parse(
+            #"{"gateway":"http://a","deviceKey":"k","booth":1,"features":["video","hologram"]}"#)
+        #expect(settings.features == [.video] && settings.unknownFeatures == ["hologram"])
+    }
+
     static let mistakes: [(String, SettingsError)] = [
         ("{", .unreadable),
         (#"{"gateway":"http://a","deviceKey":"k","booth":"one"}"#, .unreadable),

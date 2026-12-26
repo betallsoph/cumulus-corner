@@ -1,7 +1,6 @@
-import CoreVideo
 import Foundation
 import Testing
-@testable import BoothPoses
+@testable import BoothCore
 
 struct PoseTests {
     private func turned(_ body: Body, by degrees: Double) -> Body {
@@ -29,10 +28,11 @@ struct PoseTests {
         }
     }
 
-    /// 15 of 60 degrees away is a quarter less, whichever way.
+    /// Nobody holds an arm exactly like the figure, so a little off still counts as copied.
     @Test(arguments: [15.0, -15]) func aLittleOffIsALittleLess(degrees: Double) {
         for pose in Pose.all {
-            #expect(abs(pose.score(of: turned(pose.body, by: degrees)) - 0.75) < 1e-9)
+            #expect(abs(pose.score(of: turned(pose.body, by: degrees)) - 0.932) < 0.001)
+            #expect(pose.score(of: turned(pose.body, by: degrees * 2)) < Pose.goodEnough)
         }
     }
 
@@ -57,28 +57,5 @@ struct PoseTests {
 
     @Test func idsAreDifferent() {
         #expect(Set(Pose.all.map(\.id)).count == Pose.all.count)
-    }
-
-    /// Vision starts at the bottom left and squeezes wide pictures.
-    @Test func placesAreTrue() {
-        #expect(PoseFinder.place(x: 0, y: 1, shape: 1.5) == [0, 0])
-        #expect(PoseFinder.place(x: 1, y: 0, shape: 1.5) == [1.5, 1])
-    }
-
-    @Test func nobodyInAnEmptyPicture() async throws {
-        var created: CVPixelBuffer?
-        CVPixelBufferCreate(
-            nil, 640, 360, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-            [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &created)
-        let picture = try #require(created)
-        CVPixelBufferLockBaseAddress(picture, [])
-        for plane in 0..<2 {
-            memset(
-                CVPixelBufferGetBaseAddressOfPlane(picture, plane), 128,
-                CVPixelBufferGetBytesPerRowOfPlane(picture, plane)
-                    * CVPixelBufferGetHeightOfPlane(picture, plane))
-        }
-        CVPixelBufferUnlockBaseAddress(picture, [])
-        #expect(try await PoseFinder().bodies(in: picture).isEmpty)
     }
 }

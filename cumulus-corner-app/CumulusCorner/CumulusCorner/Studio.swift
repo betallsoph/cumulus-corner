@@ -1,5 +1,6 @@
 import BoothCamera
 import BoothCore
+import BoothPoses
 import BoothScenes
 import BoothScreens
 import BoothServer
@@ -22,6 +23,8 @@ final class Studio {
     let keeper: VisitKeeper?
     /// Why `booth.json` cannot be used, for staff.
     let settingsProblem: SettingsError?
+    /// Words in its list of features this app does not know, for staff.
+    let unknownFeatures: [String]
     /// For the camera menu.
     private(set) var cameras: [CameraInfo] = []
     /// The camera staff picked. `nil` lets the app choose.
@@ -44,6 +47,10 @@ final class Studio {
     /// Made for the first sheet of a visit. The preview, the print and the last screen show it.
     @ObservationIgnored private var visitCode: String?
     @ObservationIgnored private var lastFrame = ContinuousClock.now
+    /// The newest camera picture while somebody looks for poses.
+    @ObservationIgnored private var frameToRead: CameraFrame?
+    @ObservationIgnored private let poses: any PoseReader
+    @ObservationIgnored private let reel = FilmReel()
     @ObservationIgnored private let fakeCamera: FakeCamera?
     @ObservationIgnored private let root: URL
     @ObservationIgnored private let log = Logger(
@@ -54,16 +61,20 @@ final class Studio {
     init(
         flow: FlowModel, pictures: BoothPictures = BoothPictures(), usesFakeCamera: Bool,
         shop: ShopLink? = nil, keeper: VisitKeeper? = nil, settingsProblem: SettingsError? = nil,
-        scenes: SceneCatalog = SceneCatalog(), root: URL = SessionFolder.root
+        unknownFeatures: [String] = [], scenes: SceneCatalog = SceneCatalog(),
+        cast: CharacterCatalog = CharacterCatalog(), root: URL = SessionFolder.root
     ) {
         self.flow = flow
         self.pictures = pictures
         self.shop = shop
         self.keeper = keeper
         self.settingsProblem = settingsProblem
+        self.unknownFeatures = unknownFeatures
         self.root = root
         fakeCamera = usesFakeCamera ? FakeCamera() : nil
-        stage = SceneStage(catalog: scenes, usesFakePeople: usesFakeCamera)
+        poses = usesFakeCamera ? FakePoses() : PoseFinder()
+        stage = SceneStage(
+            catalog: scenes, cast: cast, reel: reel, usesFakePeople: usesFakeCamera)
         cameraID = UserDefaults.standard.string(forKey: Self.cameraKey)
         refreshCameras()
     }
@@ -74,6 +85,7 @@ final class Studio {
 
     /// The next customer never sees the photos of the last one.
     func clear() {
+        reel.stop()
         folder = nil
         photos = []
         visitCode = nil
@@ -176,6 +188,68 @@ final class Studio {
             if pictures.hasCameraProblem { pictures.hasCameraProblem = false }
             mirror?.show(frame.pixelBuffer)
             stage?.show(frame)
+            if flow.wantsPose { frameToRead = frame }
+            // With a scene the mirror gives the pictures, so nobody sees the room behind it.
+            if mirrorNeed == nil, let keep = reel.next() {
+                keep { try FastFilm.image(of: frame.pixelBuffer) }
+            }
+        }
+    }
+
+    // MARK: Poses
+
+    /// Runs until the surrounding task is cancelled. The mirror finds its people with the same
+    /// part of the Mac, so this looks only a few times a second.
+    func watchPose() async {
+        defer { frameToRead = nil }
+        while !Task.isCancelled && flow.wantsPose {
+            if let frame = frameToRead {
+                frameToRead = nil
+                do {
+                    let bodies = try await Self.bodies(in: frame, poses)
+                    guard !Task.isCancelled else { return }
+                    flow.saw(bodies)
+                } catch {
+                    // Nobody loses anything: the countdown ends with a photo in any case.
+                    log.error("no poses: \(String(describing: error), privacy: .public)")
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    @concurrent nonisolated private static func bodies(
+        in frame: CameraFrame, _ reader: any PoseReader
+    ) async throws -> [Body] {
+        try await reader.bodies(in: frame.pixelBuffer)
+    }
+
+    // MARK: Fast film
+
+    /// Changes whenever the camera pictures begin or end to be kept for the film.
+    var isFilming: Bool { flow.step == .shoot && flow.has(.video) }
+
+    func film() {
+        guard isFilming, let shape = flow.layout?.photoShape else { return reel.stop() }
+        do {
+            let folder = try folder ?? SessionFolder.create(in: root)
+            self.folder = folder
+            reel.start(in: folder, shape: shape)
+        } catch {
+            log.error("no film: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Without a shop nobody asks for the files to download. They are made anyway, so whoever
+    /// tries the app can look at them in the folder of the photos.
+    func keepCopiesOfATry() {
+        guard flow.isLast, shop == nil, let folder else { return }
+        Task(priority: .utility) {
+            do {
+                _ = try await DigitalFiles.make(in: folder, withGIF: true, withFilm: true)
+            } catch {
+                log.error("no copies: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 
@@ -185,15 +259,22 @@ final class Studio {
         guard let tiles = await stage?.tiles() else { return }
         pictures.scenes = Dictionary(uniqueKeysWithValues: tiles.map { ($0.scene.id, $0.picture) })
         flow.scenes = tiles.map(\.scene)
+        guard flow.has(.character), let cast = await stage?.characters() else { return }
+        pictures.characters = Dictionary(
+            uniqueKeysWithValues: cast.map { ($0.character.id, $0.picture) })
+        flow.characters = cast.map(\.character)
     }
 
-    /// What is behind the customers now. `nil` for the booth's own backdrop.
+    /// What is around the customers now. `nil` when the camera's own picture is the right one.
     private var setting: SceneStage.Setting? {
-        guard let scene = flow.scene, let shape = flow.layout?.photoShape else { return nil }
-        return SceneStage.Setting(sceneID: scene.id, shape: shape)
+        guard let shape = flow.layout?.photoShape else { return nil }
+        let setting = SceneStage.Setting(
+            sceneID: flow.scene?.id, characterID: flow.character?.id,
+            smoothsSkin: flow.smoothsSkin, shape: shape)
+        return setting.isPlain ? nil : setting
     }
 
-    /// Changes whenever the mirror has to show another scene, another shape or none.
+    /// Changes whenever the mirror has to show something else around the customers, or nothing.
     var mirrorNeed: SceneStage.Setting? { flow.step.showsMirror ? setting : nil }
 
     /// Runs until the surrounding task is cancelled. Should it break, the customers see the
@@ -400,7 +481,7 @@ extension Studio {
             problem != nil ? .brokenSettings : settings == nil ? .tryOut : .shop
         let flow = FlowModel(
             booth: settings?.booth ?? BoothIdentity(number: 1), mode: mode, layouts: layouts,
-            countdownSeconds: countdown)
+            features: settings?.features ?? Feature.standard, countdownSeconds: countdown)
         let pictures = BoothPictures()
         let shop = settings.map {
             ShopLink(
@@ -411,6 +492,7 @@ extension Studio {
         return Studio(
             flow: flow, pictures: pictures,
             usesFakeCamera: isTesting || options.bool(forKey: "fakeCamera"), shop: shop,
-            keeper: isTesting ? nil : VisitKeeper(flow: flow), settingsProblem: problem)
+            keeper: isTesting ? nil : VisitKeeper(flow: flow), settingsProblem: problem,
+            unknownFeatures: settings?.unknownFeatures ?? [])
     }
 }

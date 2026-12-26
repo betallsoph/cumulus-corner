@@ -1,9 +1,22 @@
+import BoothCore
 import BoothMatte
 import CoreVideo
 import Vision
 
-/// Finds everybody's arms in a camera picture, with Apple's own model that comes with macOS.
-public struct PoseFinder: Sendable {
+/// Finds everybody's arms in a camera picture. Every way of doing it stands behind this door.
+public protocol PoseReader: Sendable {
+    func bodies(in picture: CVPixelBuffer) async throws -> [Body]
+}
+
+/// Sees every pose at once in every picture, so whatever is asked for is copied.
+public struct FakePoses: PoseReader {
+    public init() {}
+
+    public func bodies(in picture: CVPixelBuffer) async throws -> [Body] { Pose.all.map(\.body) }
+}
+
+/// Apple's own model that comes with macOS.
+public struct PoseFinder: PoseReader {
     /// Vision is unsure about points below this. It gives 0 to points it did not find.
     static let surest: Float = 0.3
 

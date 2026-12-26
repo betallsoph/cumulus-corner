@@ -23,6 +23,9 @@ struct ShootPanel: View {
             if shoot.hasFailed {
                 Text(ShootText.failed(flow.language)).accessibilityIdentifier("shot-failed")
             }
+            if flow.has(.video) {
+                Text(ShootText.isFilming(flow.language)).accessibilityIdentifier("is-filming")
+            }
             if mayLeaveEarly { Text(ShootText.mayLeave(after: flow.photoCount, flow.language)) }
 
             PhotoGrid(count: shoot.count, spacing: 12) { number in

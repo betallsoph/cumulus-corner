@@ -9,13 +9,27 @@ struct BackgroundPanel: View {
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: 3)
 
     var body: some View {
-        ScrollView {
-            LazyVGrid(columns: Self.columns, spacing: 16) {
-                tile(nil, name: BackgroundText.ownBackdrop(flow.language))
-                ForEach(flow.scenes) { tile($0.id, name: flow.language.pick($0.vi, $0.en)) }
+        VStack(spacing: 16) {
+            ScrollView {
+                LazyVGrid(columns: Self.columns, spacing: 16) {
+                    tile(nil, name: BackgroundText.ownBackdrop(flow.language))
+                    ForEach(flow.scenes) { tile($0.id, name: flow.language.pick($0.vi, $0.en)) }
+                }
+                // Room for the black edge and shadow of the tiles.
+                .padding(3)
             }
-            // Room for the black edge and shadow of the tiles.
-            .padding(3)
+            // A Mac without scenes cannot do this either.
+            if flow.has(.smoothSkin) && !flow.scenes.isEmpty {
+                ChoiceButton(
+                    name: flow.smoothsSkin
+                        ? BackgroundText.skinIsSmooth(flow.language)
+                        : BackgroundText.smoothSkin(flow.language),
+                    isChosen: flow.smoothsSkin
+                ) {
+                    flow.choices.background.smoothsSkin.toggle()
+                }
+                .accessibilityIdentifier("smooth-skin")
+            }
         }
     }
 

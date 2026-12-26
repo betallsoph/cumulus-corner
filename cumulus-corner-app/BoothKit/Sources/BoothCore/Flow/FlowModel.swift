@@ -21,19 +21,30 @@ public final class FlowModel {
     /// What the customers can stand in front of, besides the booth's own backdrop. Empty when
     /// this Mac cannot do it.
     public var scenes: [BackgroundScene] = []
+    /// Who can stand next to them. Empty when this booth does not do it.
+    public var characters: [BoothCharacter] = []
+    /// What this booth can do. Customers never hear about the rest.
+    public let features: Set<Feature>
     public let countdownSeconds: Int
     public private(set) var step: FlowStep
     public var choices = Choices()
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
+    /// How well the customers copy the pose right now, 0 to 1. `nil` when nobody looks.
+    public internal(set) var poseScore: Double?
+    @ObservationIgnored var goodLooks = 0
     private var shots = 0
 
+    /// Without a journey of its own a booth goes through every step it has something for.
     public init(
-        journey: Journey = .standard, booth: BoothIdentity = BoothIdentity(number: 1),
+        journey: Journey? = nil, booth: BoothIdentity = BoothIdentity(number: 1),
         mode: BoothMode = .tryOut, layouts: [SheetLayout] = [],
+        features: Set<Feature> = Feature.standard,
         countdownSeconds: Int = Shooting.countdownSeconds
     ) {
+        let journey = journey ?? .of(features)
         self.journey = journey
+        self.features = features
         self.booth = booth
         self.mode = mode
         self.layouts = layouts
@@ -108,9 +119,23 @@ public final class FlowModel {
         scenes.first { $0.id == choices.background.sceneID }
     }
 
+    /// The booth can do it and the package comes with it. Which packages get characters and poses
+    /// is not decided yet, so all of them do.
+    public func has(_ feature: Feature) -> Bool {
+        features.contains(feature) && (feature != .video || ticket?.package.hasVideo != false)
+    }
+
+    public var smoothsSkin: Bool { has(.smoothSkin) && choices.background.smoothsSkin }
+
+    /// `nil` for nobody.
+    public var character: BoothCharacter? {
+        characters.first { $0.id == choices.character.characterID }
+    }
+
     /// Nobody presses for a photo: `tick` starts one after the other.
     public func startShot() {
         guard choices.shoot.canStart else { return }
+        forgetPose()
         shots += 1
         choices.shoot.start(countdown: countdownSeconds)
     }
@@ -190,7 +215,7 @@ public final class FlowModel {
             if isBuyingReshoot, let wanted = choices.reshoot.wanted {
                 startReshoot(wanted.shots)
             } else {
-                if step == .ticket { choices.clock = StepClock(.sample) }
+                if step == .ticket { choices.clock = StepClock(.sample, journey: journey) }
                 goToNextStep()
             }
         }
@@ -208,7 +233,7 @@ public final class FlowModel {
         guard step == .ticket, choices.ticket.check == .asking else { return }
         choices.ticket.accept(ticket)
         choices.shoot = Shooting(poses: ticket.package.poses)
-        choices.clock = StepClock(ticket.package)
+        choices.clock = StepClock(ticket.package, journey: journey)
         choices.addons.offer = .asking
         choices.reshoot.offers = []
         goToNextStep()
@@ -232,6 +257,7 @@ public final class FlowModel {
         step = target
         choices.shoot.cancel()
         choices.reshoot.close()
+        forgetPose()
         if isFirst { choices = Choices() }
     }
 }

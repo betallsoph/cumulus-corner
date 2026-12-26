@@ -18,6 +18,11 @@ public struct BoothSettings: Equatable, Sendable {
     public var booth: BoothIdentity
     /// The start of the address behind the QR code. `nil` until the shop has one.
     public var downloadPage: URL?
+    /// What this booth does. Without a list in the file it does everything the app can.
+    public var features: Set<Feature>
+    /// Words in that list this app does not know: a mistake, or a file for a newer app. They are
+    /// for staff to see, and the booth works without them.
+    public var unknownFeatures: [String]
     var key: DeviceKey
 
     public static let fileName = "booth.json"
@@ -38,6 +43,7 @@ public struct BoothSettings: Equatable, Sendable {
             var deviceKey: String?
             var booth: Int?
             var downloadPage: String?
+            var features: [String]?
         }
         // The decoder's own error could repeat a part of the file, and the key is in there.
         guard let file = try? JSONDecoder().decode(File.self, from: json) else {
@@ -56,8 +62,11 @@ public struct BoothSettings: Equatable, Sendable {
             guard let address = webAddress(text) else { throw SettingsError.badField("downloadPage") }
             page = address
         }
+        let known = file.features?.compactMap(Feature.init)
         return BoothSettings(
             gateway: gateway, booth: BoothIdentity(number: number), downloadPage: page,
+            features: known.map(Set.init) ?? Feature.standard,
+            unknownFeatures: file.features?.filter { Feature(rawValue: $0) == nil } ?? [],
             key: DeviceKey(text: key))
     }
 

@@ -58,6 +58,9 @@
           "product-name": "BoothMirror",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "BoothPoses",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "BoothRender",
           "build-phase": { "build-phase": "frameworks" },
         }, {

@@ -112,6 +112,143 @@ struct StudioTests {
         #expect(abs(Double(photo.width) / Double(photo.height) - shape) < 0.02)
     }
 
+    /// A character without a scene, and smooth skin: the camera's own room stays behind them.
+    @Test(.enabled(if: Engine.isSupported, "This machine has no Metal 4 GPU"))
+    func theCharacterStandsInThePhoto() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let flow = FlowModel(layouts: try SheetLayouts.all(), countdownSeconds: 0)
+        let studio = Studio(
+            flow: flow, usesFakeCamera: true,
+            cast: CharacterCatalog(folder: root.appending(path: "none")), root: root)
+        await studio.loadScenes()
+        #expect(flow.characters.map(\.id) == ["drawn-bear", "drawn-cow"])
+        #expect(Set(studio.pictures.characters.keys) == ["drawn-bear", "drawn-cow"])
+        flow.jump(to: .character)
+        #expect(studio.mirrorNeed == nil)
+        flow.choices.character.characterID = "drawn-cow"
+        flow.choices.background.smoothsSkin = true
+        #expect(studio.mirrorNeed?.characterID == "drawn-cow" && studio.mirrorNeed?.sceneID == nil)
+        flow.jump(to: .shoot)
+        let camera = Task { await studio.runCamera() }
+        defer { camera.cancel() }
+        while flow.choices.shoot.count < 1 {
+            flow.startShot()
+            await studio.shoot()
+            await Task.yield()
+        }
+        #expect(try studio.folder?.photos() == ["photo-1-scene.jpg"])
+        // The cow stands in the blue half, and the red half is as the camera saw it.
+        let photo = try #require(studio.pictures.photos.first)
+        let (left, right) = try (color(photo, 0.1, 0.1), color(photo, 0.75, 0.8))
+        #expect(left[0] > 200 && left[2] < 60, "\(left)")
+        #expect(right[0] > 100 || right[2] < 200, "\(right)")
+    }
+
+    /// Red, green and blue at a place from 0 to 1, counted from the top left.
+    private func color(_ picture: CGImage, _ x: Double, _ y: Double) throws -> [Int] {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let size = CGSize(width: picture.width, height: picture.height)
+        context.draw(
+            picture,
+            in: CGRect(
+                x: -x * size.width, y: -(1 - y) * size.height, width: size.width,
+                height: size.height))
+        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        return (0..<3).map { Int(bytes[$0]) }
+    }
+
+    @Test func aCopiedPoseDoesNotWaitForTheWholeCountdown() async throws {
+        let flow = FlowModel(layouts: try SheetLayouts.all())
+        let studio = Studio(flow: flow, usesFakeCamera: true, root: root)
+        flow.choices.character.togglePose(Pose.all[0].id)
+        flow.jump(to: .shoot)
+        flow.startShot()
+        // The customers get a moment to move first.
+        for _ in 1...3 { flow.choices.shoot.tick() }
+        let camera = Task { await studio.runCamera() }
+        let watch = Task { await studio.watchPose() }
+        defer {
+            camera.cancel()
+            watch.cancel()
+        }
+        let end = ContinuousClock.now + .seconds(20)
+        while flow.choices.shoot.phase != .counting(Shooting.hurrySeconds) && .now < end {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(flow.choices.shoot.phase == .counting(Shooting.hurrySeconds))
+        #expect(flow.isPoseCopied)
+
+        flow.jump(to: .character)
+        await watch.value
+        #expect(flow.poseScore == nil)
+    }
+
+    /// Without a scene the film shows what the camera sees, and only at the shooting step.
+    @Test func theShootingStepIsFilmed() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let flow = FlowModel(layouts: try SheetLayouts.all())
+        let studio = Studio(flow: flow, usesFakeCamera: true, root: root)
+        flow.jump(to: .character)
+        studio.film()
+        #expect(studio.folder == nil)
+        flow.jump(to: .shoot)
+        studio.film()
+        let folder = try #require(studio.folder)
+        let camera = Task { await studio.runCamera() }
+        defer { camera.cancel() }
+        let end = ContinuousClock.now + .seconds(20)
+        while folder.filmPictures().count < 3 && .now < end {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let pictures = folder.filmPictures()
+        #expect(pictures.count >= 3)
+        let first = try #require(PhotoReader.read(Data(contentsOf: pictures[0]), longestSide: 4000))
+        let shape = try #require(flow.layout?.photoShape)
+        #expect(abs(Double(first.width) / Double(first.height) - shape) < 0.02)
+        #expect(try color(first, 0.05, 0.5)[0] > 200, "a photo is not a mirror, so red is on the left")
+
+        flow.jump(to: .character)
+        studio.film()
+        try await Task.sleep(for: .seconds(1))
+        let count = folder.filmPictures().count
+        try await Task.sleep(for: .seconds(1))
+        #expect(folder.filmPictures().count == count)
+    }
+
+    @Test(.enabled(if: Engine.isSupported, "This machine has no Metal 4 GPU"))
+    func withASceneTheFilmShowsTheScene() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let flow = FlowModel(layouts: try SheetLayouts.all())
+        let studio = Studio(
+            flow: flow, usesFakeCamera: true,
+            scenes: SceneCatalog(folder: root.appending(path: "none")), root: root)
+        await studio.loadScenes()
+        flow.choices.background.sceneID = "painted-night"
+        flow.jump(to: .shoot)
+        studio.film()
+        let folder = try #require(studio.folder)
+        let camera = Task { await studio.runCamera() }
+        let scene = Task { await studio.runScene() }
+        defer {
+            camera.cancel()
+            scene.cancel()
+        }
+        let end = ContinuousClock.now + .seconds(30)
+        while folder.filmPictures().count < 2 && .now < end {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let picture = try #require(
+            PhotoReader.read(
+                Data(contentsOf: try #require(folder.filmPictures().last)), longestSide: 4000))
+        // The drawn person is the red half, and the blue one became night.
+        #expect(try color(picture, 0.95, 0.5)[2] < 200)
+        #expect(try color(picture, 0.1, 0.5)[0] > 150)
+    }
+
     /// Better a photo with the booth's own backdrop than none.
     @Test func aSceneThatIsGoneLeavesThePhotoAsItIs() async throws {
         defer { try? FileManager.default.removeItem(at: root) }

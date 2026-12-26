@@ -17,5 +17,5 @@ public enum FlowStep: String, CaseIterable, Codable, Identifiable, Sendable {
     public var needsCamera: Bool { [.background, .character, .shoot].contains(self) }
 
     /// The customers see themselves on the big screen.
-    public var showsMirror: Bool { [.background, .shoot].contains(self) }
+    public var showsMirror: Bool { [.background, .character, .shoot].contains(self) }
 }

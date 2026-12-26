@@ -12,6 +12,8 @@ public struct Shooting: Codable, Equatable, Sendable {
     /// Before every photo. That the booth shoots by itself was decided on 26/12, this number was
     /// not: about 10 seconds is what other photo booths take.
     public static let countdownSeconds = 10
+    /// What is left of the countdown when the customers copied the pose sooner.
+    public static let hurrySeconds = 3
     /// Also for a package without a limit: every photo stays in memory until the visit ends.
     public static let mostPhotos = 40
 
@@ -47,6 +49,12 @@ public struct Shooting: Codable, Equatable, Sendable {
     public mutating func tick() {
         guard case .counting(let left) = phase else { return }
         phase = left > 1 ? .counting(left - 1) : .taking
+    }
+
+    /// Nobody has to wait any longer than a smile takes.
+    mutating func hurry() {
+        guard case .counting(let left) = phase, left > Self.hurrySeconds else { return }
+        phase = .counting(Self.hurrySeconds)
     }
 
     public mutating func finish(photoTaken: Bool) {

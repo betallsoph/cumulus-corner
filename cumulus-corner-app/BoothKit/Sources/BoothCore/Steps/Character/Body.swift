@@ -13,7 +13,7 @@ public struct Body: Equatable, Sendable {
         self.points = points
     }
 
-    /// The same body doing the same with its other side.
+    /// The same body doing the same with its other side, which is also how a mirror shows it.
     public var flipped: Body {
         Body(
             Dictionary(

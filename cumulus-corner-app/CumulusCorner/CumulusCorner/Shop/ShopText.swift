@@ -11,6 +11,10 @@ enum ShopText {
     }
     static func refused(_ count: Int) -> String { "Máy chủ từ chối \(count) việc" }
 
+    static func unknownFeatures(_ words: [String]) -> String {
+        "booth.json có tính năng app chưa biết: \(words.joined(separator: ", "))"
+    }
+
     static let unreadable = "không đọc được"
     static func badField(_ name: String) -> String { "sai ở mục \(name)" }
     static func newerFormat(_ format: Int) -> String { "bản app này chưa hiểu format \(format)" }

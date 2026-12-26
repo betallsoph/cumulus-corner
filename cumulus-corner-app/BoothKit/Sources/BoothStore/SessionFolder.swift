@@ -98,6 +98,42 @@ public struct SessionFolder: Equatable, Sendable {
 
     public static func digital(_ name: String) -> String { "digital/\(name)" }
 
+    // MARK: The fast film
+
+    private var film: URL { url.appending(path: "film", directoryHint: .isDirectory) }
+
+    /// One picture of the fast film. They are numbered from 1.
+    public func saveFilmPicture(_ file: Data, number: Int) throws {
+        try FileManager.default.createDirectory(at: film, withIntermediateDirectories: true)
+        // As many digits for every number, so the order of the names is the order of the film.
+        let digits = String(number)
+        let name = String(repeating: "0", count: max(6 - digits.count, 0)) + digits
+        try file.write(to: film.appending(path: "\(name).jpg"), options: .atomic)
+    }
+
+    public func filmPictures() -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: film.path)) ?? []
+        return names.filter { $0.hasSuffix(".jpg") }.sorted().map { film.appending(path: $0) }
+    }
+
+    /// Where the film is written until it is finished.
+    public var filmDraft: URL { film.appending(path: "draft.mp4") }
+
+    /// The film is finished, so it goes to the other copies.
+    public func keepFilm(as name: String) throws {
+        try FileManager.default.createDirectory(
+            at: url.appending(path: "digital", directoryHint: .isDirectory),
+            withIntermediateDirectories: true)
+        let target = url.appending(path: Self.digital(name))
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.moveItem(at: filmDraft, to: target)
+    }
+
+    /// Hundreds of pictures nobody needs once there is a film.
+    public func removeFilmPictures() {
+        try? FileManager.default.removeItem(at: film)
+    }
+
     public func has(_ name: String) -> Bool {
         FileManager.default.fileExists(atPath: url.appending(path: name).path)
     }

@@ -95,6 +95,44 @@ struct SenderTests {
         #expect(gif.starts(with: Data("GIF8".utf8)))
     }
 
+    @Test func aPackageWithAVideoGetsTheFastFilm() async throws {
+        defer { clean() }
+        let (folder, print, files) = try await makeVisit(package: "vip-dem")
+        let frame = try FastFilm.picture(
+            try #require(PhotoReader.read(await FakeCamera().takePhoto(), longestSide: 640)),
+            shape: 1.5)
+        for number in 1...FastFilm.fewestPictures {
+            try folder.saveFilmPicture(frame, number: number)
+        }
+        let sender = makeSender()
+        try sender.add(print, files, in: folder)
+        #expect(await sender.sendPrints())
+        #expect(await sender.sendFiles())
+        #expect(shop.fileCalls.suffix(2) == ["gif-1.gif", "video-1.mp4"])
+        let film = try #require(shop.visits[code]?.files["video-1.mp4"])
+        #expect(film.dropFirst(4).starts(with: Data("ftyp".utf8)))
+        #expect(folder.filmPictures().isEmpty)
+
+        // It is not made or sent a second time.
+        sender.closeVisit()
+        #expect(await sender.sendFiles())
+        #expect(shop.fileCalls.count == 5 && shop.visits[code]?.isComplete == true)
+    }
+
+    /// Without enough pictures there is no film, and nothing waits for it.
+    @Test func theOtherFilesDoNotWaitForAFilm() async throws {
+        defer { clean() }
+        let (folder, print, files) = try await makeVisit(package: "vip-dem")
+        try folder.saveFilmPicture(Data([1]), number: 1)
+        let sender = makeSender()
+        try sender.add(print, files, in: folder)
+        #expect(await sender.sendPrints())
+        sender.closeVisit()
+        #expect(await sender.sendFiles())
+        #expect(shop.visits[code]?.isComplete == true)
+        #expect(shop.fileCalls == ["sheet-1.png", "photo-1.jpg", "photo-2.jpg", "gif-1.gif"])
+    }
+
     @Test func withoutTheNetworkNothingIsLost() async throws {
         defer { clean() }
         let (folder, print, files) = try await makeVisit()
