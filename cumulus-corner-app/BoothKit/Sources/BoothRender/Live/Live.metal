@@ -343,34 +343,50 @@ kernel void smoothSkin(texture2d<float> people [[texture(0)]],
 
 // `people` and `scene` carry smaller and smaller copies; the smallest is their average color.
 // `finest` is `people` again, or the same with smooth skin.
+// Where the scene is see-through, the room behind it is the one the camera sees, and its light needs
+// no matching: a clear scene gives the camera picture. Scene colors are already multiplied by how
+// solid they are.
 // `front` lies over everything, in the same place as the scene, like an arm on a shoulder. Its colors
 // are already multiplied by how solid they are.
 kernel void compose(texture2d<float> people [[texture(0)]],
                     texture2d<float> scene [[texture(1)]],
                     texture2d<float> front [[texture(2)]],
                     texture2d<float> finest [[texture(3)]],
-                    texture2d<float, access::write> result [[texture(4)]],
+                    texture2d<float> brightnessPlane [[texture(4)]],
+                    texture2d<float> colorPlane [[texture(5)]],
+                    texture2d<float, access::write> result [[texture(6)]],
                     constant Live &live [[buffer(0)]],
                     uint2 pixel [[thread_position_in_grid]]) {
     float2 spot = (float2(pixel) + 0.5) / live.size;
     float2 sceneSpot = inside(spot, live.sceneCrop);
     float4 person = finest.read(pixel);
-    float3 back = scene.sample(smooth, sceneSpot, level(0)).rgb;
+    float4 behind = scene.sample(smooth, sceneSpot, level(0));
+    float3 back = behind.rgb;
 
     // The shadow falls a little down and to the side.
     float shade = around(people, spot - float2(0.012, 0.02), 5, live);
     back *= 1 - live.shadow * shade;
 
+    if (behind.a < 0.999) {
+        float3 camera = cameraColor(brightnessPlane, colorPlane, inside(spot, live.crop), live);
+        back += camera * (1 - behind.a);
+        // The cut takes the room out of the edge. Here the room is back, so the edge must be too.
+        person.rgb += (camera * person.a - people.read(pixel).rgb) * (1 - behind.a);
+    }
+
     // Take over part of the scene's brightness and only a hint of its tint: under a blue sky the
     // full tint turns faces purple.
     float4 all = people.sample(smooth, float2(0.5), level(people.get_num_mip_levels() - 1));
     float3 ours = max(all.rgb / max(all.a, 0.001), 0.001);
-    float3 theirs = max(scene.sample(smooth, float2(0.5), level(scene.get_num_mip_levels() - 1)).rgb, 0.001);
+    float4 whole = scene.sample(smooth, float2(0.5), level(scene.get_num_mip_levels() - 1));
+    float3 theirs = max(whole.rgb / max(whole.a, 0.001), 0.001);
     float light = sqrt(brightness(theirs) / brightness(ours));
     float3 tint = pow((theirs / brightness(theirs)) / (ours / brightness(ours)), float3(0.2));
     tint *= brightness(ours) / brightness(ours * tint);
     float3 change = clamp(tint * light, 0.5, 2.0);
-    float3 color = person.rgb * mix(float3(1), change, live.match);
+    // The same for the whole picture, or the outline of a character would show through people.
+    float match = live.match * smoothstep(0.5, 1.0, whole.a);
+    float3 color = person.rgb * mix(float3(1), change, match);
 
     // Near the edge the scene shines around the person.
     float edge = person.a * saturate(1 - around(people, spot, 4, live)) * 2;

@@ -215,7 +215,8 @@ public actor LivePath {
         return scaler
     }
 
-    /// `front` is what lies over the people, like the arm of a character on a shoulder: empty where
+    /// Where the scene is see-through, the camera's own room shows, so a clear one gives the camera
+    /// picture. `front` is what lies over the people, like the arm of a character on a shoulder: empty where
     /// they should be seen, and of the same shape as the scene, so both fit together.
     public func setScene(_ image: CGImage, front frontImage: CGImage? = nil) throws {
         let next = try Picture(image, levels: true, device: device)
@@ -299,7 +300,10 @@ public actor LivePath {
             }
             run(
                 compose,
-                [cutout.people, scene.texture, front.texture, isSmooth ? second : cutout.people, first],
+                [
+                    cutout.people, scene.texture, front.texture, isSmooth ? second : cutout.people,
+                    luma.texture, chroma.texture, first,
+                ],
                 encoder)
         }
         var (finished, spare) = (first, second)
