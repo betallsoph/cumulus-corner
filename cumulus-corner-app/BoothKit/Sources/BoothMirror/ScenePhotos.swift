@@ -1,3 +1,4 @@
+import BoothFaces
 import BoothMatte
 import BoothRender
 import CoreGraphics
@@ -21,14 +22,16 @@ public actor ScenePhotos {
     }
 
     /// The largest part of the photo that has this shape (width divided by height), as 8-bit
-    /// Display P3. `front` lies over the people, see `LivePath.setScene`.
+    /// Display P3. `front` lies over the people, see `LivePath.setScene`. Give it the
+    /// same `look` as the mirror.
     public func photo(
-        _ photo: CGImage, in scene: CGImage, front: CGImage? = nil, shape: Double
+        _ photo: CGImage, in scene: CGImage, front: CGImage? = nil, shape: Double,
+        look: LiveLook = LiveLook()
     ) async throws -> CGImage {
-        let input = try await Self.input(photo, matte(), colors)
+        let input = try await Self.input(photo, matte(), colors, findsFaces: look.skin > 0)
         let size = LivePath.Size(shape: shape, width: photo.width, height: photo.height)
         let path = try await path(for: size, scene, front)
-        _ = try await path.draw(input, look: LiveLook())
+        _ = try await path.draw(input, look: look)
         return try Self.forFile(await path.picture().image())
     }
 
@@ -55,10 +58,12 @@ public actor ScenePhotos {
     }
 
     private static func input(
-        _ photo: CGImage, _ matte: any Matte, _ colors: CIContext
+        _ photo: CGImage, _ matte: any Matte, _ colors: CIContext, findsFaces: Bool
     ) async throws -> LivePath.Input {
         let picture = try cameraPicture(photo, colors)
-        return LivePath.Input(picture: picture, mask: try await matte.mask(of: picture).pixelBuffer)
+        return LivePath.Input(
+            picture: picture, mask: try await matte.mask(of: picture).pixelBuffer,
+            faces: findsFaces ? try await FaceFinder().faces(in: picture) : [])
     }
 
     /// The photo in the camera's own format, which is what Vision and `LivePath` take.
