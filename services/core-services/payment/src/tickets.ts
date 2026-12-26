@@ -1,7 +1,7 @@
 import { openGuard, tooManyAttempts } from "./codeGuard.ts";
 import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Tx } from "./db.ts";
-import { ApiError } from "./errors.ts";
+import { ApiError, sessionNotFound } from "./errors.ts";
 import { newId, randomPin } from "./ids.ts";
 import type { Lang } from "./orders.ts";
 import { queueOrder } from "./orders.ts";
@@ -161,6 +161,21 @@ async function readSession(tx: Tx, ticketId: string): Promise<RedeemedTicket> {
     queueNumber: r.queue_number,
     startedAt: r.started_at.toISOString(),
   };
+}
+
+export interface SessionState {
+  sessionId: string;
+  reopenedAt: string | null;
+}
+
+/** A booth that was off asks whether staff opened the ticket again for another booth meanwhile. */
+export async function sessionState(ctx: Ctx, deviceId: string, sessionId: string): Promise<SessionState> {
+  const { rows } = await ctx.pool.query<{ reopened_at: Date | null }>(
+    "SELECT reopened_at FROM photo_sessions WHERE shop_code = $1 AND id = $2 AND device_id = $3",
+    [ctx.settings.shop.code, sessionId, deviceId],
+  );
+  if (!rows[0]) throw sessionNotFound();
+  return { sessionId, reopenedAt: rows[0].reopened_at?.toISOString() ?? null };
 }
 
 /** Booths that are locked right now, for a board that has just connected. */

@@ -19,7 +19,7 @@ struct ReshootTests {
 
     private func shoot(_ count: Int, _ flow: FlowModel) {
         for _ in 0..<count {
-            flow.pressShoot()
+            flow.startShot()
             flow.finishPhoto(taken: true)
         }
     }
@@ -63,7 +63,7 @@ struct ReshootTests {
 
         flow.reshootPaid("add_1", shots: 3)
         #expect(flow.step == .shoot && !flow.isBuyingReshoot && flow.choices.shoot.extraLeft == 3)
-        flow.pressShoot()
+        flow.startShot()
         flow.finishPhoto(taken: false)
         #expect(flow.choices.shoot.extraLeft == 3, "a failed photo costs nothing")
         shoot(2, flow)
@@ -79,7 +79,7 @@ struct ReshootTests {
         flow.openReshoot()
         #expect(!flow.isBuyingReshoot)
         flow.goBack()
-        #expect(flow.step == .shoot && !flow.choices.shoot.canPress)
+        #expect(flow.step == .shoot && !flow.choices.shoot.canStart)
         #expect(flow.choices.shoot.allowed == 11)
     }
 
@@ -91,18 +91,18 @@ struct ReshootTests {
         #expect(flow.step == .select && flow.choices.shoot.count == 7)
         flow.goBack()
         shoot(5, flow)
-        #expect(flow.step == .shoot && flow.choices.shoot.count == 9)
+        #expect(flow.step == .select && flow.choices.shoot.count == 9)
     }
 
     @Test func aPackageWithoutALimitGetsMoreToo() {
         var shoot = Shooting(poses: nil)
         for _ in 0..<Shooting.mostPhotos {
-            shoot.press(countdown: 0)
+            shoot.start(countdown: 0)
             shoot.finish(photoTaken: true)
         }
-        #expect(!shoot.canPress)
+        #expect(!shoot.canStart)
         shoot.add(1)
-        #expect(shoot.canPress && shoot.allowed == nil)
+        #expect(shoot.canStart && shoot.allowed == nil)
     }
 
     @Test func theCustomersCanGoBackWithoutPaying() {

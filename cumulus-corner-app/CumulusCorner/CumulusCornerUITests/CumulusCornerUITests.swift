@@ -12,7 +12,7 @@ struct CumulusCornerUITests {
 
     init() {
         app.launchArguments = [
-            "-fakeCamera", "YES", "-tryOut", "YES", "-forgetVisit", "YES", "-countdown", "1",
+            "-fakeCamera", "YES", "-tryOut", "YES", "-forgetVisit", "YES", "-countdown", "2",
         ]
         app.launch()
     }
@@ -42,19 +42,18 @@ struct CumulusCornerUITests {
             #expect(title.value as? String == expected)
         }
 
+        // The booth shoots by itself. Four photos are enough for the frame, and after eight it goes
+        // on alone.
         #expect(!next.isEnabled)
-        for taken in 1...4 {
-            app.buttons["shoot"].click()
-            let count = NSPredicate(
-                format: "identifier == 'shot-count' AND value == %@", "Đã chụp \(taken) / 8 kiểu")
-            #expect(app.staticTexts.matching(count).firstMatch.waitForExistence(timeout: 10))
-        }
-        keepPictures("shoot")
         try expectTheMirrorIsFlipped()
-
+        keepPictures("shoot")
+        #expect(wait { next.isEnabled || title.value as? String == "Chọn ảnh" })
         next.click()
         #expect(title.value as? String == "Chọn ảnh")
         #expect(!next.isEnabled)
+        let photos = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'photo-'"))
+        let count = photos.count
+        #expect(count >= 4)
 
         // One more photo. While trying the app nobody has to pay for it.
         app.buttons["reshoot"].click()
@@ -62,13 +61,11 @@ struct CumulusCornerUITests {
         app.buttons["pay-qr"].click()
         keepPictures("reshoot")
         next.click()
-        #expect(title.value as? String == "Chụp ảnh")
-        app.buttons["shoot"].click()
-        let choosing = NSPredicate(format: "identifier == 'title' AND value == %@", "Chọn ảnh")
-        #expect(app.staticTexts.matching(choosing).firstMatch.waitForExistence(timeout: 10))
-        for number in [4, 2, 5, 3] { app.buttons["photo-\(number)"].click() }
+        #expect(wait { app.buttons["photo-\(count + 1)"].exists })
+        #expect(title.value as? String == "Chọn ảnh")
+        for number in [4, 2, count + 1, 3] { app.buttons["photo-\(number)"].click() }
         #expect(next.isEnabled)
-        #expect(app.descendants(matching: .any)["sheet"].firstMatch.waitForExistence(timeout: 5))
+        #expect(wait { app.descendants(matching: .any)["sheet"].firstMatch.exists })
         keepPictures("select")
 
         for expected in [
@@ -79,6 +76,17 @@ struct CumulusCornerUITests {
             #expect(title.value as? String == expected)
         }
         #expect(!next.isEnabled)
+    }
+
+    /// For at most 20 seconds. The waits of XCUIAutomation end early when a test takes longer than
+    /// 30 seconds, see `EmptyBoothTests`.
+    private func wait(until isTrue: () -> Bool) -> Bool {
+        let end = ContinuousClock.now + .seconds(20)
+        while !isTrue() {
+            guard ContinuousClock.now < end else { return false }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return true
     }
 
     nonisolated private static let hasMetal4 =
@@ -100,9 +108,8 @@ struct CumulusCornerUITests {
 
         for _ in 1...2 { app.buttons["next"].click() }
         #expect(try waitForMirror(mirror) { $0.blueComponent < 0.9 || $0.redComponent > 0.3 })
-        app.buttons["shoot"].click()
         let count = NSPredicate(
-            format: "identifier == 'shot-count' AND value BEGINSWITH %@", "Đã chụp 1")
+            format: "identifier == 'shot-count' AND NOT value BEGINSWITH %@", "Đã chụp 0")
         #expect(app.staticTexts.matching(count).firstMatch.waitForExistence(timeout: 20))
         keepPictures("shoot-scene")
     }

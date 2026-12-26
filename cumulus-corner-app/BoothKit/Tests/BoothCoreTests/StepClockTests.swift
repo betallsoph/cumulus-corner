@@ -8,14 +8,14 @@ struct StepClockTests {
         boxes: (0..<4).map { .init(photo: $0, x: 0, y: $0 * 100, width: 200, height: 100) },
         cuts: [600])
 
-    /// 5 minutes to shoot, 7 for the rest, 4 photos on the sheet.
-    private func visit() -> FlowModel {
-        let flow = FlowModel(mode: .shop, layouts: [Self.strip], countdownSeconds: 3)
+    /// 5 minutes to shoot, 7 for the rest, 8 photos, 4 of them on the sheet.
+    private func visit(_ package: String = "cap-doi", countdown: Int = 3) -> FlowModel {
+        let flow = FlowModel(mode: .shop, layouts: [Self.strip], countdownSeconds: countdown)
         for digit in 1...6 { flow.choices.ticket.type(digit) }
         flow.goForward()
         flow.open(
             with: Ticket(
-                sessionID: "ses_1", package: PhotoPackage.with(id: "cap-doi")!, people: 2,
+                sessionID: "ses_1", package: PhotoPackage.with(id: package)!, people: 2,
                 language: .vi))
         return flow
     }
@@ -31,7 +31,7 @@ struct StepClockTests {
 
     private func shoot(_ count: Int, _ flow: FlowModel) {
         for _ in 0..<count {
-            flow.pressShoot()
+            flow.startShot()
             while flow.choices.shoot.phase != .taking { flow.choices.shoot.tick() }
             flow.finishPhoto(taken: true)
         }
@@ -97,22 +97,43 @@ struct StepClockTests {
                 .ticket,
             ])
         #expect(picks == [1, 2, 3, 4])
-        // 12 minutes, the minute on top, the last screen and four photos.
-        #expect((840...860).contains(seconds), "\(seconds)")
+        // 7 minutes, the minute on top, the last screen and eight photos of three seconds.
+        #expect((560...570).contains(seconds), "\(seconds)")
         #expect(flow.choices == Choices())
     }
 
-    @Test func theMachineTakesOnlyThePhotosThatAreMissing() {
+    @Test func aNumberOfPhotosNeedsNoSecondClock() {
+        let flow = visit()
+        while flow.step != .shoot { flow.goForward() }
+        wait(23, flow)
+        #expect(flow.step == .shoot && flow.choices.shoot.count == 7)
+        #expect(flow.secondsLeft == nil && flow.timeNotice == nil)
+        wait(1, flow)
+        #expect(flow.step == .select && flow.choices.shoot.count == 8 && flow.secondsLeft == 180)
+    }
+
+    /// 7 minutes, and nobody counts the photos.
+    @Test func withoutALimitTheMachineShootsUntilTheTimeIsUp() {
+        let flow = visit("vip-dem", countdown: 25)
+        while flow.step != .shoot { flow.goForward() }
+        wait(410, flow)
+        #expect(flow.secondsLeft == 10 && flow.timeNotice == .almostOver)
+        wait(10, flow)
+        #expect(flow.step == .shoot && flow.choices.shoot.isBusy, "a countdown ends with its photo")
+        wait(5, flow)
+        #expect(flow.step == .select && flow.choices.shoot.count == 17)
+        #expect(!flow.canGoBack && !flow.canShootMore)
+    }
+
+    /// The camera was away for five minutes. Only the sheet still counts.
+    @Test func afterTheTimeTheMachineTakesOnlyThePhotosThatAreMissing() {
         let flow = visit()
         while flow.step != .shoot { flow.goForward() }
         shoot(3, flow)
-        wait(299, flow)
-        #expect(flow.step == .shoot && flow.choices.shoot.count == 3)
-        // Pressed in the last second: this photo is still theirs, and it is the fourth.
-        flow.pressShoot()
-        flow.tick()
+        for _ in 0..<300 { flow.tick() }
         #expect(flow.step == .shoot && flow.choices.shoot.isBusy && flow.timeNotice == .machineShoots)
-        wait(4, flow)
+        #expect(flow.secondsLeft == 0)
+        wait(3, flow)
         #expect(flow.step == .select && flow.choices.shoot.count == 4)
         #expect(!flow.canGoBack && !flow.canShootMore, "no more shooting, though 4 poses are left")
     }
@@ -178,10 +199,10 @@ struct StepClockTests {
         #expect(flow.secondsLeft == 180)
         flow.reshootPaid("add_1", shots: 3)
         #expect(flow.step == .shoot && flow.secondsLeft == nil)
-        wait(100, flow)
-        #expect(flow.choices.shoot.extraLeft == 3, "they may take their time")
-        shoot(3, flow)
-        #expect(flow.step == .select && flow.secondsLeft == 180)
+        wait(8, flow)
+        #expect(flow.choices.shoot.extraLeft == 1 && flow.secondsLeft == nil)
+        wait(1, flow)
+        #expect(flow.step == .select && flow.choices.shoot.count == 9 && flow.secondsLeft == 180)
     }
 
     @Test func nobodyHoldsTheBoothByNotPaying() {
@@ -201,7 +222,9 @@ struct StepClockTests {
         #expect(flow.step == .select && flow.choices.shoot.extraLeft == 3, "they walked past them")
         wait(240, flow)
         #expect(flow.step == .shoot)
-        wait(StepClock.longestPause + 20, flow)
+        wait(9, flow)
+        #expect(flow.step == .select && flow.choices.shoot.extraLeft == 0)
+        wait(1, flow)
         #expect(flow.choices.shoot.count == 9 && flow.choices.shoot.extraLeft == 0)
         #expect(flow.choices.select.isConfirmed)
     }
@@ -243,6 +266,6 @@ struct StepClockTests {
         flow.goForward()
         #expect(flow.secondsLeft == 60)
         flow.jump(to: .shoot)
-        #expect(flow.secondsLeft == 300)
+        #expect(flow.choices.clock?.left(in: .shoot) == 300)
     }
 }

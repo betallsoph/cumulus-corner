@@ -26,7 +26,7 @@ public final class FlowModel {
     public var choices = Choices()
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
-    private var presses = 0
+    private var shots = 0
 
     public init(
         journey: Journey = .standard, booth: BoothIdentity = BoothIdentity(number: 1),
@@ -53,9 +53,7 @@ public final class FlowModel {
     /// is up stays closed, unless photos that were bought still have to be taken there.
     public var canGoBack: Bool {
         if isBuyingReshoot { return true }
-        guard !choices.shoot.isBusy, let previous = journey.previous(before: step) else {
-            return false
-        }
+        guard let previous = journey.previous(before: step) else { return false }
         if let clock = choices.clock, choices.shoot.extraLeft == 0 {
             guard !clock.isOver(step), !clock.isOver(previous) else { return false }
         }
@@ -67,7 +65,8 @@ public final class FlowModel {
     public var canContinue: Bool {
         switch step {
         case .ticket: mode != .brokenSettings && choices.ticket.canSend
-        case .shoot: !choices.shoot.isBusy && choices.shoot.count >= photoCount
+        // The machine goes on shooting, but nobody has to wait until it is done.
+        case .shoot: choices.shoot.count >= photoCount
         case .select:
             isBuyingReshoot ? choices.reshoot.canOrder : choices.select.numbers.count == photoCount
         case .addons: ticket == nil || !choices.addons.isUnfinished
@@ -109,15 +108,22 @@ public final class FlowModel {
         scenes.first { $0.id == choices.background.sceneID }
     }
 
-    public func pressShoot() {
-        guard choices.shoot.canPress else { return }
-        presses += 1
-        choices.shoot.press(countdown: countdownSeconds)
+    /// Nobody presses for a photo: `tick` starts one after the other.
+    public func startShot() {
+        guard choices.shoot.canStart else { return }
+        shots += 1
+        choices.shoot.start(countdown: countdownSeconds)
     }
 
-    /// The photo that is being taken, another number for every press. `isBusy` does not tell two
-    /// photos apart when the second press comes right after the first photo. `nil`: none.
-    public var currentShot: Int? { choices.shoot.isBusy ? presses : nil }
+    /// The photo that is being taken, each with a number of its own. `isBusy` does not tell two
+    /// photos apart when the second one starts right after the first. `nil`: none.
+    public var currentShot: Int? { choices.shoot.isBusy ? shots : nil }
+
+    /// There is a photo left to take, and time for it or an empty place on the sheet.
+    public var hasNextShot: Bool {
+        choices.shoot.canStart
+            && (canShootMore || isTakingBoughtPhotos || choices.shoot.count < photoCount)
+    }
 
     public func togglePhoto(_ number: Int) {
         choices.select.toggle(number, limit: photoCount)
@@ -130,7 +136,7 @@ public final class FlowModel {
 
     /// The package still has photos left, and time to take them.
     public var canShootMore: Bool {
-        choices.shoot.canPress && choices.clock?.isOver(.shoot) != true
+        choices.shoot.canStart && choices.clock?.isOver(.shoot) != true
     }
 
     /// Never after the sheet went to the printer.
@@ -157,11 +163,14 @@ public final class FlowModel {
         if step == .select && !choices.select.isConfirmed { jump(to: .shoot) }
     }
 
-    /// The camera is done. After the last photo that was bought the customers choose again.
+    /// The camera is done. After the last photo of the package, or the last one that was bought,
+    /// the customers choose.
     public func finishPhoto(taken: Bool) {
-        let isReshoot = choices.shoot.extraLeft > 0
+        guard choices.shoot.phase == .taking else { return }
+        let isReshoot = isTakingBoughtPhotos
         choices.shoot.finish(photoTaken: taken)
-        if isReshoot && choices.shoot.extraLeft == 0 && step == .shoot { goForward() }
+        guard taken, step == .shoot else { return }
+        if isReshoot ? choices.shoot.extraLeft == 0 : !hasNextShot { goForward() }
     }
 
     // MARK: Moving

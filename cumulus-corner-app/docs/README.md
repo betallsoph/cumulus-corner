@@ -63,7 +63,7 @@ Không bỏ ảnh thật vào repo này, vì ai cũng xem được. Máy không 
 1. Mở project `CumulusCorner` trong Xcode, bấm Run. Lần đầu macOS hỏi quyền dùng camera, cho phép.
 2. Muốn lấy iPhone làm camera: iPhone đăng nhập chung tài khoản Apple với Mac, khóa màn hình, để đứng yên gần Mac, camera sau quay về phía mình. Nên cắm dây.
 3. Menu "Camera" cho chọn camera nào. Để "Tự chọn" thì có iPhone là lấy iPhone.
-4. Chọn cảnh ở màn "Chọn nền", màn lớn đổi liền. Đi tới màn "Chụp ảnh", bấm "Chụp". Sau đó chọn ảnh, màn lớn hiện tờ ảnh đúng như sẽ in.
+4. Chọn cảnh ở màn "Chọn nền", màn lớn đổi liền. Đi tới màn "Chụp ảnh" là máy tự đếm ngược rồi chụp, tấm này xong tới tấm kia, đủ số kiểu thì tự qua chọn ảnh. Chọn ảnh xong, màn lớn hiện tờ ảnh đúng như sẽ in.
 5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc `photo-1`, ảnh có cảnh `photo-1-scene.jpg` và `sheet-1.png` cỡ 1200 × 1800.
 
 Mỗi bước có đồng hồ riêng, hết giờ là app tự đi tiếp. Muốn coi nhanh thì thêm `-clockSpeed 10` vào phần Arguments, đồng hồ chạy nhanh gấp 10.

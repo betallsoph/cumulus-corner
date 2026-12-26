@@ -28,7 +28,7 @@ struct StudioTests {
         let camera = Task { await studio.runCamera() }
         defer { camera.cancel() }
         while flow.choices.shoot.count < 4 {
-            flow.pressShoot()
+            flow.startShot()
             await studio.shoot()
             await Task.yield()
         }
@@ -54,9 +54,9 @@ struct StudioTests {
         #expect(try names(in: folder).count == 5)
     }
 
-    /// When the time is up the clock presses, and it may do so right after a photo, before the
-    /// windows are drawn again.
-    @Test func aPressRightAfterAPhotoTakesTheNextOne() async throws {
+    /// The clock may start the next photo right after the last one, before the windows are drawn
+    /// again.
+    @Test func theBoothShootsByItselfWithoutStopping() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let flow = FlowModel(layouts: try SheetLayouts.all(), countdownSeconds: 0)
         let studio = Studio(flow: flow, usesFakeCamera: true, root: root)
@@ -71,11 +71,11 @@ struct StudioTests {
         defer { window.close() }
 
         let end = ContinuousClock.now + .seconds(60)
-        while flow.choices.shoot.count < Shooting.samplePoses && .now < end {
-            flow.pressShoot()
+        while flow.step == .shoot && .now < end {
+            flow.tick()
             await Task.yield()
         }
-        #expect(flow.choices.shoot.count == Shooting.samplePoses)
+        #expect(flow.step == .select && flow.choices.shoot.count == Shooting.samplePoses)
         #expect(studio.pictures.photos.count == Shooting.samplePoses)
     }
 
@@ -93,7 +93,7 @@ struct StudioTests {
         let camera = Task { await studio.runCamera() }
         defer { camera.cancel() }
         while flow.choices.shoot.count < 1 {
-            flow.pressShoot()
+            flow.startShot()
             await studio.shoot()
             await Task.yield()
         }
@@ -120,11 +120,11 @@ struct StudioTests {
         #expect(studio.pictures.photos.count == 1)
     }
 
-    @Test func withoutACameraThePressIsGivenBack() async {
+    @Test func withoutACameraNoPoseIsLost() async {
         let flow = FlowModel(countdownSeconds: 0)
         let studio = Studio(flow: flow, usesFakeCamera: true, root: root)
         flow.jump(to: .shoot)
-        flow.pressShoot()
+        flow.startShot()
         await studio.shoot()
         #expect(flow.choices.shoot.hasFailed && flow.choices.shoot.count == 0)
         #expect(studio.folder == nil)

@@ -63,7 +63,7 @@ No real photo goes into this repository, because anybody can see it. On a Mac wi
 1. Open the project `CumulusCorner` in Xcode and press Run. The first time macOS asks for the camera; allow it.
 2. To use an iPhone as the camera: sign it in to the same Apple Account as the Mac, lock its screen, and stand it still near the Mac with the back camera facing you. A cable is recommended.
 3. The "Camera" menu picks the camera. "Tự chọn" (automatic) takes an iPhone when there is one.
-4. Pick a scene on the screen "Chọn nền"; the big screen changes at once. Go to the screen "Chụp ảnh" and press "Chụp". Then pick photos; the big screen shows the sheet exactly as it will be printed.
+4. Pick a scene on the screen "Chọn nền"; the big screen changes at once. On the screen "Chụp ảnh" the booth counts down and shoots by itself, one photo after the other, and goes on to choosing when all poses are taken. Then pick photos; the big screen shows the sheet exactly as it will be printed.
 5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original `photo-1`, the one with the scene `photo-1-scene.jpg`, and `sheet-1.png` at 1200 × 1800.
 
 Every step has its own clock, and the app goes on by itself when the time is up. To see that quickly, add `-clockSpeed 10` under Arguments: the clock runs 10 times as fast.

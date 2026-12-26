@@ -144,6 +144,34 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /sessions/{id}:
+    get:
+      operationId: getBoothSession
+      summary: Whether staff opened the ticket of this session again for another booth
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "200":
+          description: BoothSession
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/booth.schema.json#/$defs/BoothSession"
+        "403":
+          description: unknown_booth
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "404":
+          description: session_not_found (not a session of this booth)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     DeviceAuth:
@@ -154,6 +182,13 @@ components:
 
   parameters:
     AddonOrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    SessionId:
       name: id
       in: path
       required: true

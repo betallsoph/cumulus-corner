@@ -1,4 +1,4 @@
-/// Press, countdown, photo. The clock and the camera live outside.
+/// Countdown, photo, and the next one. The clock and the camera live outside.
 public struct Shooting: Codable, Equatable, Sendable {
     public enum Phase: Codable, Equatable, Sendable {
         case ready
@@ -9,8 +9,9 @@ public struct Shooting: Codable, Equatable, Sendable {
 
     /// Sample package "Đà Lạt Cặp Đôi".
     public static let samplePoses = 8
-    /// Not decided yet.
-    public static let countdownSeconds = 5
+    /// Before every photo. That the booth shoots by itself was decided on 26/12, this number was
+    /// not: about 10 seconds is what other photo booths take.
+    public static let countdownSeconds = 10
     /// Also for a package without a limit: every photo stays in memory until the visit ends.
     public static let mostPhotos = 40
 
@@ -20,7 +21,8 @@ public struct Shooting: Codable, Equatable, Sendable {
     public private(set) var phase = Phase.ready
     /// Photos taken so far. They are numbered from 1.
     public private(set) var count = 0
-    /// The last press gave no photo. It does not cost a pose.
+    /// The last try gave no photo. It does not cost a pose, and the customers can read about it
+    /// until the next one works.
     public private(set) var hasFailed = false
     /// Photos the customers bought on top of the package.
     public private(set) var extra = 0
@@ -34,11 +36,10 @@ public struct Shooting: Codable, Equatable, Sendable {
     public var isBusy: Bool { phase != .ready }
     /// The package and what was bought. `nil`: no number to show.
     public var allowed: Int? { poses.map { $0 + extra } }
-    public var canPress: Bool { !isBusy && count < (poses ?? Self.mostPhotos) + extra }
+    public var canStart: Bool { !isBusy && count < (poses ?? Self.mostPhotos) + extra }
 
-    public mutating func press(countdown seconds: Int = Shooting.countdownSeconds) {
-        guard canPress else { return }
-        hasFailed = false
+    public mutating func start(countdown seconds: Int = Shooting.countdownSeconds) {
+        guard canStart else { return }
         phase = seconds > 0 ? .counting(seconds) : .taking
     }
 

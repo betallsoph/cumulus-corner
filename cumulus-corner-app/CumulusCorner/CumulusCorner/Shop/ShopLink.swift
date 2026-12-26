@@ -75,6 +75,32 @@ final class ShopLink {
         }
     }
 
+    // MARK: After a restart
+
+    /// Staff may open the ticket again at any time while the question is on the screen.
+    func watchInterruptedVisit() async {
+        while flow.interrupted != nil && !Task.isCancelled {
+            await askAboutInterruptedVisit()
+            try? await Task.sleep(for: .seconds(5))
+        }
+    }
+
+    /// Without an answer the question stays on the screen, and the customers may still go on.
+    func askAboutInterruptedVisit() async {
+        guard let session = flow.interrupted?.ticket?.sessionID else { return }
+        do {
+            let isReopened = try await servers.tickets.isReopened(session)
+            guard flow.interrupted?.ticket?.sessionID == session else { return }
+            if isReopened { log.notice("the ticket was opened again elsewhere") }
+            flow.settleInterrupted(isReopened: isReopened)
+        } catch ServerError.refused {
+            // A visit the server does not know cannot be in another booth either.
+            flow.settleInterrupted(isReopened: false)
+        } catch {
+            log.error("interrupted visit: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     // MARK: Print and digital files
 
     /// The sheet is in the folder. From here on it gets printed, whatever the network does.

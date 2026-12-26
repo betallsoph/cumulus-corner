@@ -560,6 +560,8 @@ func (s *Server) handleBooth(w http.ResponseWriter, r *http.Request) {
 		s.boothGetAddon(w, r, deviceID, id)
 	case r.Method == http.MethodPost && r.URL.Path == "/booth/tickets/redeem":
 		s.boothRedeem(w, r, deviceID)
+	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/booth/sessions/"):
+		s.boothSession(w, r, deviceID, strings.TrimPrefix(r.URL.Path, "/booth/sessions/"))
 	default:
 		writeError(w, http.StatusNotFound, "route_not_found", "not found")
 	}
@@ -640,6 +642,19 @@ func (s *Server) boothRedeem(w http.ResponseWriter, r *http.Request, deviceID st
 	default:
 		writeJSON(w, http.StatusOK, session)
 	}
+}
+
+func (s *Server) boothSession(w http.ResponseWriter, _ *http.Request, deviceID, id string) {
+	if _, ok := s.store.boothNumber(deviceID); !ok {
+		writeError(w, http.StatusForbidden, "unknown_booth", ErrUnknownBooth.Error())
+		return
+	}
+	state, err := s.store.sessionState(deviceID, id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "session_not_found", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, state)
 }
 
 func (s *Server) staffReopenTicket(w http.ResponseWriter, r *http.Request, id string) {

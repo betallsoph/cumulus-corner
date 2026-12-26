@@ -4,13 +4,17 @@ extension FlowModel {
         case almostOver
         /// The minute on top, while choosing photos.
         case extraMinute
-        /// The machine takes the photos the frame still needs.
+        /// The time is up, and the machine takes only the photos the frame still needs.
         case machineShoots
     }
 
-    /// For the screens. `nil` where nobody has to hurry.
+    /// For the screens. `nil` where nobody has to hurry. A package with a number of photos is done
+    /// long before the time for it is up, so there the countdown is the only clock.
     public var secondsLeft: Int? {
-        isLast || isTakingBoughtPhotos ? nil : choices.clock?.left(in: step)
+        guard !isLast, !isTakingBoughtPhotos, let left = choices.clock?.left(in: step) else {
+            return nil
+        }
+        return step == .shoot && choices.shoot.poses != nil && left > 0 ? nil : left
     }
 
     public var timeNotice: TimeNotice? {
@@ -34,12 +38,13 @@ extension FlowModel {
 
     /// One second went by.
     public func tick() {
-        guard let clock = choices.clock, clock.left(in: step) != nil else { return }
-        if isClockPaused { choices.clock?.pause() } else { choices.clock?.tick(step) }
+        if choices.clock?.left(in: step) != nil {
+            if isClockPaused { choices.clock?.pause() } else { choices.clock?.tick(step) }
+        }
         // A countdown always ends with its photo.
         guard !choices.shoot.isBusy else { return }
-        if isTakingBoughtPhotos {
-            if clock.isPauseOver { pressShoot() }
+        if step == .shoot && hasNextShot {
+            startShot()
         } else if choices.clock?.isOver(step) == true {
             timeIsUp()
         }
@@ -48,9 +53,7 @@ extension FlowModel {
     private func timeIsUp() {
         switch step {
         // What the customers see now is their choice, and no answer is a no.
-        case .ticket, .frame, .background, .character, .consent, .done: goToNextStep()
-        case .shoot:
-            if choices.shoot.count < photoCount { pressShoot() } else { goToNextStep() }
+        case .ticket, .frame, .background, .character, .shoot, .consent, .done: goToNextStep()
         case .select: finishChoosing()
         case .addons:
             // Otherwise the order would arrive after the customers left the step.

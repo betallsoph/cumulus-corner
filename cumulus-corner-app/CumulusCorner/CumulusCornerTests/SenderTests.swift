@@ -115,6 +115,31 @@ struct SenderTests {
         #expect(makeSender().prints.isEmpty && makeSender().files.isEmpty)
     }
 
+    @Test func aSheetIsNotPrintedWhenAnotherBoothHasTheTicket() async throws {
+        defer { clean() }
+        let (folder, print, files) = try await makeVisit()
+        shop.isDown = true
+        let first = makeSender()
+        try first.add(print, files, in: folder)
+        #expect(await first.sendPrints() == false)
+
+        // Staff opened the ticket again before the network was back.
+        shop.isDown = false
+        shop.reopened = ["ses_1"]
+        let second = makeSender()
+        #expect(await second.sendPrints())
+        #expect(shop.printCalls == 1 && shop.printed.isEmpty && second.prints.isEmpty)
+        #expect(folder.waiting(PrintItem.self).isEmpty && folder.hasPackagePrint)
+
+        // What was paid on its own still comes out.
+        let extra = PrintItem(
+            id: UUID().uuidString.lowercased(), purpose: .extra, copies: 1, sessionID: "ses_1",
+            sheet: folder.sheetForPrinter)
+        try folder.keep(extra)
+        #expect(await makeSender().sendPrints())
+        #expect(shop.printed.map(\.id) == [extra.id])
+    }
+
     @Test func aLostAnswerDoesNotPrintTwice() async throws {
         defer { clean() }
         let (folder, print, files) = try await makeVisit()

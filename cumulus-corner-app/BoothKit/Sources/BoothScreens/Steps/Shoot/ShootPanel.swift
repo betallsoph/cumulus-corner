@@ -10,22 +10,32 @@ struct ShootPanel: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Button { flow.pressShoot() } label: {
-                Text(ShootText.shoot(flow.language)).font(Theme.bold(48)).frame(maxWidth: .infinity, minHeight: 200)
-            }
-            .buttonStyle(BoothButtonStyle())
-            .disabled(!shoot.canPress || pictures.hasCameraProblem)
-            .accessibilityIdentifier("shoot")
+            Text(isDone ? ShootText.allTaken(flow.language) : ShootText.byItself(flow.language))
+                .font(Theme.bold(36))
+                .multilineTextAlignment(.center)
+                .padding(24)
+                .frame(maxWidth: .infinity, minHeight: 160)
+                .boxed()
 
-            Text(shoot.hasFailed ? ShootText.failed(flow.language) : shotCount)
+            Text(shotCount)
                 .font(Theme.bold(28))
                 .accessibilityIdentifier("shot-count")
-            if shoot.count < flow.photoCount { Text(ShootText.atLeast(flow.photoCount, flow.language)) }
+            if shoot.hasFailed {
+                Text(ShootText.failed(flow.language)).accessibilityIdentifier("shot-failed")
+            }
+            if mayLeaveEarly { Text(ShootText.mayLeave(after: flow.photoCount, flow.language)) }
 
             PhotoGrid(count: shoot.count, spacing: 12) { number in
                 PhotoTile(photo: pictures.photo(number)).frame(height: 96)
             }
         }
+    }
+
+    /// Only for customers who came back from choosing.
+    private var isDone: Bool { !shoot.isBusy && !flow.hasNextShot }
+
+    private var mayLeaveEarly: Bool {
+        shoot.extraLeft == 0 && !isDone && (shoot.allowed ?? .max) > flow.photoCount
     }
 
     private var shotCount: String {

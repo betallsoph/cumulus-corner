@@ -103,6 +103,13 @@ final class Sender {
         var isFine = true
         for errand in prints where !refused.contains(errand.id) {
             let item = errand.item
+            if await isReopened(item) {
+                log.notice("print \(item.id, privacy: .public): another booth has the ticket now")
+                finish(errand)
+                prints.removeAll { $0.id == errand.id }
+                tried.insert(errand.id)
+                continue
+            }
             do {
                 let sheet = try await Self.read(item.sheet, in: errand.folder)
                 let job = PrintJob(
@@ -119,6 +126,13 @@ final class Sender {
             tried.insert(errand.id)
         }
         return isFine
+    }
+
+    /// A sheet that waited here while staff opened the ticket again would come out twice. Without an
+    /// answer it is printed, because the customers wait for it. Extras were paid on their own.
+    private func isReopened(_ item: PrintItem) async -> Bool {
+        guard item.purpose == .package else { return false }
+        return (try? await servers.tickets.isReopened(item.sessionID)) == true
     }
 
     /// Asks once about every unpaid order, and about old ones only now and then.

@@ -61,7 +61,7 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 |---|---|---|
 | 1. Chờ khách | Bàn phím số để nhập mã vé 6 số | Số buồng, lời mời nhập mã vé |
 | 2. Khung và nền | Chọn khung, chọn nền | Khách thấy mình trong khung và nền đang chọn |
-| 3. Chụp | Nút chụp, số kiểu còn lại, giờ còn lại | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
+| 3. Chụp | Số kiểu đã chụp, các tấm đã chụp, nút đi tiếp khi đã đủ tấm cho khung | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
 | 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in. Đang mua chụp lại thì hiện giá và mã QR |
 | 5. Mua thêm | In thêm, nâng cấp ảnh số; trả ở quầy hoặc quét mã | Giá và mã QR nếu khách quét |
 | 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
@@ -76,8 +76,9 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 - Hai câu ở bước 6 mặc định là không. Hết giờ mà chưa trả lời thì tính là không.
 - Còn 20 giây thì đồng hồ đổi màu đỏ và có một dòng nói hết giờ thì chuyện gì xảy ra. Đồng hồ hiện trên cả hai màn.
 - Màn cuối tự về màn chờ sau 60 giây, để khách kịp quét mã tải ảnh.
-- Một kiểu là một lần bấm chụp. Không bỏ từng tấm để chụp lại miễn phí.
-- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên lúc chờ trả tiền và lúc chụp lại, mỗi khúc tối đa 2 phút. Quá 2 phút chưa trả tiền thì đồng hồ chạy tiếp; trả rồi mà 2 phút không ai bấm chụp thì máy tự chụp. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới. Cách app làm nằm ở mục 8.
+- **Máy tự chụp** (PO chốt 26/12, như booth truyền thống): vô bước chụp là máy tự đếm ngược rồi chụp, tấm này xong thì đếm tiếp tấm kia, khách không bấm. Mỗi tấm 10 giây là số của mình, chưa chốt. Đủ số kiểu của gói thì tự qua chọn ảnh. Đủ tấm cho khung rồi thì khách bấm đi tiếp sớm được, và quay lại chụp nốt được. Gói chụp không giới hạn thì chụp tới hết giờ. Gói có số kiểu thì màn hình chỉ hiện đếm ngược của từng tấm, khỏi hiện thêm đồng hồ của cả bước. Camera đang hư thì đếm ngược đứng chờ.
+- Một kiểu là một tấm máy chụp. Không bỏ từng tấm để chụp lại miễn phí.
+- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Tiền về, hoặc nhân viên bấm "Đã thu", thì mới bắt đầu; đồng hồ chọn ảnh đứng yên lúc chờ trả tiền và lúc chụp lại, mỗi khúc tối đa 2 phút. Quá 2 phút chưa trả tiền thì đồng hồ chạy tiếp; trả rồi thì máy tự đếm ngược và chụp luôn. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới. Cách app làm nằm ở mục 8.
 - Mất mạng nội bộ hay không đọc được bảng giá thì ẩn nút "Chụp lại", vì không thu tiền được.
 - Ảnh soi trên màn lật như gương. Ảnh in ra đúng chiều thật, để chữ trên áo đọc được. Phần mềm photobooth cũng để sẵn như vậy ([nguồn](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); có một công tắc trong cài đặt để đổi.
 
@@ -129,8 +130,8 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - Ảnh trên ổ cứng là chuẩn. Tấm nào hỏng không mở được thì dời qua thư mục `aside`, khách chụp lại tấm đó, không mất lượt.
 - Tờ trong gói chỉ in một lần dù máy tắt bao nhiêu lần. Tiền mua thêm về trong lúc máy tắt hay đang hỏi vẫn được tính.
 - Mở lên 5 lần mà lượt đó vẫn dở thì bỏ luôn, phòng khi chính lượt đó làm app sập (đề xuất).
-- Khách mà bỏ về không chụp tấm nào thì mã vé coi như dùng rồi. Nhân viên mở lại được bằng nút "Mở lại mã vé" trên bảng (đề xuất, chờ PO chốt): chỉ trong ngày, chỉ khi lượt đó chưa in tấm nào, có ghi tên người đang giữ ca và lý do.
-- Chỗ còn hở khi mở lại mã vé: buồng hư mà bật lên lại thì vẫn hỏi "Làm tiếp nhé?" cho lượt cũ, và quá 30 phút thì tự in ảnh đã chụp. PO chốt xong thì cho app buồng hỏi máy chủ trước, lượt đã mở lại chỗ khác thì bỏ.
+- Khách mà bỏ về không chụp tấm nào thì mã vé coi như dùng rồi. Nhân viên mở lại được bằng nút "Mở lại mã vé" trên bảng (PO cho gộp tạm ngày 26/12, chưa ưng, còn phải chỉnh): chỉ trong ngày, chỉ khi lượt đó chưa in tấm nào, có ghi tên người đang giữ ca và lý do.
+- Buồng hư mà bật lên lại thì hỏi máy chủ trước, 5 giây một lần trong lúc màn hỏi còn hiện: lượt nào nhân viên đã mở lại mã vé cho buồng khác thì bỏ, không hỏi khách nữa. Quá 30 phút mà máy chủ chưa trả lời thì máy chưa tự làm nốt, còn khách đứng đó thì vẫn bấm làm tiếp được. Trước khi gửi in tờ trong gói, buồng cũng hỏi một lần để khỏi ra hai bản; máy chủ không trả lời thì vẫn in (đề xuất, đã làm ngày 26/12).
 - Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên cloud sau này đọc tệp này.
 - Ảnh giữ 30 ngày rồi xóa. Ổ còn dưới 20GB thì báo, không tự xóa sớm.
 - Dữ liệu trong SwiftData có số bản ngay từ đầu, vì booth-agent sau này có thể lùi app về bản cũ (4.10). Gặp dữ liệu của bản khác thì app bỏ lượt dở và chạy bình thường.
@@ -200,7 +201,7 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 
 | Con số | Giá trị |
 |---|---|
-| Đếm ngược trước khi chụp | 5 giây |
+| Đếm ngược trước mỗi tấm | 10 giây |
 | Hiện tấm vừa chụp | 2 giây |
 | Chọn khung | 60 giây |
 | Chọn nền | 60 giây |

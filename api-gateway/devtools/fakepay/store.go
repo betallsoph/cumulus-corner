@@ -44,7 +44,9 @@ type Store struct {
 	checklists map[string]*checklistRun
 	addons     map[string]*addonRecord
 	// sessions holds the live session of each order with a used ticket.
-	sessions   map[string]*sessionRecord
+	sessions map[string]*sessionRecord
+	// reopened holds the sessions that ended because staff opened their ticket again.
+	reopened   map[string]reopenedSession
 	sessionSeq int
 	guards     map[string]*boothGuard
 	// repeatOrders maps an order with a used ticket to the order that took its discount last.
@@ -114,6 +116,7 @@ func NewStore(shopCode string, autoPaySec int, settingsFile string) (*Store, err
 		settings:       st,
 		addons:         make(map[string]*addonRecord),
 		sessions:       make(map[string]*sessionRecord),
+		reopened:       make(map[string]reopenedSession),
 		guards:         make(map[string]*boothGuard),
 		repeatOrders:   make(map[string]string),
 		checklists:     make(map[string]*checklistRun),

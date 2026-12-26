@@ -62,7 +62,7 @@ final class VisitKeeper {
     func finishWhenTooLate(at time: Date = .now) {
         guard flow.interrupted != nil, let savedAt else { return }
         if time.timeIntervalSince(savedAt) > Double(InterruptedVisit.longestAway) {
-            flow.answer(.finish)
+            flow.finishInterrupted()
         }
     }
 

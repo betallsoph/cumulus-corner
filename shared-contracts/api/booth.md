@@ -79,6 +79,11 @@ interface RedeemedTicket {
   queueNumber: string;
   startedAt: string;
 }
+
+interface BoothSession {
+  sessionId: string;
+  reopenedAt: string | null;
+}
 ```
 
 `code` và `bank` chỉ có khi khách mua thêm trả bằng quét mã; `Bank` giống hợp đồng trang mua vé.
@@ -92,9 +97,11 @@ interface RedeemedTicket {
 | `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 nếu mục lạ hoặc số lượng không hợp lệ; 404 `session_not_found`; 409 `invalid_state` |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 nếu không phải đơn của booth này |
 | `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
+| `GET {API}/sessions/{id}` | | 200 `BoothSession`; 404 `session_not_found` nếu không phải phiên của buồng này |
 
 - `sessionId` không bắt buộc với món in thêm và nâng cấp ảnh số, nhưng nên gửi để biết đơn thuộc phiên nào.
 - **Chụp lại** (`reshoot_1` là 1 tấm, `reshoot_3` là 3 tấm): phải có `sessionId`, số lượng là 1, và đi một mình trong đơn. Mỗi phiên trả tiền chụp lại một lần, chọn món nào thì thôi món kia. Buồng gửi lại khi đơn trước chưa trả (khách đổi ý, đổi cách trả, hoặc rớt mạng) thì đơn trước tự hủy và buồng nhận đơn mới. Đơn chuyển sang `paid` thì buồng mới cho chụp.
 - Mỗi mã vé dùng được một lần. Hai buồng nhập cùng một mã cùng lúc thì chỉ một buồng được nhận.
 - Buồng gửi lại đúng mã đó trong 2 phút (ví dụ rớt mạng giữa chừng) thì nhận lại đúng `sessionId` cũ, không mất vé.
 - Sai 5 lần liền thì buồng bị khóa 5 phút và bảng nhân viên hiện thẻ báo. Nhập đúng một lần thì đếm lại từ đầu. Hai con số này nằm trong cài đặt của payment.
+- `reopenedAt` khác `null` là nhân viên đã mở lại mã vé cho buồng khác, phiên này coi như hết. Buồng vừa bật lại sau khi tắt ngang thì hỏi trước khi tự làm nốt lượt đang dở, và hỏi trước khi gửi in tờ trong gói. Máy chủ không trả lời thì buồng không bỏ gì hết.

@@ -25,12 +25,17 @@ public struct InterruptedVisit: Equatable, Sendable {
     public let photoCount: Int
     /// `nil` while the question is on the screen.
     public internal(set) var answer: Answer?
+    /// The server said that the visit still belongs to this booth.
+    var isStillHere = false
 
     /// `nil` while trying the app without a server.
     public var ticket: Ticket? { visit.choices.ticket.ticket }
     public var language: Language { ticket?.language ?? .vi }
     /// The sheet is chosen already. It gets printed whatever the answer is.
     public var isConfirmed: Bool { visit.choices.select.isConfirmed }
+    /// Staff may have opened the ticket again for another booth while this one was down. Then the
+    /// customers get their photos there, so nothing is finished here before the server was asked.
+    var mayEndAlone: Bool { ticket == nil || isStillHere }
 }
 
 extension FlowModel {
@@ -49,6 +54,18 @@ extension FlowModel {
         // On the last screen there is nothing left to decide.
         if journey.next(after: visit.step) == nil { answer(.finish) }
         return true
+    }
+
+    /// What the server says about the ticket while the question is on the screen. A visit that went
+    /// on in another booth is over here.
+    public func settleInterrupted(isReopened: Bool) {
+        guard interrupted?.answer == nil else { return }
+        if isReopened { interrupted = nil } else { interrupted?.isStillHere = true }
+    }
+
+    /// Nobody answered for too long.
+    public func finishInterrupted() {
+        if interrupted?.mayEndAlone == true { answer(.finish) }
     }
 
     /// The first answer counts.
