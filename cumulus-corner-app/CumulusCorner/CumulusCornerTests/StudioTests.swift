@@ -1,3 +1,4 @@
+import AppKit
 import BoothCore
 import BoothRender
 import BoothScenes
@@ -7,6 +8,7 @@ import BoothStore
 import CoreGraphics
 import Foundation
 import ImageIO
+import SwiftUI
 import Testing
 @testable import CumulusCorner
 
@@ -50,6 +52,31 @@ struct StudioTests {
         #expect(studio.pictures.photos.isEmpty && studio.pictures.sheet == nil)
         #expect(studio.folder == nil)
         #expect(try names(in: folder).count == 5)
+    }
+
+    /// When the time is up the clock presses, and it may do so right after a photo, before the
+    /// windows are drawn again.
+    @Test func aPressRightAfterAPhotoTakesTheNextOne() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let flow = FlowModel(layouts: try SheetLayouts.all(), countdownSeconds: 0)
+        let studio = Studio(flow: flow, usesFakeCamera: true, root: root)
+        flow.jump(to: .shoot)
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(
+            rootView: Color.clear.modifier(CameraTasks(studio: studio)))
+        window.orderBack(nil)
+        defer { window.close() }
+
+        let end = ContinuousClock.now + .seconds(60)
+        while flow.choices.shoot.count < Shooting.samplePoses && .now < end {
+            flow.pressShoot()
+            await Task.yield()
+        }
+        #expect(flow.choices.shoot.count == Shooting.samplePoses)
+        #expect(studio.pictures.photos.count == Shooting.samplePoses)
     }
 
     /// One photo in front of a scene, from an empty folder of scenes.
