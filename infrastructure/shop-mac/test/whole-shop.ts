@@ -127,6 +127,12 @@ const unpack = (archive: string) => {
   ok("tar", ["-xzf", archive, "-C", home]);
   return path.join(home, path.basename(archive).replace(/\.tar\.gz$/, ""));
 };
+/** What every service holds, with the programs it started. PostgreSQL's shared memory counts more than once. */
+function memory(): string {
+  const rows = ok("ps", ["-axo", "pid=,ppid=,rss="]).trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
+  const megabytes = (id: number): number => rows.reduce((sum, [own, parent, kilobytes]) => sum + (own === id ? kilobytes! / 1024 : parent === id ? megabytes(own!) : 0), 0);
+  return [...jobs, "app"].filter((job) => pid(job)).map((job) => `${job} ${Math.round(megabytes(pid(job)))} MB`).join(", ");
+}
 const state = () => JSON.parse(readFileSync(path.join(shop, "state/backup.json"), "utf8")) as { last: { place: string; folder: string } | null; failure: { message: string } | null };
 
 async function life(): Promise<void> {
@@ -235,7 +241,9 @@ async function life(): Promise<void> {
     await until("the booth app", 30, () => pid("app"));
     assert.match(readFileSync(path.join(visits, "../booth.json"), "utf8"), /http:\/\/127\.0\.0\.1:8080/);
     console.log("the booth app of the release runs");
+    await sleep(5000);
   }
+  console.log(`memory: ${memory()}`);
   ok(command, ["rollback"]);
   assert.equal(await version(), name(v1));
   assert.equal(pid("app"), 0);

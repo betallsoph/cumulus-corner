@@ -6,19 +6,26 @@ enum Main {
     static func main() throws {
         if CommandLine.arguments.contains("--measure") {
             try Measure.printAll()
-            Task {
-                do {
-                    try await Measure.printMirror()
-                    exit(0)
-                } catch {
-                    print(error)
-                    exit(1)
-                }
-            }
-            dispatchMain()
+            measure { try await Measure.printMirror() }
+        } else if CommandLine.arguments.contains("--booth") {
+            measure { try await BoothMeasure.printAll() }
         } else {
             LabApp.main()
         }
+    }
+
+    /// Without a window, and quits when it is done.
+    private static func measure(_ work: @escaping @MainActor () async throws -> Void) -> Never {
+        Task {
+            do {
+                try await work()
+                exit(0)
+            } catch {
+                print(error)
+                exit(1)
+            }
+        }
+        dispatchMain()
     }
 }
 
