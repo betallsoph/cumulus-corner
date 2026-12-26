@@ -64,6 +64,22 @@ struct ClientTests {
         #expect(FakeGateway.calls(to: host).map(\.json) == Array(repeating: #"{"code":"123456"}"#, count: 2))
     }
 
+    @Test func asksWhetherAnotherBoothHasTheTicket() async throws {
+        let (client, host) = try FakeGateway.client(
+            .init(status: 200, body: #"{"sessionId":"ses_1","reopenedAt":null}"#),
+            .init(status: 200, body: #"{"sessionId":"ses_1","reopenedAt":"2026-12-26T09:00:00.000Z"}"#),
+            .init(status: 200, body: #"{"sessionId":"ses_2","reopenedAt":"2026-12-26T09:00:00.000Z"}"#),
+            .no(404, "session_not_found"))
+        #expect(try await client.isReopened("ses_1") == false)
+        #expect(try await client.isReopened("ses_1"))
+        await #expect(throws: ServerError.badAnswer) { try await client.isReopened("ses_1") }
+        await #expect(throws: ServerError.refused("session_not_found")) {
+            try await client.isReopened("ses_1")
+        }
+        let call = try #require(FakeGateway.calls(to: host).first)
+        #expect(call.method == "GET" && call.path == "/api/payment/booth/sessions/ses_1")
+    }
+
     // MARK: Extras
 
     @Test func readsThePricesAndSkipsWhatItDoesNotKnow() async throws {

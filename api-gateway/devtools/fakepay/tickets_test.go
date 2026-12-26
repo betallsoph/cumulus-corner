@@ -101,6 +101,7 @@ func TestReshoot(t *testing.T) {
 
 func TestReopenTicket(t *testing.T) {
 	handoverSch := loadValidator(t, "staff.schema.json", "#/$defs/OrderHandoverResponse")
+	sessionSch := loadValidator(t, "booth.schema.json", "#/$defs/BoothSession")
 	clk := newFakeClock(time.Date(2025, 6, 1, 8, 0, 0, 0, time.UTC))
 	env := newAPIEnv(t, 8, clk.Now)
 	openShiftForTest(env, "Lan", 500000)
@@ -119,11 +120,22 @@ func TestReopenTicket(t *testing.T) {
 		t.Fatalf("reopen before use: status %d", st)
 	}
 	_, first := redeem(pin)
+	session := func() map[string]any {
+		got := env.getJSON("/booth/sessions/"+first["sessionId"].(string), "dev-booth-1")
+		validateDoc(t, sessionSch, got)
+		return got
+	}
+	if got := session(); got["reopenedAt"] != nil {
+		t.Fatalf("live session: %v", got)
+	}
 	st, again := reopen()
 	if st != http.StatusOK {
 		t.Fatalf("reopen: status %d: %v", st, again)
 	}
 	validateDoc(t, handoverSch, again)
+	if got := session(); got["reopenedAt"] == nil {
+		t.Fatalf("session after the ticket was opened again: %v", got)
+	}
 	fresh, _ := again["handover"].(map[string]any)["pin"].(string)
 	if st, _ := redeem(pin); st != http.StatusNotFound {
 		t.Fatalf("old code: status %d", st)

@@ -119,6 +119,12 @@ extension ShopLinkTests {
 
         let studio = try await start()
         let flow = studio.flow
+        shop.isDown = true
+        await studio.shop?.askAboutInterruptedVisit()
+        studio.keeper?.finishWhenTooLate(at: .now + 31 * 60)
+        #expect(flow.interrupted?.answer == nil, "another booth may have the ticket by now")
+        shop.isDown = false
+        await studio.shop?.askAboutInterruptedVisit()
         studio.keeper?.finishWhenTooLate(at: .now + 29 * 60)
         #expect(flow.interrupted != nil && flow.interrupted?.answer == nil)
         studio.keeper?.finishWhenTooLate(at: .now + 31 * 60)
@@ -134,6 +140,27 @@ extension ShopLinkTests {
         studio.clear()
         await keep(studio)
         #expect(try await start().flow.interrupted == nil)
+    }
+
+    /// The booth was down, so staff sent the customers to another one.
+    @Test func aVisitThatWentOnElsewhereIsOverHere() async throws {
+        defer { clean() }
+        shop.tickets["123456"] = ticket("cap-doi")
+        let old = try await start()
+        await enter("123456", old)
+        old.flow.jump(to: .shoot)
+        await shoot(old, until: 2)
+        await keep(old)
+
+        let studio = try await start()
+        #expect(studio.flow.interrupted != nil)
+        shop.reopened = ["ses_9"]
+        await studio.shop?.askAboutInterruptedVisit()
+        #expect(studio.flow.interrupted == nil && studio.flow.isFirst && studio.flow.ticket == nil)
+        #expect(studio.pictures.photos.isEmpty && studio.folder == nil)
+        await keep(studio)
+        #expect(try await start().flow.interrupted == nil, "and it does not come back")
+        #expect(shop.printed.isEmpty)
     }
 
     @Test func aVisitWithoutPhotosEndsWithoutAPrint() async throws {

@@ -178,6 +178,33 @@ struct ResumeTests {
         #expect(flow.interrupted?.answer == .goOn)
     }
 
+    /// Staff may have opened the ticket again for another booth in the meantime.
+    @Test func theMachineEndsAVisitAloneOnlyAfterItAskedTheServer() throws {
+        let saved = try #require(visit(at: .shoot, photos: 2).savedVisit)
+        let flow = booth()
+        #expect(flow.ask(about: saved, photoCount: 2))
+        flow.finishInterrupted()
+        #expect(flow.interrupted?.answer == nil)
+        flow.settleInterrupted(isReopened: false)
+        flow.finishInterrupted()
+        #expect(flow.interrupted?.answer == .finish)
+
+        let elsewhere = booth()
+        #expect(elsewhere.ask(about: saved, photoCount: 2))
+        elsewhere.settleInterrupted(isReopened: true)
+        #expect(elsewhere.interrupted == nil && elsewhere.isFirst && elsewhere.savedVisit == nil)
+    }
+
+    @Test func whoeverAnswersFirstGoesOn() throws {
+        let saved = try #require(visit(at: .shoot, photos: 2).savedVisit)
+        let flow = booth()
+        #expect(flow.ask(about: saved, photoCount: 2))
+        flow.answer(.goOn)
+        flow.settleInterrupted(isReopened: true)
+        flow.reopen(photoCount: 2)
+        #expect(flow.step == .shoot && flow.choices.shoot.count == 2)
+    }
+
     @Test func staffCanLeaveTheQuestion() throws {
         let saved = try #require(visit().savedVisit)
         let flow = booth()
@@ -196,7 +223,10 @@ struct ResumeTests {
         tried.goForward()
         let saved = try #require(tried.savedVisit)
         #expect(!booth(.shop).ask(about: saved, photoCount: 0))
-        #expect(booth(.tryOut).ask(about: saved, photoCount: 0))
+        let again = booth(.tryOut)
+        #expect(again.ask(about: saved, photoCount: 0))
+        again.finishInterrupted()
+        #expect(again.interrupted?.answer == .finish, "without a ticket there is nobody to ask")
 
         let busy = visit(at: .frame)
         #expect(!busy.ask(about: real, photoCount: 0))

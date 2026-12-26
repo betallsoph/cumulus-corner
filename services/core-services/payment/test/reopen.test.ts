@@ -54,6 +54,27 @@ test("staff open a used ticket again: a new code, the same number, and the next 
   assert.equal((await redeem(w, handover.pin, BOOTH_1)).status, 404);
 });
 
+test("a booth that comes back hears that its session was opened again elsewhere", async (t) => {
+  const w = await startWorld(t, NO_PRINTER);
+  await openShift(w);
+  const ticket = await usedTicket(w);
+  const session = (id: string, booth = BOOTH_1) => w.booth("GET", `/sessions/${id}`, undefined, booth);
+  const before = await session(ticket.sessionId);
+  assertShape("booth.BoothSession", before.body);
+  assert.deepEqual(before.body, { sessionId: ticket.sessionId, reopenedAt: null });
+
+  const { pin } = (await reopen(w, ticket.id)).body.handover;
+  const after = await session(ticket.sessionId);
+  assertShape("booth.BoothSession", after.body);
+  assert.equal(after.body.reopenedAt, w.now().toISOString());
+  const { sessionId } = (await redeem(w, pin, BOOTH_2)).body;
+  assert.equal((await session(sessionId, BOOTH_2)).body.reopenedAt, null);
+
+  assert.deepEqual(code(await session(sessionId)), [404, "session_not_found"], "the session of another booth");
+  assert.deepEqual(code(await session("ses_none")), [404, "session_not_found"]);
+  assert.deepEqual(code(await session(ticket.sessionId, "dev-unknown")), [403, "unknown_booth"]);
+});
+
 test("the old session sells nothing more, and the new one may pay for a reshoot", async (t) => {
   const w = await startWorld(t, NO_PRINTER);
   await openShift(w);

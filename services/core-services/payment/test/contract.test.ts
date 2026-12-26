@@ -427,6 +427,8 @@ test("staff open a used ticket again for another booth", async () => {
   await expectError(reopen("chưa dùng"), 409, "invalid_state");
   const first = (await booth("POST", "/tickets/redeem", { code: handover.pin })).body;
   await expectError(reopen(""), 400, "invalid_request");
+  const session = (device?: string) => booth("GET", `/sessions/${first.sessionId}`, undefined, device);
+  assert.deepEqual((await session()).body, { sessionId: first.sessionId, reopenedAt: null });
 
   const again = await reopen("Buồng 1 hư");
   assert.equal(again.status, 200, JSON.stringify(again.body));
@@ -436,6 +438,10 @@ test("staff open a used ticket again for another booth", async () => {
   const { action, note, by } = again.body.order.history.at(-1);
   assert.deepEqual([action, note, by], ["ticket_reopened", "Buồng 1 hư", "Lan"]);
   assert.deepEqual([again.body.order.ticket.usedAt, again.body.order.ticket.usedByBooth], [null, null]);
+  const old = await session();
+  assertShape("booth.BoothSession", old.body);
+  assert.notEqual(old.body.reopenedAt, null);
+  await expectError(session(BOOTH_2), 404, "session_not_found");
 
   await expectError(booth("POST", "/tickets/redeem", { code: handover.pin }, BOOTH_2), 404, "ticket_not_usable");
   const second = await booth("POST", "/tickets/redeem", { code: again.body.handover.pin }, BOOTH_2);

@@ -130,8 +130,8 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - Ảnh trên ổ cứng là chuẩn. Tấm nào hỏng không mở được thì dời qua thư mục `aside`, khách chụp lại tấm đó, không mất lượt.
 - Tờ trong gói chỉ in một lần dù máy tắt bao nhiêu lần. Tiền mua thêm về trong lúc máy tắt hay đang hỏi vẫn được tính.
 - Mở lên 5 lần mà lượt đó vẫn dở thì bỏ luôn, phòng khi chính lượt đó làm app sập (đề xuất).
-- Khách mà bỏ về không chụp tấm nào thì mã vé coi như dùng rồi. Nhân viên mở lại được bằng nút "Mở lại mã vé" trên bảng (đề xuất, chờ PO chốt): chỉ trong ngày, chỉ khi lượt đó chưa in tấm nào, có ghi tên người đang giữ ca và lý do.
-- Chỗ còn hở khi mở lại mã vé: buồng hư mà bật lên lại thì vẫn hỏi "Làm tiếp nhé?" cho lượt cũ, và quá 30 phút thì tự in ảnh đã chụp. PO chốt xong thì cho app buồng hỏi máy chủ trước, lượt đã mở lại chỗ khác thì bỏ.
+- Khách mà bỏ về không chụp tấm nào thì mã vé coi như dùng rồi. Nhân viên mở lại được bằng nút "Mở lại mã vé" trên bảng (PO cho gộp tạm ngày 26/12, chưa ưng, còn phải chỉnh): chỉ trong ngày, chỉ khi lượt đó chưa in tấm nào, có ghi tên người đang giữ ca và lý do.
+- Buồng hư mà bật lên lại thì hỏi máy chủ trước, 5 giây một lần trong lúc màn hỏi còn hiện: lượt nào nhân viên đã mở lại mã vé cho buồng khác thì bỏ, không hỏi khách nữa. Quá 30 phút mà máy chủ chưa trả lời thì máy chưa tự làm nốt, còn khách đứng đó thì vẫn bấm làm tiếp được. Trước khi gửi in tờ trong gói, buồng cũng hỏi một lần để khỏi ra hai bản; máy chủ không trả lời thì vẫn in (đề xuất, đã làm ngày 26/12).
 - Cuối phiên, app ghi một tệp `session.json` nằm cạnh ảnh: mã phiên, gói, khung, nền, tờ nào dùng ảnh nào, đơn mua thêm, hai câu đồng ý. Phần in và phần đẩy lên cloud sau này đọc tệp này.
 - Ảnh giữ 30 ngày rồi xóa. Ổ còn dưới 20GB thì báo, không tự xóa sớm.
 - Dữ liệu trong SwiftData có số bản ngay từ đầu, vì booth-agent sau này có thể lùi app về bản cũ (4.10). Gặp dữ liệu của bản khác thì app bỏ lượt dở và chạy bình thường.

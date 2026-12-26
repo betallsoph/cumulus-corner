@@ -251,6 +251,11 @@ export function buildApi({ ctx, watch, backup, checklists, log }: ApiDeps): Fast
       const id = deviceId(req);
       return tickets.redeemTicket(ctx, id, addons.boothNumber(ctx, id), req.body.code);
     });
+    r.get<Id>("/sessions/:id", async (req) => {
+      const id = deviceId(req);
+      addons.boothNumber(ctx, id);
+      return tickets.sessionState(ctx, id, req.params.id);
+    });
   });
 
   return app;

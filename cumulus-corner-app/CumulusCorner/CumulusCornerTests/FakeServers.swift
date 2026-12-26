@@ -12,6 +12,8 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
 
     var tickets: [String: Ticket] = [:]
     private(set) var triedCodes: [String] = []
+    /// Sessions whose ticket staff opened again.
+    var reopened: Set<String> = []
 
     var catalog = AddonPrices(
         extraPrintVnd: 15_000, maxExtraPrints: 10, digitalVnd: 10_000,
@@ -49,6 +51,11 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
         try answer()
         guard let ticket = tickets[code] else { throw ServerError.ticketNotUsable }
         return ticket
+    }
+
+    func isReopened(_ sessionID: String) async throws -> Bool {
+        try answer()
+        return reopened.contains(sessionID)
     }
 
     func prices() async throws -> AddonPrices {

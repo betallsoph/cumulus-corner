@@ -79,6 +79,11 @@ interface RedeemedTicket {
   queueNumber: string;
   startedAt: string;
 }
+
+interface BoothSession {
+  sessionId: string;
+  reopenedAt: string | null;
+}
 ```
 
 `code` and `bank` exist only when the add-on is paid by QR; `Bank` is the same as in the ticket page contract.
@@ -92,9 +97,11 @@ interface RedeemedTicket {
 | `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 for unknown items or invalid quantities; 404 `session_not_found`; 409 `invalid_state` |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 if it is not this booth's order |
 | `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
+| `GET {API}/sessions/{id}` | | 200 `BoothSession`; 404 `session_not_found` if it is not a session of this booth |
 
 - `sessionId` is optional for extra prints and the digital upgrade, but should be sent so the order's session is known.
 - **Shooting again** (`reshoot_1` is 1 shot, `reshoot_3` is 3 shots): needs `sessionId`, quantity 1, and must be alone on the order. A session pays for one reshoot, either item. If the booth sends it again while the previous order is unpaid (the customer changed their mind or the payment method, or the network dropped), the previous order is cancelled and the booth gets a new one. The booth starts shooting only when the order becomes `paid`.
 - Each ticket code works once. When two booths send the same code at the same time, only one gets it.
 - If the same booth sends the same code again within 2 minutes (for example after a dropped connection), it gets the same `sessionId` back and the ticket is not lost.
 - After 5 wrong codes in a row the booth is locked for 5 minutes and the staff board shows a card. One right code starts the count again. Both numbers are payment settings.
+- A `reopenedAt` that is not `null` means that staff opened the ticket again for another booth, and this session is over. A booth that comes back after going down asks before it finishes an unfinished visit by itself, and before it sends the print of the package. Without an answer from the server the booth drops nothing.

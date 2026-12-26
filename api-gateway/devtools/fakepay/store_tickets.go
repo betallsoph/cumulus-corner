@@ -32,6 +32,11 @@ type sessionRecord struct {
 	json     map[string]any
 }
 
+type reopenedSession struct {
+	deviceID string
+	at       time.Time
+}
+
 type boothGuard struct {
 	wrong       int
 	lockedUntil time.Time
@@ -119,6 +124,7 @@ func (s *Store) reopenTicket(id, note string) (handover, order map[string]any, e
 	if err != nil {
 		return nil, nil, err
 	}
+	s.reopened[fmt.Sprint(session.json["sessionId"])] = reopenedSession{deviceID: session.deviceID, at: now}
 	delete(s.sessions, id)
 	delete(s.repeatOrders, id)
 	s.pins[id] = pin
@@ -142,6 +148,19 @@ func (s *Store) reopenTicket(id, note string) (handover, order map[string]any, e
 		"orderId": id, "code": rec.posJSON["code"], "queueNumber": staffTicket["queueNumber"],
 		"pin": pin, "expiresAt": expires,
 	}, order, nil
+}
+
+// sessionState tells a booth that was off whether staff opened the ticket again meanwhile.
+func (s *Store) sessionState(deviceID, sessionID string) (map[string]any, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if old, ok := s.reopened[sessionID]; ok && old.deviceID == deviceID {
+		return map[string]any{"sessionId": sessionID, "reopenedAt": old.at.Format(time.RFC3339)}, nil
+	}
+	if !s.isSessionOfLocked(deviceID, sessionID) {
+		return nil, ErrSessionNotFound
+	}
+	return map[string]any{"sessionId": sessionID, "reopenedAt": nil}, nil
 }
 
 // isSessionOfLocked says whether this booth started the session.

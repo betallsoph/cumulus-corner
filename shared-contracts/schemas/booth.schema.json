@@ -11,6 +11,20 @@
       "required": ["order"],
       "additionalProperties": false
     },
+    "BoothSession": {
+      "description": "Whether a session still belongs to the booth that started it.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1 },
+        "reopenedAt": {
+          "description": "When staff opened the ticket again for another booth. The session is over then.",
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      },
+      "required": ["sessionId", "reopenedAt"],
+      "additionalProperties": false
+    },
     "RedeemTicketRequest": {
       "description": "Body for POST /tickets/redeem.",
       "type": "object",
