@@ -10,7 +10,9 @@ import Testing
 struct LiveCutoutTests {
     /// The drawn camera picture.
     private static let (width, height) = (1280, 720)
-    private static let size = LivePath.Size(shape: 16.0 / 9)
+    private static let mirror = LivePath.Size(shape: 16.0 / 9)
+    /// What a 12 megapixel photo of the same shape is put together at.
+    private static let photo = LivePath.Size(shape: 16.0 / 9, width: 4032, height: 3024)
     /// The same shape as Vision's middle level.
     private static let (maskWidth, maskHeight) = (512, 288)
     /// As the eye sees them, in the camera's color space.
@@ -63,14 +65,26 @@ struct LiveCutoutTests {
     }
 
     /// People without a room behind them: color times part, and part.
-    private func cutOut() throws -> [SIMD4<Float16>] {
+    private struct People {
+        let size: LivePath.Size
+        let pixels: [SIMD4<Float16>]
+
+        /// Places are counted in the mirror's pixels, whatever size this is.
+        subscript(x: Int, y: Int) -> SIMD4<Float> {
+            let column = (2 * x + 1) * size.width / (2 * LiveCutoutTests.mirror.width)
+            let row = (2 * y + 1) * size.height / (2 * LiveCutoutTests.mirror.height)
+            return SIMD4<Float>(pixels[row * size.width + column])
+        }
+    }
+
+    private func cutOut(_ size: LivePath.Size) throws -> People {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let file = "BoothKit/Sources/BoothRender/Live/Live.metal"
         let text = try String(contentsOf: ShaderTextTests.root.appending(path: file), encoding: .utf8)
         let library = try device.makeLibrary(
             source: ShaderCompiler.whole(text, file: file, shared: ShaderCompiler.sharedText()),
             options: ShaderCompiler.options)
-        let people = try texture(.rgba16Float, Self.size.width, Self.size.height, on: device)
+        let people = try texture(.rgba16Float, size.width, size.height, on: device)
         let cutout = try LiveCutout(into: people, device: device) {
             try device.makeComputePipelineState(function: #require(library.makeFunction(name: $0)))
         }
@@ -91,7 +105,7 @@ struct LiveCutoutTests {
         CVPixelBufferCreate(
             nil, Self.width, Self.height, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, nil, &picture)
         var numbers = LivePath.Numbers(
-            LiveLook(), for: try #require(picture), size: Self.size, scene: [1, 1])
+            LiveLook(), for: try #require(picture), size: size, scene: [1, 1])
 
         let commands = try #require(device.makeCommandQueue()?.makeCommandBuffer())
         let encoder = try #require(commands.makeComputeCommandEncoder())
@@ -118,24 +132,25 @@ struct LiveCutoutTests {
         people.getBytes(
             &pixels, bytesPerRow: people.width * 8,
             from: MTLRegionMake2D(0, 0, people.width, people.height), mipmapLevel: 0)
-        return pixels
+        return People(size: size, pixels: pixels)
     }
 
     /// The mask alone, made a little harder: how the edge was before.
     private func maskAlone(_ x: Int, _ y: Int) -> Float {
-        let column = min(Self.maskWidth - 1, x * Self.maskWidth / Self.size.width)
-        let row = min(Self.maskHeight - 1, y * Self.maskHeight / Self.size.height)
+        let column = min(Self.maskWidth - 1, x * Self.maskWidth / Self.mirror.width)
+        let row = min(Self.maskHeight - 1, y * Self.maskHeight / Self.mirror.height)
         let part = min(1, max(0, (Float(Self.mask[row * Self.maskWidth + column]) / 255 - 0.25) * 2))
         return part * part * (3 - 2 * part)
     }
 
-    @Test func fingersStayApart() throws {
-        let people = try cutOut()
+    @Test(arguments: [mirror, photo])
+    func fingersStayApart(size: LivePath.Size) throws {
+        let people = try cutOut(size)
         var (now, before, count): (Float, Float, Float) = (0, 0, 0)
         for y in 200..<1240 {
             for x in 900..<1340 {
                 let truth: Float = Self.isPerson(x / 2, y / 2) ? 1 : 0
-                now += abs(Float(people[y * Self.size.width + x].w) - truth)
+                now += abs(people[x, y].w - truth)
                 before += abs(maskAlone(x, y) - truth)
                 count += 1
             }
@@ -145,15 +160,16 @@ struct LiveCutoutTests {
     }
 
     /// A strip of the bright room around dark hair was what customers saw first.
-    @Test func theRoomDoesNotStickToTheEdge() throws {
-        let people = try cutOut()
+    @Test(arguments: [mirror, photo])
+    func theRoomDoesNotStickToTheEdge(size: LivePath.Size) throws {
+        let people = try cutOut(size)
         let light = SIMD3<Float>(
             pow(Self.person.x, 2.2), pow(Self.person.y, 2.2), pow(Self.person.z, 2.2))
         let truth = 0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z
         var (off, count): (Float, Float) = (0, 0)
         for y in 200..<1240 {
             for x in 900..<1340 {
-                let pixel = SIMD4<Float>(people[y * Self.size.width + x])
+                let pixel = people[x, y]
                 guard pixel.w > 0.3 else { continue }
                 off += abs((0.2290 * pixel.x + 0.6917 * pixel.y + 0.0793 * pixel.z) / pixel.w - truth)
                 count += 1
@@ -164,9 +180,24 @@ struct LiveCutoutTests {
         #expect(off / count < 0.03)
     }
 
-    @Test func farFromTheEdgeNothingChanges() throws {
-        let people = try cutOut()
-        #expect(people[700 * Self.size.width + 300].w > 0.99)
-        #expect(people[700 * Self.size.width + 2000].w < 0.01)
+    @Test(arguments: [mirror, photo])
+    func farFromTheEdgeNothingChanges(size: LivePath.Size) throws {
+        let people = try cutOut(size)
+        #expect(people[300, 700].w > 0.99)
+        #expect(people[2000, 700].w < 0.01)
+    }
+
+    /// Customers choose with the mirror, so the print must not lose hair they saw there.
+    @Test func aPhotoHasTheEdgeOfTheMirror() throws {
+        let (mirror, photo) = (try cutOut(Self.mirror), try cutOut(Self.photo))
+        var (off, count): (Float, Float) = (0, 0)
+        for y in 200..<1240 {
+            for x in 900..<1340 {
+                off += abs(mirror[x, y].w - photo[x, y].w)
+                count += 1
+            }
+        }
+        print("edge: a photo is off by \(off / count) of a person from the mirror")
+        #expect(off / count < 0.02)
     }
 }

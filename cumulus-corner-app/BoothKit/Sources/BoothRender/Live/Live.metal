@@ -44,7 +44,8 @@ inline float3 cameraColor(texture2d<float> brightnessPlane, texture2d<float> col
 // the gaps between fingers. The camera picture has every hair, but does not know what it belongs
 // to. So in a small window around every pixel we look for the straight line that leads best from
 // color to mask, and then ask that line about the exact color of the pixel. This is a guided
-// filter (He, Sun and Tang, 2010). The lines are found in pictures a quarter of the size.
+// filter (He, Sun and Tang, 2010). The lines are found in small pictures, a quarter of the mirror's
+// size, also for a photo.
 
 // A window goes this many small pixels to each side.
 constant int reach = 8;
@@ -64,14 +65,20 @@ kernel void gather(texture2d<float> brightnessPlane [[texture(0)]],
                    constant Live &live [[buffer(0)]],
                    uint2 pixel [[thread_position_in_grid]]) {
     float2 size = float2(guide.get_width(), guide.get_height());
+    // One sample blends two by two camera pixels. Two rows of two are enough for the mirror; a photo
+    // has more pixels under every small one, and none may be skipped.
+    float2 camera = float2(brightnessPlane.get_width(), brightnessPlane.get_height()) * live.crop;
+    int rows = clamp(int(ceil(camera.y / size.y / 2)), 2, 8);
     float3 color = 0;
     float part = 0;
-    for (int i = 0; i < 4; i++) {
-        float2 corner = float2(i % 2, i / 2) * 0.5 + 0.25;
+    for (int i = 0; i < rows * rows; i++) {
+        float2 corner = (float2(i % rows, i / rows) + 0.5) / rows;
         float2 spot = inside((float2(pixel) + corner) / size, live.crop);
-        color += cameraColor(brightnessPlane, colorPlane, spot, live) / 4;
-        part += smoothstep(0.25, 0.75, mask.sample(smooth, spot).r) / 4;
+        color += cameraColor(brightnessPlane, colorPlane, spot, live);
+        part += smoothstep(0.25, 0.75, mask.sample(smooth, spot).r);
     }
+    color /= rows * rows;
+    part /= rows * rows;
     colors.write(float4(color, 1), pixel);
     guide.write(float4(toEye(color) - 0.5, part), pixel);
 }
