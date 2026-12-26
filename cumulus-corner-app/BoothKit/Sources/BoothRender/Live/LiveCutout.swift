@@ -11,7 +11,10 @@ struct LiveCutout {
         let textures: [any MTLTexture]
     }
 
-    /// The edge is worked out in pictures this many times smaller.
+    /// The edge is worked out in pictures this many times smaller than the mirror. A photo of the
+    /// same shape uses the same small pictures, however many pixels it has: a window counts its
+    /// pixels, so in larger ones it would reach less far, and the print would lose hair the mirror
+    /// shows.
     static let smaller = 4
     /// The most textures one step needs.
     static let mostTextures = 6
@@ -30,10 +33,11 @@ struct LiveCutout {
         into people: any MTLTexture, device: any MTLDevice,
         pipeline: (String) throws -> any MTLComputePipelineState
     ) throws {
+        let mirror = LivePath.Size(shape: Double(people.width) / Double(people.height))
         func texture(_ format: MTLPixelFormat) throws -> any MTLTexture {
             let description = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: format, width: people.width / Self.smaller,
-                height: people.height / Self.smaller, mipmapped: false)
+                pixelFormat: format, width: mirror.width / Self.smaller,
+                height: mirror.height / Self.smaller, mipmapped: false)
             description.usage = [.shaderRead, .shaderWrite]
             description.storageMode = .private
             guard let texture = device.makeTexture(descriptor: description) else {

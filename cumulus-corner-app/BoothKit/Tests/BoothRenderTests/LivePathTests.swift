@@ -205,6 +205,9 @@ struct LivePathTests {
         for index in 0..<100 {
             _ = try await path.draw(input, look: LiveLook(), time: Double(index) / 30)
         }
-        #expect(isGreen(pixel(try await path.picture(), 0.05)))
+        // In the true direction, so the person is on the left, as in the camera picture.
+        let picture = try await path.picture()
+        #expect(isRed(pixel(picture, 0.05)))
+        #expect(isGreen(pixel(picture, 0.95)))
     }
 }
