@@ -48,6 +48,9 @@ const mockApi: StaffApi = {
   revealPin: async () => {
     throw new Error("unused");
   },
+  reopenTicket: async () => {
+    throw new Error("unused");
+  },
   repeatOffer: async () => {
     throw new Error("unused");
   },

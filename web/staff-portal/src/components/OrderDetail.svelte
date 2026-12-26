@@ -11,6 +11,7 @@
     resolve: copy.action.resolve,
     cancel: copy.action.cancel,
     revealPin: copy.action.revealPin,
+    reopenTicket: copy.action.reopenTicket,
     showQr: copy.action.showQr,
   };
 
@@ -43,6 +44,8 @@
       {#each actions as a (a)}
         {#if a === "confirmCash" && !hasOpenShift}
           <p class="staff-no-shift-msg">{copy.noOpenShiftCash}</p>
+        {:else if a === "reopenTicket" && !hasOpenShift}
+          <p class="staff-no-shift-msg">{copy.reopenTicketErrors.no_open_shift}</p>
         {:else}
           <button type="button" class="roomio-button-white" onclick={() => onAction(order, a)}>
             {actionLabel[a]}
@@ -107,6 +110,7 @@
         {#each order.history as h, i (i)}
           <li>
             {clockTime(h.at)} · {historyActionLabel(h.action)}
+            {h.action === "ticket_reopened" && h.by ? ` · ${h.by}` : ""}
             {h.note ? ` · ${h.note}` : ""}
           </li>
         {/each}

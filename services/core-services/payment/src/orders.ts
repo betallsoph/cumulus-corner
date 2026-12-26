@@ -58,7 +58,7 @@ const VIEW_SQL = `
   SELECT o.*,
     (SELECT json_build_object('queueNumber', t.queue_number, 'pin', t.pin, 'issuedAt', t.issued_at,
                               'expiresAt', t.expires_at, 'usedAt', t.used_at, 'usedByBooth', s.booth_number)
-       FROM tickets t LEFT JOIN photo_sessions s ON s.ticket_id = t.id
+       FROM tickets t LEFT JOIN photo_sessions s ON s.ticket_id = t.id AND s.reopened_at IS NULL
       WHERE t.order_id = o.id) AS ticket,
     (SELECT coalesce(json_agg(json_build_object('amountVnd', b.amount_vnd, 'at', b.paid_at, 'ref', b.provider_ref)
                               ORDER BY b.received_at, b.id), '[]')
@@ -406,7 +406,7 @@ export interface OrderHandover {
   handover: Handover;
 }
 
-const handover = (order: Pick<OrderRow, "id" | "code">, t: TicketRow): Handover => ({
+export const handover = (order: Pick<OrderRow, "id" | "code">, t: TicketRow): Handover => ({
   orderId: order.id,
   code: order.code,
   queueNumber: t.queue_number,

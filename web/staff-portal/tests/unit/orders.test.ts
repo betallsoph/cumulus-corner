@@ -77,9 +77,9 @@ describe("orders", () => {
     });
   }
 
-  it("revealPin is not offered once a booth has taken the code", () => {
+  it("once a booth has taken the code it can only be opened again", () => {
     const used = { ...ticket, usedAt: "2024-01-01T10:20:00Z", usedByBooth: 1 };
-    expect(validActions(base({ status: "paid", ticket: used }))).toEqual([]);
+    expect(validActions(base({ status: "paid", ticket: used }))).toEqual(["reopenTicket"]);
     expect(validActions(base({ status: "paid", ticket: { ...used, usedAt: null } }))).toEqual([
       "revealPin",
     ]);

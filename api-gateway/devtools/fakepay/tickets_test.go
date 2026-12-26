@@ -98,3 +98,42 @@ func TestReshoot(t *testing.T) {
 		t.Fatalf("second reshoot: status %d", st)
 	}
 }
+
+func TestReopenTicket(t *testing.T) {
+	handoverSch := loadValidator(t, "staff.schema.json", "#/$defs/OrderHandoverResponse")
+	clk := newFakeClock(time.Date(2025, 6, 1, 8, 0, 0, 0, time.UTC))
+	env := newAPIEnv(t, 8, clk.Now)
+	openShiftForTest(env, "Lan", 500000)
+	_, sold := env.postJSON("/staff/tickets", "dev-staff", `{"packageId":"hoc-sinh","people":2,"note":null}`)
+	handover, _ := sold["handover"].(map[string]any)
+	id, _ := handover["orderId"].(string)
+	pin, _ := handover["pin"].(string)
+	redeem := func(code string) (int, map[string]any) {
+		return env.postJSON("/booth/tickets/redeem", "dev-booth-1", `{"code":"`+code+`"}`)
+	}
+	reopen := func() (int, map[string]any) {
+		return env.postJSON("/staff/orders/"+id+"/reopen-ticket", "dev-staff", `{"note":"Buồng 1 hư"}`)
+	}
+
+	if st, _ := reopen(); st != http.StatusConflict {
+		t.Fatalf("reopen before use: status %d", st)
+	}
+	_, first := redeem(pin)
+	st, again := reopen()
+	if st != http.StatusOK {
+		t.Fatalf("reopen: status %d: %v", st, again)
+	}
+	validateDoc(t, handoverSch, again)
+	fresh, _ := again["handover"].(map[string]any)["pin"].(string)
+	if st, _ := redeem(pin); st != http.StatusNotFound {
+		t.Fatalf("old code: status %d", st)
+	}
+	st, second := redeem(fresh)
+	if st != http.StatusOK || second["sessionId"] == first["sessionId"] {
+		t.Fatalf("new code: status %d, sessions %v and %v", st, first["sessionId"], second["sessionId"])
+	}
+	clk.Advance(24 * time.Hour)
+	if st, _ := reopen(); st != http.StatusConflict {
+		t.Fatalf("reopen the day after: status %d", st)
+	}
+}

@@ -129,7 +129,8 @@ Built on 26/12. The rules are in `BoothCore/Flow/SavedVisit.swift`, the store in
 - The photos on disk are the truth. One that does not open moves to the folder `aside`, and the customers take it again without losing a shot.
 - The package is printed only once, however often the machine goes down. Money for extras that comes in while the machine is off or asking still counts.
 - A session that is still unfinished after 5 starts is given up, in case it is what brings the app down (proposed).
-- If customers left without a single photo, their ticket code counts as used. Staff have no button to open it again yet.
+- If customers left without a single photo, their ticket code counts as used. Staff can open it again with the button "Mở lại mã vé" on the board (proposed, waiting for the PO): only on the same day, only when nothing of that session was printed, with the name on the shift and the reason on record.
+- Still open when a ticket is opened again: a broken booth that comes back still asks "Shall we go on?" for the old session, and after 30 minutes prints the photos it has. Once the PO decides, the booth app asks the server first and drops a session that was opened again elsewhere.
 - At the end the app writes `session.json` next to the photos: session id, package, frame, background, which sheet uses which photo, add-on order, both consent answers. Printing and uploading will read this file later.
 - Photos are kept for 30 days, then deleted. Below 20GB of free disk the app warns; it does not delete early.
 - The SwiftData store has a version number from day one, because booth-agent may later roll the app back (4.10). Data of another version is dropped, and the app runs as usual.

@@ -47,6 +47,7 @@ export const copy = {
     resolve: "Đã xử lý",
     cancel: "Hủy",
     revealPin: "Hiện mã PIN",
+    reopenTicket: "Mở lại mã vé",
     resetIpad: "Đưa iPad về màn chờ",
     createManual: "Tạo vé",
     createQr: "Tạo mã QR",
@@ -165,6 +166,7 @@ export const copy = {
     resolved: "Đã xử lý",
     cancelled: "Đã hủy",
     pin_revealed: "Hiện mã PIN",
+    ticket_reopened: "Mở lại mã vé",
     zalo_sent: "Gửi Zalo",
     zalo_failed: "Gửi Zalo lỗi",
   } as const,
@@ -198,6 +200,14 @@ export const copy = {
   issueTicketTitle: "Cấp vé cho đơn này?",
   resolveTitle: "Đánh dấu đã xử lý?",
   revealPinTitle: "Hiện mã PIN?",
+  reopenTicketTitle: "Khách nhập mã rồi mà chưa chụp được? Mở lại thì khách nhận mã mới.",
+  /** By the server's error code. */
+  reopenTicketErrors: {
+    already_printed: "Lượt này đã in hoặc đang chờ in, không mở lại được",
+    discount_taken: "Khách đã dùng mã này mua vé giảm giá, không mở lại được",
+    no_open_shift: "Mở ca trước khi mở lại mã vé",
+    print_offline: "Chưa hỏi được lượt này in chưa, chờ chút rồi thử lại",
+  },
 
   noOpenShiftCash: "Mở ca trước khi thu tiền mặt",
 

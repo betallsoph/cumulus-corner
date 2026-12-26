@@ -7,6 +7,7 @@ export type StaffAction =
   | "resolve"
   | "cancel"
   | "revealPin"
+  | "reopenTicket"
   | "showQr";
 
 export type StatusFilter = OrderStatus | "all";
@@ -35,7 +36,7 @@ function hasTicket(order: StaffOrder): boolean {
   return order.ticket != null;
 }
 
-/** A used code no longer opens a booth, so there is nothing left to show. */
+/** A used code no longer opens a booth: there is nothing left to show, only a new code to give. */
 function ticketUsed(order: StaffOrder): boolean {
   return order.ticket?.usedAt != null;
 }
@@ -85,13 +86,14 @@ export function validActions(order: StaffOrder): StaffAction[] {
     default:
       break;
   }
-  return ticketUsed(order) ? actions.filter((a) => a !== "revealPin") : actions;
+  return ticketUsed(order) ? actions.map((a) => (a === "revealPin" ? "reopenTicket" : a)) : actions;
 }
 
 export function actionNeedsNote(action: StaffAction, order: StaffOrder): boolean {
   if (action === "issueTicket") return true;
   if (action === "resolve") return true;
   if (action === "cancel") return true;
+  if (action === "reopenTicket") return true;
   void order;
   return false;
 }

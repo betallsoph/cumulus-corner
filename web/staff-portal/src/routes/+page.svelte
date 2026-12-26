@@ -70,6 +70,8 @@
         return copy.cancelConfirm;
       case "revealPin":
         return copy.revealPinTitle;
+      case "reopenTicket":
+        return copy.reopenTicketTitle;
       default:
         return copy.dialogConfirm;
     }
@@ -129,6 +131,12 @@
     }
     if (action === "issueTicket") {
       const res = await api.issueTicket(order.id, { note: note! });
+      handover = res.handover;
+      await board.refreshOrder(order.id);
+      return;
+    }
+    if (action === "reopenTicket") {
+      const res = await api.reopenTicket(order.id, { note: note! });
       handover = res.handover;
       await board.refreshOrder(order.id);
       return;
@@ -393,6 +401,7 @@
         open={pending != null}
         title={pending ? confirmTitle(pending.action) : ""}
         needsNote={pending ? actionNeedsNote(pending.action, pending.order) : false}
+        errors={pending?.action === "reopenTicket" ? copy.reopenTicketErrors : undefined}
         onConfirm={async (note) => {
           const cur = pending;
           if (!cur) return;

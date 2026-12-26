@@ -2,6 +2,7 @@
 import { statfs } from "node:fs/promises";
 import type { Ctx } from "./context.ts";
 import { listDevices, type Screen } from "./devices.ts";
+import { askPrint, askService } from "./printing.ts";
 import { shiftState } from "./shifts.ts";
 import { addMs, minutes, seconds, workingDay } from "./time.ts";
 
@@ -270,8 +271,8 @@ export class Checks {
   async #boothsEmpty(booths: number[], outbox: () => Promise<Outbox | null>): Promise<Found[]> {
     const { pool, settings, catalog, clock } = this.#ctx;
     const [{ rows }, box] = await Promise.all([
-      pool.query<{ id: string; booth_number: number; started_at: Date; package_id: string }>(
-        `SELECT DISTINCT ON (s.booth_number) s.id, s.booth_number, s.started_at, o.package_id
+      pool.query<{ id: string; booth_number: number; started_at: Date; reopened_at: Date | null; package_id: string }>(
+        `SELECT DISTINCT ON (s.booth_number) s.id, s.booth_number, s.started_at, s.reopened_at, o.package_id
            FROM photo_sessions s JOIN tickets t ON t.id = s.ticket_id JOIN orders o ON o.id = t.order_id
           WHERE s.shop_code = $1 ORDER BY s.booth_number, s.started_at DESC`,
         [settings.shop.code],
@@ -284,7 +285,7 @@ export class Checks {
       const subject = String(n);
       const last = rows.find((r) => r.booth_number === n);
       const sent = box?.booths.find((b) => b.boothNumber === n)?.sessionId;
-      if (!last || last.id === sent) return found("booth_empty", { subject }, n);
+      if (!last || last.reopened_at || last.id === sent) return found("booth_empty", { subject }, n);
       const most = (lengths.get(last.package_id) ?? longest) + settings.checklists.boothExtraMinutes;
       if (addMs(last.started_at, minutes(most)) <= clock()) return found("booth_empty", { subject }, n);
       return waiting("booth_empty", "customer_in_booth", { subject, at: last.started_at }, n);
@@ -303,18 +304,11 @@ export class Checks {
     return at;
   }
 
-  async #ask(url: string, headers: Record<string, string> = {}): Promise<Response> {
-    const signal = AbortSignal.timeout(this.#limitMs);
-    const res = await fetch(url, { headers, signal });
-    if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
-    return res;
+  #ask(url: string): Promise<Response> {
+    return askService(url, this.#limitMs);
   }
-
-  /** The same headers the gateway sends for the staff board. */
-  async #askPrint<T>(path: string): Promise<T> {
-    const { services, shop } = this.#ctx.settings;
-    const headers = { "x-device-id": "payment", "x-device-kind": "staff-pc", "x-shop-id": shop.code };
-    return (await (await this.#ask(services.print + path, headers)).json()) as T;
+  #askPrint<T>(path: string): Promise<T> {
+    return askPrint<T>(this.#ctx.settings, path, this.#limitMs);
   }
 }
 

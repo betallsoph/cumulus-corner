@@ -59,7 +59,7 @@ async function call(device: string, method: string, url: string, body?: unknown)
 }
 const pos = (method: string, url: string, body?: unknown) => call(POS, method, `/pos${url}`, body);
 const staff = (method: string, url: string, body?: unknown) => call(STAFF, method, `/staff${url}`, body);
-const booth = (method: string, url: string, body?: unknown) => call(BOOTH_1, method, `/booth${url}`, body);
+const booth = (method: string, url: string, body?: unknown, device = BOOTH_1) => call(device, method, `/booth${url}`, body);
 
 async function expectError(reply: Promise<{ status: number; body: any }>, status: number, code: string) {
   const res = await reply;
@@ -418,4 +418,29 @@ test("staff go through the opening list, and leave one broken booth out", async 
   await staff("POST", "/shift/close", { countedAmountVnd: 652_000, note: null });
   assert.equal(item((await staff("GET", "/checklists/closing")).body, "drawer_closed").state, "ok");
   await board.stop();
+});
+
+test("staff open a used ticket again for another booth", async () => {
+  await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 652_000 });
+  const { order, handover } = (await staff("POST", "/tickets", { packageId: "hoc-sinh", people: 2, note: null })).body;
+  const reopen = (note: string) => staff("POST", `/orders/${order.id}/reopen-ticket`, { note });
+  await expectError(reopen("chưa dùng"), 409, "invalid_state");
+  const first = (await booth("POST", "/tickets/redeem", { code: handover.pin })).body;
+  await expectError(reopen(""), 400, "invalid_request");
+
+  const again = await reopen("Buồng 1 hư");
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assertShape("staff.OrderHandoverResponse", again.body);
+  assert.notEqual(again.body.handover.pin, handover.pin);
+  assert.equal(again.body.handover.queueNumber, handover.queueNumber);
+  const { action, note, by } = again.body.order.history.at(-1);
+  assert.deepEqual([action, note, by], ["ticket_reopened", "Buồng 1 hư", "Lan"]);
+  assert.deepEqual([again.body.order.ticket.usedAt, again.body.order.ticket.usedByBooth], [null, null]);
+
+  await expectError(booth("POST", "/tickets/redeem", { code: handover.pin }, BOOTH_2), 404, "ticket_not_usable");
+  const second = await booth("POST", "/tickets/redeem", { code: again.body.handover.pin }, BOOTH_2);
+  assertShape("booth.RedeemedTicket", second.body);
+  assert.notEqual(second.body.sessionId, first.sessionId);
+  await staff("POST", "/shift/close", { countedAmountVnd: 691_000, note: null });
+  await expectError(reopen("đã đóng ca"), 409, "no_open_shift");
 });

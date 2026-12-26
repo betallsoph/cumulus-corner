@@ -197,6 +197,40 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /orders/{id}/reopen-ticket:
+    post:
+      operationId: reopenTicket
+      summary: Give a used ticket a new code after a booth broke down
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/staff.schema.json#/$defs/NoteRequest"
+      responses:
+        "200":
+          description: Updated order and handover
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/OrderHandoverResponse"
+        "409":
+          description: invalid_state (no ticket used today), already_printed, discount_taken or no_open_shift
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "503":
+          description: print_offline (nobody can say whether the session was printed)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
   /orders/{id}/reveal-pin:
     post:
       operationId: revealPin

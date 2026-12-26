@@ -681,6 +681,33 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
         expiresAt: o.ticket.expiresAt,
       };
     },
+    async reopenTicket(id, body: NoteRequest) {
+      guardAuth();
+      guardHub();
+      requireNote(body);
+      const o = orders.get(id);
+      if (!o) throw new ApiError("notFound");
+      shiftAddon.ensureOpenShiftForCash();
+      if (!o.ticket?.usedAt) throw new ApiError("conflict");
+      const at = new Date(nowFn()).toISOString();
+      const ticket = {
+        ...o.ticket,
+        expiresAt: new Date(nowFn() + PIN_TTL_MS).toISOString(),
+        usedAt: null,
+        usedByBooth: null,
+      };
+      const pin = randomPin();
+      pins.set(id, pin);
+      const by = shiftAddon.getShiftState().shift?.staffName ?? null;
+      const order: StaffOrder = {
+        ...o,
+        ticket,
+        history: [...o.history, { at, action: "ticket_reopened", note: body.note, by }],
+      };
+      putOrder(order);
+      const { queueNumber, expiresAt } = ticket;
+      return { order, handover: { orderId: id, code: o.code, queueNumber, pin, expiresAt } };
+    },
     async repeatOffer(code: string) {
       guardAuth();
       guardHub();

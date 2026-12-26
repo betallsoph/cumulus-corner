@@ -25,8 +25,11 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Kiểu dữ liệu: `shared-
 | 409 | `checklist_not_ready` | Còn mục chưa xanh nên chưa xong được: tải lại checklist |
 | 409 | `invalid_state` | Đơn vừa đổi ở chỗ khác: báo "Đơn vừa thay đổi, xem lại rồi bấm lại", tải lại đơn đó |
 | 409 | `shift_already_open` | Báo lỗi trong hộp mở ca, không đóng hộp |
+| 409 | `already_printed` | Lượt đó đã in hoặc đang chờ in: báo trong hộp mở lại mã vé, không đóng hộp |
+| 409 | `discount_taken` | Mã vé cũ đã đổi lấy một vé giảm giá: báo trong hộp mở lại mã vé |
 | 409 | `no_open_shift` | Báo "Mở ca trước khi thu tiền mặt"; không gọi máy chủ cho thu tiền cho đến khi có ca mở |
 | 429 | `too_many_attempts` | Nhập sai mã vé cũ nhiều lần quá: báo chờ 5 phút hoặc bán giá thường |
+| 503 | `print_offline` | Không hỏi được lượt đó đã in chưa: báo trong hộp mở lại mã vé, thử lại sau |
 | 503 | `payment_offline` | Lúc này không tạo được mã QR: báo bán bằng tiền mặt, không đóng hộp |
 | khác, hoặc lỗi mạng | | Báo "Chưa làm được, thử lại", không đổi gì trên bảng |
 
@@ -48,6 +51,7 @@ interface Payment {
 type HistoryAction =
   | "created" | "payment" | "left" | "expired" | "ticket_issued"
   | "cash_confirmed" | "resolved" | "cancelled" | "pin_revealed"
+  | "ticket_reopened"
   | "zalo_sent" | "zalo_failed";
 
 interface HistoryEntry {
@@ -310,6 +314,7 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 nếu không có gì để xử lý |
 | `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 nếu đơn đã có vé |
 | `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 nếu chưa có vé, hoặc mã đã hết hạn hay đã dùng |
+| `POST {API}/orders/{id}/reopen-ticket` | `NoteRequest` | 200 `{ order, handover }`; 409 `invalid_state` nếu hôm nay chưa ai dùng mã của đơn này; 409 `already_printed`, `discount_taken`, `no_open_shift`; 503 `print_offline` |
 | `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts`, kèm `Retry-After` |
 | `POST {API}/tickets` | `ManualTicketRequest` | 201 `ManualTicketResponse`. Tiền mặt: 409 `no_open_shift`. Chuyển khoản: 503 `payment_offline`. Có `repeatCode` thì còn có 404 và 429 như dòng trên |
 | `GET {API}/shift` | | 200 `ShiftState` |
@@ -334,6 +339,8 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 
 - Danh sách của hôm nay (`/orders`, `/unmatched-payments`) có kèm cả mục cũ còn chờ nhân viên xử lý, để qua nửa đêm không bị sót.
 - Bán tay: tiền mặt đã nằm trong két nên có vé ngay, và phải có ca đang mở. Chuyển khoản không đụng tới két nên không cần ca: đơn chờ tiền (`awaiting_payment`) với cùng kiểu mã chuyển khoản, mã QR và giờ giữ như đơn iPad, rồi luật tiền về bình thường tự cấp vé. Tin `order` lúc đó có vé, và `reveal-pin` cho mã để đưa khách.
+- **Mở lại mã vé** (đề xuất, chờ PO chốt): dành cho lúc máy buồng hư mà khách nhập mã rồi, chưa có tấm nào in ra. Khách nhận mã 6 số mới, giữ nguyên số thứ tự, có đủ 45 phút như vé mới. Mã cũ không mở được buồng nữa, lượt chụp cũ không mua thêm được nữa.
+- Mở lại mã vé cần có ca đang mở: `history` ghi `by` là tên người đang giữ ca, `note` là lý do. Chỉ mở được mã dùng trong ngày. Lệnh in còn đang chờ cũng tính là đã in; hủy lệnh in đó rồi mới mở lại được.
 - `resolve` khoản tiền: có `orderCode` thì tiền gắn vào đơn đó, rồi theo đúng luật như tiền về bình thường (đủ tiền thì cấp vé, kể cả khi đơn đã hết giờ giữ; sai số, trùng, đơn đã hủy hay đơn của ngày khác đã hết giờ giữ thì vào cột "Cần xử lý"). Gõ mỗi con số cũng được, ví dụ `417` là `DL1-417`. `orderCode` là `null` thì chỉ ghi lại ghi chú, ví dụ đã trả lại tiền.
 
 ## 8.4 Kênh liền tay
