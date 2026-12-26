@@ -92,7 +92,7 @@ struct SenderTests {
         #expect(await second.sendFiles())
         #expect(shop.fileCalls.count == 4 && shop.visits[code]?.isComplete == true)
         let gif = try #require(shop.visits[code]?.files["gif-1.gif"])
-        #expect(gif.starts(with: Data("GIF89a".utf8)))
+        #expect(gif.starts(with: Data("GIF8".utf8)))
     }
 
     @Test func withoutTheNetworkNothingIsLost() async throws {

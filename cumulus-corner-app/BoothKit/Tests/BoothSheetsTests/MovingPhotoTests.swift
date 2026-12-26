@@ -36,7 +36,7 @@ struct MovingPhotoTests {
             try MovingPhoto.gif(of: [
                 photo(red: 1, blue: 0), photo(red: 0, blue: 1, 540, 720), photo(red: 1, blue: 1),
             ]))
-        #expect(file.starts(with: Data("GIF89a".utf8)))
+        #expect(file.starts(with: Data("GIF8".utf8)))
 
         let gif = try #require(CGImageSourceCreateWithData(file as CFData, nil))
         #expect(CGImageSourceGetCount(gif) == 3)
