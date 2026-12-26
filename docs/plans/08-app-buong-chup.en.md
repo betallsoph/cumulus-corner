@@ -35,6 +35,7 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 - **Decided** (PO, 25/12): **1 more shot for 15,000đ** or **3 more shots for 20,000đ**, the same for every package, **once per session**.
 - **Decided** (PO, 25/12): for a whole new round the customer buys a new ticket on the door iPad, and gets 20% off with the old ticket code (plan 02, screen 2).
 - **Decided** (PO, 23/12): photo direction follows the habit of photo booths: the screen is a mirror, prints have the true direction.
+- **Decided** (PO, 26/12): **every step has its own clock**, as in traditional photo booths. When the time for choosing photos is up the customers get **1 more minute, once**, and then the machine fills the empty places and prints.
 - **Decided** (8.4): photos in the package print at once, only extras wait for payment.
 - **Decided** (13.2): the questions about showing photos on the TV and in the mosaic are asked at the end of the session, in the booth.
 - **Decided** (13.7): no emoji or icons. Customer pages follow the look of the ticket page.
@@ -66,15 +67,16 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 | 7. Done | Go to the counter for the photos; the ticket code once more, with "For another round today, enter this code on the door iPad and get 20% off" (proposed). A discounted ticket does not show this line | Go to the counter for the photos |
 
 - Vietnamese or English follows the ticket. The customer can switch at any step.
-- **Time**: a package has two amounts, shooting and choosing. Steps 2 and 3 use the shooting time, steps 4 to 6 use the choosing time. Step 2 takes at most 90 seconds, then the first frame and background are used.
-- **Shooting time runs out**, or all poses are used: move on to choosing. If a countdown is running when time ends, that photo is still taken.
-- **Choosing time runs out**: the app fills the empty slots with shots the customer has not used, in shooting order, then finishes. If there are not enough shots, it repeats some.
-- **No photo taken** when the shooting time ends: the app counts down and shoots enough photos for one set of slots, so nobody leaves with nothing.
-- With 60 seconds left the clock changes color and one line reminds the customer.
+- **The time of each step** (proposed, the numbers are in section 10): shooting gets all the shooting minutes of the package. The other steps share the choosing minutes, so together they take exactly the minutes the customers bought. Time that is left over does not move on to the next step. Going back to a step continues with what is left of its time, and a step whose time is up stays closed.
+- **Time for the frame, the background or the character is up**: what the big screen shows is taken, and the visit goes on.
+- **Shooting time is up**: on to choosing. If a countdown is running, that photo is still taken. If the frame needs more photos, the machine counts down and takes them, also when the customers took none. With a broken camera it keeps trying, and the big screen says that the camera is being started again.
+- **Choosing time is up**: 1 more minute, once. After it the machine fills the empty places with shots the customers have not used, in shooting order, and prints. If the sheet cannot be saved the machine does not try again by itself: the customers press, or call staff.
+- **Time for extras is up**: the visit goes on. Something chosen without pressing "Order" is not bought. An order that was placed stays and can be paid later.
 - Both questions in step 6 default to no. No answer before time ends counts as no.
-- The last screen returns to waiting after 15 seconds.
+- With 20 seconds left the clock turns red and one line says what happens when the time is up. Both screens show the clock.
+- The last screen returns to waiting after 60 seconds, so there is time to scan the download code.
 - One pose is one press of the shoot button. Single shots cannot be thrown away and retaken for free.
-- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still from the press until the extra shots are done. Earlier shots are kept, and the customer chooses from old and new ones. How the app does it is in section 8.
+- **Shooting again** is a few more shots, started from the choosing step, before printing. The customer picks 1 shot (15,000đ) or 3 shots (20,000đ), once per session. It starts when the money arrives or staff press "Collected"; the choosing clock stands still while the customers pay and while they shoot, each for at most 2 minutes. After 2 minutes without money the clock goes on; when it is paid and nobody presses the shoot button for 2 minutes, the machine takes the shots. Earlier shots are kept, and the customer chooses from old and new ones. How the app does it is in section 8.
 - Without the shop network, or when the prices cannot be read, the "Shoot again" button is hidden, because no money can be collected.
 - The mirror picture is flipped like a mirror. Printed photos have the true direction, so text on clothes reads correctly. Photo booth software has the same default ([source](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); a switch in the settings changes it.
 
@@ -190,9 +192,17 @@ Contract additions; older versions keep working:
 |---|---|
 | Countdown before a shot | 5 seconds |
 | Showing the new photo | 2 seconds |
-| Longest time for frame and background | 90 seconds |
-| Reminder before time ends | 60 seconds left |
-| Last screen returns to waiting | 15 seconds |
+| Frame | 60 seconds |
+| Background | 60 seconds |
+| Character and pose | 30 seconds |
+| Shooting | all shooting minutes of the package: 5, 5, 6, 7, 8 minutes |
+| Choosing photos | the rest of the choosing minutes: 3, 3, 5, 7, 10 minutes |
+| More time for choosing photos | 1 minute, once (decided) |
+| Extras | 60 seconds |
+| The two consent questions | 30 seconds |
+| Reminder before time ends | 20 seconds left |
+| Clock stands still while buying more shots | at most 2 minutes for the money, 2 minutes for shooting |
+| Last screen returns to waiting | 60 seconds |
 | iPad lost, clock stops | after 3 seconds |
 | Unfinished session can be continued | within 30 minutes |
 | Photos kept on the machine | 30 days |
@@ -228,16 +238,16 @@ Written down from the search on 23/12 so it need not be repeated. Nothing is cho
 
 Discussed one at a time in this order. A decided question moves to section 2 and into the docx. Nothing is built before it is decided.
 
-1. **Time runs out**: does the machine fill empty slots, and what if no photo was taken (section 4).
-2. **The clock**: does choosing a frame count as shooting time, do add-ons and the two consent questions count as selecting time (section 4).
-3. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
-4. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
-5. **Packages with several sheets**: may the customer choose another frame and other photos for each sheet, or is it the same sheet several times (section 8).
-6. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
-7. **Late money for more shots**: once the customers pressed print, money that arrives gives no more shots. Is it paid back, or turned into something else (section 8).
-8. **Poses left in the package**: should the "Shoot again" button stay hidden until all poses of the package are used (section 8).
-9. **The GIF**: the photos one after the other, or a real short recording around each shot, so that it moves (section 8).
+1. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
+2. **Power or app loss mid-session**: does the app offer to continue, for how long; how many days photos stay on the machine (section 7).
+3. **Packages with several sheets**: may the customer choose another frame and other photos for each sheet, or is it the same sheet several times (section 8).
+4. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
+5. **Late money for more shots**: once the customers pressed print, money that arrives gives no more shots. Is it paid back, or turned into something else (section 8).
+6. **Poses left in the package**: should the "Shoot again" button stay hidden until all poses of the package are used (section 8).
+7. **The GIF**: the photos one after the other, or a real short recording around each shot, so that it moves (section 8).
 
 Decided on 23/12: many templates, designed by the PO; shooting again is allowed for an extra charge below the ticket price; prints have the true direction.
 
 Decided on 25/12: shooting again with 1 or 3 shots, the prices and how often (section 2).
+
+Decided on 26/12: every step has its own clock; when the time for choosing is up there is 1 more minute, then the machine finishes (section 2).

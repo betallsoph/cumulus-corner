@@ -4,7 +4,6 @@ import BoothDesign
 enum SelectText {
     static func title(_ language: Language) -> String { language.pick("Chọn ảnh", "Choose photos") }
     static let notes = [
-        Note(label: CommonText.undecided, body: "Phải chọn đủ số ô của khung mới đi tiếp được. Chưa chốt hết giờ chọn mà còn ô trống thì máy làm gì."),
         Note(label: CommonText.undecided, title: "Chụp lại", body: "Khách đã bấm in rồi tiền chụp lại mới về thì tính sao. Gói còn kiểu chưa chụp thì có bán chụp lại không."),
     ]
 

@@ -1,7 +1,7 @@
 import Observation
 
 /// What both windows show: the current step and what was pressed so far. The camera, the server
-/// and the clock live outside; no step has a time limit yet.
+/// and whatever counts the seconds live outside.
 @Observable
 public final class FlowModel {
     /// What the big button of the panel does now.
@@ -46,11 +46,15 @@ public final class FlowModel {
     public var isLast: Bool { journey.next(after: step) == nil }
 
     /// With a real ticket some doors close behind the customers: the code works only once, a
-    /// sheet at the printer cannot change, and the last screen ends the visit.
+    /// sheet at the printer cannot change, and the last screen ends the visit. A step whose time
+    /// is up stays closed, unless photos that were bought still have to be taken there.
     public var canGoBack: Bool {
         if isBuyingReshoot { return true }
         guard !choices.shoot.isBusy, let previous = journey.previous(before: step) else {
             return false
+        }
+        if let clock = choices.clock, choices.shoot.extraLeft == 0 {
+            guard !clock.isOver(step), !clock.isOver(previous) else { return false }
         }
         guard ticket != nil else { return true }
         return previous != journey.first && !isLast
@@ -115,6 +119,11 @@ public final class FlowModel {
     /// The offers cover the photos at the choosing step.
     public var isBuyingReshoot: Bool { choices.reshoot.isOpen }
 
+    /// The package still has photos left, and time to take them.
+    public var canShootMore: Bool {
+        choices.shoot.canPress && choices.clock?.isOver(.shoot) != true
+    }
+
     /// Never after the sheet went to the printer.
     public var canBuyReshoot: Bool {
         step == .select && !choices.select.isConfirmed && choices.reshoot.isForSale
@@ -135,6 +144,7 @@ public final class FlowModel {
     private func startReshoot(_ shots: Int) {
         choices.reshoot.markBought()
         choices.shoot.add(shots)
+        choices.clock?.startNewPause()
         if step == .select && !choices.select.isConfirmed { jump(to: .shoot) }
     }
 
@@ -162,6 +172,7 @@ public final class FlowModel {
             if isBuyingReshoot, let wanted = choices.reshoot.wanted {
                 startReshoot(wanted.shots)
             } else {
+                if step == .ticket { choices.clock = StepClock(.sample) }
                 goToNextStep()
             }
         }
@@ -179,6 +190,7 @@ public final class FlowModel {
         guard step == .ticket, choices.ticket.check == .asking else { return }
         choices.ticket.accept(ticket)
         choices.shoot = Shooting(poses: ticket.package.poses)
+        choices.clock = StepClock(ticket.package)
         choices.addons.offer = .asking
         choices.reshoot.offers = []
         goToNextStep()
@@ -191,7 +203,7 @@ public final class FlowModel {
         jump(to: .select)
     }
 
-    private func goToNextStep() {
+    func goToNextStep() {
         jump(to: journey.next(after: step) ?? journey.first)
     }
 

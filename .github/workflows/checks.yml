@@ -261,6 +261,19 @@ jobs:
       - name: the app started by launchd, as on the shop's Mac
         working-directory: infrastructure/shop-mac
         run: node test/app-from-launchd.ts "$GITHUB_WORKSPACE/cumulus-corner-app/CumulusCorner/build/Build/Products/Debug/CumulusCorner.app"
+      # Why the app went away in the middle of a test, readable without a Mac.
+      - name: crash reports and the app's own log
+        if: failure()
+        continue-on-error: true
+        run: |
+          find ~/Library/Logs/DiagnosticReports -name 'CumulusCorner*.ips' | while read -r report; do
+            echo "== $report"
+            tail -n +2 "$report" | jq -r '
+              (.exception, .termination, .asi, .lastExceptionBacktrace | tojson),
+              (.threads[] | select(.triggered) | .frames[:40][]
+                | "\(.symbol // "?")  \(.sourceFile // ""):\(.sourceLine // "")")'
+          done
+          log show --last 6m --style compact --predicate 'subsystem == "com.theCumulusBrand.CumulusCorner"' | tail -40
       # The two windows at a few steps, to look at without a Mac.
       - name: take the pictures out of the result
         if: ${{ !cancelled() }}

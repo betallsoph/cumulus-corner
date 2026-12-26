@@ -8,6 +8,8 @@ public struct Choices: Equatable, Sendable {
     public var reshoot = ReshootChoice()
     public var addons = AddonChoice()
     public var consent = ConsentAnswers()
+    /// `nil` until the ticket is in.
+    public internal(set) var clock: StepClock?
 
     public init() {}
 }

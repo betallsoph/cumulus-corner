@@ -4,7 +4,7 @@ import BoothDesign
 enum ShootText {
     static func title(_ language: Language) -> String { language.pick("Chụp ảnh", "Take photos") }
     static let notes = [
-        Note(label: CommonText.undecided, body: "Đếm ngược mấy giây (đang để tạm \(Shooting.countdownSeconds) giây), đồng hồ tính từ bước nào, hết giờ chụp thì máy làm gì."),
+        Note(label: CommonText.undecided, body: "Đếm ngược mấy giây, đang để tạm \(Shooting.countdownSeconds) giây."),
         Note(label: CommonText.later, body: "Màn lớn soi như gương, còn ảnh in ra đúng chiều thật. Nhân vật đứng cạnh khách làm sau."),
     ]
 

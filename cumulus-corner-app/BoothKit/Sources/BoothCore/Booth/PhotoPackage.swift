@@ -10,6 +10,9 @@ public struct PhotoPackage: Equatable, Identifiable, Sendable {
     public var id: String
     /// The same in both languages.
     public var name: String
+    /// The two together are the minutes the ticket page promises.
+    public var shootMinutes: Int
+    public var selectMinutes: Int
     /// `nil`: as many as the customers like.
     public var poses: Int?
     public var hasDigital: Bool
@@ -21,21 +24,29 @@ public struct PhotoPackage: Equatable, Identifiable, Sendable {
 
     public static let all = [
         PhotoPackage(
-            id: "hoc-sinh", name: "Học Sinh Đà Lạt", poses: 6, hasDigital: false, hasGIF: false,
+            id: "hoc-sinh", name: "Học Sinh Đà Lạt", shootMinutes: 5, selectMinutes: 7,
+            poses: 6, hasDigital: false, hasGIF: false,
             paper: .strip, sheets: 1),
         PhotoPackage(
-            id: "cap-doi", name: "Đà Lạt Cặp Đôi", poses: 8, hasDigital: true, hasGIF: false,
+            id: "cap-doi", name: "Đà Lạt Cặp Đôi", shootMinutes: 5, selectMinutes: 7,
+            poses: 8, hasDigital: true, hasGIF: false,
             paper: .strip, sheets: 1),
         PhotoPackage(
-            id: "nhom-ban", name: "Nhóm Bạn Du Hí", poses: 10, hasDigital: true, hasGIF: true,
+            id: "nhom-ban", name: "Nhóm Bạn Du Hí", shootMinutes: 6, selectMinutes: 9,
+            poses: 10, hasDigital: true, hasGIF: true,
             paper: .large, sheets: 2),
         PhotoPackage(
-            id: "vip-dem", name: "Combo VIP Đêm", poses: nil, hasDigital: true, hasGIF: true,
+            id: "vip-dem", name: "Combo VIP Đêm", shootMinutes: 7, selectMinutes: 11,
+            poses: nil, hasDigital: true, hasGIF: true,
             paper: .large, sheets: 5),
         PhotoPackage(
-            id: "thuong-luu", name: "Gói Thượng Lưu", poses: nil, hasDigital: true, hasGIF: true,
+            id: "thuong-luu", name: "Gói Thượng Lưu", shootMinutes: 8, selectMinutes: 14,
+            poses: nil, hasDigital: true, hasGIF: true,
             paper: .large, sheets: 6),
     ]
+
+    /// Stands in for a ticket while trying the app.
+    static let sample = all[1]
 
     public static func with(id: String) -> PhotoPackage? { all.first { $0.id == id } }
 }

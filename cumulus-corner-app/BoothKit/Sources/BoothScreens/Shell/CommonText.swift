@@ -48,6 +48,12 @@ public enum CommonText {
         language.pick("Đã nhận tiền. Cảm ơn bạn!", "Payment received. Thank you!")
     }
 
+    /// 4:05
+    static func clock(_ seconds: Int) -> String {
+        let rest = seconds % 60
+        return "\(seconds / 60):\(rest < 10 ? "0" : "")\(rest)"
+    }
+
     static let undecided = "Chưa chốt"
     static let later = "Làm sau"
     static let tryOut = "Chạy thử"
