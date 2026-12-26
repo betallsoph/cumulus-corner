@@ -24,6 +24,8 @@ public final class FlowModel {
     public let countdownSeconds: Int
     public private(set) var step: FlowStep
     public var choices = Choices()
+    /// Asked before anything else: does this visit go on?
+    public internal(set) var interrupted: InterruptedVisit?
 
     public init(
         journey: Journey = .standard, booth: BoothIdentity = BoothIdentity(number: 1),
@@ -210,6 +212,7 @@ public final class FlowModel {
     /// Reaching the first screen again clears everything. A step outside this journey is ignored.
     public func jump(to target: FlowStep) {
         guard journey.steps.contains(target) else { return }
+        interrupted = nil
         step = target
         choices.shoot.cancel()
         choices.reshoot.close()

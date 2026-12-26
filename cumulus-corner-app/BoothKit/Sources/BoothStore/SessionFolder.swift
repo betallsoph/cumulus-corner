@@ -26,6 +26,11 @@ public struct SessionFolder: Equatable, Sendable {
         return SessionFolder(url: url)
     }
 
+    /// The folder of an earlier visit, which may be gone by now.
+    public static func named(_ name: String, in root: URL = root) -> SessionFolder {
+        SessionFolder(url: root.appending(path: name, directoryHint: .isDirectory))
+    }
+
     public func savePhoto(_ file: Data, number: Int) throws {
         let isJPEG = file.starts(with: [0xFF, 0xD8])
         try save(file, as: "photo-\(number).\(isJPEG ? "jpg" : "heic")")
@@ -64,6 +69,18 @@ public struct SessionFolder: Equatable, Sendable {
             if photos[number] == nil || name.contains("-scene.") { photos[number] = name }
         }
         return photos.sorted { $0.key < $1.key }.map(\.value)
+    }
+
+    /// Photos that cannot be used go into the folder `aside`, so the next one can have the number.
+    public func setAside(photosAfter count: Int) throws {
+        let aside = url.appending(path: "aside", directoryHint: .isDirectory)
+        for name in try FileManager.default.contentsOfDirectory(atPath: url.path) {
+            guard let number = Self.number(ofPhoto: name), number > count else { continue }
+            try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
+            let target = aside.appending(path: name)
+            try? FileManager.default.removeItem(at: target)
+            try FileManager.default.moveItem(at: url.appending(path: name), to: target)
+        }
     }
 
     /// 12 for `photo-12.heic` and for `photo-12-scene.jpg`.

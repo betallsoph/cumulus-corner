@@ -1,0 +1,202 @@
+import Foundation
+import Testing
+@testable import BoothCore
+
+/// The app went down in the middle of a visit and is started again.
+struct ResumeTests {
+    private static let strip = SheetLayout(
+        format: 1, id: "strip", version: 1, name: .init(vi: "a", en: "a"), width: 1200,
+        height: 1800,
+        boxes: (0..<4).map { .init(photo: $0, x: 0, y: $0 * 100, width: 200, height: 100) },
+        cuts: [600])
+
+    private func booth(_ mode: BoothMode = .shop, _ journey: Journey = .standard) -> FlowModel {
+        FlowModel(journey: journey, mode: mode, layouts: [Self.strip], countdownSeconds: 0)
+    }
+
+    private func visit(at step: FlowStep = .frame, photos: Int = 0) -> FlowModel {
+        let flow = booth()
+        for digit in 1...6 { flow.choices.ticket.type(digit) }
+        flow.goForward()
+        flow.open(
+            with: Ticket(
+                sessionID: "ses_1", package: PhotoPackage.with(id: "hoc-sinh")!, people: 2,
+                language: .en))
+        flow.jump(to: .shoot)
+        shoot(photos, flow)
+        flow.jump(to: step)
+        for _ in 0..<7 { flow.tick() }
+        return flow
+    }
+
+    private func shoot(_ count: Int, _ flow: FlowModel) {
+        for _ in 0..<count {
+            flow.pressShoot()
+            flow.finishPhoto(taken: true)
+        }
+    }
+
+    /// Through the same bytes as on disk, into an app that knows nothing yet.
+    private func restart(
+        _ old: FlowModel, photos: Int, _ answer: InterruptedVisit.Answer
+    ) throws -> FlowModel {
+        let file = try JSONEncoder().encode(try #require(old.savedVisit))
+        let saved = try JSONDecoder().decode(SavedVisit.self, from: file)
+        let flow = booth(old.mode)
+        try #require(flow.ask(about: saved, photoCount: photos))
+        flow.answer(answer)
+        flow.reopen(photoCount: photos)
+        #expect(flow.interrupted == nil)
+        return flow
+    }
+
+    @Test(arguments: [
+        FlowStep.frame, .background, .character, .shoot, .select, .addons, .consent,
+    ])
+    func everyStepGoesOnWhereItWas(step: FlowStep) throws {
+        let old = visit(at: step, photos: 5)
+        old.choices.background.sceneID = "tea.jpg"
+        old.choices.consent.allowsTv = false
+        old.togglePhoto(5)
+        old.togglePhoto(2)
+        let flow = try restart(old, photos: 5, .goOn)
+        #expect(flow.step == step && flow.choices == old.choices)
+        #expect(flow.secondsLeft == old.secondsLeft && flow.secondsLeft != nil)
+        #expect(flow.language == .en)
+    }
+
+    @Test func nothingIsKeptBeforeTheTicketAndAfterTheVisit() {
+        let flow = booth()
+        flow.choices.ticket.type(1)
+        #expect(flow.savedVisit == nil)
+        let old = visit(at: .done)
+        #expect(old.savedVisit != nil)
+        old.goForward()
+        #expect(old.isFirst && old.savedVisit == nil)
+    }
+
+    @Test func thePhotosOnDiskCount() throws {
+        let old = visit(at: .select, photos: 4)
+        for number in [4, 1, 2, 3] { old.togglePhoto(number) }
+
+        // The fifth was on disk already, but not in what was saved.
+        let more = try restart(old, photos: 5, .goOn)
+        #expect(more.step == .select && more.choices.shoot.count == 5)
+        #expect(more.choices.select.numbers == [4, 1, 2, 3])
+
+        // The fourth cannot be opened any more, so it is taken again.
+        let fewer = try restart(old, photos: 3, .goOn)
+        #expect(fewer.step == .shoot && fewer.choices.shoot.count == 3)
+        #expect(fewer.choices.select.numbers == [1, 2, 3])
+    }
+
+    @Test func aCountdownStartsAnew() throws {
+        let old = visit(at: .shoot, photos: 1)
+        old.choices.shoot.press(countdown: 5)
+        let flow = try restart(old, photos: 1, .goOn)
+        #expect(!flow.choices.shoot.isBusy && flow.choices.shoot.canPress)
+    }
+
+    @Test func photosThatWereBoughtAreStillThere() throws {
+        let old = visit(at: .select, photos: 6)
+        old.choices.reshoot.offers = AddonPrices.sample.reshoots
+        old.openReshoot()
+        old.choices.reshoot.wanted = old.choices.reshoot.offers[1]
+        old.choices.reshoot.payment.way = .qr
+        old.goForward()
+        let bill = Payment.Bill(
+            orderID: "add_1", totalVnd: 20_000, way: .qr, transferNote: "DL1", qrText: "0002")
+        old.choices.reshoot.payment.wait(for: bill)
+
+        // The money comes while the Mac is off.
+        let waiting = try restart(old, photos: 6, .goOn)
+        #expect(waiting.step == .select && !waiting.isBuyingReshoot && waiting.canBuyReshoot)
+        #expect(waiting.choices.reshoot.payment.order == .waiting(bill))
+        waiting.reshootPaid("add_1", shots: 3)
+        #expect(waiting.step == .shoot && waiting.choices.shoot.extraLeft == 3)
+
+        shoot(1, waiting)
+        let shooting = try restart(waiting, photos: 8, .goOn)
+        #expect(shooting.step == .shoot && shooting.choices.shoot.extraLeft == 1)
+        shoot(1, shooting)
+        #expect(shooting.step == .select && shooting.choices.shoot.count == 9)
+    }
+
+    // MARK: Not going on
+
+    @Test func theMachineFillsTheSheetAndEndsTheVisit() throws {
+        let old = visit(at: .select, photos: 5)
+        old.togglePhoto(5)
+        let flow = try restart(old, photos: 5, .finish)
+        #expect(flow.isLast && flow.choices.select.isConfirmed)
+        #expect(flow.choices.select.numbers == [5, 1, 2, 3])
+        for _ in 0..<60 { flow.tick() }
+        #expect(flow.isFirst && flow.savedVisit == nil, "free for the next customers")
+    }
+
+    @Test(arguments: [(1, [1, 1, 1, 1]), (2, [1, 2, 1, 2]), (3, [1, 2, 3, 1])])
+    func withFewPhotosTheyComeAgain(count: Int, numbers: [Int]) throws {
+        let flow = try restart(visit(at: .shoot, photos: count), photos: count, .finish)
+        #expect(flow.isLast && flow.choices.select.numbers == numbers)
+    }
+
+    @Test func withoutAPhotoThereIsNothingToPrint() throws {
+        let flow = try restart(visit(at: .background), photos: 0, .finish)
+        #expect(flow.isFirst && flow.choices == Choices())
+    }
+
+    @Test func aChosenSheetStaysAsItIs() throws {
+        let old = visit(at: .select, photos: 4)
+        for number in [4, 3, 2, 1] { old.togglePhoto(number) }
+        old.goForward()
+        #expect(old.step == .addons)
+        let flow = try restart(old, photos: 4, .finish)
+        #expect(flow.isLast && flow.choices.select == old.choices.select)
+    }
+
+    /// Everything is chosen there, so the last screen simply comes back.
+    @Test func theLastScreenDoesNotAsk() throws {
+        let saved = try #require(visit(at: .done, photos: 4).savedVisit)
+        let flow = booth()
+        #expect(flow.ask(about: saved, photoCount: 4))
+        #expect(flow.interrupted?.answer == .finish)
+    }
+
+    // MARK: The question
+
+    @Test func onlyTheFirstAnswerCounts() throws {
+        let saved = try #require(visit(photos: 2).savedVisit)
+        let flow = booth()
+        #expect(flow.ask(about: saved, photoCount: 2))
+        #expect(flow.interrupted?.ticket?.people == 2 && flow.interrupted?.language == .en)
+        flow.reopen(photoCount: 2)
+        #expect(flow.interrupted != nil && flow.isFirst, "nobody answered yet")
+        flow.answer(.goOn)
+        flow.answer(.finish)
+        #expect(flow.interrupted?.answer == .goOn)
+    }
+
+    @Test func staffCanLeaveTheQuestion() throws {
+        let saved = try #require(visit().savedVisit)
+        let flow = booth()
+        #expect(flow.ask(about: saved, photoCount: 0))
+        flow.jump(to: .ticket)
+        #expect(flow.interrupted == nil && flow.choices == Choices())
+    }
+
+    @Test func aVisitThatCannotGoOnHereIsNotAskedAbout() throws {
+        let real = try #require(visit(at: .background).savedVisit)
+        #expect(!booth(.tryOut).ask(about: real, photoCount: 0))
+        #expect(!booth(.shop, Journey([.ticket, .frame, .done])).ask(about: real, photoCount: 0))
+
+        let tried = booth(.tryOut)
+        for digit in 1...6 { tried.choices.ticket.type(digit) }
+        tried.goForward()
+        let saved = try #require(tried.savedVisit)
+        #expect(!booth(.shop).ask(about: saved, photoCount: 0))
+        #expect(booth(.tryOut).ask(about: saved, photoCount: 0))
+
+        let busy = visit(at: .frame)
+        #expect(!busy.ask(about: real, photoCount: 0))
+    }
+}

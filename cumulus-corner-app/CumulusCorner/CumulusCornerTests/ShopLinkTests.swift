@@ -10,14 +10,15 @@ import Vision
 @testable import CumulusCorner
 
 /// A whole visit with a real ticket, from the code to the last screen, without the windows.
+/// What happens after a restart is in `ShopLinkTests+Restart.swift`.
 @MainActor
 struct ShopLinkTests {
-    private let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    private let shop = FakeShop()
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let shop = FakeShop()
 
-    private func clean() { try? FileManager.default.removeItem(at: root) }
+    func clean() { try? FileManager.default.removeItem(at: root) }
 
-    private func booth(downloadPage: String? = "https://anh.example.vn") throws -> Studio {
+    func booth(downloadPage: String? = "https://anh.example.vn") throws -> Studio {
         let config = root.appending(path: "config")
         try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
         var json = #"{"gateway":"http://127.0.0.1:8080","deviceKey":"ccd_secret","booth":2"#
@@ -30,22 +31,25 @@ struct ShopLinkTests {
         let visits = root.appending(path: "visits")
         let link = ShopLink(
             flow: flow, pictures: pictures, settings: settings, servers: Servers(shop), root: visits)
+        let keeper = VisitKeeper(
+            flow: flow, root: visits, storeFolder: root.appending(path: "running"))
         return Studio(
-            flow: flow, pictures: pictures, usesFakeCamera: true, shop: link, root: visits)
+            flow: flow, pictures: pictures, usesFakeCamera: true, shop: link, keeper: keeper,
+            root: visits)
     }
 
-    private func enter(_ code: String, _ studio: Studio) async {
+    func enter(_ code: String, _ studio: Studio) async {
         for digit in code { studio.flow.choices.ticket.type(digit.wholeNumberValue!) }
         studio.flow.goForward()
         await studio.shop?.checkTicket()
     }
 
-    private func ticket(_ package: String, session: String = "ses_9") -> Ticket {
+    func ticket(_ package: String, session: String = "ses_9") -> Ticket {
         Ticket(
             sessionID: session, package: PhotoPackage.with(id: package)!, people: 2, language: .en)
     }
 
-    private func shoot(_ studio: Studio, until count: Int) async {
+    func shoot(_ studio: Studio, until count: Int) async {
         let flow = studio.flow
         let camera = Task { await studio.runCamera() }
         while flow.choices.shoot.count < count && flow.choices.shoot.canPress {
@@ -58,7 +62,7 @@ struct ShopLinkTests {
     }
 
     /// Takes as many photos as the frame needs and confirms them.
-    private func shootAndConfirm(_ studio: Studio) async throws {
+    func shootAndConfirm(_ studio: Studio) async throws {
         let flow = studio.flow
         flow.jump(to: .shoot)
         await shoot(studio, until: flow.photoCount)
@@ -72,7 +76,7 @@ struct ShopLinkTests {
     }
 
     /// The sheet is drawn away from the main thread, so this gives it time, but not for ever.
-    private func wait(until isTrue: () -> Bool) async throws {
+    func wait(until isTrue: () -> Bool) async throws {
         for _ in 0..<500 where !isTrue() { try await Task.sleep(for: .milliseconds(20)) }
         #expect(isTrue())
     }
@@ -82,7 +86,7 @@ struct ShopLinkTests {
         return try #require(PhotoReader.read(file, longestSide: 1800))
     }
 
-    private func codes(in picture: CGImage?) async throws -> [String] {
+    func codes(in picture: CGImage?) async throws -> [String] {
         var request = DetectBarcodesRequest()
         request.symbologies = [.qr]
         let picture = try #require(picture)
@@ -231,7 +235,7 @@ struct ShopLinkTests {
     // MARK: More photos
 
     /// At the choosing step, with every photo of the package taken.
-    private func chooseAfterAllPhotos(_ studio: Studio, code: String) async throws {
+    func chooseAfterAllPhotos(_ studio: Studio, code: String) async throws {
         let flow = studio.flow
         await enter(code, studio)
         flow.jump(to: .shoot)
@@ -241,7 +245,7 @@ struct ShopLinkTests {
         #expect(flow.step == .select)
     }
 
-    private func order(_ reshoot: Reshoot, _ way: Payment.Way, _ studio: Studio) async {
+    func order(_ reshoot: Reshoot, _ way: Payment.Way, _ studio: Studio) async {
         studio.flow.openReshoot()
         studio.flow.choices.reshoot.wanted = reshoot
         studio.flow.choices.reshoot.payment.way = way

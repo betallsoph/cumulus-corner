@@ -1,6 +1,6 @@
 /// Press, countdown, photo. The clock and the camera live outside.
-public struct Shooting: Equatable, Sendable {
-    public enum Phase: Equatable, Sendable {
+public struct Shooting: Codable, Equatable, Sendable {
+    public enum Phase: Codable, Equatable, Sendable {
         case ready
         /// Seconds left.
         case counting(Int)
@@ -60,6 +60,14 @@ public struct Shooting: Equatable, Sendable {
     mutating func add(_ shots: Int) {
         extra += shots
         extraLeft += shots
+    }
+
+    /// After a restart the photos on disk count, whatever was saved last. One that was bought and
+    /// is there does not have to be taken again.
+    mutating func settle(photos: Int) {
+        cancel()
+        extraLeft = max(extraLeft - max(photos - count, 0), 0)
+        count = photos
     }
 
     /// The customer went somewhere else in the middle of a countdown.

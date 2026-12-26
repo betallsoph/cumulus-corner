@@ -39,6 +39,19 @@ struct SessionFolderTests {
         #expect(SessionFolder.number(ofPhoto: "sheet-1.png") == nil)
     }
 
+    @Test func aPhotoThatCannotBeUsedMakesPlaceForTheNext() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = try SessionFolder.create(in: root)
+        for number in 1...3 { try folder.savePhoto(Data([0, 0]), number: number) }
+        try folder.saveScenePhoto(Data([1]), number: 3)
+        try folder.setAside(photosAfter: 3)
+        #expect(!folder.has("aside"))
+        try folder.setAside(photosAfter: 2)
+        #expect(try folder.photos() == ["photo-1.heic", "photo-2.heic"])
+        #expect(folder.has("aside/photo-3.heic") && folder.has("aside/photo-3-scene.jpg"))
+    }
+
     @Test func theNameIsTheTime() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

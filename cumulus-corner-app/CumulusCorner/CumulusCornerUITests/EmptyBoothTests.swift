@@ -9,7 +9,8 @@ final class EmptyBoothTests: XCTestCase {
     func testAnEmptyBoothFinishesTheVisitByItself() {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-fakeCamera", "YES", "-tryOut", "YES", "-countdown", "1", "-clockSpeed", "30",
+            "-fakeCamera", "YES", "-tryOut", "YES", "-forgetVisit", "YES", "-countdown", "1",
+            "-clockSpeed", "30",
         ]
         app.launch()
         XCTAssert(app.staticTexts["title"].waitForExistence(timeout: 10))

@@ -1,28 +1,33 @@
 /// How something on the price list gets paid, and how far that is. The extras have one, and so
 /// have more photos.
-public struct Payment: Equatable, Sendable {
-    public enum Way: Sendable {
+public struct Payment: Codable, Equatable, Sendable {
+    public enum Way: String, Codable, Sendable {
         case counter
         case qr
     }
 
     /// An order the server knows.
-    public struct Bill: Equatable, Sendable {
+    public struct Bill: Codable, Equatable, Sendable {
         public var orderID: String
         public var totalVnd: Int
         public var way: Way
         /// What the bank app must show, when paid by QR.
         public var transferNote: String?
+        /// The text inside the QR code to pay with, so the code can be drawn again.
+        public var qrText: String?
 
-        public init(orderID: String, totalVnd: Int, way: Way, transferNote: String?) {
+        public init(
+            orderID: String, totalVnd: Int, way: Way, transferNote: String?, qrText: String? = nil
+        ) {
             self.orderID = orderID
             self.totalVnd = totalVnd
             self.way = way
             self.transferNote = transferNote
+            self.qrText = qrText
         }
     }
 
-    public enum Order: Equatable, Sendable {
+    public enum Order: Codable, Equatable, Sendable {
         case choosing
         case asking
         case waiting(Bill)
