@@ -84,6 +84,7 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 
 - [ ] `SessionEngine`: nhận trạng thái, việc vừa xảy ra và giờ hiện tại; trả về trạng thái mới và danh sách việc cần làm (chụp, lưu, gọi máy chủ).
 - [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại vài tấm có trả tiền.
+- [x] (26/12) Đồng hồ riêng cho từng bước, máy tự làm nốt khi hết giờ: `BoothCore/Flow/StepClock.swift` và `FlowModel+Time.swift`. Phần lõi chỉ đếm giây do app báo, nên bài kiểm không chờ giờ thật.
 - [ ] Đồng hồ dừng khi mất iPad, chạy tiếp khi nối lại; lưu giờ còn lại chứ không lưu giờ hết hạn.
 - [ ] Đọc gói và khung từ JSON; tính ảnh nào vào ô nào, tờ nào.
 - [ ] Tin nhắn giữa Mac và iPad: lời chào có số bản, trạng thái phiên, lệnh có số riêng, ảnh nhỏ.

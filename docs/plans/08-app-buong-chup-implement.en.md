@@ -84,6 +84,7 @@ Done early because a shop with one booth needs these two things first (docx sect
 
 - [ ] `SessionEngine`: takes the state, what just happened and the current time; returns the new state and a list of work to do (shoot, save, call the server).
 - [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and a few paid extra shots.
+- [x] (26/12) A clock for every step, and the machine finishing when the time is up: `BoothCore/Flow/StepClock.swift` and `FlowModel+Time.swift`. The core only counts seconds the app reports, so no test waits for real time.
 - [ ] The clock stops when the iPad is lost and continues when it returns; store the time left, not the end time.
 - [ ] Read packages and frames from JSON; work out which photo goes to which slot on which sheet.
 - [ ] Messages between Mac and iPad: hello with version, session state, commands with ids, thumbnails.

@@ -64,6 +64,8 @@ Không bỏ ảnh thật vào repo này, vì ai cũng xem được. Máy không 
 4. Chọn cảnh ở màn "Chọn nền", màn lớn đổi liền. Đi tới màn "Chụp ảnh", bấm "Chụp". Sau đó chọn ảnh, màn lớn hiện tờ ảnh đúng như sẽ in.
 5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc `photo-1`, ảnh có cảnh `photo-1-scene.jpg` và `sheet-1.png` cỡ 1200 × 1800.
 
+Mỗi bước có đồng hồ riêng, hết giờ là app tự đi tiếp. Muốn coi nhanh thì thêm `-clockSpeed 10` vào phần Arguments, đồng hồ chạy nhanh gấp 10.
+
 Muốn chạy mà không mở camera: thêm `-fakeCamera YES` vào phần Arguments của scheme trong Xcode. Ảnh chụp thử không tự xóa, xóa tay trong thư mục đó.
 
 ## Thử với máy chủ trên một máy Mac
