@@ -47,6 +47,7 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | [Finding shoulders, elbows and wrists](https://developer.apple.com/documentation/vision/detecthumanbodyposerequest) and [the points it gives](https://developer.apple.com/documentation/vision/humanbodyposeobservation) | how well customers copy a pose | 27/12/2026 |
 | [Making pictures from code](https://developer.apple.com/documentation/imageplayground/imagecreator) | whether macOS can draw characters for us | 27/12/2026 |
 | [Core AI in an app](https://developer.apple.com/documentation/coreai/integrating-on-device-ai-models-in-your-app-with-core-ai), [loading a model](https://developer.apple.com/documentation/coreai/managing-model-specialization-and-caching) and [preparing it beforehand](https://developer.apple.com/documentation/coreai/compiling-core-ai-models-ahead-of-time) | what an AI model of our own would need | 27/12/2026 |
+| [Writing a video](<https://developer.apple.com/documentation/avfoundation/avassetwriter>), [handing it the pictures](<https://developer.apple.com/documentation/avfoundation/avassetwriter/inputpixelbufferreceiver(for:pixelbufferattributes:)>) and [the CVMutablePixelBuffer to draw on](<https://developer.apple.com/documentation/corevideo/cvmutablepixelbuffer>) | what writes the fast film | 27/12/2026 |
 
 ## True at the time of reading
 
@@ -73,6 +74,7 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 - **Vision's face points** are counted inside the box of the face, from the bottom left. `pointsInImageCoordinates` turns them into places in the picture. The page says nothing about speed or drawn faces: measured on an Air M4, a picture without a face takes about 6 ms, and a simple drawn face is not found.
 - **Apple's `ImageCreator` is deprecated since macOS 27.0**, so an app can no longer rely on macOS to draw characters or scenes without somebody at the screen.
 - **An AI model of our own** has to be a `.aimodel` file for Core AI. The first start on a Mac prepares it for that chip and can take long. Building one into an Xcode app needs the Metal Toolchain, a separate download. The PO put this off on 27/12/2026; nothing was downloaded.
+- **Writing a video in Swift has a new way since macOS 26**: `inputPixelBufferReceiver` takes every picture with `await append` and waits by itself when the writer is behind, so nobody has to ask whether it is ready. The pictures are `CVReadOnlyPixelBuffer`, which cannot be changed once handed over. The older way (`AVAssetWriterInputPixelBufferAdaptor`) is not used in this app.
 
 - **A plain `http` address in the shop** needs the key `NSAllowsLocalNetworking`: since macOS 14 the system also blocks numbers like `192.168.1.10` without it. Addresses on the internet still need `https`. Xcode has no build setting for this key, so it is in `CumulusCorner-Info.plist`; everything else is still generated.
 - **macOS 15 and later ask once** before an app reaches other machines in the local network. A call made before the answer can fail, so the app simply tries again. Calls to the same Mac are not asked about.

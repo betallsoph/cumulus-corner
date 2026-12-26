@@ -47,6 +47,7 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | [Dò vai, khuỷu tay, cổ tay](https://developer.apple.com/documentation/vision/detecthumanbodyposerequest) và [các điểm nó trả về](https://developer.apple.com/documentation/vision/humanbodyposeobservation) | khách làm theo dáng giống tới đâu | 27/12/2026 |
 | [Tạo hình từ trong code](https://developer.apple.com/documentation/imageplayground/imagecreator) | macOS có vẽ nhân vật giùm được không | 27/12/2026 |
 | [Core AI trong app](https://developer.apple.com/documentation/coreai/integrating-on-device-ai-models-in-your-app-with-core-ai), [nạp mô hình](https://developer.apple.com/documentation/coreai/managing-model-specialization-and-caching) và [chuẩn bị trước](https://developer.apple.com/documentation/coreai/compiling-core-ai-models-ahead-of-time) | tự đem mô hình AI về thì cần những gì | 27/12/2026 |
+| [Ghi video](<https://developer.apple.com/documentation/avfoundation/avassetwriter>), [đưa từng hình vô video](<https://developer.apple.com/documentation/avfoundation/avassetwriter/inputpixelbufferreceiver(for:pixelbufferattributes:)>) và [mặt vẽ CVMutablePixelBuffer](<https://developer.apple.com/documentation/corevideo/cvmutablepixelbuffer>) | video tua nhanh ghi bằng gì | 27/12/2026 |
 
 ## Đang đúng ở thời điểm đọc
 
@@ -73,6 +74,7 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 - **Các điểm trên mặt của Vision** đếm bên trong khung của khuôn mặt, từ góc dưới bên trái. `pointsInImageCoordinates` đổi chúng thành chỗ trong hình. Trang này không nói gì về tốc độ hay mặt vẽ: đo trên Air M4 thì hình không có mặt nào mất khoảng 6 ms, và nó không nhận ra một khuôn mặt vẽ đơn giản.
 - **`ImageCreator` của Apple bị bỏ từ macOS 27.0**, nên app không còn trông vào macOS để tự vẽ nhân vật hay cảnh mà không có người ngồi bấm được nữa.
 - **Mô hình AI của riêng mình** phải là tệp `.aimodel` cho Core AI. Lần mở đầu tiên trên mỗi máy, hệ thống chuẩn bị mô hình cho con chip đó, có thể lâu. Gắn vào app trong Xcode thì cần Metal Toolchain, phải tải riêng. PO cho hoãn phần này ngày 27/12/2026; chưa tải gì.
+- **Ghi video bằng Swift có cách mới từ macOS 26**: `inputPixelBufferReceiver` nhận từng hình bằng `await append`, máy ghi chưa kịp thì nó tự chờ, khỏi phải tự hỏi máy ghi rảnh chưa. Hình đưa vào là `CVReadOnlyPixelBuffer`, tức là đưa rồi thì không sửa được nữa. Cách cũ (`AVAssetWriterInputPixelBufferAdaptor`) không xài trong app này.
 
 - **Địa chỉ `http` thường trong tiệm** cần mục `NSAllowsLocalNetworking`: từ macOS 14, thiếu mục này thì hệ thống chặn luôn cả số như `192.168.1.10`. Địa chỉ ngoài internet vẫn phải là `https`. Xcode không có mục cài đặt cho khóa này nên nó nằm trong `CumulusCorner-Info.plist`; các mục khác vẫn để Xcode tự tạo.
 - **Từ macOS 15, máy hỏi một lần** trước khi app gọi máy khác trong mạng nội bộ. Gọi lúc chưa trả lời thì có thể bị hụt, nên app chỉ việc thử lại. Gọi vào chính máy đó thì không hỏi.
