@@ -79,7 +79,8 @@ public struct MirrorLoop: Sendable {
                 if look.skin == 0 {
                     (found, sinceFaces) = ([], 0)
                 } else {
-                    if sinceFaces == 0 { found = try await faces(frame.pixelBuffer) }
+                    // A search that does not work must not stop the mirror.
+                    if sinceFaces == 0 { found = (try? await faces(frame.pixelBuffer)) ?? [] }
                     sinceFaces = (sinceFaces + 1) % Self.facesEvery
                 }
                 let milliseconds = (ContinuousClock.now - began) / .milliseconds(1)

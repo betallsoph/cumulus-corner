@@ -1,7 +1,13 @@
 import CoreGraphics
+import CoreML
 import CoreVideo
 import Testing
 @testable import BoothFaces
+
+/// Vision only finds faces with a Neural Engine. Every Mac has one, but not the virtual Mac of GitHub.
+private let hasNeuralEngine = MLComputeDevice.allComputeDevices.contains {
+    if case .neuralEngine = $0 { true } else { false }
+}
 
 struct FaceFinderTests {
     @Test func aBoxHoldsAllPointsAndALittleMore() throws {
@@ -14,14 +20,16 @@ struct FaceFinderTests {
         #expect(FaceFinder.around([]) == nil)
     }
 
-    @Test func afterPreparingASearchIsQuick() async throws {
+    @Test(.enabled(if: hasNeuralEngine, "This machine has no Neural Engine"))
+    func afterPreparingASearchIsQuick() async throws {
         try await FaceFinder().prepare()
         let start = ContinuousClock.now
         try await FaceFinder().prepare()
         #expect(ContinuousClock.now - start < .seconds(1))
     }
 
-    @Test func nobodyInAnEmptyPicture() async throws {
+    @Test(.enabled(if: hasNeuralEngine, "This machine has no Neural Engine"))
+    func nobodyInAnEmptyPicture() async throws {
         var created: CVPixelBuffer?
         CVPixelBufferCreate(
             nil, 640, 360, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
