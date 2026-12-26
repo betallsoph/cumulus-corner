@@ -15,6 +15,7 @@ struct Live {
     float rim;          // light of the scene that wraps around the edge
     float shadow;       // how dark the shadow behind people is
     float finer;        // 0 in the mirror, 1 when the picture is twice as high, 2 for four times
+    float front;        // 1 when something stands in front of the people
 };
 
 constexpr sampler smooth(filter::linear, mip_filter::linear, address::clamp_to_edge);
@@ -249,9 +250,12 @@ inline float around(texture2d<float> people, float2 spot, float size, constant L
 }
 
 // `people` and `scene` carry smaller and smaller copies; the smallest is their average color.
+// `front` lies over everything, in the same place as the scene, like an arm on a shoulder. Its colors
+// are already multiplied by how solid they are.
 kernel void compose(texture2d<float> people [[texture(0)]],
                     texture2d<float> scene [[texture(1)]],
-                    texture2d<float, access::write> result [[texture(2)]],
+                    texture2d<float> front [[texture(2)]],
+                    texture2d<float, access::write> result [[texture(3)]],
                     constant Live &live [[buffer(0)]],
                     uint2 pixel [[thread_position_in_grid]]) {
     float2 spot = (float2(pixel) + 0.5) / live.size;
@@ -278,7 +282,12 @@ kernel void compose(texture2d<float> people [[texture(0)]],
     float edge = person.a * saturate(1 - around(people, spot, 4, live)) * 2;
     color += scene.sample(smooth, sceneSpot, level(6)).rgb * edge * live.rim;
 
-    result.write(float4(color + back * (1 - person.a), 1), pixel);
+    color += back * (1 - person.a);
+    if (live.front > 0.5) {
+        float4 over = front.sample(smooth, sceneSpot, level(0));
+        color = over.rgb + color * (1 - over.a);
+    }
+    result.write(float4(color, 1), pixel);
 }
 
 // Makes the finished picture as small as the window. Four samples keep thin lines calm.

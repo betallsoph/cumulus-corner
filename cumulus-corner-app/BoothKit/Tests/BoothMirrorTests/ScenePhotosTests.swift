@@ -105,6 +105,21 @@ struct ScenePhotosTests {
         let next = try await photos.photo(
             photo, in: flat([white], width: 900, height: 600), shape: 1.5)
         #expect(try pixel(next, 0.9).allSatisfy { $0 > 240 })
+
+        // The same scene again, now with something in front of the people, and then without it.
+        let context = try #require(
+            CGContext(
+                data: nil, width: 900, height: 600, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(blue)
+        context.fill(CGRect(x: 90, y: 0, width: 180, height: 600))
+        let arm = try #require(context.makeImage())
+        let covered = try await photos.photo(photo, in: scene, front: arm, shape: 1.5)
+        #expect(try pixel(covered, 0.2)[2] > 220)
+        #expect(try pixel(covered, 0.2)[0] < 60)
+        #expect(try pixel(covered, 0.4)[0] > 150)
+        #expect(try pixel(try await photos.photo(photo, in: scene, shape: 1.5), 0.2)[0] > 150)
         await photos.clear()
         let square = try await photos.photo(photo, in: scene, shape: 1)
         #expect(square.width == 1080 && square.height == 1080)

@@ -14,18 +14,20 @@ public actor ScenePhotos {
     private let matte: @Sendable () -> any Matte
     private let colors = CIContext()
     /// Kept, because the photos of one visit have the same size and mostly the same scene.
-    private var last: (size: LivePath.Size, scene: CGImage, path: LivePath)?
+    private var last: (size: LivePath.Size, scene: CGImage, front: CGImage?, path: LivePath)?
 
     public init(matte: @escaping @Sendable () -> any Matte) {
         self.matte = matte
     }
 
     /// The largest part of the photo that has this shape (width divided by height), as 8-bit
-    /// Display P3.
-    public func photo(_ photo: CGImage, in scene: CGImage, shape: Double) async throws -> CGImage {
+    /// Display P3. `front` lies over the people, see `LivePath.setScene`.
+    public func photo(
+        _ photo: CGImage, in scene: CGImage, front: CGImage? = nil, shape: Double
+    ) async throws -> CGImage {
         let input = try await Self.input(photo, matte(), colors)
         let size = LivePath.Size(shape: shape, width: photo.width, height: photo.height)
-        let path = try await path(for: size, scene)
+        let path = try await path(for: size, scene, front)
         _ = try await path.draw(input, look: LiveLook())
         return try Self.forFile(await path.picture().image())
     }
@@ -35,16 +37,20 @@ public actor ScenePhotos {
         last = nil
     }
 
-    private func path(for size: LivePath.Size, _ scene: CGImage) async throws -> LivePath {
+    private func path(
+        for size: LivePath.Size, _ scene: CGImage, _ front: CGImage?
+    ) async throws -> LivePath {
         let path: LivePath
         if let last, last.size == size {
             path = last.path
-            if last.scene !== scene { try await path.setScene(scene) }
+            if last.scene !== scene || last.front !== front {
+                try await path.setScene(scene, front: front)
+            }
         } else {
             clear()
-            path = try LivePath(scene: scene, size: size, isForScreen: false)
+            path = try LivePath(scene: scene, front: front, size: size, isForScreen: false)
         }
-        last = (size, scene, path)
+        last = (size, scene, front, path)
         return path
     }
 

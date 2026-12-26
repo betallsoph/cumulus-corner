@@ -37,6 +37,7 @@ enum LabText {
         case RenderError.sliderCount(let shader, let info):
             "Số thanh kéo không khớp: struct Sliders trong file .metal có \(shader), file .json có \(info)."
         case RenderError.picture: badPhoto
+        case RenderError.frontShape: "Hình nằm trước người phải cùng tỉ lệ với hình nền."
         case RenderError.gpu(let text): "GPU báo lỗi: \(text)"
         case is Photo.Unreadable: badPhoto
         case CameraError.notAllowed:

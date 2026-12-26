@@ -153,6 +153,58 @@ struct LivePathTests {
         }
     }
 
+    /// Blue: solid in the middle fifth of the picture, half see-through right of it, empty elsewhere.
+    private func blueArm(width: Int = 1600, height: Int = 900) -> CGImage {
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: displayP3, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        for (from, alpha) in [(0.4, 1.0), (0.6, 0.5)] {
+            context.setFillColor(CGColor(colorSpace: displayP3, components: [0, 0, 1, alpha])!)
+            context.fill(
+                CGRect(x: from * Double(width), y: 0, width: 0.2 * Double(width), height: Double(height)))
+        }
+        return context.makeImage()!
+    }
+
+    @Test(arguments: [true, false])
+    func whatStandsInFrontCoversThePeople(isMirror: Bool) async throws {
+        let size =
+            isMirror
+            ? LivePath.Size(shape: 16.0 / 9)
+            : LivePath.Size(shape: 16.0 / 9, width: 4032, height: 3024)
+        let path = try LivePath(
+            scene: greenScene(), front: blueArm(), size: size, isForScreen: isMirror)
+        _ = try await path.draw(input(), look: plain)
+        let picture = try await path.picture()
+        #expect(isRed(pixel(picture, 0.25)))
+        // Over the person and over the scene.
+        for x in [0.45, 0.55] {
+            let color = pixel(picture, x)
+            #expect(color.z > 0.95 && color.x < 0.05 && color.y < 0.05, "\(color)")
+        }
+        let half = pixel(picture, 0.7)
+        #expect(abs(half.y - 0.5) < 0.03 && abs(half.z - 0.5) < 0.03, "\(half)")
+        #expect(isGreen(pixel(picture, 0.9)))
+
+        // Gone with the next scene.
+        try await path.setScene(greenScene())
+        _ = try await path.draw(input(), look: plain)
+        #expect(isRed(pixel(try await path.picture(), 0.45)))
+    }
+
+    @Test func somethingInFrontNeedsTheShapeOfTheScene() async throws {
+        #expect(throws: RenderError.self) {
+            try LivePath(scene: greenScene(), front: blueArm(width: 900, height: 900))
+        }
+        let path = try LivePath(scene: greenScene())
+        await #expect(throws: RenderError.self) {
+            try await path.setScene(flatScene([1, 1, 1, 1]), front: blueArm(width: 900, height: 900))
+        }
+        // The old scene stays.
+        _ = try await path.draw(input(), look: plain)
+        #expect(isGreen(pixel(try await path.picture(), 0.75)))
+    }
+
     @Test func theShadowDarkensOnlyTheSceneNearThePerson() async throws {
         let path = try LivePath(scene: greenScene())
         var look = plain
