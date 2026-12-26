@@ -180,7 +180,7 @@ Measure the GPU, the time from saving a file to the new picture, and try the mir
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure
 ```
 
-Measure one booth as if customers were in it: how long a photo with a scene, the sheet and the GIF take, whether the mirror stutters meanwhile, what an arm in front of people and smooth skin cost, and how much memory it needs after ten visits. About four minutes, drawn pictures only. Run it on any Mac before buying it for a booth:
+Measure one booth as if customers were in it: how long a photo with a scene, the sheet and the GIF take, whether the mirror stutters meanwhile, what an arm in front of people, smooth skin, the pose game and the film cost, and how much memory it needs after ten visits. About five minutes, drawn pictures only. Run it on any Mac before buying it for a booth:
 
 ```bash
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --booth

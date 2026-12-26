@@ -184,7 +184,7 @@ cd cumulus-corner-app/CumulusCorner && xcodebuild test -project CumulusCorner.xc
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --measure
 ```
 
-Đo một buồng như đang có khách: dựng một tấm có cảnh nền, ghép tờ in, làm GIF mất bao lâu, lúc đó gương có giật không, thêm tay nhân vật với mịn da thì nặng thêm bao nhiêu, và sau mười lượt khách thì ăn bao nhiêu bộ nhớ. Chừng bốn phút, chỉ xài hình vẽ. Tính mua máy nào cho buồng thì chạy lệnh này trên máy đó trước:
+Đo một buồng như đang có khách: dựng một tấm có cảnh nền, ghép tờ in, làm GIF mất bao lâu, lúc đó gương có giật không, thêm tay nhân vật, mịn da, trò khớp dáng với video thì nặng thêm bao nhiêu, và sau mười lượt khách thì ăn bao nhiêu bộ nhớ. Chừng năm phút, chỉ xài hình vẽ. Tính mua máy nào cho buồng thì chạy lệnh này trên máy đó trước:
 
 ```bash
 cd cumulus-corner-app/ShaderLab && swift run -c release ShaderLab --booth

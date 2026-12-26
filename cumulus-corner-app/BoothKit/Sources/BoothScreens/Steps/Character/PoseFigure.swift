@@ -75,7 +75,7 @@ struct PoseFigure: View {
 
         let points = pose.body.flipped.points
         for arm in [
-            [Body.Joint.leftShoulder, .leftElbow, .leftWrist],
+            [BoothCore.Body.Joint.leftShoulder, .leftElbow, .leftWrist],
             [.rightShoulder, .rightElbow, .rightWrist],
         ] {
             var path = Path()
