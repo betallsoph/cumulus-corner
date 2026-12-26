@@ -64,7 +64,7 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 
 - **`CIContext` dùng chung được giữa nhiều luồng** và Apple dặn đừng tạo nhiều cái. App có một cái, để đổi tấm ảnh qua đúng kiểu màu của camera. Trang đó không nói rõ lúc vẽ thì nó có theo kiểu màu mình ghi kèm hay không, nên `CameraPictureTests` coi lại bằng hai màu đỏ và xanh.
 - **Số điểm ảnh của lớp vẽ** mặc định là cỡ lớp nhân độ phóng của màn hình. App vẽ mọi thứ theo một cỡ rồi phóng lên cho vừa cửa sổ, nên phải nhân thêm độ phóng đó, không thì màn soi bị mờ.
-- **Mặt nạ Vision trả về chỉ xài được trong lúc còn giữ câu trả lời của nó.** Buông ra là Vision vẽ mặt nạ kế tiếp đè lên chỗ đó, trong khi GPU có thể còn đang đọc. Trang tài liệu không ghi; thấy khi chạy bài kiểm trên máy của GitHub. App chép mặt nạ ra bộ nhớ riêng ngay lúc nhận.
+- **Mặt nạ Vision trả về chỉ xài được trong lúc còn giữ câu trả lời của nó.** Bộ nhớ của mặt nạ là của câu trả lời, mà Swift buông câu trả lời ngay sau lần xài cuối, nên thứ khác ghi đè lên liền. Trang tài liệu không ghi; thấy khi chạy bài kiểm trên máy của GitHub. App giữ câu trả lời cho tới khi chép xong mặt nạ ra bộ nhớ riêng.
 - **Vision trên macOS 27.3 lâu lâu tự sập** khi hai việc tách người bắt đầu cùng một lúc. Không trang nào ghi; thấy khi chạy đi chạy lại bài kiểm. App cho các việc này xếp hàng, xem `Turns.swift`. Lên bản macOS mới thì thử lại.
 
 - **Địa chỉ `http` thường trong tiệm** cần mục `NSAllowsLocalNetworking`: từ macOS 14, thiếu mục này thì hệ thống chặn luôn cả số như `192.168.1.10`. Địa chỉ ngoài internet vẫn phải là `https`. Xcode không có mục cài đặt cho khóa này nên nó nằm trong `CumulusCorner-Info.plist`; các mục khác vẫn để Xcode tự tạo.
