@@ -90,6 +90,22 @@ Before buying for the whole shop, this same measurement must run on a real machi
 
 **Numbers so far (late 25/12, Air M4, balanced level, drawn pictures, 5 minutes):** a steady 30, nothing dropped, minute 5 the same as minute 1 (Vision 19.8 ms, GPU 14.8 ms), no heat. That is the first row of the table. A Mac mini M4 has the same chip and a fan, so it is very likely enough for part A. It still has to run with the real camera and a person in front of it.
 
+**The whole booth at work at once (evening of 26/12, Air M4, drawn pictures):** the command `ShaderLab --booth` runs the mirror and does everything one visit needs, a photo every 10 seconds, 12 megapixels each.
+
+| Work | Takes (middle / slowest) |
+|---|---|
+| One finished photo with a scene | 0.34 / 0.42 s |
+| Draw the sheet and write the file for the printer | 0.13 s |
+| Copy 8 digital photos for the phone | 0.43 s |
+| Make the GIF | 0.08 s |
+
+- The mirror meanwhile: 29.9 pictures per second, 5 dropped in 78 seconds, 29 in the worst second.
+- The app's memory: about 1.2 GB at most, and no growth over ten visits in a row. All five services of the shop together hold about 0.35 GB when no customers are there (measured on GitHub's Mac).
+- The new edge still gives a steady 30 for 5 minutes without heat; the GPU needs 20.5 ms for a picture, before it was 14.8 ms.
+- Drawn photos have less detail than real ones, so opening, saving and the GIF will take a little longer in real life.
+
+Before buying a machine, run this command on that machine.
+
 ## 7. Part B later, and why
 
 Which models make characters and relight photos is not decided, and "does the cheap package get AI relighting" is still open (docx 1.6). Once decided: run it once on the Air, count the seconds, and divide as in docx section 3.10.

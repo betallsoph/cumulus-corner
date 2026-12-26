@@ -90,6 +90,22 @@ Trước khi mua cho cả tiệm phải chạy đúng bản đo này trên một
 
 **Số đã có (khuya 25/12, Air M4, mức Vừa, hình vẽ, 5 phút):** đủ 30 hình, không rớt hình nào, phút 5 vẫn như phút 1 (Vision 19,8 ms, GPU 14,8 ms), máy không nóng. Rơi vào dòng đầu của bảng. Mac mini M4 cùng con chip và có quạt, nên nhiều khả năng đủ cho phần A. Còn phải chạy lại với camera thật và người đứng trước máy.
 
+**Đo cả buồng làm việc cùng lúc (tối 26/12, Air M4, hình vẽ):** lệnh `ShaderLab --booth` vừa soi gương vừa làm hết việc của một lượt khách, nhịp 10 giây một tấm, ảnh 12MP.
+
+| Việc | Mất bao lâu (mức giữa / chậm nhất) |
+|---|---|
+| Dựng xong một tấm ảnh có cảnh nền | 0,34 / 0,42 giây |
+| Vẽ tờ in và xuất tệp cho máy in | 0,13 giây |
+| Chép 8 tấm ảnh số cho điện thoại | 0,43 giây |
+| Làm GIF | 0,08 giây |
+
+- Gương trong lúc đó: 29,9 hình một giây, rớt 5 hình trong 78 giây, giây tệ nhất còn 29 hình.
+- Bộ nhớ của app: cao nhất khoảng 1,2 GB, mười lượt khách liền không phình thêm. Cả năm dịch vụ của tiệm lúc vắng khách cộng lại khoảng 0,35 GB (đo trên máy Mac của GitHub).
+- Viền cắt mới chạy liền 5 phút vẫn đủ 30 hình, không nóng; GPU vẽ một hình mất 20,5 ms, trước đó là 14,8 ms.
+- Ảnh vẽ ít chi tiết hơn ảnh thật, nên mở, lưu ảnh và làm GIF ngoài đời sẽ chậm hơn một chút.
+
+Tính mua máy nào thì chạy lệnh này trên máy đó trước.
+
 ## 7. Phần B để sau, và vì sao
 
 Tạo nhân vật và đánh sáng lại bằng AI chưa chốt dùng mô hình nào, và câu "gói rẻ có đánh sáng lại bằng AI không" còn mở (docx 1.6). Chốt xong mới đo: chạy một lần trên Air, đếm giây, rồi chia theo mục 3.10 của docx.

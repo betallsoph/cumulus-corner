@@ -40,6 +40,7 @@ The PO chose on 25/12: Vision first, no model is downloaded.
 ## Stage 4. Measure 5 minutes in one go
 
 - [x] Run it for 5 minutes on the MacBook Air M4 with drawn pictures.
+- [x] Measure the whole booth at work at once with `ShaderLab --booth`: mirror, photos, sheet, GIF, memory after ten visits.
 - [ ] Run it for 5 minutes with the real camera and a person in front, under the conditions in section 5 of the plan.
 
 ## Stage 5. Conclusion

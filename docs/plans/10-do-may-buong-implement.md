@@ -40,6 +40,7 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 ## Giai đoạn 4. Đo liền 5 phút
 
 - [x] Chạy liền 5 phút trên MacBook Air M4 bằng hình vẽ.
+- [x] Đo cả buồng làm việc cùng lúc bằng `ShaderLab --booth`: soi gương, dựng ảnh, tờ in, GIF, bộ nhớ sau mười lượt khách.
 - [ ] Chạy liền 5 phút bằng camera thật, có người đứng trước máy, theo điều kiện ở mục 5 của kế hoạch.
 
 ## Giai đoạn 5. Kết luận
