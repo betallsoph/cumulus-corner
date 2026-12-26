@@ -1,3 +1,4 @@
+import BoothCore
 import BoothServer
 import BoothSheets
 import BoothStore
@@ -241,7 +242,8 @@ final class Sender {
         guard state.isReceiving else { return true }
 
         var all: [VisitFile] = []
-        for (name, path) in try await Self.digitalCopies(in: errand.folder) {
+        let hasGIF = PhotoPackage.with(id: item.packageID)?.hasGIF == true
+        for (name, path) in try await Self.digitalCopies(in: errand.folder, withGIF: hasGIF) {
             let file = try await Self.read(path, in: errand.folder)
             let facts = VisitFile(name: name, bytes: file.count)
             if !state.files.contains(facts) {
@@ -254,9 +256,9 @@ final class Sender {
         return true
     }
 
-    /// The sheet, and every photo as a JPEG, which is made only once.
+    /// The sheet, every photo as a JPEG, and the GIF of these. All are made only once.
     private static func digitalCopies(
-        in folder: SessionFolder
+        in folder: SessionFolder, withGIF: Bool
     ) async throws -> [(name: String, path: String)] {
         try await Task.detached(priority: .utility) {
             () throws -> [(name: String, path: String)] in
@@ -274,6 +276,18 @@ final class Sender {
                 }
                 copies.append((name: name, path: path))
             }
+            guard withGIF else { return copies }
+            let gif = SessionFolder.digital("gif-1.gif")
+            if !folder.has(gif) {
+                let photos = try copies.dropFirst().compactMap {
+                    PhotoReader.read(
+                        try folder.read($0.path), longestSide: MovingPhoto.longestSide)
+                }
+                // The photos matter more than the GIF, so they never wait for it.
+                guard let file = try? MovingPhoto.gif(of: photos) else { return copies }
+                try folder.saveDigital(file, as: "gif-1.gif")
+            }
+            copies.append((name: "gif-1.gif", path: gif))
             return copies
         }.value
     }

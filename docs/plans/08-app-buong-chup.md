@@ -49,7 +49,7 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 | Nền AI, nhân vật, trò khớp dáng, AI đánh sáng lại | Cần đường hình của phần 2; gói nào có món nào còn chưa chốt (6.3) |
 | Khách tải ảnh nền từ điện thoại | Làm khi dựng phần cloud: Cloudflare và Supabase (13.3) |
 | Điều khiển máy in | Là một phần riêng. Từ 25/12 app giao tờ đã ghép cho máy chủ của tiệm ([`print.md`](../../shared-contracts/api/print.md)), phần còn lại là của dịch vụ in |
-| Gửi Zalo, GIF, video hậu trường | Chưa có chỗ nhận (mục 9, 10). Từ 25/12 ảnh và tờ in được giao cho máy chủ để đẩy lên cloud ([`media.md`](../../shared-contracts/api/media.md)) |
+| Gửi Zalo, video hậu trường | Chưa có phần gửi Zalo và phần quay video (mục 9, 10). Từ 25/12 ảnh và tờ in, từ 26/12 thêm tấm GIF, được giao cho máy chủ để đẩy lên cloud ([`media.md`](../../shared-contracts/api/media.md)) |
 | Tự cập nhật app, giữ hai bản, lùi bản | booth-agent làm riêng (4.10) |
 | Nhân viên điều khiển buồng từ quầy | Cần thêm đường gọi mới, làm cùng phần in |
 
@@ -168,7 +168,14 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 - Gói còn kiểu chưa chụp thì vẫn bán chụp lại, nhưng màn mua nói rõ là quay lại chụp tiếp thì không phải trả thêm.
 - Bản chạy thử không có máy chủ thì hiện giá mẫu như bước mua thêm, và cho chụp luôn.
 
-**Còn chờ phần khác:** dịch vụ in, dịch vụ nhận ảnh số, và hai đường của chúng trong cổng API. Trong lúc chưa có, ảnh in và ảnh số nằm chờ trong buồng rồi tự đi sau.
+**Tấm GIF, làm ngày 26/12.** Gói nào hứa có GIF thì có, đó là chốt trong bảng gói. Còn GIF trông ra sao thì dưới đây là đề xuất.
+
+- Mọi tấm khách chụp trong lượt chạy nối nhau, nửa giây một tấm, lặp hoài. Chọn cảnh nền thì GIF cũng có cảnh đó.
+- Cạnh dài 720 điểm ảnh, đủ nét trên điện thoại mà tệp không quá nặng.
+- Có từ gói Nhóm Bạn trở lên. Mua thêm ảnh số cho gói Học Sinh thì không kèm GIF.
+- Làm một lần sau khi khách bấm in, gửi chung với ảnh số. Làm không được thì ảnh vẫn đi, không chờ GIF.
+
+**Những phần khác:** dịch vụ in, dịch vụ nhận ảnh số và hai đường của chúng trong cổng API đã có từ sáng 26/12, mới chạy với máy in giả và cloud giả. Lúc nào các dịch vụ đó không trả lời thì ảnh in và ảnh số nằm chờ trong buồng rồi tự đi sau.
 
 ## 9. Camera
 
@@ -229,6 +236,7 @@ Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó 
 6. **Hủy đơn mua thêm**: khách đổi ý thì đơn chưa trả tiền vẫn nằm trên bảng nhân viên tới khi nhân viên hủy. Có cho buồng tự hủy không (mục 8).
 7. **Tiền chụp lại về trễ**: khách đã bấm in rồi tiền mới về thì không chụp thêm được nữa. Trả lại tiền, hay đổi thành món khác (mục 8).
 8. **Gói còn kiểu chưa chụp**: có nên ẩn nút "Chụp lại" tới khi khách chụp hết số kiểu trong gói không (mục 8).
+9. **Tấm GIF**: các tấm ảnh chạy nối nhau, hay quay thật một đoạn ngắn quanh lúc chụp cho nó động đậy (mục 8).
 
 Đã chốt ngày 23/12: nhiều mẫu khung do PO thiết kế; có chụp lại, trả thêm tiền, rẻ hơn giá vé; ảnh in đúng chiều thật.
 

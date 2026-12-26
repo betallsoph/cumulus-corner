@@ -17,7 +17,9 @@ struct SenderTests {
     private func makeSender() -> Sender { Sender(servers: Servers(shop), root: root) }
 
     /// A visit with two photos and a confirmed sheet, as the booth leaves it on disk.
-    private func makeVisit(hasDigital: Bool = true) async throws -> (SessionFolder, PrintItem, FilesItem) {
+    private func makeVisit(
+        hasDigital: Bool = true, package: String? = nil
+    ) async throws -> (SessionFolder, PrintItem, FilesItem) {
         let folder = try SessionFolder.create(in: root)
         let camera = FakeCamera()
         for number in 1...2 { try folder.savePhoto(await camera.takePhoto(), number: number) }
@@ -27,7 +29,8 @@ struct SenderTests {
             id: UUID().uuidString.lowercased(), purpose: .package, copies: 1, sessionID: "ses_1",
             sheet: folder.sheetForPrinter)
         let files = FilesItem(
-            code: code, sessionID: "ses_1", packageID: hasDigital ? "cap-doi" : "hoc-sinh",
+            code: code, sessionID: "ses_1",
+            packageID: package ?? (hasDigital ? "cap-doi" : "hoc-sinh"),
             hasDigital: hasDigital, language: "vi", shotAt: "2026-12-25T10:00:00Z")
         return (folder, print, files)
     }
@@ -73,6 +76,23 @@ struct SenderTests {
                     shotAt: "2026-12-25T10:00:00Z"))
         #expect(visit.files["photo-2.jpg"]?.starts(with: [0xFF, 0xD8]) == true)
         #expect(sender.files.isEmpty && folder.waiting(FilesItem.self).isEmpty)
+    }
+
+    @Test func aPackageWithAGIFGetsOneOfAllPhotos() async throws {
+        defer { clean() }
+        let (folder, print, files) = try await makeVisit(package: "nhom-ban")
+        let first = makeSender()
+        try first.add(print, files, in: folder)
+        #expect(await first.sendPrints())
+        #expect(await first.sendFiles())
+        #expect(shop.fileCalls == ["sheet-1.png", "photo-1.jpg", "photo-2.jpg", "gif-1.gif"])
+
+        // It is not made or sent a second time after a restart.
+        let second = makeSender()
+        #expect(await second.sendFiles())
+        #expect(shop.fileCalls.count == 4 && shop.visits[code]?.isComplete == true)
+        let gif = try #require(shop.visits[code]?.files["gif-1.gif"])
+        #expect(gif.starts(with: Data("GIF89a".utf8)))
     }
 
     @Test func withoutTheNetworkNothingIsLost() async throws {

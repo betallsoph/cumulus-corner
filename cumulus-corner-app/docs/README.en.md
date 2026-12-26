@@ -86,7 +86,7 @@ Without the file `booth.json` the app is a try-out: any 6 digits open the booth 
 3. Open the app again. The menu "Máy chủ" says "Gọi máy chủ 127.0.0.1". A mistake in the file is named there, and nobody gets in until it is right.
 4. Open a shift on the staff board, buy a ticket on the ticket page and collect the money on the staff board. The 6-digit code on the ticket opens the booth once.
 5. "Chụp lại" at the choosing step, or an order at the extras step, shows up on the staff board. With the fake payment server a QR order is paid by itself after 8 seconds.
-6. The menu "Máy chủ" counts what is not sent yet. The prints and the photos stay there for now: the print service, the service for the digital files and their routes in the gateway are separate work. The app tries again every few seconds and sends them once those are there.
+6. The menu "Máy chủ" counts what is not sent yet. While the print service or the service for the digital files is not running, the prints and the photos wait there. The app tries again every few seconds and sends them once those answer.
 
 - `downloadPage` may be left out. Then there is no QR code on the print and on the last screen, and the digital upgrade is not for sale.
 - To try the app without the server again, add `-tryOut YES` under Arguments in the scheme, or take the file away.
