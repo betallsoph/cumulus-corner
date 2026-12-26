@@ -49,7 +49,7 @@ The picture side: people are cut out by Apple's built-in tools and put into the 
 | AI backgrounds, characters, the pose game, AI relighting | They need the part 2 picture path; which package gets what is still open (6.3) |
 | Customers uploading a background from their phone | Comes with the cloud part: Cloudflare and Supabase (13.3) |
 | Driving the printer | Its own part. Since 25/12 the app hands the finished sheet to the shop server ([`print.en.md`](../../shared-contracts/api/print.en.md)), and the print service does the rest |
-| Zalo messages, GIF, behind-the-scenes video | Nothing receives them yet (sections 9, 10). Since 25/12 the photos and the sheet are handed over for upload ([`media.en.md`](../../shared-contracts/api/media.en.md)) |
+| Zalo messages, behind-the-scenes video | Sending to Zalo and recording the video do not exist yet (sections 9, 10). Since 25/12 the photos and the sheet, and since 26/12 the GIF, are handed over for upload ([`media.en.md`](../../shared-contracts/api/media.en.md)) |
 | Self-update, two app slots, rollback | booth-agent is separate work (4.10) |
 | Staff controlling the booth from the counter | Needs new calls, built together with printing |
 
@@ -168,7 +168,14 @@ Contract additions; older versions keep working:
 - With poses of the package left, more shots are still for sale, but the screen says that going back and using those costs nothing.
 - The try-out without a server shows the sample prices, like the extras step, and lets people shoot at once.
 
-**Still waiting for others:** the print service, the service that takes the digital files, and their two routes in the gateway. Until they are there the prints and photos stay in the booth's outbox and go out later by themselves.
+**The GIF, built on 26/12.** A package that promises a GIF has one; that is decided in the package list. What the GIF looks like is a proposal.
+
+- All shots of the visit run one after the other, half a second each, forever. With a chosen scene the GIF has that scene too.
+- The longer side is 720 pixels: sharp enough on a phone, and the file does not get too heavy.
+- From the package Nhóm Bạn upwards. Buying the digital files for the package Học Sinh does not add a GIF.
+- It is made once, after the customers press print, and goes out with the photos. If it cannot be made, the photos go without waiting for it.
+
+**The other parts:** the print service, the service that takes the digital files and their two routes in the gateway are there since the morning of 26/12, so far only with a fake printer and a fake cloud. Whenever they do not answer, the prints and photos stay in the booth's outbox and go out later by themselves.
 
 ## 9. Camera
 
@@ -229,6 +236,7 @@ Discussed one at a time in this order. A decided question moves to section 2 and
 6. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
 7. **Late money for more shots**: once the customers pressed print, money that arrives gives no more shots. Is it paid back, or turned into something else (section 8).
 8. **Poses left in the package**: should the "Shoot again" button stay hidden until all poses of the package are used (section 8).
+9. **The GIF**: the photos one after the other, or a real short recording around each shot, so that it moves (section 8).
 
 Decided on 23/12: many templates, designed by the PO; shooting again is allowed for an extra charge below the ticket price; prints have the true direction.
 
