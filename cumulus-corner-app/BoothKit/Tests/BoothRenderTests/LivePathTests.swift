@@ -192,6 +192,40 @@ struct LivePathTests {
         #expect(isRed(pixel(try await path.picture(), 0.45)))
     }
 
+    private func clearScene(_ alpha: CGFloat) -> CGImage {
+        let context = CGContext(
+            data: nil, width: 1600, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
+            space: displayP3, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(colorSpace: displayP3, components: [0, 1, 0, alpha])!)
+        context.fill(CGRect(x: 0, y: 0, width: 1600, height: 900))
+        return context.makeImage()!
+    }
+
+    /// With every light setting on, and right at the edge of the person too.
+    @Test func aClearSceneIsTheCameraPicture() async throws {
+        let path = try LivePath(scene: clearScene(0))
+        var look = LiveLook()
+        (look.match, look.rim, look.shadow) = (1, 1, 1)
+        _ = try await path.draw(input(), look: look)
+        let picture = try await path.picture()
+        // The camera picture is the same red everywhere.
+        let red = pixel(picture, 0.02)
+        #expect(isRed(red))
+        for x in stride(from: 0.02, to: 1, by: 0.005) {
+            let apart = pixel(picture, x) - red
+            #expect(max(apart.max(), -apart.min()) < 0.002, "\(x): \(apart)")
+        }
+    }
+
+    @Test func aHalfClearSceneMixesWithTheRoom() async throws {
+        let path = try LivePath(scene: clearScene(0.5))
+        _ = try await path.draw(input(), look: plain)
+        let picture = try await path.picture()
+        let (person, back) = (pixel(picture, 0.25), pixel(picture, 0.75))
+        #expect(isRed(person))
+        #expect(abs(back.y - 0.5 - person.y / 2) < 0.02 && abs(back.x - person.x / 2) < 0.02, "\(back)")
+    }
+
     @Test func somethingInFrontNeedsTheShapeOfTheScene() async throws {
         #expect(throws: RenderError.self) {
             try LivePath(scene: greenScene(), front: blueArm(width: 900, height: 900))

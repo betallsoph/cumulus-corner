@@ -1,4 +1,5 @@
 import BoothCamera
+import BoothFaces
 import BoothMatte
 import BoothRender
 import QuartzCore
@@ -12,7 +13,7 @@ public struct MirrorLoop: Sendable {
         public var time: Double
         /// From that moment until it got here, in milliseconds.
         public var arrival: Double
-        /// Finding the people, in milliseconds.
+        /// Finding the people, and their faces when skin is smoothed, in milliseconds.
         public var matte: Double
         /// Every GPU stage in milliseconds, in the order of `LiveStage`.
         public var stages: [Double]
@@ -28,6 +29,7 @@ public struct MirrorLoop: Sendable {
     private let matte: any Matte
     private let path: LivePath
     private let screen: LiveScreen?
+    private let faces = FaceFinder()
     private let look: @Sendable () -> LiveLook
     private let onShown: @Sendable (_ time: Double, _ moment: Double) -> Void
     private let onShot: @Sendable (Shot) -> Void
@@ -56,15 +58,17 @@ public struct MirrorLoop: Sendable {
             for await frame in frames {
                 let arrival = (CACurrentMediaTime() - frame.time) * 1000
                 let began = ContinuousClock.now
+                let look = look()
                 let mask = try await matte.mask(of: frame.pixelBuffer)
+                let found = look.skin > 0 ? try await faces.faces(in: frame.pixelBuffer) : []
                 let milliseconds = (ContinuousClock.now - began) / .milliseconds(1)
                 try await drawing?.value
 
-                let input = LivePath.Input(picture: frame.pixelBuffer, mask: mask.pixelBuffer)
+                let input = LivePath.Input(picture: frame.pixelBuffer, mask: mask.pixelBuffer, faces: found)
                 let time = frame.time - (start ?? frame.time)
                 start = start ?? frame.time
                 drawing = Task {
-                    let report = try await path.draw(input, look: look(), time: time, on: screen) {
+                    let report = try await path.draw(input, look: look, time: time, on: screen) {
                         onShown(frame.time, $0)
                     }
                     onShot(

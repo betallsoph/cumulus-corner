@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "BoothCamera", targets: ["BoothCamera"]),
         .library(name: "BoothCore", targets: ["BoothCore"]),
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
+        .library(name: "BoothFaces", targets: ["BoothFaces"]),
         .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothMirror", targets: ["BoothMirror"]),
         .library(name: "BoothPoses", targets: ["BoothPoses"]),
@@ -39,12 +40,14 @@ let package = Package(
         .target(name: "BoothRender", resources: [.copy("Shared"), .copy("Live/Live.metal")]),
         // The camera, real and fake.
         .target(name: "BoothCamera"),
+        // Finds the faces in a picture, for smoothing their skin.
+        .target(name: "BoothFaces", dependencies: ["BoothMatte", "BoothRender"]),
         // Finds the people in a picture.
         .target(name: "BoothMatte"),
         // Where the arms of the people are, and how well that fits a pose.
         .target(name: "BoothPoses", dependencies: ["BoothMatte"]),
         // Camera, people and scene joined: the mirror, and the same for a photo.
-        .target(name: "BoothMirror", dependencies: ["BoothCamera", "BoothMatte", "BoothRender"]),
+        .target(name: "BoothMirror", dependencies: ["BoothCamera", "BoothFaces", "BoothMatte", "BoothRender"]),
         // The pictures customers can stand in front of.
         .target(name: "BoothScenes", dependencies: ["BoothCore"]),
         // Puts the photos into a frame, ready to print.
@@ -55,6 +58,7 @@ let package = Package(
         .target(name: "BoothServer", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
+        .testTarget(name: "BoothFacesTests", dependencies: ["BoothFaces"]),
         .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothMirrorTests", dependencies: ["BoothMirror"]),
         .testTarget(name: "BoothPosesTests", dependencies: ["BoothPoses"]),

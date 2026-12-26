@@ -17,7 +17,7 @@ struct LiveCutout {
     /// shows.
     static let smaller = 4
     /// The most textures one step needs.
-    static let mostTextures = 6
+    static let mostTextures = 7
 
     /// People in their own colors, everything else empty.
     let people: any MTLTexture

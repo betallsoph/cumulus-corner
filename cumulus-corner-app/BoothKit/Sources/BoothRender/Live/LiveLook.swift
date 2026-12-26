@@ -10,6 +10,8 @@ public struct LiveLook: Equatable, Sendable {
     public var rim: Float = 0.4
     /// How dark the shadow behind people is.
     public var shadow: Float = 0.4
+    /// How much the skin of faces is smoothed. At 0 the picture is not touched.
+    public var skin: Float = 0
     /// Customers see themselves like in a mirror.
     public var mirrored = true
 

@@ -11,10 +11,11 @@ struct ImportTests {
         ],
         "BoothCore": ["Observation"],
         "BoothDesign": ["CoreText", "SwiftUI"],
+        "BoothFaces": ["BoothMatte", "BoothRender", "CoreGraphics", "CoreVideo", "Vision"],
         "BoothMatte": ["CoreVideo", "Synchronization", "Vision"],
         "BoothMirror": [
-            "BoothCamera", "BoothMatte", "BoothRender", "CoreGraphics", "CoreImage", "CoreVideo",
-            "QuartzCore",
+            "BoothCamera", "BoothFaces", "BoothMatte", "BoothRender", "CoreGraphics", "CoreImage",
+            "CoreVideo", "QuartzCore",
         ],
         "BoothPoses": ["BoothMatte", "CoreVideo", "Foundation", "Vision"],
         "BoothRender": ["CoreGraphics", "CoreVideo", "Foundation", "Metal", "MetalFX", "QuartzCore"],

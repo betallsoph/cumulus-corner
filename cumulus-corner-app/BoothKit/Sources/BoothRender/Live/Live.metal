@@ -16,6 +16,7 @@ struct Live {
     float shadow;       // how dark the shadow behind people is
     float finer;        // 0 in the mirror, 1 when the picture is twice as high, 2 for four times
     float front;        // 1 when something stands in front of the people
+    float skin;         // how much the skin of faces is smoothed
 };
 
 constexpr sampler smooth(filter::linear, mip_filter::linear, address::clamp_to_edge);
@@ -249,34 +250,143 @@ inline float around(texture2d<float> people, float2 spot, float size, constant L
     return sum / 9;
 }
 
+// MARK: Skin
+
+// The same layout as `LiveFace.numbers`. Every oval is its middle and half of its size, 0 to 1 in
+// the camera picture.
+struct Face {
+    float4 box;
+    float4 sharp[5];
+};
+constant int mostFaces = 8;
+
+// 0 in the middle of an oval, 1 on its line.
+inline float fromMiddle(float2 spot, float4 oval) { return length((spot - oval.xy) / oval.zw); }
+
+inline float3 plainColor(float4 color) { return color.rgb / max(color.a, 0.001); }
+
+// Smooths skin and nothing else. Skin is what has the color of the cheeks, nose and chin of a face,
+// inside that face or close to it. So a wooden wall or a light shirt further away stays as it is,
+// and so do hair, eyes, eyebrows and lips.
+kernel void smoothSkin(texture2d<float> people [[texture(0)]],
+                       texture2d<float, access::write> result [[texture(1)]],
+                       constant Live &live [[buffer(0)]],
+                       constant Face *faces [[buffer(1)]],
+                       uint2 pixel [[thread_position_in_grid]]) {
+    float4 person = people.read(pixel);
+    float2 spot = (float2(pixel) + 0.5) / live.size;
+    float2 camera = inside(spot, live.crop);
+
+    // The face this pixel belongs to most.
+    int found = -1;
+    float near = 0;
+    for (int i = 0; i < mostFaces && faces[i].box.z > 0; i++) {
+        float4 box = faces[i].box;
+        // A box ends at the eyebrows and the chin; forehead, ears and throat belong to it too.
+        float part = 1 - smoothstep(0.85, 1.1, fromMiddle(camera, float4(box.xy, box.zw * float2(1.3, 1.6))));
+        if (part > near) { near = part; found = i; }
+    }
+    if (found < 0 || person.a < 0.01) {
+        result.write(person, pixel);
+        return;
+    }
+    constant Face &face = faces[found];
+    float strength = near * live.skin;
+    for (int i = 0; i < 5 && face.sharp[i].z > 0; i++) {
+        strength *= smoothstep(1.0, 1.5, fromMiddle(camera, face.sharp[i]));
+    }
+
+    // The face's own skin: under both eyes, on the nose and on the chin, each a little blurred.
+    float tall = 2 * face.box.w / live.crop.y * live.size.y;
+    float3 tone = 0;
+    float count = 0;
+    constexpr float2 places[4] = {{-0.45, 0.2}, {0.45, 0.2}, {0, 0.1}, {0, 0.85}};
+    for (int i = 0; i < 4; i++) {
+        float2 place = (face.box.xy + places[i] * face.box.zw - 0.5) / live.crop + 0.5;
+        float4 color = people.sample(smooth, place, level(log2(max(tall / 12, 1.0))));
+        tone += toEye(plainColor(color)) * color.a;
+        count += color.a;
+    }
+    tone /= max(count, 0.001);
+
+    // A blemish may differ a little from the skin around it, so look at a slightly blurred color.
+    float3 own = toEye(plainColor(person));
+    float3 seen = toEye(plainColor(people.sample(smooth, spot, level(log2(max(tall / 200, 1.0))))));
+    float bright = brightness(seen) / max(brightness(tone), 0.001);
+    float3 tint = seen / max(brightness(seen), 0.001) - tone / max(brightness(tone), 0.001);
+    strength *= 1 - smoothstep(0.12, 0.3, length(tint));
+    strength *= smoothstep(0.45, 0.65, bright) * (1 - smoothstep(1.4, 1.7, bright));
+    if (strength < 0.001) {
+        result.write(person, pixel);
+        return;
+    }
+
+    // Average the neighbors that look alike. Those across an edge do not, so the edge stays.
+    float3 sum = own;
+    float all = 1;
+    for (int ring = 1; ring <= 3; ring++) {
+        float reach = tall * 0.012 * ring;
+        for (int i = 0; i < 8; i++) {
+            float angle = (i + 0.5 * (ring % 2)) * M_PI_F / 4;
+            float2 step = float2(cos(angle), sin(angle)) * reach / live.size;
+            float4 color = people.sample(smooth, spot + step, level(log2(max(reach / ring / 2, 1.0))));
+            float3 other = toEye(plainColor(color));
+            float apart = length(other - own) / 0.1;
+            float weight = color.a * exp(-apart * apart);
+            sum += other * weight;
+            all += weight;
+        }
+    }
+    float3 color = toLight(mix(own, sum / all, saturate(strength)));
+    result.write(float4(color * person.a, person.a), pixel);
+}
+
 // `people` and `scene` carry smaller and smaller copies; the smallest is their average color.
+// `finest` is `people` again, or the same with smooth skin.
+// Where the scene is see-through, the room behind it is the one the camera sees, and its light needs
+// no matching: a clear scene gives the camera picture. Scene colors are already multiplied by how
+// solid they are.
 // `front` lies over everything, in the same place as the scene, like an arm on a shoulder. Its colors
 // are already multiplied by how solid they are.
 kernel void compose(texture2d<float> people [[texture(0)]],
                     texture2d<float> scene [[texture(1)]],
                     texture2d<float> front [[texture(2)]],
-                    texture2d<float, access::write> result [[texture(3)]],
+                    texture2d<float> finest [[texture(3)]],
+                    texture2d<float> brightnessPlane [[texture(4)]],
+                    texture2d<float> colorPlane [[texture(5)]],
+                    texture2d<float, access::write> result [[texture(6)]],
                     constant Live &live [[buffer(0)]],
                     uint2 pixel [[thread_position_in_grid]]) {
     float2 spot = (float2(pixel) + 0.5) / live.size;
     float2 sceneSpot = inside(spot, live.sceneCrop);
-    float4 person = people.read(pixel);
-    float3 back = scene.sample(smooth, sceneSpot, level(0)).rgb;
+    float4 person = finest.read(pixel);
+    float4 behind = scene.sample(smooth, sceneSpot, level(0));
+    float3 back = behind.rgb;
 
     // The shadow falls a little down and to the side.
     float shade = around(people, spot - float2(0.012, 0.02), 5, live);
     back *= 1 - live.shadow * shade;
 
+    if (behind.a < 0.999) {
+        float3 camera = cameraColor(brightnessPlane, colorPlane, inside(spot, live.crop), live);
+        back += camera * (1 - behind.a);
+        // The cut takes the room out of the edge. Here the room is back, so the edge must be too.
+        person.rgb += (camera * person.a - people.read(pixel).rgb) * (1 - behind.a);
+    }
+
     // Take over part of the scene's brightness and only a hint of its tint: under a blue sky the
     // full tint turns faces purple.
     float4 all = people.sample(smooth, float2(0.5), level(people.get_num_mip_levels() - 1));
     float3 ours = max(all.rgb / max(all.a, 0.001), 0.001);
-    float3 theirs = max(scene.sample(smooth, float2(0.5), level(scene.get_num_mip_levels() - 1)).rgb, 0.001);
+    float4 whole = scene.sample(smooth, float2(0.5), level(scene.get_num_mip_levels() - 1));
+    float3 theirs = max(whole.rgb / max(whole.a, 0.001), 0.001);
     float light = sqrt(brightness(theirs) / brightness(ours));
     float3 tint = pow((theirs / brightness(theirs)) / (ours / brightness(ours)), float3(0.2));
     tint *= brightness(ours) / brightness(ours * tint);
     float3 change = clamp(tint * light, 0.5, 2.0);
-    float3 color = person.rgb * mix(float3(1), change, live.match);
+    // The same for the whole picture, or the outline of a character would show through people.
+    float match = live.match * smoothstep(0.5, 1.0, whole.a);
+    float3 color = person.rgb * mix(float3(1), change, match);
 
     // Near the edge the scene shines around the person.
     float edge = person.a * saturate(1 - around(people, spot, 4, live)) * 2;
