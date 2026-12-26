@@ -13,8 +13,8 @@ struct LiveCutout {
 
     /// The edge is worked out in pictures this many times smaller than the mirror. A photo of the
     /// same shape uses the same small pictures, however many pixels it has: a window counts its
-    /// pixels, so in larger ones it would reach less far, and hair the mirror shows would be missing
-    /// in the print.
+    /// pixels, so in larger ones it would reach less far, and the print would lose hair the mirror
+    /// shows.
     static let smaller = 4
     /// The most textures one step needs.
     static let mostTextures = 6

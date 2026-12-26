@@ -19,11 +19,32 @@ struct LiveCutoutTests {
     private static let person = SIMD3<Float>(0.25, 0.16, 0.12)
     private static let room = SIMD3<Float>(0.92, 0.85, 0.60)
 
-    /// Somebody on the left who holds many fingers into the picture, as wide as the gaps between them.
-    private static func isPerson(_ x: Int, _ y: Int) -> Bool { x < 500 || (x < 620 && y % 28 < 14) }
+    /// Somebody on the left, and the mask Vision could give for them.
+    private struct Drawing: Sendable {
+        let isPerson: @Sendable (_ x: Int, _ y: Int) -> Bool
+        let mask: [UInt8]
+
+        init(
+            isPerson: @escaping @Sendable (Int, Int) -> Bool,
+            seen: @Sendable (Int, Int) -> Bool
+        ) {
+            self.isPerson = isPerson
+            mask = LiveCutoutTests.mask(of: seen)
+        }
+    }
+
+    /// Many fingers held into the picture, as wide as the gaps between them.
+    private static let fingers = Drawing(isPerson: isFinger, seen: isFinger)
+    @Sendable private static func isFinger(_ x: Int, _ y: Int) -> Bool {
+        x < 500 || (x < 620 && y % 28 < 14)
+    }
+
+    /// Thin strands of hair the mask knows nothing about.
+    private static let hair = Drawing(
+        isPerson: { x, y in x < 500 || (x < 540 && y % 28 < 4) }, seen: { x, _ in x < 500 })
 
     /// Vision's mask is like this: right on the whole, but every edge is spread over a wide strip.
-    private static let mask: [UInt8] = {
+    private static func mask(of isPerson: (Int, Int) -> Bool) -> [UInt8] {
         var sums = [Int32](repeating: 0, count: (width + 1) * (height + 1))
         for y in 0..<height {
             var row: Int32 = 0
@@ -41,7 +62,7 @@ struct LiveCutoutTests {
                 - sums[bottom * (width + 1) + left] + sums[top * (width + 1) + left]
             return UInt8(Int(inside) * 255 / ((right - left) * (bottom - top)))
         }
-    }()
+    }
 
     private func brightness(_ color: SIMD3<Float>) -> Float {
         0.2126 * color.x + 0.7152 * color.y + 0.0722 * color.z
@@ -77,7 +98,7 @@ struct LiveCutoutTests {
         }
     }
 
-    private func cutOut(_ size: LivePath.Size) throws -> People {
+    private func cutOut(_ drawing: Drawing, _ size: LivePath.Size) throws -> People {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let file = "BoothKit/Sources/BoothRender/Live/Live.metal"
         let text = try String(contentsOf: ShaderTextTests.root.appending(path: file), encoding: .utf8)
@@ -96,7 +117,7 @@ struct LiveCutoutTests {
         var (lumas, chromas) = ([UInt8](), [UInt8]())
         for y in 0..<Self.height {
             for x in 0..<Self.width {
-                let index = Self.isPerson(x, y) ? 1 : 0
+                let index = drawing.isPerson(x, y) ? 1 : 0
                 lumas.append(luma[index])
                 if x % 2 == 0 && y % 2 == 0 { chromas += [blue[index], red[index]] }
             }
@@ -112,7 +133,7 @@ struct LiveCutoutTests {
         let steps = cutout.steps(
             luma: try texture(.r8Unorm, Self.width, Self.height, lumas, on: device),
             chroma: try texture(.rg8Unorm, Self.width / 2, Self.height / 2, chromas, on: device),
-            mask: try texture(.r8Unorm, Self.maskWidth, Self.maskHeight, Self.mask, on: device))
+            mask: try texture(.r8Unorm, Self.maskWidth, Self.maskHeight, drawing.mask, on: device))
         for step in steps {
             #expect(step.textures.count <= LiveCutout.mostTextures)
             let result = try #require(step.textures.last)
@@ -139,17 +160,17 @@ struct LiveCutoutTests {
     private func maskAlone(_ x: Int, _ y: Int) -> Float {
         let column = min(Self.maskWidth - 1, x * Self.maskWidth / Self.mirror.width)
         let row = min(Self.maskHeight - 1, y * Self.maskHeight / Self.mirror.height)
-        let part = min(1, max(0, (Float(Self.mask[row * Self.maskWidth + column]) / 255 - 0.25) * 2))
+        let part = min(1, max(0, (Float(Self.fingers.mask[row * Self.maskWidth + column]) / 255 - 0.25) * 2))
         return part * part * (3 - 2 * part)
     }
 
     @Test(arguments: [mirror, photo])
     func fingersStayApart(size: LivePath.Size) throws {
-        let people = try cutOut(size)
+        let people = try cutOut(Self.fingers, size)
         var (now, before, count): (Float, Float, Float) = (0, 0, 0)
         for y in 200..<1240 {
             for x in 900..<1340 {
-                let truth: Float = Self.isPerson(x / 2, y / 2) ? 1 : 0
+                let truth: Float = Self.isFinger(x / 2, y / 2) ? 1 : 0
                 now += abs(people[x, y].w - truth)
                 before += abs(maskAlone(x, y) - truth)
                 count += 1
@@ -162,7 +183,7 @@ struct LiveCutoutTests {
     /// A strip of the bright room around dark hair was what customers saw first.
     @Test(arguments: [mirror, photo])
     func theRoomDoesNotStickToTheEdge(size: LivePath.Size) throws {
-        let people = try cutOut(size)
+        let people = try cutOut(Self.fingers, size)
         let light = SIMD3<Float>(
             pow(Self.person.x, 2.2), pow(Self.person.y, 2.2), pow(Self.person.z, 2.2))
         let truth = 0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z
@@ -182,22 +203,28 @@ struct LiveCutoutTests {
 
     @Test(arguments: [mirror, photo])
     func farFromTheEdgeNothingChanges(size: LivePath.Size) throws {
-        let people = try cutOut(size)
+        let people = try cutOut(Self.fingers, size)
         #expect(people[300, 700].w > 0.99)
         #expect(people[2000, 700].w < 0.01)
     }
 
     /// Customers choose with the mirror, so the print must not lose hair they saw there.
-    @Test func aPhotoHasTheEdgeOfTheMirror() throws {
-        let (mirror, photo) = (try cutOut(Self.mirror), try cutOut(Self.photo))
-        var (off, count): (Float, Float) = (0, 0)
-        for y in 200..<1240 {
-            for x in 900..<1340 {
-                off += abs(mirror[x, y].w - photo[x, y].w)
-                count += 1
+    @Test func aPhotoKeepsAsMuchHairAsTheMirror() throws {
+        /// How much of the strands is left near the head, inside them and not at their edges.
+        func kept(_ size: LivePath.Size) throws -> Float {
+            let people = try cutOut(Self.hair, size)
+            var (sum, count): (Float, Float) = (0, 0)
+            for y in 200..<1240 where (2..<6).contains(y % 56) {
+                for x in 1000..<1032 {
+                    sum += people[x, y].w
+                    count += 1
+                }
             }
+            return sum / count
         }
-        print("edge: a photo is off by \(off / count) of a person from the mirror")
-        #expect(off / count < 0.02)
+        let (mirror, photo) = (try kept(Self.mirror), try kept(Self.photo))
+        print("edge: the mirror keeps \(mirror) of the hair near the head, a photo \(photo)")
+        #expect(mirror > 0.4)
+        #expect(abs(mirror - photo) < 0.05)
     }
 }
