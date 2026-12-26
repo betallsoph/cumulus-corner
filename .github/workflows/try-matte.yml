@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        copy: [1, 2, 3]
+        copy: [1]
     defaults:
       run:
         working-directory: cumulus-corner-app/BoothKit
@@ -21,59 +21,7 @@ jobs:
           xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           sysctl -n machdep.cpu.brand_string hw.model
-      - run: |
-          cat > Tests/BoothMatteTests/LookTests.swift <<'SWIFT'
-          import CoreVideo
-          import Testing
-          import Vision
-
-          struct Kept: @unchecked Sendable { let buffer: CVPixelBuffer }
-
-          struct LookTests {
-              @Test func look() async throws {
-                  for name in ["fast", "balanced", "accurate"] {
-                      for shade in [16, 60, 128, 200, 235] as [Int32] {
-                          for holds in [true, false] {
-                              var created: CVPixelBuffer?
-                              CVPixelBufferCreate(
-                                  nil, 640, 360, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-                                  [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &created)
-                              let buffer = try #require(created)
-                              CVPixelBufferLockBaseAddress(buffer, [])
-                              for plane in 0..<2 {
-                                  memset(
-                                      CVPixelBufferGetBaseAddressOfPlane(buffer, plane), plane == 0 ? shade : 128,
-                                      CVPixelBufferGetBytesPerRowOfPlane(buffer, plane) * CVPixelBufferGetHeightOfPlane(buffer, plane))
-                              }
-                              CVPixelBufferUnlockBaseAddress(buffer, [])
-                              let request = GeneratePersonSegmentationRequest()
-                              request.qualityLevel = name == "fast" ? .fast : name == "balanced" ? .balanced : .accurate
-                              request.outputPixelFormatType = kCVPixelFormatType_OneComponent8
-                              var seen: PixelBufferObservation? = try await request.perform(on: buffer)
-                              let mask = try #require(seen).pixelBuffer.withUnsafeBuffer { Kept(buffer: $0) }.buffer
-                              if !holds { seen = nil }
-                              CVPixelBufferLockBaseAddress(mask, .readOnly)
-                              let base = try #require(CVPixelBufferGetBaseAddress(mask))
-                              let (width, height) = (CVPixelBufferGetWidth(mask), CVPixelBufferGetHeight(mask))
-                              var (low, high, sum, over) = (255, 0, 0, 0)
-                              for y in 0..<height {
-                                  let row = UnsafeRawBufferPointer(start: base + y * CVPixelBufferGetBytesPerRow(mask), count: width)
-                                  for value in row {
-                                      low = min(low, Int(value)); high = max(high, Int(value)); sum += Int(value)
-                                      if value >= 128 { over += 1 }
-                                  }
-                              }
-                              CVPixelBufferUnlockBaseAddress(mask, .readOnly)
-                              print("LOOK \(name) shade \(shade) holds \(holds): \(width)x\(height) from \(low) to \(high), middle \(sum / (width * height)), over 128: \(over)")
-                              withExtendedLifetime(seen) {}
-                          }
-                      }
-                  }
-              }
-          }
-          SWIFT
       - run: swift build --build-tests 2>&1 | grep -E "error:|Compiling|Build" | tail -15
-      - run: swift test --skip-build --filter LookTests 2>&1 | grep LOOK
       - run: |
           crashed=0; failed=0
           for i in $(seq 60); do

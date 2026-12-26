@@ -25,8 +25,30 @@ public final class VisionMatte: Matte {
         await Self.turns.take()
         defer { Self.turns.giveBack() }
         return try await request.perform(on: picture).pixelBuffer.withUnsafeBuffer {
-            MatteMask(pixelBuffer: $0)
+            MatteMask(pixelBuffer: try Self.copy($0))
         }
+    }
+
+    /// Vision draws the next mask into the same memory as soon as its answer is let go, while the
+    /// GPU may still be reading this one.
+    private static func copy(_ mask: CVPixelBuffer) throws -> CVPixelBuffer {
+        let (width, height) = (CVPixelBufferGetWidth(mask), CVPixelBufferGetHeight(mask))
+        let copy = try MatteMask.buffer(width: width, height: height)
+        CVPixelBufferLockBaseAddress(mask, .readOnly)
+        CVPixelBufferLockBaseAddress(copy, [])
+        defer {
+            CVPixelBufferUnlockBaseAddress(copy, [])
+            CVPixelBufferUnlockBaseAddress(mask, .readOnly)
+        }
+        guard let from = CVPixelBufferGetBaseAddress(mask),
+            let to = CVPixelBufferGetBaseAddress(copy)
+        else { throw MatteMask.NoMemory() }
+        for y in 0..<height {
+            memcpy(
+                to + y * CVPixelBufferGetBytesPerRow(copy),
+                from + y * CVPixelBufferGetBytesPerRow(mask), width)
+        }
+        return copy
     }
 
     /// Shared by the whole app: on macOS 27.3 Vision itself sometimes crashes when two of these
