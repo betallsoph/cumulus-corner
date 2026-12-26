@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
         .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothMirror", targets: ["BoothMirror"]),
+        .library(name: "BoothPoses", targets: ["BoothPoses"]),
         .library(name: "BoothScenes", targets: ["BoothScenes"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
         .library(name: "BoothRender", targets: ["BoothRender"]),
@@ -40,6 +41,8 @@ let package = Package(
         .target(name: "BoothCamera"),
         // Finds the people in a picture.
         .target(name: "BoothMatte"),
+        // Where the arms of the people are, and how well that fits a pose.
+        .target(name: "BoothPoses", dependencies: ["BoothMatte"]),
         // Camera, people and scene joined: the mirror, and the same for a photo.
         .target(name: "BoothMirror", dependencies: ["BoothCamera", "BoothMatte", "BoothRender"]),
         // The pictures customers can stand in front of.
@@ -54,6 +57,7 @@ let package = Package(
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothMirrorTests", dependencies: ["BoothMirror"]),
+        .testTarget(name: "BoothPosesTests", dependencies: ["BoothPoses"]),
         .testTarget(name: "BoothRenderTests", dependencies: ["BoothRender"]),
         .testTarget(name: "BoothScenesTests", dependencies: ["BoothScenes"]),
         .testTarget(name: "BoothServerTests", dependencies: ["BoothServer"]),
