@@ -42,6 +42,16 @@ struct MatteTests {
         #expect(try brightest(mask) < 128)
     }
 
+    /// The mirror draws one mask while the next one is already being made.
+    @Test func aMaskStaysAsItWasWhenOthersFollow() async throws {
+        let matte = VisionMatte(.fast)
+        let masks = try await [
+            matte.mask(of: picture()), matte.mask(of: picture()), matte.mask(of: picture()),
+        ]
+        for mask in masks { #expect(try brightest(mask) < 128) }
+        #expect(Set(masks.map { ObjectIdentifier($0.pixelBuffer) }).count == 3)
+    }
+
     @Test func theFakeOneSeesTheLeftHalf() async throws {
         #expect(try brightest(try await FakeMatte().mask(of: picture())) == 255)
     }
