@@ -241,9 +241,11 @@ final class Studio {
 
     /// Counts down, takes one photo and keeps it. Does nothing when the customer left meanwhile.
     func shoot() async {
+        guard let shot = flow.currentShot else { return }
+        var isStillWanted: Bool { !Task.isCancelled && flow.currentShot == shot }
         while case .counting = flow.choices.shoot.phase {
             try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
+            guard isStillWanted else { return }
             flow.choices.shoot.tick()
         }
         guard flow.choices.shoot.phase == .taking else { return }
@@ -253,7 +255,7 @@ final class Studio {
             let file = try await camera.takePhoto()
             let sceneFile = await withScene(file)
             let copies = await Self.copies(of: { sceneFile ?? file })
-            guard !Task.isCancelled else { return }
+            guard isStillWanted else { return }
             guard let copies else { throw CameraError.photoFailed }
             let folder = try folder ?? SessionFolder.create(in: root)
             self.folder = folder
@@ -269,7 +271,7 @@ final class Studio {
         } catch {
             log.error("no photo: \(String(describing: error), privacy: .public)")
         }
-        guard !Task.isCancelled else { return }
+        guard isStillWanted else { return }
         flow.finishPhoto(taken: isTaken)
     }
 

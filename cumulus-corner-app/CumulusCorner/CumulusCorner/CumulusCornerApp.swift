@@ -27,13 +27,7 @@ struct CumulusCornerApp: App {
                         .accessibilityIdentifier("mirror"))
             }
             .frame(minWidth: 480, minHeight: 270)
-            .task(id: studio.cameraNeed) {
-                if studio.cameraNeed != nil { await studio.runCamera() }
-            }
-            .task(id: studio.mirrorNeed) { await studio.runScene() }
-            .task(id: flow.isFirst) { if flow.isFirst { await studio.loadScenes() } }
-            .task(id: flow.choices.shoot.isBusy) { await studio.shoot() }
-            .task(id: studio.sheetNeed) { await studio.drawSheet() }
+            .modifier(CameraTasks(studio: studio))
             .modifier(VisitTasks(studio: studio))
             .modifier(ShopTasks(studio: studio))
         }
