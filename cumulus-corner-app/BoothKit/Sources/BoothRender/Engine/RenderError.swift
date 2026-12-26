@@ -13,6 +13,8 @@ public enum RenderError: Error, Equatable {
     /// `struct Sliders` in the shader and the list in the `.json` file differ in length.
     case sliderCount(shader: Int, info: Int)
     case picture
+    /// What stands in front of the people has another shape than the scene.
+    case frontShape
     case gpu(String)
 
     public struct Problem: Equatable, Sendable {
