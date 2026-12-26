@@ -11,7 +11,8 @@ struct ShootBig: View {
     var body: some View {
         MirrorBox(
             flow: flow, pictures: pictures, mirror: mirror, pose: flow.pose,
-            messages: [countdown, score].compactMap(\.self),
+            // Next to each other, or the score covers a hand that is up.
+            messages: [score, countdown].compactMap(\.self),
             // The figure has to be seen, so the number makes room for it.
             alignment: flow.pose == nil ? .center : .topTrailing)
     }

@@ -32,7 +32,7 @@ struct MirrorBox: View {
                 }
             }
             .overlay(alignment: pictures.hasCameraProblem ? .center : alignment) {
-                VStack(alignment: .trailing, spacing: 16) {
+                HStack(alignment: .top, spacing: 16) {
                     ForEach(shownMessages, id: \.identifier) { message in
                         Text(message.text)
                             .font(Theme.bold(message.size))
