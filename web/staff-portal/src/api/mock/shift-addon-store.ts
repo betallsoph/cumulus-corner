@@ -122,7 +122,7 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
 
   function requireOpenShift(): ShiftRec {
     const sh = openShiftLocked();
-    if (!sh) throw new ApiError("conflict", "no_open_shift");
+    if (!sh) throw new ApiError("conflict", "no_open_shift", "no_open_shift");
     return sh;
   }
 

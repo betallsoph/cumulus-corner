@@ -9,6 +9,7 @@ import type { Ctx } from "../context.ts";
 import * as devices from "../devices.ts";
 import { ApiError } from "../errors.ts";
 import * as orders from "../orders.ts";
+import { reopenTicket } from "../reopen.ts";
 import { repeatOffer } from "../repeat.ts";
 import * as shifts from "../shifts.ts";
 import * as tickets from "../tickets.ts";
@@ -163,6 +164,9 @@ export function buildApi({ ctx, watch, backup, checklists, log }: ApiDeps): Fast
     );
     r.post<Id & { Body: { note: string } }>("/orders/:id/cancel", body(schemas.note), (req) =>
       orders.cancelOrder(ctx, req.params.id, req.body.note),
+    );
+    r.post<Id & { Body: { note: string } }>("/orders/:id/reopen-ticket", body(schemas.note), (req) =>
+      reopenTicket(ctx, req.params.id, req.body.note),
     );
     r.post<Id>("/orders/:id/reveal-pin", (req) => orders.revealPin(ctx, req.params.id));
     r.post<{ Body: { code: string } }>("/repeat-offers", body(schemas.repeatOffer), (req) =>

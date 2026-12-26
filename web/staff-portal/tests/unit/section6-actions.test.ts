@@ -109,6 +109,20 @@ describe("plan section 6 — each action moves the order", () => {
     expect(loaded.history.some((h) => h.action === "pin_revealed")).toBe(true);
   });
 
+  it("Mở lại mã vé (reopenTicket): a used ticket gets a new code, under the name on the shift", async () => {
+    const api = createMockStaffApi({ scenario: "demo", attachWindowMock: false });
+    const used = (await api.listOrders()).find((o) => o.ticket?.usedAt)!;
+    await expect(api.reopenTicket(used.id, { note: NOTE })).rejects.toMatchObject({ code: "no_open_shift" });
+    await api.openShift({ staffName: "Lan", openingAmountVnd: 500_000 });
+
+    const { order, handover } = await api.reopenTicket(used.id, { note: NOTE });
+    expect(handover.pin).toMatch(/^\d{6}$/);
+    expect(handover.queueNumber).toBe(used.ticket!.queueNumber);
+    expect([order.ticket!.usedAt, order.ticket!.usedByBooth]).toEqual([null, null]);
+    expect(order.history.at(-1)).toMatchObject({ action: "ticket_reopened", note: NOTE, by: "Lan" });
+    await expect(api.reopenTicket(used.id, { note: NOTE })).rejects.toMatchObject({ kind: "conflict" });
+  });
+
   it("Tạo vé tay (createManualTicket): manual source, cash, paid, ticket", async () => {
     const api = createMockStaffApi({ scenario: "quiet", attachWindowMock: false });
     await api.openShift({ staffName: "Test", openingAmountVnd: 500_000 });

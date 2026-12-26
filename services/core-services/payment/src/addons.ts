@@ -79,7 +79,7 @@ export interface CreateAddon {
 /** Locks the session, so two orders for it are written one at a time. */
 async function lockSession(ctx: Ctx, q: Queryable, deviceId: string, sessionId: string): Promise<void> {
   const { rows } = await q.query(
-    "SELECT id FROM photo_sessions WHERE shop_code = $1 AND id = $2 AND device_id = $3 FOR UPDATE",
+    "SELECT id FROM photo_sessions WHERE shop_code = $1 AND id = $2 AND device_id = $3 AND reopened_at IS NULL FOR UPDATE",
     [ctx.settings.shop.code, sessionId, deviceId],
   );
   if (!rows[0]) throw sessionNotFound();

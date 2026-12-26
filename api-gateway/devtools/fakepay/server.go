@@ -181,6 +181,9 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 		case strings.HasSuffix(rest, "/cancel"):
 			id := strings.TrimSuffix(rest, "/cancel")
 			s.staffCancel(w, r, id)
+		case strings.HasSuffix(rest, "/reopen-ticket"):
+			id := strings.TrimSuffix(rest, "/reopen-ticket")
+			s.staffReopenTicket(w, r, id)
 		case strings.HasSuffix(rest, "/reveal-pin"):
 			id := strings.TrimSuffix(rest, "/reveal-pin")
 			s.staffRevealPin(w, r, id)
@@ -636,6 +639,24 @@ func (s *Server) boothRedeem(w http.ResponseWriter, r *http.Request, deviceID st
 		writeError(w, http.StatusNotFound, "ticket_not_usable", "this code cannot be used")
 	default:
 		writeJSON(w, http.StatusOK, session)
+	}
+}
+
+func (s *Server) staffReopenTicket(w http.ResponseWriter, r *http.Request, id string) {
+	note, ok := decodeNote(w, r)
+	if !ok {
+		return
+	}
+	handover, order, err := s.store.reopenTicket(id, note)
+	switch {
+	case err == nil:
+		writeJSON(w, http.StatusOK, map[string]any{"order": order, "handover": handover})
+	case errors.Is(err, ErrNoOpenShift):
+		writeError(w, http.StatusConflict, "no_open_shift", err.Error())
+	case errors.Is(err, ErrDiscountTaken):
+		writeError(w, http.StatusConflict, "discount_taken", err.Error())
+	default:
+		writeError(w, http.StatusConflict, "invalid_state", err.Error())
 	}
 }
 

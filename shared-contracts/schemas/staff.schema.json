@@ -52,6 +52,7 @@
         "resolved",
         "cancelled",
         "pin_revealed",
+        "ticket_reopened",
         "zalo_sent",
         "zalo_failed"
       ]

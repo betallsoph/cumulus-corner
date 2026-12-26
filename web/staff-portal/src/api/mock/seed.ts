@@ -251,7 +251,19 @@ export function buildScenarioSeed(
         payments: [{ amountVnd: price("nhom-ban"), at: iso(nowMs - 70_000), ref: "T-late2" }],
       },
     },
-    { pkgId: "cap-doi", status: "paid", pin: "777888" },
+    {
+      pkgId: "cap-doi",
+      status: "paid",
+      partial: {
+        ticket: {
+          queueNumber: "A013",
+          issuedAt: iso(nowMs - 1_140_000),
+          expiresAt: iso(nowMs - 1_140_000 + PIN_TTL_MS),
+          usedAt: iso(nowMs - 300_000),
+          usedByBooth: 1,
+        },
+      },
+    },
     { pkgId: "thuong-luu", status: "awaiting_payment" },
     { pkgId: "hoc-sinh", status: "paid", pin: "999000" },
     {

@@ -184,6 +184,24 @@ test.describe("Staff board", () => {
     await expect(page.getByTestId("order-detail")).toContainText(copy.historyAction.pin_revealed);
   });
 
+  test("8b a used ticket opens again only during a shift, and the history says who did it", async ({ page }) => {
+    await openBoard(page, "demo");
+    await page.getByTestId("order-row-D412").click();
+    const detail = page.getByTestId("order-detail");
+    const button = detail.getByRole("button", { name: copy.action.reopenTicket });
+    await expect(detail).toContainText(copy.reopenTicketErrors.no_open_shift);
+    await expect(button).toHaveCount(0);
+    await openShiftForTest(page);
+    await button.click();
+    await confirmDialog(page, "Buồng 1 hư");
+    await expect(page.getByTestId("handover-pin")).toBeVisible();
+    await page.getByRole("button", { name: copy.action.handedOver }).click();
+    await assertNoPinInDom(page);
+    await expect(page.getByTestId("detail-booth")).toHaveText(copy.detailBoothNotYet);
+    await expect(detail).toContainText("Mở lại mã vé · Lan · Buồng 1 hư");
+    await expect(detail.getByRole("button", { name: copy.action.revealPin })).toBeVisible();
+  });
+
   test("9 manual ticket uses package price and creates manual order", async ({ page }) => {
     await openBoard(page, "quiet");
     await openShiftForTest(page);

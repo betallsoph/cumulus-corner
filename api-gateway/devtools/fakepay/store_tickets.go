@@ -71,8 +71,9 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 		if err != nil || !now.Before(expires) {
 			continue
 		}
+		s.sessionSeq++
 		session := map[string]any{
-			"sessionId": fmt.Sprintf("session-%d", len(s.sessions)+1),
+			"sessionId": fmt.Sprintf("session-%d", s.sessionSeq),
 			"packageId": rec.posJSON["packageId"], "people": rec.posJSON["people"], "lang": rec.posJSON["lang"],
 			"queueNumber": ticket["queueNumber"], "startedAt": now.Format(time.RFC3339),
 		}
@@ -95,6 +96,52 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 		"boothNumber": booth, "lockedUntil": guard.lockedUntil.Format(time.RFC3339),
 	})
 	return nil, guard.wait(now)
+}
+
+// reopenTicket gives a used ticket a new code after a booth broke down, like the real payment service.
+// It does not ask the printer: nothing here knows which session a sheet belongs to.
+func (s *Store) reopenTicket(id, note string) (handover, order map[string]any, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	shift, err := s.requireOpenShiftLocked()
+	if err != nil {
+		return nil, nil, err
+	}
+	now := s.now()
+	session := s.sessions[id]
+	if session == nil || s.shopDay(session.usedAt) != s.shopDay(now) {
+		return nil, nil, ErrTicketNotUsed
+	}
+	if holder := s.orders[s.repeatOrders[id]]; holder != nil && holder.staffJSON["status"] != "cancelled" {
+		return nil, nil, ErrDiscountTaken
+	}
+	pin, err := randomPin()
+	if err != nil {
+		return nil, nil, err
+	}
+	delete(s.sessions, id)
+	delete(s.repeatOrders, id)
+	s.pins[id] = pin
+
+	rec := s.orders[id]
+	expires := now.Add(45 * time.Minute).Format(time.RFC3339)
+	staffTicket := cloneMap(rec.staffJSON["ticket"].(map[string]any))
+	staffTicket["expiresAt"], staffTicket["usedAt"], staffTicket["usedByBooth"] = expires, nil, nil
+	rec.staffJSON["ticket"] = staffTicket
+	posTicket := cloneMap(rec.posJSON["ticket"].(map[string]any))
+	posTicket["expiresAt"], posTicket["pin"] = expires, pin
+	rec.posJSON["ticket"] = posTicket
+	history, _ := rec.staffJSON["history"].([]any)
+	rec.staffJSON["history"] = append(history, map[string]any{
+		"at": now.Format(time.RFC3339), "action": "ticket_reopened", "note": note, "by": shift.staffName,
+	})
+	order = cloneMap(rec.staffJSON)
+	go s.broadcastPosOrder(rec.deviceID, cloneMap(rec.posJSON))
+	go s.broadcastStaffOrder(order)
+	return map[string]any{
+		"orderId": id, "code": rec.posJSON["code"], "queueNumber": staffTicket["queueNumber"],
+		"pin": pin, "expiresAt": expires,
+	}, order, nil
 }
 
 // isSessionOfLocked says whether this booth started the session.

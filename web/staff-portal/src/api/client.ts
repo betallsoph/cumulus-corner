@@ -68,6 +68,8 @@ export function httpStaffApi(base: string): StaffApi {
         `${root}/orders/${encodeURIComponent(id)}/reveal-pin`,
         { method: "POST", body: "{}" },
       ),
+    reopenTicket: (id, body) =>
+      postJson<OrderHandoverResponse>(`${root}/orders/${encodeURIComponent(id)}/reopen-ticket`, body),
     repeatOffer: (code) => postJson<RepeatOffer>(`${root}/repeat-offers`, { code }),
     createManualTicket: (body) => postJson<ManualTicketResponse>(`${root}/tickets`, body),
     listDevices: async () => {

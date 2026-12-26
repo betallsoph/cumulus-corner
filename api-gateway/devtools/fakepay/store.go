@@ -43,7 +43,9 @@ type Store struct {
 	// checklists holds one run per list and day, e.g. "opening 2026-12-26".
 	checklists map[string]*checklistRun
 	addons     map[string]*addonRecord
+	// sessions holds the live session of each order with a used ticket.
 	sessions   map[string]*sessionRecord
+	sessionSeq int
 	guards     map[string]*boothGuard
 	// repeatOrders maps an order with a used ticket to the order that took its discount last.
 	repeatOrders map[string]string

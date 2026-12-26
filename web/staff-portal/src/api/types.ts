@@ -67,6 +67,7 @@ export type HistoryAction =
   | "resolved"
   | "cancelled"
   | "pin_revealed"
+  | "ticket_reopened"
   | "zalo_sent"
   | "zalo_failed";
 
@@ -462,6 +463,8 @@ export interface StaffApi {
   resolve(id: string, body: NoteRequest): Promise<StaffOrder>;
   cancel(id: string, body: NoteRequest): Promise<StaffOrder>;
   revealPin(id: string): Promise<Handover>;
+  /** A new code for a ticket whose booth broke down before anything was printed. */
+  reopenTicket(id: string, body: NoteRequest): Promise<OrderHandoverResponse>;
   repeatOffer(code: string): Promise<RepeatOffer>;
   createManualTicket(body: ManualTicketRequest): Promise<ManualTicketResponse>;
   listDevices(): Promise<DeviceStatus[]>;

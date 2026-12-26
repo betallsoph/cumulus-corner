@@ -25,8 +25,11 @@ OpenAPI: `shared-contracts/api/staff.openapi.yaml`. Data types: `shared-contract
 | 409 | `checklist_not_ready` | Some items are not green yet, so it cannot be finished: reload the list |
 | 409 | `invalid_state` | The order changed elsewhere: show "Đơn vừa thay đổi, xem lại rồi bấm lại", reload that order |
 | 409 | `shift_already_open` | Show the error inside the open shift dialog, keep the dialog open |
+| 409 | `already_printed` | That session was printed or is waiting to print: say so inside the reopen dialog, keep it open |
+| 409 | `discount_taken` | The old code already bought a cheaper ticket: say so inside the reopen dialog |
 | 409 | `no_open_shift` | Show "Open a shift before collecting cash"; do not call the server for cash collection until a shift is open |
 | 429 | `too_many_attempts` | Too many wrong old codes: say to wait 5 minutes or sell at the regular price |
+| 503 | `print_offline` | Nobody can say whether that session was printed: say so inside the reopen dialog, try again later |
 | 503 | `payment_offline` | No QR can be made now: say to sell for cash, keep the dialog open |
 | other, or network error | | Show "Chưa làm được, thử lại", change nothing on the board |
 
@@ -48,6 +51,7 @@ interface Payment {
 type HistoryAction =
   | "created" | "payment" | "left" | "expired" | "ticket_issued"
   | "cash_confirmed" | "resolved" | "cancelled" | "pin_revealed"
+  | "ticket_reopened"
   | "zalo_sent" | "zalo_failed";
 
 interface HistoryEntry {
@@ -310,6 +314,7 @@ The board never receives a full Zalo number; the server masks it first.
 | `POST {API}/orders/{id}/resolve` | `NoteRequest` | 200 `StaffOrder`; 409 if there is nothing to handle |
 | `POST {API}/orders/{id}/cancel` | `NoteRequest` | 200 `StaffOrder`; 409 if the order has a ticket |
 | `POST {API}/orders/{id}/reveal-pin` | | 200 `Handover`; 409 if there is no ticket, or the code has expired or been used |
+| `POST {API}/orders/{id}/reopen-ticket` | `NoteRequest` | 200 `{ order, handover }`; 409 `invalid_state` if nobody used the code of this order today; 409 `already_printed`, `discount_taken`, `no_open_shift`; 503 `print_offline` |
 | `POST {API}/repeat-offers` | `{ "code": "482913" }` | 200 `RepeatOffer`; 404 `repeat_code_not_usable`; 429 `too_many_attempts` with `Retry-After` |
 | `POST {API}/tickets` | `ManualTicketRequest` | 201 `ManualTicketResponse`. Cash: 409 `no_open_shift`. Transfer: 503 `payment_offline`. With `repeatCode`, also the 404 and 429 of the line above |
 | `GET {API}/shift` | | 200 `ShiftState` |
@@ -334,6 +339,8 @@ The board never receives a full Zalo number; the server masks it first.
 
 - Today's lists (`/orders`, `/unmatched-payments`) also carry older items that still need staff, so nothing is lost after midnight.
 - Selling by hand: cash is in the drawer already, so the ticket comes at once and a shift must be open. A transfer moves no cash and needs no shift: the order waits (`awaiting_payment`) with the same transfer code, QR and deadline as an iPad order, and the usual rules for incoming money issue the ticket. The `order` event then carries the ticket, and `reveal-pin` gives the code to show.
+- **Opening a ticket again** (proposed, waiting for the PO): for a booth that broke down after the customer typed the code, before any sheet was printed. The customer gets a new 6-digit code, keeps the queue number, and has the full 45 minutes of a new ticket. The old code opens no booth any more, and the old session can buy no extras.
+- It needs an open shift: `history` records the name of whoever has the shift in `by` and the reason in `note`. Only a code used today can be opened again. A print job that is still waiting counts as printed; cancel that job first.
 - Handling a payment: with an `orderCode` the money goes to that order and the usual rules for incoming money apply (the right amount gives a ticket, also when the order is no longer kept; wrong amount, duplicate, a cancelled order or a late one from another day goes to the "Cần xử lý" column). A bare number works too, for example `417` means `DL1-417`. With `orderCode` `null` only the note is recorded, for example a refund.
 
 ## 8.4 Live channel

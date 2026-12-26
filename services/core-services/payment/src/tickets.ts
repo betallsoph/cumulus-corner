@@ -47,6 +47,23 @@ export async function issueTicket(ctx: Ctx, tx: Tx, orderId: string): Promise<Ti
   throw new Error("could not find a free ticket code");
 }
 
+/** A used ticket opens a booth again with a new code; the old one stays dead. The caller has locked the ticket. */
+export async function giveCode(ctx: Ctx, tx: Tx, ticketId: string): Promise<TicketRow> {
+  const expires = addMs(ctx.clock(), minutes(ctx.settings.times.ticketMinutes));
+  for (let i = 0; i < 50; i++) {
+    const { rows } = await tx.query<TicketRow>(
+      `UPDATE tickets SET pin = $2, expires_at = $3, used_at = NULL, used_by_device = NULL,
+                          repeat_code = NULL, repeat_order_id = NULL
+        WHERE id = $1 AND pin IS DISTINCT FROM $2
+          AND NOT EXISTS (SELECT 1 FROM tickets x WHERE x.shop_code = $4 AND x.pin = $2)
+       RETURNING *`,
+      [ticketId, randomPin(), expires, ctx.settings.shop.code],
+    );
+    if (rows[0]) return rows[0];
+  }
+  throw new Error("could not find a free ticket code");
+}
+
 export interface RedeemedTicket {
   sessionId: string;
   packageId: string;
@@ -132,7 +149,7 @@ async function readSession(tx: Tx, ticketId: string): Promise<RedeemedTicket> {
   const { rows } = await tx.query(
     `SELECT s.id, s.started_at, t.queue_number, o.package_id, o.people, o.lang
        FROM photo_sessions s JOIN tickets t ON t.id = s.ticket_id JOIN orders o ON o.id = t.order_id
-      WHERE s.ticket_id = $1`,
+      WHERE s.ticket_id = $1 AND s.reopened_at IS NULL`,
     [ticketId],
   );
   const r = rows[0];
