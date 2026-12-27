@@ -18,6 +18,10 @@ jobs:
       - run: |
           xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      # Before the simulator starts: it takes most of this small machine.
+      - name: the test itself
+        working-directory: cumulus-corner-app/BoothKit
+        run: swift build --build-tests 2>&1 | tail -2
       - name: iPad app for the simulator
         run: |
           set -o pipefail
@@ -38,7 +42,6 @@ jobs:
         working-directory: cumulus-corner-app/BoothKit
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          swift build --build-tests 2>&1 | grep -E 'error|Compiling|Build' | tail -3
           SHOTS="$RUNNER_TEMP/shots" swift test --skip-build --filter SimulatorTry
       - name: the app's log
         if: failure()
