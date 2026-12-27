@@ -341,13 +341,21 @@ kernel void smoothSkin(texture2d<float> people [[texture(0)]],
     result.write(float4(color * person.a, person.a), pixel);
 }
 
+// 1 on a head, 0 outside. A face box ends at the eyebrows and the chin: above it come forehead and
+// hair, and below it the throat, where an arm may lie.
+inline float onHead(float2 camera, float4 box) {
+    float2 away = (camera - box.xy) / box.zw;
+    away *= float2(0.8, away.y < 0 ? 0.55 : 0.95);
+    return 1 - smoothstep(0.96, 1.04, length(away));
+}
+
 // `people` and `scene` carry smaller and smaller copies; the smallest is their average color.
 // `finest` is `people` again, or the same with smooth skin.
 // Where the scene is see-through, the room behind it is the one the camera sees, and its light needs
 // no matching: a clear scene gives the camera picture. Scene colors are already multiplied by how
 // solid they are.
-// `front` lies over everything, in the same place as the scene, like an arm on a shoulder. Its colors
-// are already multiplied by how solid they are.
+// `front` lies over everything but faces, in the same place as the scene, like an arm on a shoulder.
+// Its colors are already multiplied by how solid they are.
 kernel void compose(texture2d<float> people [[texture(0)]],
                     texture2d<float> scene [[texture(1)]],
                     texture2d<float> front [[texture(2)]],
@@ -356,6 +364,7 @@ kernel void compose(texture2d<float> people [[texture(0)]],
                     texture2d<float> colorPlane [[texture(5)]],
                     texture2d<float, access::write> result [[texture(6)]],
                     constant Live &live [[buffer(0)]],
+                    constant Face *faces [[buffer(1)]],
                     uint2 pixel [[thread_position_in_grid]]) {
     float2 spot = (float2(pixel) + 0.5) / live.size;
     float2 sceneSpot = inside(spot, live.sceneCrop);
@@ -388,13 +397,21 @@ kernel void compose(texture2d<float> people [[texture(0)]],
     float match = live.match * smoothstep(0.5, 1.0, whole.a);
     float3 color = person.rgb * mix(float3(1), change, match);
 
-    // Near the edge the scene shines around the person.
+    // Near the edge the scene shines around the person, but never much brighter than the person: an
+    // edge next to something white would look like fog, and dark hair would turn gray.
     float edge = person.a * saturate(1 - around(people, spot, 4, live)) * 2;
-    color += scene.sample(smooth, sceneSpot, level(6)).rgb * edge * live.rim;
+    float3 glow = scene.sample(smooth, sceneSpot, level(6)).rgb * edge * live.rim;
+    float most = 0.35 * brightness(color) + 0.01 * person.a;
+    color += glow * most / max(most + brightness(glow), 0.0001);
 
     color += back * (1 - person.a);
     if (live.front > 0.5) {
         float4 over = front.sample(smooth, sceneSpot, level(0));
+        float head = 0;
+        for (int i = 0; i < mostFaces && faces[i].box.z > 0; i++) {
+            head = max(head, onHead(inside(spot, live.crop), faces[i].box));
+        }
+        over *= 1 - head * person.a;
         color = over.rgb + color * (1 - over.a);
     }
     result.write(float4(color, 1), pixel);

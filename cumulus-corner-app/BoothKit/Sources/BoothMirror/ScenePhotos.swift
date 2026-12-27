@@ -28,7 +28,7 @@ public actor ScenePhotos {
         _ photo: CGImage, in scene: CGImage, front: CGImage? = nil, shape: Double,
         look: LiveLook = LiveLook()
     ) async throws -> CGImage {
-        let input = try await Self.input(photo, matte(), colors, findsFaces: look.skin > 0)
+        let input = try await Self.input(photo, matte(), colors, findsFaces: look.skin > 0 || front != nil)
         let size = LivePath.Size(shape: shape, width: photo.width, height: photo.height)
         let path = try await path(for: size, scene, front)
         _ = try await path.draw(input, look: look)
@@ -64,11 +64,11 @@ public actor ScenePhotos {
         let mask = try await matte.mask(of: picture)
         var faces: [LiveFace] = []
         if findsFaces {
-            // Rather a photo without smooth skin than no photo.
+            // Rather a photo with rough skin and an arm over a face than no photo.
             do {
                 faces = try await FaceFinder().faces(in: picture)
             } catch {
-                log.error("a photo without smooth skin: \(String(describing: error), privacy: .public)")
+                log.error("no faces in a photo: \(String(describing: error), privacy: .public)")
             }
         }
         return LivePath.Input(picture: picture, mask: mask.pixelBuffer, faces: faces)

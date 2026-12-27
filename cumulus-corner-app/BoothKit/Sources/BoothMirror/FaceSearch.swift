@@ -84,7 +84,7 @@ final class FaceSearch: Sendable {
             return problem != nil && !state.hadProblem
         }
         if isNewProblem, let problem {
-            log.error("no smooth skin in the mirror: \(String(describing: problem), privacy: .public)")
+            log.error("no faces in the mirror: \(String(describing: problem), privacy: .public)")
         }
     }
 }

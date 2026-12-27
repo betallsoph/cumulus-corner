@@ -44,7 +44,7 @@ public struct MirrorLoop: Sendable {
     private let onShot: @Sendable (Shot) -> Void
     private let copying: @Sendable () -> (@Sendable (Picture) -> Void)?
 
-    /// `look` is read for every picture, and `faces` is only asked while skin is smoothed.
+    /// `look` is read for every picture, and `faces` is only asked while `LivePath.wantsFaces`.
     /// `onShown` gets the time of a picture and the moment it appeared; `onShot` comes when the GPU
     /// is done with one. `copying` is asked after every picture who wants a copy of it, mostly
     /// nobody.
@@ -81,7 +81,11 @@ public struct MirrorLoop: Sendable {
                 let mask = try await matte.mask(of: frame.pixelBuffer)
                 let milliseconds = (ContinuousClock.now - began) / .milliseconds(1)
                 var found: (faces: [LiveFace], milliseconds: Double?) = ([], nil)
-                if look.skin == 0 { search.forget() } else { found = search.faces(for: frame) }
+                if await path.wantsFaces(look) {
+                    found = search.faces(for: frame)
+                } else {
+                    search.forget()
+                }
                 try await drawing?.value
 
                 let input = LivePath.Input(

@@ -192,6 +192,30 @@ struct LivePathTests {
         #expect(isRed(pixel(try await path.picture(), 0.45)))
     }
 
+    /// A character's arm once lay over a customer's nose and mouth.
+    @Test func nothingInFrontCoversAFace() async throws {
+        let path = try LivePath(scene: greenScene(), front: blueArm())
+        #expect(await path.wantsFaces(plain))
+        func isBlue(_ color: SIMD4<Float>) -> Bool { color.z > 0.95 && color.x < 0.05 }
+
+        // Without a face there is nothing to spare.
+        _ = try await path.draw(input(), look: plain)
+        #expect(isBlue(pixel(try await path.picture(), 0.43, 0.35)))
+
+        var withFace = try input()
+        withFace.faces = [LiveFace(box: CGRect(x: 0.38, y: 0.2, width: 0.1, height: 0.3))]
+        _ = try await path.draw(withFace, look: plain)
+        let picture = try await path.picture()
+        // From the forehead to the mouth.
+        for y in [0.15, 0.25, 0.35, 0.45] { #expect(isRed(pixel(picture, 0.43, y)), "\(y)") }
+        // The throat below, and the scene next to the head.
+        #expect(isBlue(pixel(picture, 0.43, 0.6)))
+        #expect(isBlue(pixel(picture, 0.55, 0.35)))
+
+        try await path.setScene(greenScene())
+        #expect(await !path.wantsFaces(plain))
+    }
+
     private func clearScene(_ alpha: CGFloat) -> CGImage {
         let context = CGContext(
             data: nil, width: 1600, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
@@ -280,9 +304,23 @@ struct LivePathTests {
         _ = try await drawing
         var look = plain
         look.rim = 1
+        _ = try await path.draw(input, look: plain)
+        let before = pixel(try await path.picture(), 0.495)
         _ = try await path.draw(input, look: look)
         // The light comes from the small copies of the new scene.
-        #expect(pixel(try await path.picture(), 0.497).y > 0.3)
+        #expect(pixel(try await path.picture(), 0.495).y - before.y > 0.03)
+    }
+
+    /// A shoulder next to a white cow once ended in fog.
+    @Test func aWhiteSceneDoesNotWashOutTheEdge() async throws {
+        let path = try LivePath(scene: flatScene([1, 1, 1, 1]))
+        var look = plain
+        _ = try await path.draw(input(), look: look)
+        let before = pixel(try await path.picture(), 0.495)
+        look.rim = 1
+        _ = try await path.draw(input(), look: look)
+        let light = pixel(try await path.picture(), 0.495) - before
+        #expect(light.y > 0.02 && light.y < 0.15, "\(light)")
     }
 
     @Test func aHundredPicturesInARow() async throws {
