@@ -78,7 +78,7 @@ Không bỏ ảnh thật vào repo này, vì ai cũng xem được. Máy không 
 4. Chọn cảnh ở màn "Chọn nền", màn lớn đổi liền. Đi tới màn "Chụp ảnh" là máy tự đếm ngược rồi chụp, tấm này xong tới tấm kia, đủ số kiểu thì tự qua chọn ảnh. Chọn ảnh xong, màn lớn hiện tờ ảnh đúng như sẽ in.
 5. Menu "Camera", "Mở thư mục ảnh": mỗi lượt khách một thư mục, có ảnh gốc `photo-1`, ảnh có cảnh `photo-1-scene.jpg` và `sheet-1.png` cỡ 1200 × 1800.
 
-Mỗi bước có đồng hồ riêng, hết giờ là app tự đi tiếp. Muốn coi nhanh thì thêm `-clockSpeed 10` vào phần Arguments, đồng hồ chạy nhanh gấp 10.
+Mỗi bước có đồng hồ riêng, hết giờ là app tự đi tiếp. Không muốn chụp đủ một gói thì thêm `-tryOut YES -shots 4 -countdown 3` vào phần Arguments: mỗi lượt 4 tấm, đếm 3 giây một tấm. Số tấm ít nhất phải bằng số ô của khung nhiều ô nhất, ghi ít hơn thì app tự nâng lên. Muốn coi nhanh thì thêm `-clockSpeed 10` vào phần Arguments, đồng hồ chạy nhanh gấp 10.
 
 Đang dở lượt mà bấm Stop trong Xcode thì lần sau mở lên app hỏi làm tiếp không, y như lúc máy tắt ngang. Không muốn bị hỏi thì thêm `-forgetVisit YES` vào phần Arguments.
 

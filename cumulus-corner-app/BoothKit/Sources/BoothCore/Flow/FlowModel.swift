@@ -26,8 +26,10 @@ public final class FlowModel {
     /// What this booth can do. Customers never hear about the rest.
     public let features: Set<Feature>
     public let countdownSeconds: Int
+    /// How many photos there are while no ticket says so.
+    private let posesWithoutTicket: Int
     public internal(set) var step: FlowStep
-    public var choices = Choices()
+    public var choices: Choices
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
     /// How well the customers copy the pose right now, 0 to 1. `nil` when nobody looks.
@@ -46,7 +48,8 @@ public final class FlowModel {
         journey: Journey? = nil, booth: BoothIdentity = BoothIdentity(number: 1),
         mode: BoothMode = .tryOut, layouts: [SheetLayout] = [],
         features: Set<Feature> = Feature.standard,
-        countdownSeconds: Int = Shooting.countdownSeconds
+        countdownSeconds: Int = Shooting.countdownSeconds,
+        posesWithoutTicket: Int = Shooting.samplePoses
     ) {
         let journey = journey ?? .of(features)
         self.journey = journey
@@ -55,7 +58,15 @@ public final class FlowModel {
         self.mode = mode
         self.layouts = layouts
         self.countdownSeconds = countdownSeconds
+        self.posesWithoutTicket = posesWithoutTicket
+        choices = Self.nothingChosen(poses: posesWithoutTicket)
         step = journey.first
+    }
+
+    private static func nothingChosen(poses: Int) -> Choices {
+        var choices = Choices()
+        choices.shoot = Shooting(poses: poses)
+        return choices
     }
 
     /// `nil` while trying the app without a server.
@@ -264,6 +275,6 @@ public final class FlowModel {
         choices.shoot.cancel()
         choices.reshoot.close()
         forgetPose()
-        if isFirst { choices = Choices() }
+        if isFirst { choices = Self.nothingChosen(poses: posesWithoutTicket) }
     }
 }
