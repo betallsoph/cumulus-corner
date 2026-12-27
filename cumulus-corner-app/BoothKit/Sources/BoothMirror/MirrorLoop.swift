@@ -4,6 +4,9 @@ import BoothMatte
 import BoothRender
 import CoreVideo
 import QuartzCore
+import os
+
+let log = Logger(subsystem: "com.theCumulusBrand.CumulusCorner", category: "mirror")
 
 /// Camera, people, scene, screen, over and over. While the GPU draws one picture, the people in
 /// the next one are already being found.
@@ -69,6 +72,7 @@ public struct MirrorLoop: Sendable {
         var start: Double?
         var found: [LiveFace] = []
         var sinceFaces = 0
+        var hasFaceProblem = false
         var drawing: Task<Void, any Error>?
         do {
             for await frame in frames {
@@ -79,8 +83,19 @@ public struct MirrorLoop: Sendable {
                 if look.skin == 0 {
                     (found, sinceFaces) = ([], 0)
                 } else {
-                    // A search that does not work must not stop the mirror.
-                    if sinceFaces == 0 { found = (try? await faces(frame.pixelBuffer)) ?? [] }
+                    if sinceFaces == 0 {
+                        // A search that does not work must not stop the mirror. One line in the
+                        // log is enough, the next picture is only a moment away.
+                        do {
+                            found = try await faces(frame.pixelBuffer)
+                        } catch {
+                            found = []
+                            if !hasFaceProblem && !Task.isCancelled {
+                                log.error("no smooth skin in the mirror: \(String(describing: error), privacy: .public)")
+                            }
+                            hasFaceProblem = true
+                        }
+                    }
                     sinceFaces = (sinceFaces + 1) % Self.facesEvery
                 }
                 let milliseconds = (ContinuousClock.now - began) / .milliseconds(1)

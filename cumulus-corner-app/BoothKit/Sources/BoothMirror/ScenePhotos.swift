@@ -62,9 +62,16 @@ public actor ScenePhotos {
     ) async throws -> LivePath.Input {
         let picture = try cameraPicture(photo, colors)
         let mask = try await matte.mask(of: picture)
-        // Rather a photo without smooth skin than no photo.
-        let faces = findsFaces ? try? await FaceFinder().faces(in: picture) : nil
-        return LivePath.Input(picture: picture, mask: mask.pixelBuffer, faces: faces ?? [])
+        var faces: [LiveFace] = []
+        if findsFaces {
+            // Rather a photo without smooth skin than no photo.
+            do {
+                faces = try await FaceFinder().faces(in: picture)
+            } catch {
+                log.error("a photo without smooth skin: \(String(describing: error), privacy: .public)")
+            }
+        }
+        return LivePath.Input(picture: picture, mask: mask.pixelBuffer, faces: faces)
     }
 
     /// The photo in the camera's own format, which is what Vision and `LivePath` take.
