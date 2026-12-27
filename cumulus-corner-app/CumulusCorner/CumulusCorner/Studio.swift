@@ -65,8 +65,9 @@ final class Studio {
     init(
         flow: FlowModel, pictures: BoothPictures = BoothPictures(), usesFakeCamera: Bool,
         shop: ShopLink? = nil, keeper: VisitKeeper? = nil, panel: PanelHost? = nil,
-        settingsProblem: SettingsError? = nil, unknownFeatures: [String] = [], scenes: SceneCatalog = SceneCatalog(),
-        cast: CharacterCatalog = CharacterCatalog(), root: URL = SessionFolder.root
+        settingsProblem: SettingsError? = nil, unknownFeatures: [String] = [],
+        scenes: SceneCatalog = SceneCatalog(), cast: CharacterCatalog = CharacterCatalog(),
+        root: URL = SessionFolder.root
     ) {
         self.flow = flow
         self.pictures = pictures

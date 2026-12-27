@@ -1,0 +1,424 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: api-gateway/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+
+  pages:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - project: web/customer-portal/pos
+            slug: pos
+          - project: web/staff-portal
+            slug: staff-portal
+          - project: web/customer-portal/upload
+            slug: upload
+          - project: web/download-portal
+            slug: download-portal
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.17"
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run check
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ matrix.slug }}
+          path: |
+            ${{ matrix.project }}/test-results/
+            ${{ matrix.project }}/playwright-report/
+          if-no-files-found: ignore
+
+  payment:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: api-gateway/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: npm ci
+        working-directory: services/core-services/payment
+        run: npm ci
+      - name: pg_dump for the backup test
+        run: |
+          command -v pg_dump || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          pg_dump --version
+      - name: types and tests on PostgreSQL
+        working-directory: services/core-services/payment
+        run: npm run check
+      - name: the same contract test against the fake payment server
+        run: |
+          (cd api-gateway && go build -o /tmp/fake-payment ./cmd/fake-payment)
+          echo '{"boothDevices": {"booth-a": 1, "booth-b": 2}}' > /tmp/fake-settings.json
+          /tmp/fake-payment -listen 127.0.0.1:7001 -settings /tmp/fake-settings.json &
+          for _ in $(seq 50); do curl -fs http://127.0.0.1:7001/healthz && break; sleep 0.2; done
+          cd services/core-services/payment
+          CONTRACT_BASE_URL=http://127.0.0.1:7001 npm run test:fake
+
+  print-worker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: services/core-services/print-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/core-services/print-worker/go.mod
+          cache-dependency-path: services/core-services/print-worker/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: CUPS for the test with a real print server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cups
+      - name: go test
+        env:
+          # Without this the test would be left out when CUPS is missing.
+          REQUIRE_CUPS: "1"
+        run: go test -race -count=1 ./...
+
+  gateway-e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        payment: [fake, real]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: api-gateway/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: npm ci (pos)
+        working-directory: web/customer-portal/pos
+        run: npm ci
+      - name: npm ci (staff-portal)
+        working-directory: web/staff-portal
+        run: npm ci
+      - name: npm ci (payment)
+        if: matrix.payment == 'real'
+        working-directory: services/core-services/payment
+        run: npm ci
+      - name: npm ci (api-gateway e2e)
+        working-directory: api-gateway/e2e
+        run: npm ci
+      - name: Install Playwright (chromium)
+        working-directory: api-gateway/e2e
+        run: npx playwright install --with-deps chromium
+      - name: gateway e2e (${{ matrix.payment }} payment)
+        working-directory: api-gateway/e2e
+        env:
+          PAYMENT: ${{ matrix.payment }}
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-gateway-e2e-${{ matrix.payment }}
+          path: |
+            api-gateway/e2e/test-results/
+            api-gateway/e2e/playwright-report/
+          if-no-files-found: ignore
+
+  booth-app:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cumulus-corner-app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the same Xcode as the project (27.3)
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - run: xcodebuild -version
+      # Only a reminder: old temporary patches show up as warnings and never fail the job.
+      - name: remind about old PATCH notes
+        continue-on-error: true
+        run: |
+          limit=$(date -v-90d +%Y-%m-%d)
+          grep -rnoE --exclude-dir=.build 'PATCH\([0-9]{4}-[0-9]{2}-[0-9]{2}\)' . | while IFS=: read -r file line note; do
+            day=${note:6:10}
+            if [[ "$day" < "$limit" ]]; then
+              echo "::warning file=cumulus-corner-app/${file#./},line=$line::Temporary patch from $day is older than 90 days"
+            fi
+          done || true
+      - name: core and render tests
+        working-directory: cumulus-corner-app/BoothKit
+        run: swift test
+      # Until the project has an iPad target, this is what keeps its screens building for the iPad.
+      - name: the panel for the iPad
+        working-directory: cumulus-corner-app/BoothKit
+        run: >-
+          xcodebuild build -quiet
+          -scheme BoothPanel -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/ipad" ARCHS=arm64
+      - name: ShaderLab build and tests
+        working-directory: cumulus-corner-app/ShaderLab
+        run: swift test
+      # No signing account here: the app is signed ad hoc, so macOS will still run it.
+      - name: build the app and its tests
+        working-directory: cumulus-corner-app/CumulusCorner
+        run: >-
+          xcodebuild build-for-testing
+          -project CumulusCorner.xcodeproj -scheme CumulusCorner
+          -destination 'platform=macOS' -derivedDataPath build
+          CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+      - name: app tests
+        working-directory: cumulus-corner-app/CumulusCorner
+        run: >-
+          xcodebuild test-without-building
+          -project CumulusCorner.xcodeproj -scheme CumulusCorner
+          -destination 'platform=macOS' -derivedDataPath build
+          -resultBundlePath build/result.xcresult
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: the app started by launchd, as on the shop's Mac
+        working-directory: infrastructure/shop-mac
+        run: node test/app-from-launchd.ts "$GITHUB_WORKSPACE/cumulus-corner-app/CumulusCorner/build/Build/Products/Debug/CumulusCorner.app"
+      # Why the app went away in the middle of a test, readable without a Mac.
+      - name: crash reports and the app's own log
+        if: failure()
+        continue-on-error: true
+        run: |
+          find ~/Library/Logs/DiagnosticReports -name 'CumulusCorner*.ips' | while read -r report; do
+            echo "== $report"
+            tail -n +2 "$report" | jq -r '
+              (.exception, .termination, .asi, .lastExceptionBacktrace | tojson),
+              (.threads[] | select(.triggered) | .frames[:40][]
+                | "\(.symbol // "?")  \(.sourceFile // ""):\(.sourceLine // "")")'
+          done
+          log show --last 6m --style compact --predicate 'subsystem == "com.theCumulusBrand.CumulusCorner"' | tail -40
+      # The two windows at a few steps, to look at without a Mac.
+      - name: take the pictures out of the result
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: cumulus-corner-app/CumulusCorner
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: booth-app-pictures
+          path: cumulus-corner-app/CumulusCorner/build/pictures
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: booth-app-result
+          path: cumulus-corner-app/CumulusCorner/build/result.xcresult
+          if-no-files-found: ignore
+
+  # The scripts that install, back up and restore the shop's Mac: what needs no Mac.
+  shop-mac-scripts:
+    # This image brings the programs of PostgreSQL 16. A newer pg_dump writes files the shop's version cannot read.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: infrastructure/shop-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: shell scripts
+        run: shellcheck shop run.sh build-release.sh
+      - name: npm ci
+        run: npm ci
+      - name: types and tests, with a real backup and restore
+        run: npm run check
+
+  # The whole life of a shop's Mac with the real launchd: install, crash, update, go back, lose everything, restore.
+  shop-mac:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api-gateway/go.mod
+          cache-dependency-path: |
+            api-gateway/go.sum
+            services/core-services/print-worker/go.sum
+      - name: gofmt and vet
+        working-directory: infrastructure/shop-mac/backup-runner
+        run: test -z "$(gofmt -l .)" && go vet ./...
+      - name: the programs the owner installs by hand
+        run: |
+          brew install postgresql@16 node@22
+          echo "/opt/homebrew/opt/node@22/bin" >> "$GITHUB_PATH"
+      - name: Use the same Xcode as the project (27.3)
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27.3*.app | head -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: two releases, the second one with the booth app
+        run: |
+          VERSION=ci-1 ./infrastructure/shop-mac/build-release.sh --without-app "$RUNNER_TEMP/releases"
+          VERSION=ci-2 ./infrastructure/shop-mac/build-release.sh "$RUNNER_TEMP/releases"
+      - name: from the first install to the restore
+        run: node infrastructure/shop-mac/test/whole-shop.ts "$RUNNER_TEMP/releases/cumulus-shop-ci-1.tar.gz" "$RUNNER_TEMP/releases/cumulus-shop-ci-2.tar.gz"
+
+  # Digital files, from the booth to the customer's phone: the shop side, the cloud side, then both together.
+  photos-to-cloud:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: ffmpeg and unzip
+        run: |
+          (command -v ffmpeg && command -v unzip) || (sudo apt-get update && sudo apt-get install -y ffmpeg unzip)
+          ffmpeg -version | head -1
+      - name: npm ci
+        run: |
+          for dir in infrastructure/cloudflare/download-api services/media-offload-services/cloud-uploader \
+            services/media-offload-services/cloud-uploader/e2e web/download-portal; do
+            (cd "$dir" && npm ci)
+          done
+      - name: cloud uploader, types and tests
+        working-directory: services/media-offload-services/cloud-uploader
+        run: npm run check
+      - name: download API in Cloudflare's runtime, types and tests
+        working-directory: infrastructure/cloudflare/download-api
+        run: npm run check
+      - name: the same contract test against the fake cloud
+        run: |
+          cd services/media-offload-services/cloud-uploader
+          node test/fake-cloud.ts 24090 > /tmp/fake-cloud.log &
+          for _ in $(seq 50); do grep -q "fake cloud at" /tmp/fake-cloud.log && break; sleep 0.2; done
+          cd ../../../infrastructure/cloudflare/download-api
+          CONTRACT_BASE_URL=http://127.0.0.1:24090 CONTRACT_SHOP_KEY="ccs_$(printf 'k%.0s' $(seq 43))" npm run test:contract
+      - name: Install Playwright (chromium)
+        working-directory: services/media-offload-services/cloud-uploader/e2e
+        run: npx playwright install --with-deps chromium
+      - name: from the booth to the phone
+        working-directory: services/media-offload-services/cloud-uploader/e2e
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-photos-to-cloud
+          path: services/media-offload-services/cloud-uploader/e2e/test-results/
+          if-no-files-found: ignore
