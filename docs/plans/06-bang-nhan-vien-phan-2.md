@@ -58,6 +58,8 @@ App buồng chưa có, nên phần 2 có thêm một **máy buồng giả** (l�
 
 ## 5. Đơn mua thêm từ buồng (đề xuất chi tiết)
 
+> PO chốt 27/12: tiền mua thêm trả ở ngoài buồng, kể cả quét QR. Mục này đang tả cách cũ, sẽ sửa khi PO chọn xong luồng ở quầy (docx mục 7.4).
+
 - Máy buồng tạo đơn: các món (in thêm N tấm, bản số và video), cách trả (tiền mặt ở quầy hoặc quét mã trên máy buồng). Số buồng lấy từ khóa của máy buồng, không lấy từ dữ liệu gửi lên. Giá lấy từ bảng giá của máy chủ, không lấy từ máy buồng.
 - **Đề xuất**: bảng giá món mua thêm nằm ở `shared-contracts/data/addons.json` (in thêm 15.000đ/tấm, bản số và video 10.000đ), máy chủ đọc từ đó.
 - Trả tiền mặt: đơn ở trạng thái **chờ thu**, hiện thẻ ở cột "Cần xử lý": "[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ", có nút "Đã thu" và "Hủy". "Đã thu" chuyển sang **đã thu** và tính vào ca; "Hủy" chuyển sang **hủy**, phải ghi lý do.
@@ -129,7 +131,7 @@ Chạy `api-gateway/scripts/dev-up.sh`, mở bảng nhân viên, bấm "Mở ca"
 1. Người trực ca: nhập tên như bản này, hay về sau mỗi nhân viên có mã đăng nhập riêng?
 2. Báo lệch thật gửi qua đâu: Zalo của quản lý và chủ tiệm, hay app quản lý khu vực khi có?
 3. Lệch giữa hai ca (số đếm cuối ca trước khác số đếm đầu ca sau) có cần báo như bản này đề xuất không?
-4. Khách trả đơn mua thêm bằng mã trên máy buồng: dùng chung cổng thanh toán với vé (8.2)?
+4. Khách trả đơn mua thêm bằng mã QR (từ 27/12 là quét ở ngoài buồng): dùng chung cổng thanh toán với vé (8.2)?
 
 ## 12. Thêm ngày 26/12: vé tay trả bằng chuyển khoản, và thẻ máy in
 

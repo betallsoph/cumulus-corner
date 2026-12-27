@@ -251,7 +251,7 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 
 Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó lên mục 2 và ghi vào docx. Chưa chốt thì chưa làm.
 
-1. **Mua thêm trong buồng**: hiện lúc nào, mất mạng thì ẩn hay báo (mục 4 và 8).
+1. **Mua thêm**: PO chốt 27/12 là trả tiền ở ngoài buồng, kể cả quét QR. Còn chờ PO chọn: bỏ bước mua thêm trong buồng hay giữ lại để chọn món, và chụp lại thì thu tiền trước hay sau (docx mục 7.4). App vẫn đang chạy cách cũ (mục 4 và 8).
 2. **Giữ ảnh trên máy buồng** bao nhiêu ngày (mục 7).
 3. **Gói có nhiều tờ**: khách được chọn khung và ảnh khác nhau cho từng tờ, hay in cùng một tờ nhiều lần (mục 8).
 4. **Hủy đơn mua thêm**: khách đổi ý thì đơn chưa trả tiền vẫn nằm trên bảng nhân viên tới khi nhân viên hủy. Có cho buồng tự hủy không (mục 8).

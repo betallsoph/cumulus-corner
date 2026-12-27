@@ -251,7 +251,7 @@ Written down from the search on 23/12 so it need not be repeated. Nothing is cho
 
 Discussed one at a time in this order. A decided question moves to section 2 and into the docx. Nothing is built before it is decided.
 
-1. **Add-ons in the booth**: when they appear, and whether they hide or show a message without a network (sections 4 and 8).
+1. **Add-ons**: the PO decided on 27/12 that they are paid outside the booth, QR included. Still waiting for the PO: drop the add-on step in the booth or keep it for choosing only, and whether a reshoot is paid before or after (docx section 7.4). The app still works the old way (sections 4 and 8).
 2. **Photos on the booth machine**: how many days they stay (section 7).
 3. **Packages with several sheets**: may the customer choose another frame and other photos for each sheet, or is it the same sheet several times (section 8).
 4. **Cancelling extras**: a customer who changes their mind leaves an unpaid order on the staff board until staff cancel it. Should the booth be able to cancel it (section 8).
