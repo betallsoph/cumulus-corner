@@ -121,7 +121,7 @@ public final class FlowModel {
     public var layout: SheetLayout? {
         frames.first { $0.id == choices.frame.layoutID } ?? frames.first
     }
-    /// The shape every photo is printed in; before a frame is chosen, the most common one.
+    /// The shape every photo is printed in. 4:3 when the booth has no frame at all.
     public var photoShape: Double { layout?.photoShape ?? 4.0 / 3 }
 
     /// How many photos the chosen frame needs.
