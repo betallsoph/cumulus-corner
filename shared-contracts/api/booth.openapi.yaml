@@ -110,7 +110,7 @@ paths:
   /tickets/redeem:
     post:
       operationId: redeemTicket
-      summary: Trade a 6-digit ticket code for a photo session, once
+      summary: Trade a 6-digit ticket code for a photo session, or come back to one after paying for a reshoot
       requestBody:
         required: true
         content:
@@ -126,6 +126,12 @@ paths:
                 $ref: "../schemas/booth.schema.json#/$defs/RedeemedTicket"
         "404":
           description: ticket_not_usable (wrong, used or expired)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        "409":
+          description: reshoot_not_paid or other_booth (customers who came back; not counted as a wrong code)
           content:
             application/json:
               schema:

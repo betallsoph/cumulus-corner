@@ -7,19 +7,20 @@ import Testing
 struct ClientTests {
     private static let redeemed = """
         {"sessionId":"ses_1","packageId":"hoc-sinh","people":3,"lang":"en","queueNumber":"A07",\
-        "startedAt":"2026-12-25T17:00:00.000Z"}
+        "startedAt":"2026-12-25T17:00:00.000Z","resume":null}
         """
 
     // MARK: Ticket
 
     @Test func aRightCodeOpensAVisit() async throws {
         let (client, host) = try FakeGateway.client(.init(status: 200, body: Self.redeemed))
-        let ticket = try await client.redeem("004211")
+        let redeemed = try await client.redeem("004211")
         #expect(
-            ticket
-                == Ticket(
-                    sessionID: "ses_1", package: PhotoPackage.with(id: "hoc-sinh")!, people: 3,
-                    language: .en))
+            redeemed
+                == RedeemedTicket(
+                    ticket: Ticket(
+                        sessionID: "ses_1", package: PhotoPackage.with(id: "hoc-sinh")!, people: 3,
+                        language: .en)))
         let call = try #require(FakeGateway.calls(to: host).first)
         #expect(call.method == "POST" && call.path == "/api/payment/booth/tickets/redeem")
         #expect(call.json == #"{"code":"004211"}"#)
@@ -27,8 +28,21 @@ struct ClientTests {
         #expect(call.headers["Content-Type"] == "application/json")
     }
 
+    @Test(arguments: [0, 3])
+    func anOldCodeLeadsBackToItsVisit(shots: Int) async throws {
+        let (client, _) = try FakeGateway.client(
+            .init(
+                status: 200,
+                body: Self.redeemed.replacing(
+                    #""resume":null"#, with: #""resume":{"reshootShots":\#(shots)}"#)))
+        let redeemed = try await client.redeem("004211")
+        #expect(redeemed.ticket.sessionID == "ses_1" && redeemed.reshootShots == shots)
+    }
+
     static let problems: [(FakeGateway.Answer, ServerError)] = [
         (.no(404, "ticket_not_usable"), .ticketNotUsable),
+        (.no(409, "reshoot_not_paid"), .refused("reshoot_not_paid")),
+        (.no(409, "other_booth"), .refused("other_booth")),
         (.no(429, "too_many_attempts", headers: ["Retry-After": "287"]), .tooManyAttempts(seconds: 287)),
         (.no(429, "too_many_attempts"), .tooManyAttempts(seconds: 300)),
         (.no(429, "rate_limited", headers: ["Retry-After": "1"]), .noAnswer),
@@ -60,7 +74,7 @@ struct ClientTests {
         let (client, host) = try FakeGateway.client(
             .dropped, .init(status: 200, body: Self.redeemed))
         await #expect(throws: ServerError.noAnswer) { try await client.redeem("123456") }
-        #expect(try await client.redeem("123456").sessionID == "ses_1")
+        #expect(try await client.redeem("123456").ticket.sessionID == "ses_1")
         #expect(FakeGateway.calls(to: host).map(\.json) == Array(repeating: #"{"code":"123456"}"#, count: 2))
     }
 

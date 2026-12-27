@@ -1,5 +1,5 @@
-/// A visit as it is kept on disk while it goes on, so it can go on after the app or the Mac went
-/// down.
+/// A visit as it is kept on disk, so it can go on after the app or the Mac went down, or after the
+/// customers were at the counter.
 public struct SavedVisit: Codable, Equatable, Sendable {
     /// Raise it when an old visit would still open but mean something else.
     public static let format = 1
@@ -8,7 +8,8 @@ public struct SavedVisit: Codable, Equatable, Sendable {
     let choices: Choices
 }
 
-/// A visit that was going on when the app or the Mac went down.
+/// A visit that was going on when the app or the Mac went down, or that the customers left to pay for
+/// more photos.
 public struct InterruptedVisit: Codable, Equatable, Sendable {
     public enum Answer: String, Codable, Sendable {
         case goOn
@@ -27,6 +28,8 @@ public struct InterruptedVisit: Codable, Equatable, Sendable {
     public internal(set) var answer: Answer?
     /// The server said that the visit still belongs to this booth.
     var isStillHere = false
+    /// Paid at the counter while they were away.
+    var reshootShots = 0
 
     /// `nil` while trying the app without a server.
     public var ticket: Ticket? { visit.choices.ticket.ticket }
@@ -80,7 +83,9 @@ extension FlowModel {
         choices = interrupted.visit.choices
         choices.shoot.settle(photos: found)
         switch answer {
-        case .goOn: goOn(at: interrupted.visit.step)
+        case .goOn:
+            goOn(at: interrupted.visit.step)
+            if interrupted.reshootShots > 0 { startReshoot(interrupted.reshootShots) }
         case .finish: finishAlone()
         }
     }

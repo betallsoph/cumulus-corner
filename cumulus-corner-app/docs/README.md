@@ -37,7 +37,8 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Đổi lúc nào gửi, lúc nào gửi lại | `CumulusCorner/CumulusCorner/Shop/Sender.swift` |
 | Sửa cách nối vé, mua thêm và chụp lại vào luồng | `CumulusCorner/CumulusCorner/Shop/ShopLink.swift` |
 | Sửa chỗ khách mua chụp lại | `BoothKit/Sources/BoothScreens/Steps/Select/ReshootPanel.swift`; luật ở `BoothCore/Steps/Select/ReshootChoice.swift` |
-| Sửa màn trả tiền chung của mua thêm và chụp lại | `BoothKit/Sources/BoothScreens/Shell/Paying.swift`; luật ở `BoothCore/Steps/Addons/Payment.swift` |
+| Sửa lúc khách ra quầy trả tiền chụp lại rồi vô lại | `BoothCore/Flow/FlowModel+Away.swift`; tệp cất lượt chụp ở `BoothStore/AwayVisit.swift`; màn mời ra quầy ở `BoothScreens/Shell/AwayPanel.swift` |
+| Sửa màn trả tiền của mua thêm | `BoothKit/Sources/BoothScreens/Shell/Paying.swift`; luật ở `BoothCore/Steps/Addons/Payment.swift` |
 | Đổi một gói nghĩa là gì trong buồng | `BoothKit/Sources/BoothCore/Booth/PhotoPackage.swift`, theo `shared-contracts/data/packages.json` |
 | Đổi số giây đếm ngược | `BoothKit/Sources/BoothCore/Steps/Shoot/Shooting.swift` |
 | Sửa cách nối camera, khung, tệp vào luồng | `CumulusCorner/CumulusCorner/Studio.swift` |
@@ -103,7 +104,7 @@ Không có tệp `booth.json` thì app là bản chạy thử: gõ 6 số nào c
 
 3. Mở lại app. Menu "Máy chủ" ghi "Gọi máy chủ 127.0.0.1". Tệp viết sai chỗ nào thì menu nói chỗ đó, và chưa sửa xong thì không ai vào được.
 4. Mở ca ở bảng nhân viên, mua vé ở trang mua vé, rồi thu tiền ở bảng nhân viên. Mã 6 số trên vé mở buồng được một lần.
-5. Bấm "Chụp lại" ở bước chọn ảnh, hay mua ở bước mua thêm, thì đơn hiện lên bảng nhân viên. Với máy chủ thanh toán giả thì đơn quét mã tự trả tiền sau 8 giây.
+5. Mua ở bước mua thêm thì đơn hiện lên bảng nhân viên. Bấm "Chụp lại" ở bước chọn ảnh thì cũng vậy, nhưng buồng về màn đầu; thu tiền xong nhập lại mã vé cũ là chụp tiếp. Với máy chủ thanh toán giả thì đơn quét mã tự trả tiền sau 8 giây.
 6. Menu "Máy chủ" đếm những việc chưa gửi xong. Dịch vụ in hay dịch vụ nhận ảnh số chưa chạy thì ảnh in và ảnh số nằm chờ ở đó. App cứ vài giây thử lại một lần, có chỗ nhận là gửi đi.
 
 - Bỏ `downloadPage` cũng được. Lúc đó không có mã QR trên ảnh in và ở màn cuối, và không bán ảnh số.

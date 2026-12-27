@@ -18,6 +18,7 @@
     | "setHeartbeats"
     | "addAddonPrint"
     | "addAddonDigital"
+    | "addReshoot"
     | "addUnmatchedPayment"
     | "lockBooth"
     | "setInternet"
@@ -176,6 +177,13 @@
       onclick={() => run("addAddonDigital")}
     >
       Khách mua ảnh số
+    </button>
+    <button
+      type="button"
+      class="roomio-button-white w-full mb-1"
+      onclick={() => run("addReshoot")}
+    >
+      Khách chụp lại 3 tấm
     </button>
     <button
       type="button"

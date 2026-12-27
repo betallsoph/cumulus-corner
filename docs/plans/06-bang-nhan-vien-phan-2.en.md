@@ -58,13 +58,13 @@ The booth app does not exist yet, so part 2 adds a **fake booth** (a command run
 
 ## 5. Add-on orders from booths (detailed proposal)
 
-> Decided by the PO on 27/12: add-ons are paid outside the booth, QR included. This section still describes the old way and changes once the PO picks the flow at the counter (docx section 7.4).
+> Decided by the PO on 27/12: customers choose and see the prices **in the booth**, confirm, and then pay at the **counter**, in cash or by QR code. Extra prints and digital files come only once staff confirm or the money arrives. The booth no longer shows a QR code.
 
-- The booth creates an order: items (N extra prints, digital files and video) and payment way (cash at the counter or code at the booth). The booth number comes from the booth's key, not from the request body. Prices come from the server's price list, not from the booth.
+- The booth creates an order: items (N extra prints, digital files and video, or shooting again). Every order starts out awaiting collection at the counter. The booth number comes from the booth's key, not from the request body. Prices come from the server's price list, not from the booth.
 - **Proposal**: the add-on price list lives in `shared-contracts/data/addons.json` (extra print 15,000 VND each, digital files and video 10,000 VND), and the server reads it from there.
 - Cash: the order is **awaiting collection** and shows a card in the "Needs action" column: "[Booth 1] 1 extra print, collect 15,000 VND", with "Collected" and "Cancel" buttons. "Collected" moves it to **collected** and counts it toward the shift; "Cancel" moves it to **cancelled** and requires a reason.
-- Code: the order is awaiting payment; the fake server treats it as paid after a few seconds (like ticket orders). No staff tap, and it does not count toward the drawer.
-- Once collected or paid: the print part is marked "waiting to print"; the digital part is marked "digital unlocked". The booth can read the state of its own orders.
+- Code: staff press "Show QR code" on the card, and the customer scans it from the counter's screen. The order is then awaiting payment, and the fake server treats it as paid after a few seconds (like ticket orders). After 30 minutes the code expires and the order is awaiting collection again. This does not count toward the drawer.
+- Once collected or paid: the print part is marked "waiting to print"; the digital part is marked "digital unlocked". For an order to shoot again the card reminds staff to send the customers back into their booth with the old ticket code ([plan 18](18-giu-luot-chup.en.md)). The booth can read the state of its own orders.
 - Orders awaiting collection too long: **proposal** after 30 minutes the card changes color as a reminder, with no automatic cancel (the minutes live in settings).
 
 ## 6. API contract (summary, the agent writes the full version)
@@ -131,7 +131,7 @@ Run `api-gateway/scripts/dev-up.sh`, open the staff board, tap "Open shift" and 
 1. Shift person: a typed name as in this version, or later a personal login code for each staff member?
 2. Where do real difference reports go: Zalo of the manager and owner, or the area manager app once it exists?
 3. Should a difference between shifts (previous closing count differs from next opening count) be reported as this version proposes?
-4. Customers paying add-ons by QR code (outside the booth since 27/12): same payment gateway as tickets (8.2)?
+4. Customers paying add-ons by QR code (at the counter since 27/12): same payment gateway as tickets (8.2)?
 
 ## 12. Added on 26/12: hand-sold tickets by transfer, and print cards
 

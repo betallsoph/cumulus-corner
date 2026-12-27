@@ -57,10 +57,12 @@ final class Sender {
 
     /// Keeps a confirmed visit on disk before the first try. The print comes last: from then on
     /// it will be printed, and pressing again after a failure cannot make a second job.
-    func add(_ print: PrintItem, _ visit: FilesItem, in folder: SessionFolder) throws {
+    func add(
+        _ print: PrintItem, _ visit: FilesItem, in folder: SessionFolder, isOver: Bool = false
+    ) throws {
         try folder.keep(visit)
         try folder.keep(print)
-        openVisit = folder
+        if !isOver { openVisit = folder }
         files.append(Errand(folder: folder, item: visit))
         prints.append(Errand(folder: folder, item: print))
     }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { copy } from "../copy.ts";
-  import { addonCardHeadline, addonQr, addonUnpaid } from "../addons.ts";
+  import { addonCardHeadline, addonQr, addonUnpaid, isReshoot } from "../addons.ts";
   import { clockTime, money, paymentReceivedVnd, waitedFor } from "../format.ts";
   import { mainAction, needsActionSort, reasonText } from "../orders.ts";
   import type {
@@ -242,6 +242,9 @@
             <div class="font-medium text-base">{addonCardHeadline(a)}</div>
             {#if addonQr(a)}
               <div class="text-sm mt-1">{copy.addonCardQr}</div>
+            {/if}
+            {#if isReshoot(a)}
+              <div class="text-sm mt-1">{copy.reshootHint(a.boothNumber)}</div>
             {/if}
             <div class="text-sm mt-1 tabular">{clockTime(a.createdAt)}</div>
             <div class="text-sm mt-1 tabular {waitClass}">

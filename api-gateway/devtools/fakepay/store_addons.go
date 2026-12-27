@@ -24,6 +24,7 @@ type addonRecord struct {
 	bankExpiresAt   time.Time
 	sessionID       string
 	isReshoot       bool
+	shots           float64
 }
 
 func (s *Store) addonPriceTable() (map[string]map[string]any, error) {
@@ -57,7 +58,7 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		return nil, errors.New("invalid request")
 	}
 	sessionID, _ := body["sessionId"].(string)
-	isReshoot := false
+	shots := 0.0
 	lineItems := make([]map[string]any, 0, len(rawItems))
 	total := 0
 	for _, row := range rawItems {
@@ -77,8 +78,8 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		if max > 0 && qty > max {
 			return nil, errors.New("invalid quantity")
 		}
-		if _, ok := def["shots"]; ok {
-			isReshoot = true
+		if more, ok := def["shots"].(float64); ok {
+			shots = more
 		}
 		priceF, _ := def["priceVnd"].(float64)
 		price := int(priceF)
@@ -91,6 +92,7 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 	if total < 1 {
 		return nil, errors.New("invalid request")
 	}
+	isReshoot := shots > 0
 	if isReshoot && (len(rawItems) != 1 || sessionID == "") {
 		return nil, errors.New("a reshoot is ordered alone and needs a session")
 	}
@@ -105,6 +107,10 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 			s.mu.Unlock()
 			return nil, err
 		}
+		if isReshoot {
+			session := s.sessionOfLocked(deviceID, sessionID)
+			session.isAway, session.returnedAt = true, time.Time{}
+		}
 	}
 	s.addonSeq++
 	id := fmt.Sprintf("addon-%d", s.addonSeq)
@@ -112,7 +118,7 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		id: id, boothNumber: booth, deviceID: deviceID, items: lineItems,
 		totalVnd: total, paymentMethod: "cash", status: "awaiting_cash",
 		printState: "none", digitalUnlocked: false, createdAt: now,
-		sessionID: sessionID, isReshoot: isReshoot,
+		sessionID: sessionID, isReshoot: isReshoot, shots: shots,
 	}
 	s.addons[id] = rec
 	out := addonToJSON(rec)

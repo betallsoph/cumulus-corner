@@ -25,6 +25,11 @@ export function addonUnpaid(orders: AddonOrder[]): AddonOrder[] {
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 }
 
+/** Its customers wait outside the booth and go back in once it is paid. */
+export function isReshoot(order: AddonOrder): boolean {
+  return order.items.some((i) => i.id.startsWith("reshoot"));
+}
+
 /** The transfer details while the QR code of this order is shown. */
 export function addonQr(order: AddonOrder): Bank | null {
   return order.status === "awaiting_payment" ? (order.bank ?? null) : null;
