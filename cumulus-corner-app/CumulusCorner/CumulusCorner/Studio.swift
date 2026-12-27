@@ -495,11 +495,17 @@ extension Studio {
                 problem = error as? SettingsError ?? .unreadable
             }
         }
+        // `-shots 4` keeps a try-out short. A frame with empty places would only get in the way.
+        let places = layouts.map(\.photoCount).max() ?? 1
+        let shots =
+            options.object(forKey: "shots") == nil
+            ? Shooting.samplePoses : max(options.integer(forKey: "shots"), places)
         let mode: BoothMode =
             problem != nil ? .brokenSettings : settings == nil ? .tryOut : .shop
         let flow = FlowModel(
             booth: settings?.booth ?? BoothIdentity(number: 1), mode: mode, layouts: layouts,
-            features: settings?.features ?? Feature.standard, countdownSeconds: countdown)
+            features: settings?.features ?? Feature.standard, countdownSeconds: countdown,
+            posesWithoutTicket: shots)
         let pictures = BoothPictures()
         let shop = settings.map {
             ShopLink(

@@ -45,6 +45,16 @@ struct ShootingTests {
         #expect(!shoot.canStart)
     }
 
+    /// Whoever tries the app does not want to pose for a whole package. A ticket still decides.
+    @Test func aTryOutCanBeShort() {
+        let strip = Self.layout(id: "strip", photos: 4)
+        let flow = FlowModel(layouts: [strip], countdownSeconds: 0, posesWithoutTicket: 4)
+        #expect(flow.choices.shoot.allowed == 4)
+        flow.jump(to: .shoot)
+        flow.jump(to: .ticket)
+        #expect(flow.choices.shoot.allowed == 4, "the next visit is as short")
+    }
+
     @Test func theChosenFrameSaysHowManyPhotosAreNeeded() {
         let strip = Self.layout(id: "strip", photos: 4)
         let large = Self.layout(id: "large", photos: 1)
