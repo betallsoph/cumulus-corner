@@ -27,8 +27,9 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 ## Giai đoạn 2. Chạy trên máy Mac của PO
 
 - [x] Chạy hết bài kiểm, kể cả bài vẽ hình mà GitHub bỏ qua, sửa cho đúng rồi mới gộp.
-- [ ] PO cho phép camera, đứng trước máy, thấy mình trong cảnh nền, cử động mượt.
-- [ ] Đo với camera thật, chỗ sáng: mức Nhanh và mức Vừa, mỗi mức 2 phút. Mức Kỹ đã loại, vì con Air chỉ được 16 hình một giây. PO nhìn viền tóc, tay, kính rồi chọn một mức.
+- [x] PO cho phép camera, ngồi trước máy, thấy mình trong cảnh nền.
+- [x] Đo với camera thật: mức Nhanh và mức Vừa, mỗi mức 1 phút. Mức Kỹ đã loại, vì con Air chỉ được 16 hình một giây. Giữ mức Vừa.
+- [ ] PO nhìn viền tóc, tay, kính ở cỡ ảnh in.
 
 ## Giai đoạn 3. Chỉ làm khi viền của Vision không đẹp
 
@@ -41,7 +42,8 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 
 - [x] Chạy liền 5 phút trên MacBook Air M4 bằng hình vẽ.
 - [x] Đo cả buồng làm việc cùng lúc bằng `ShaderLab --booth`: soi gương, dựng ảnh, tờ in, GIF, bộ nhớ sau mười lượt khách.
-- [ ] Chạy liền 5 phút bằng camera thật, có người đứng trước máy, theo điều kiện ở mục 5 của kế hoạch.
+- [x] Chạy liền 5 phút bằng camera thật, có người ngồi trước máy, bật da mịn và tay nhân vật: rớt 2,6% số hình.
+- [ ] Đo lại sau khi cho việc tìm mặt chạy riêng.
 
 ## Giai đoạn 5. Kết luận
 

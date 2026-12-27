@@ -106,6 +106,22 @@ Before buying for the whole shop, this same measurement must run on a real machi
 
 Before buying a machine, run this command on that machine.
 
+**Measured with the real camera (evening of 27/12, Air M4, the PO in front of it, room light, on battery):** the built-in camera, pictures of 1552 × 1552.
+
+| | Fast, 1 minute | Balanced, 1 minute | Balanced with smooth skin and the character's arm, 5 minutes |
+|---|---|---|---|
+| Pictures per second | 30 | 30 | 29.4 in the first minute, 28.6 in the last |
+| Pictures dropped | 0 | 0 | 232, about 2.6% |
+| Vision (ms, typical / slowest) | 20.7 / 34.7 | 19.2 / 23.1 | about 31 / 57, with the search for faces |
+| GPU for one picture (ms) | 18.0 / 28.0 | 17.3 / 22.3 | about 17 / 23 |
+| From the camera to the screen (ms) | 117 / 153 | 137 / 155 | 145 to 173 |
+| Memory | 995 MB | 964 MB | about 1 GB |
+
+- The Mac did not get hot in any run.
+- Balanced runs steadier than fast, so the mirror stays on balanced.
+- Smooth skin drops pictures, more of them towards the end. The likely reason is that the mirror waited for the search for faces before drawing. That search now runs beside the mirror; it still has to be measured again.
+- The delay to the screen is above the mark of 100 ms in section 5. First see whether the PO and customers notice it, then decide about a fix.
+
 ## 7. Part B later, and why
 
 Which models make characters and relight photos is not decided, and "does the cheap package get AI relighting" is still open (docx 1.6). Once decided: run it once on the Air, count the seconds, and divide as in docx section 3.10.

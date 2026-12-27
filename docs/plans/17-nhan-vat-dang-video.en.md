@@ -26,6 +26,7 @@ What says **PO decided** came from the PO. The rest is Claude's proposal and can
 - It works without a scene too: around the character stays the shop's own backdrop.
 - The shop puts real pictures into the folder `Characters` on the booth's Mac, one folder per character named like "Gấu - Bear", with `body.png` and `arm.png` and a clear background. No new app is needed.
 - While that folder is empty, the app uses two drawn characters, a bear and a cow.
+- **Behind the customers there must be nothing.** In the try-out on the evening of 27/12, clothes hanging behind were cut out like a person. The app does not remove such loose pieces, because it could remove a raised hand.
 
 ## 4. The pose game
 
@@ -78,6 +79,14 @@ On the PO's MacBook Air M4, on power, with drawn pictures only:
 - With everything on, the pose game and the filming as well: still 30 pictures per second and none dropped. Finding one pose takes about 9 ms, about five times a second.
 - Finding the people and their faces usually takes 22 to 29 ms, now and then 40 ms, while one picture only has 33 ms. No picture was dropped, but nothing is left over either. If real people are heavier than drawn ones, one of these has to be switched off.
 - The app uses about 1.2 GB of memory and does not grow over ten visits in a row.
+
+**With the real camera (evening of 27/12, the PO sitting close):** the numbers of the mirror are in plan 10, section 6. The three try-out photos show:
+
+- The edge of the hair is clean, looked at in a small size.
+- The cow's arm covered nose and mouth. Fixed: a customer's face always lies in front of the character's arm.
+- The shoulder next to the white cow was washed out. Fixed: the light of the scene on a person's edge is limited.
+- Both fixes passed on GitHub and still have to be looked at with the real camera.
+- For somebody who sits close, the figure of the pose game covers half of the face. Customers stand further away, so this waits for people who really stand there.
 
 ## 9. Questions for the PO
 

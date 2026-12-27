@@ -106,6 +106,22 @@ Trước khi mua cho cả tiệm phải chạy đúng bản đo này trên một
 
 Tính mua máy nào thì chạy lệnh này trên máy đó trước.
 
+**Đo bằng camera thật (tối 27/12, Air M4, PO ngồi trước máy, đèn phòng, chạy pin):** camera có sẵn của máy, hình 1552 × 1552.
+
+| | Nhanh, 1 phút | Vừa, 1 phút | Vừa, thêm da mịn và tay nhân vật, 5 phút |
+|---|---|---|---|
+| Hình mỗi giây | 30 | 30 | 29,4 ở phút đầu, 28,6 ở phút cuối |
+| Hình bị rớt | 0 | 0 | 232, khoảng 2,6% |
+| Vision (ms, mức giữa / chậm nhất) | 20,7 / 34,7 | 19,2 / 23,1 | khoảng 31 / 57, có cả tìm mặt |
+| GPU vẽ một hình (ms) | 18,0 / 28,0 | 17,3 / 22,3 | khoảng 17 / 23 |
+| Trễ từ camera ra màn (ms) | 117 / 153 | 137 / 155 | 145 tới 173 |
+| Bộ nhớ | 995 MB | 964 MB | khoảng 1 GB |
+
+- Máy không nóng trong suốt các lượt.
+- Mức Vừa chạy đều hơn mức Nhanh, nên giữ mức Vừa cho gương.
+- Thêm da mịn thì rớt hình, càng về cuối càng nhiều. Nghi là do gương phải chờ tìm mặt xong mới vẽ. Đã sửa cho việc tìm mặt chạy riêng bên cạnh, còn phải đo lại.
+- Trễ ra màn cao hơn mốc 100 ms ở mục 5. Coi PO với khách có thấy ì không rồi mới tính sửa.
+
 ## 7. Phần B để sau, và vì sao
 
 Tạo nhân vật và đánh sáng lại bằng AI chưa chốt dùng mô hình nào, và câu "gói rẻ có đánh sáng lại bằng AI không" còn mở (docx 1.6). Chốt xong mới đo: chạy một lần trên Air, đếm giây, rồi chia theo mục 3.10 của docx.

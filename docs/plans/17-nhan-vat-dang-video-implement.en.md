@@ -48,7 +48,8 @@ All paths below start at `cumulus-corner-app/`.
 
 ## Stage 6. Still to do
 
-- [ ] Look at it with the real camera: hair, skin, finding poses, where the character's arm lies on the shoulder.
+- [x] First look with the real camera (plan 17, section 8).
+- [ ] Look again after the fixes of the arm and the shoulder's edge: also fingers, skin, and finding poses from further away.
 - [ ] Set the strength of smooth skin with real faces.
 - [ ] Two customers next to a character have little room, its arm reaches the face of the nearer one. Look at it with real people before moving anything.
 - [ ] Open the film on a few Android phones and look at the colors; only Apple's player was checked.
