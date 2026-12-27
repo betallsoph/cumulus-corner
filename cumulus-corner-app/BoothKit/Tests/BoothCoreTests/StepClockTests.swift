@@ -186,10 +186,8 @@ struct StepClockTests {
         flow.choices.reshoot.offers = [three]
         flow.openReshoot()
         flow.choices.reshoot.wanted = three
-        flow.choices.reshoot.payment.way = .qr
         flow.goForward()
-        flow.choices.reshoot.payment.wait(
-            for: .init(orderID: "add_1", totalVnd: 20_000, way: .qr, transferNote: nil))
+        flow.choices.reshoot.payment.wait(for: .init(orderID: "add_1", totalVnd: 20_000))
     }
 
     @Test func payingForMorePhotosAndTakingThemCostsNoTime() {
@@ -235,7 +233,6 @@ struct StepClockTests {
         flow.goForward()
         flow.choices.addons.offer = .open(.sample)
         flow.choices.addons.changeExtraPrints(by: 1)
-        flow.choices.addons.payment.way = .counter
         #expect(flow.nextPress == .order)
         wait(60, flow)
         #expect(flow.step == .consent && flow.choices.addons.payment.order == .choosing)
@@ -247,7 +244,6 @@ struct StepClockTests {
         flow.goForward()
         flow.choices.addons.offer = .open(.sample)
         flow.choices.addons.changeExtraPrints(by: 1)
-        flow.choices.addons.payment.way = .counter
         wait(59, flow)
         flow.goForward()
         #expect(flow.choices.addons.payment.order == .asking)

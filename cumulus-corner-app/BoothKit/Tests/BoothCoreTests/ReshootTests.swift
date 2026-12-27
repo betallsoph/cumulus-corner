@@ -13,8 +13,8 @@ struct ReshootTests {
             cuts: [600])
     ]
 
-    private func bill(_ id: String, _ way: Payment.Way = .qr) -> Payment.Bill {
-        Payment.Bill(orderID: id, totalVnd: 20_000, way: way, transferNote: nil)
+    private func bill(_ id: String) -> Payment.Bill {
+        Payment.Bill(orderID: id, totalVnd: 20_000)
     }
 
     private func shoot(_ count: Int, _ flow: FlowModel) {
@@ -48,7 +48,6 @@ struct ReshootTests {
     private func order(_ wanted: Reshoot, as id: String, _ flow: FlowModel) {
         flow.openReshoot()
         flow.choices.reshoot.wanted = wanted
-        flow.choices.reshoot.payment.way = .qr
         #expect(flow.nextPress == .order && flow.canContinue)
         flow.goForward()
         #expect(flow.choices.reshoot.payment.order == .asking && !flow.canContinue)
@@ -110,7 +109,7 @@ struct ReshootTests {
         flow.openReshoot()
         #expect(flow.isBuyingReshoot && !flow.canContinue, "nothing is chosen yet")
         flow.choices.reshoot.wanted = Self.one
-        #expect(!flow.canContinue, "nor how to pay")
+        #expect(flow.canContinue)
         flow.goBack()
         #expect(flow.step == .select && !flow.isBuyingReshoot)
         for number in 1...4 { flow.togglePhoto(number) }
@@ -211,7 +210,6 @@ struct ReshootTests {
         flow.openReshoot()
         #expect(flow.choices.reshoot.offers == AddonPrices.sample.reshoots)
         flow.choices.reshoot.wanted = Self.one
-        flow.choices.reshoot.payment.way = .counter
         #expect(flow.nextPress == .goOn)
         flow.goForward()
         #expect(flow.step == .shoot)

@@ -48,11 +48,12 @@
       "additionalProperties": false
     },
     "AddonPaymentMethod": {
+      "description": "How it is paid at the counter: cash until staff show a QR code.",
       "type": "string",
       "enum": ["cash", "qr"]
     },
     "CreateAddonOrderRequest": {
-      "description": "Booth creates an add-on order; booth number comes from the device key.",
+      "description": "Booth creates an add-on order, paid at the counter; booth number comes from the device key.",
       "type": "object",
       "properties": {
         "items": {
@@ -68,7 +69,6 @@
           },
           "minItems": 1
         },
-        "paymentMethod": { "$ref": "#/$defs/AddonPaymentMethod" },
         "sessionId": {
           "description": "Photo session the order belongs to. Required for a reshoot.",
           "type": "string",
@@ -76,7 +76,7 @@
           "maxLength": 200
         }
       },
-      "required": ["items", "paymentMethod"],
+      "required": ["items"],
       "additionalProperties": false
     }
   }

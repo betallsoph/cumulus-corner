@@ -153,7 +153,7 @@ struct PanelTests {
         let before = mac.panelState
         for command: PanelCommand in [
             .chooseScene("da-lat"), .chooseCharacter("bear"), .togglePhoto(1), .openReshoot,
-            .pay(.qr), .changePrints(1), .allowTv(true), .sendCode("123456"), .type(1),
+            .changeOrder, .changePrints(1), .allowTv(true), .sendCode("123456"), .type(1),
         ] {
             mac.press(command)
             #expect(mac.panelState == before, "\(command)")
@@ -210,13 +210,11 @@ struct PanelTests {
         mac.press(.togglePhoto(1))
         #expect(mac.choices.select.numbers.isEmpty)
         mac.press(.chooseReshoot("reshoot_3"))
-        mac.press(.pay(.counter))
         mac.press(.goForward)
         #expect(mac.choices.reshoot.payment.order == .asking)
-        // The order is on its way: another way to pay comes too late.
-        mac.press(.pay(.qr))
+        // The order is on its way: another choice comes too late.
         mac.press(.chooseReshoot("reshoot_1"))
-        #expect(mac.choices.reshoot.payment.way == .counter && mac.choices.reshoot.wanted?.shots == 3)
+        #expect(mac.choices.reshoot.wanted?.shots == 3)
     }
 
     @Test func extrasCannotChangeOnceTheyAreOrdered() {
@@ -228,7 +226,6 @@ struct PanelTests {
         mac.press(.changePrints(1))
         mac.press(.changePrints(-1))
         mac.press(.wantDigital(true))
-        mac.press(.pay(.qr))
         #expect(mac.choices.addons.totalVnd == 25_000)
         mac.press(.goForward)
         #expect(mac.choices.addons.payment.order == .asking)
@@ -236,8 +233,7 @@ struct PanelTests {
         mac.press(.wantDigital(false))
         mac.press(.buyNothing)
         #expect(mac.choices.addons.totalVnd == 25_000)
-        let bill = Payment.Bill(orderID: "ord_1", totalVnd: 25_000, way: .qr, transferNote: "CC1")
-        mac.choices.addons.payment.wait(for: bill)
+        mac.choices.addons.payment.wait(for: .init(orderID: "ord_1", totalVnd: 25_000))
         mac.press(.changeOrder)
         mac.press(.buyNothing)
         #expect(mac.choices.addons.totalVnd == 0)
@@ -332,7 +328,6 @@ struct PanelTests {
             (.togglePhoto(3), #"{"togglePhoto":{"_0":3}}"#),
             (.openReshoot, #"{"openReshoot":{}}"#),
             (.chooseReshoot("a"), #"{"chooseReshoot":{"_0":"a"}}"#),
-            (.pay(.counter), #"{"pay":{"_0":"counter"}}"#), (.pay(.qr), #"{"pay":{"_0":"qr"}}"#),
             (.changeOrder, #"{"changeOrder":{}}"#),
             (.changePrints(-1), #"{"changePrints":{"_0":-1}}"#),
             (.wantDigital(true), #"{"wantDigital":{"_0":true}}"#),

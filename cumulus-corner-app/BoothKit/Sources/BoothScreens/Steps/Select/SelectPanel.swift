@@ -8,7 +8,7 @@ struct SelectPanel: View {
 
     var body: some View {
         if flow.isBuyingReshoot {
-            ReshootPanel(flow: flow, pictures: pictures)
+            ReshootPanel(flow: flow)
         } else {
             photos
         }

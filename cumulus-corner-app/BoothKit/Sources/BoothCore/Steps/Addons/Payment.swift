@@ -1,29 +1,14 @@
-/// How something on the price list gets paid, and how far that is. The extras have one, and so
-/// have more photos.
+/// How far an order from the price list is. The extras have one, and so have more photos. The booth
+/// only takes orders: customers pay at the counter, in cash or by scanning a code there.
 public struct Payment: Codable, Equatable, Sendable {
-    public enum Way: String, Codable, Sendable {
-        case counter
-        case qr
-    }
-
     /// An order the server knows.
     public struct Bill: Codable, Equatable, Sendable {
         public var orderID: String
         public var totalVnd: Int
-        public var way: Way
-        /// What the bank app must show, when paid by QR.
-        public var transferNote: String?
-        /// The text inside the QR code to pay with, so the code can be drawn again.
-        public var qrText: String?
 
-        public init(
-            orderID: String, totalVnd: Int, way: Way, transferNote: String?, qrText: String? = nil
-        ) {
+        public init(orderID: String, totalVnd: Int) {
             self.orderID = orderID
             self.totalVnd = totalVnd
-            self.way = way
-            self.transferNote = transferNote
-            self.qrText = qrText
         }
     }
 
@@ -34,36 +19,32 @@ public struct Payment: Codable, Equatable, Sendable {
         case paid(Bill)
         /// The server did not take the order.
         case failed
-        /// Staff cancelled it, or nobody paid in time.
+        /// Staff cancelled it.
         case ended
     }
 
-    public var way: Way?
     public private(set) var order = Order.choosing
     /// Every order of this visit. One the customers walked away from can still be paid.
     private var bills: [Bill] = []
 
     public init() {}
 
+    public var isPaid: Bool { if case .paid = order { true } else { false } }
     public var isChoosing: Bool { [.choosing, .failed, .ended].contains(order) }
-
-    mutating func choose(_ way: Way) {
-        if isChoosing { self.way = way }
-    }
 
     /// The customers want nothing after all.
     mutating func startOver() {
-        way = nil
         order = .choosing
     }
 
-    /// Back to choosing. The order stays unpaid at the server, where nobody has to pay it.
+    /// Back to choosing. The order stays at the counter until another one replaces it there, and
+    /// nobody has to pay it.
     public mutating func changeMind() {
         if case .waiting = order { order = .choosing }
     }
 
     mutating func ask() {
-        if isChoosing && way != nil { order = .asking }
+        if isChoosing { order = .asking }
     }
 
     public mutating func fail() {

@@ -36,7 +36,7 @@ cumulus-gateway keys revoke --config <file> <device-id>
 cumulus-gateway --version
 
 fake-payment -listen 127.0.0.1:7001 -settings <file.json>
-fake-booth -gateway http://127.0.0.1:8080 -prints 1 -pay cash   # cần CUMULUS_BOOTH_DEVICE_KEY
+fake-booth -gateway http://127.0.0.1:8080 -prints 1   # cần CUMULUS_BOOTH_DEVICE_KEY
 ```
 
 Khóa thiết bị dạng `ccd_…` (xem [`shared-contracts/api/gateway.md`](../shared-contracts/api/gateway.md)). Loại `booth` chỉ được gọi `/api/payment/booth/`, `/api/print/booth/` và `/api/media/booth/`; gọi staff hoặc POS bị 403.
@@ -53,7 +53,6 @@ Thay booth thật khi phát triển: tạo đơn mua thêm qua gateway với kh�
 | `-digital` | Thêm nâng cấp ảnh số và video |
 | `-reshoot N` | Chụp thêm 1 hoặc 3 tấm; đi một mình trong đơn và cần `-session` |
 | `-session ID` | `sessionId` mà `-redeem` trả về, phiên mà đơn thuộc về |
-| `-pay cash` hoặc `qr` | Tiền mặt tại quầy hoặc quét mã tại booth |
 | `-redeem 123456` | Đổi mã vé 6 số lấy phiên chụp, không đi cùng các cờ mua thêm |
 
 In JSON đơn hoặc phiên chụp ra stdout; lỗi ra stderr.

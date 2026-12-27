@@ -23,6 +23,7 @@
   import { attachShortcuts } from "../shortcuts.ts";
   import { createBoard } from "../state/board.svelte.ts";
   import { createPrintBoard } from "../state/print.svelte.ts";
+  import AddonQrDialog from "../components/AddonQrDialog.svelte";
   import AlertBanner from "../components/AlertBanner.svelte";
   import ChecklistBar from "../components/ChecklistBar.svelte";
   import ChecklistDialog from "../components/ChecklistDialog.svelte";
@@ -90,6 +91,8 @@
   let manualOpen = $state(false);
   /** The hand-sold transfer whose QR code is on screen. */
   let transferId = $state<string | null>(null);
+  /** The add-on order whose QR code is on screen. */
+  let addonQrId = $state<string | null>(null);
   let handover = $state<Handover | null>(null);
   let checklistOpen = $state<ChecklistKind | null>(null);
   let openShiftDlg = $state(false);
@@ -107,6 +110,8 @@
   );
 
   const transferOrder = $derived(board.orders.find((o) => o.id === transferId) ?? null);
+
+  const addonOnScreen = $derived(board.addons.find((o) => o.id === addonQrId) ?? null);
 
   const needsIds = $derived(needsActionSort(board.orders).map((o) => o.id));
   const hasOpenShift = $derived(board.shiftState.shift?.status === "open");
@@ -190,6 +195,7 @@
         pendingPayment = null;
         manualOpen = false;
         transferId = null;
+        addonQrId = null;
         handover = null;
         resetDevice = null;
         checklistOpen = null;
@@ -273,8 +279,9 @@
           pending = { order, action };
         }}
         onAddonAction={(addon, action) => {
-          if (!hasOpenShift) return;
-          pendingAddon = { addon, action };
+          if (action === "confirm" && !hasOpenShift) return;
+          if (action === "showQr") addonQrId = addon.id;
+          else pendingAddon = { addon, action };
         }}
         onPayment={(payment) => {
           pendingPayment = payment;
@@ -423,6 +430,30 @@
           pending = null;
         }}
       />
+    {/key}
+
+    {#key addonQrId}
+      {#if addonOnScreen}
+        <AddonQrDialog
+          addon={addonOnScreen}
+          mock={board.mock}
+          onShow={async () => {
+            const api = apiRef;
+            const id = addonQrId;
+            if (!api || !id) throw new ApiError("network");
+            try {
+              await api.showAddonQr(id);
+            } catch (e) {
+              // Paid or cancelled on another screen: the reload below shows which.
+              if (!(e instanceof ApiError && e.kind === "conflict")) throw e;
+            }
+            await board.refreshAll();
+          }}
+          onClose={() => {
+            addonQrId = null;
+          }}
+        />
+      {/if}
     {/key}
 
     {#key pendingAddon ? `${pendingAddon.addon.id}:${pendingAddon.action}` : "addon-none"}

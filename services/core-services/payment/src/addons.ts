@@ -26,10 +26,8 @@ export interface AddonRow {
   session_id: string | null;
 }
 
-/** Shown on the staff board when a QR add-on runs out of time, so it is in Vietnamese. */
-const EXPIRED_REASON = "Hết giờ chờ chuyển khoản";
-/** Same place, for a reshoot the customer started over, for example to pay in cash instead. */
-const REPLACED_REASON = "Khách đặt lại đơn chụp lại";
+/** Shown on the staff board for a reshoot the customer started over, so it is in Vietnamese. */
+const REPLACED_REASON = "Khách đặt lại đơn khác";
 
 function addonJson(a: AddonRow) {
   return {
@@ -72,7 +70,6 @@ function queueAddon(ctx: Ctx, tx: Tx, id: string): void {
 
 export interface CreateAddon {
   items: { id: string; quantity: number }[];
-  paymentMethod: "cash" | "qr";
   sessionId?: string;
 }
 
@@ -85,19 +82,29 @@ async function lockSession(ctx: Ctx, q: Queryable, deviceId: string, sessionId: 
   if (!rows[0]) throw sessionNotFound();
 }
 
-/** A session pays for one reshoot. Gives back the unpaid order for it that a new one replaces, if any. */
-async function unpaidReshoot(q: Queryable, sessionId: string): Promise<string | null> {
-  const { rows } = await q.query<{ id: string; status: AddonRow["status"] }>(
-    "SELECT id, status FROM addon_orders WHERE session_id = $1 AND is_reshoot AND status <> 'cancelled' FOR UPDATE",
-    [sessionId],
+/**
+ * The customers changed their mind in the booth, so the counter should only see the newest order of
+ * each kind. A session pays for one reshoot.
+ */
+async function dropUnpaid(ctx: Ctx, tx: Tx, sessionId: string, isReshoot: boolean): Promise<void> {
+  const { rows } = await tx.query<{ id: string; status: AddonRow["status"] }>(
+    "SELECT id, status FROM addon_orders WHERE session_id = $1 AND is_reshoot = $2 AND status <> 'cancelled' FOR UPDATE",
+    [sessionId, isReshoot],
   );
-  if (rows[0]?.status === "paid") throw invalidState("this session already has a paid reshoot");
-  return rows[0]?.id ?? null;
+  const unpaid = rows.filter((r) => r.status !== "paid");
+  if (isReshoot && unpaid.length < rows.length) throw invalidState("this session already has a paid reshoot");
+  for (const { id } of unpaid) {
+    await tx.query("UPDATE addon_orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1", [
+      id,
+      REPLACED_REASON,
+    ]);
+    queueAddon(ctx, tx, id);
+  }
 }
 
+/** Booths only take orders. The customers pay at the counter, so the next ones can have the booth. */
 export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon): Promise<AddonOrder> {
   const booth = boothNumber(ctx, deviceId);
-  if (req.paymentMethod === "qr") requireBank(ctx);
   // The same item listed twice counts together, so the limit per order cannot be stepped around.
   const wanted = new Map<string, number>();
   for (const { id, quantity } of req.items) wanted.set(id, (wanted.get(id) ?? 0) + quantity);
@@ -112,43 +119,24 @@ export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon):
   if (isReshoot && items.length > 1) throw invalidRequest("a reshoot is ordered alone");
   if (isReshoot && !req.sessionId) throw invalidRequest("a reshoot needs a session");
   const sessionId = req.sessionId ?? null;
-  const checkSession = async (q: Queryable): Promise<string | null> => {
-    if (!sessionId) return null;
-    await lockSession(ctx, q, deviceId, sessionId);
-    return isReshoot ? unpaidReshoot(q, sessionId) : null;
-  };
-  // Asked here so no code is made for an order that cannot be; asked again inside the write, where it counts.
-  await checkSession(ctx.pool);
   const total = items.reduce((sum, i) => sum + i.amountVnd, 0);
   const now = ctx.clock();
   const id = newId("add");
-  const expiresAt = addMs(now, minutes(ctx.settings.times.addonKeepMinutes));
   const { code: shop, orderCodePrefix } = ctx.settings.shop;
-  // As with ticket orders, the provider is asked before the write starts.
-  const number = await nextNumber(ctx.pool, shop, "addon");
-  // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.
-  const code = `${orderCodePrefix}-M${String(number).padStart(3, "0")}`;
-  const qr = req.paymentMethod === "qr" ? await ctx.qr.make(ctx, code, total, expiresAt) : null;
   const row = await withTx(ctx.pool, async (tx) => {
-    const replaced = await checkSession(tx);
-    if (replaced) {
-      await tx.query("UPDATE addon_orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1", [
-        replaced,
-        REPLACED_REASON,
-      ]);
-      queueAddon(ctx, tx, replaced);
+    if (sessionId) {
+      await lockSession(ctx, tx, deviceId, sessionId);
+      await dropUnpaid(ctx, tx, sessionId, isReshoot);
     }
+    const number = await nextNumber(tx, shop, "addon");
+    // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.
+    const code = `${orderCodePrefix}-M${String(number).padStart(3, "0")}`;
     const { rows } = await tx.query<AddonRow>(
       `INSERT INTO addon_orders (id, shop_code, number, code, booth_number, device_id, items, total_vnd, payment_method,
-         status, created_at, expires_at, bank_qr_payload, bank_transfer_note, session_id, is_reshoot)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
-      [
-        id, shop, number, code, booth, deviceId, JSON.stringify(items), total, req.paymentMethod,
-        qr ? "awaiting_payment" : "awaiting_cash", now, expiresAt, qr?.payload ?? null, qr?.note ?? null,
-        sessionId, isReshoot,
-      ],
+         status, created_at, expires_at, session_id, is_reshoot)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'cash', 'awaiting_cash', $9, $9, $10, $11) RETURNING *`,
+      [id, shop, number, code, booth, deviceId, JSON.stringify(items), total, now, sessionId, isReshoot],
     );
-    if (qr) await keepRequest(ctx, tx, { addonId: id }, qr);
     queueAddon(ctx, tx, id);
     return rows[0]!;
   });
@@ -177,32 +165,70 @@ export async function listAddons(ctx: Ctx, day: string): Promise<AddonOrder[]> {
   return rows.map(addonJson);
 }
 
+/** Nobody paid and staff did not cancel it. With or without a QR code on the counter's screen. */
+export function isUnpaid(addon: AddonRow): boolean {
+  return addon.status === "awaiting_cash" || addon.status === "awaiting_payment";
+}
+
 /** Paid: prints join the print queue and digital files unlock. */
-export async function markAddonPaid(ctx: Ctx, tx: Tx, addon: AddonRow): Promise<void> {
+export async function markAddonPaid(ctx: Ctx, tx: Tx, addon: AddonRow, method: "cash" | "qr"): Promise<void> {
   const has = (itemId: string) => addon.items.some((i) => i.id === itemId);
   await tx.query(
-    "UPDATE addon_orders SET status = 'paid', paid_at = $2, print_state = $3, digital_unlocked = $4 WHERE id = $1",
-    [addon.id, ctx.clock(), has("extra_print") ? "waiting_to_print" : "none", has("digital_upgrade")],
+    `UPDATE addon_orders SET status = 'paid', payment_method = $5, paid_at = $2, print_state = $3, digital_unlocked = $4
+      WHERE id = $1`,
+    [addon.id, ctx.clock(), has("extra_print") ? "waiting_to_print" : "none", has("digital_upgrade"), method],
   );
   queueAddon(ctx, tx, addon.id);
 }
 
-async function lockAddon(ctx: Ctx, tx: Tx, id: string): Promise<AddonRow> {
+async function lockUnpaid(ctx: Ctx, tx: Tx, id: string): Promise<AddonRow> {
   const { rows } = await tx.query<AddonRow>("SELECT * FROM addon_orders WHERE shop_code = $1 AND id = $2 FOR UPDATE", [
     ctx.settings.shop.code,
     id,
   ]);
   if (!rows[0]) throw orderNotFound();
-  if (rows[0].status !== "awaiting_cash") throw invalidState("not awaiting cash");
+  if (!isUnpaid(rows[0])) throw invalidState("already paid or cancelled");
   return rows[0];
+}
+
+/**
+ * The customer would rather transfer. Staff turn their screen; the money is seen by the bank, not by
+ * them. Asking again gives the same code as long as it works.
+ */
+export async function showAddonQr(ctx: Ctx, id: string): Promise<AddonOrder> {
+  const hasCode = (a: AddonRow) => a.status === "awaiting_payment" && a.expires_at > ctx.clock();
+  const { rows } = await ctx.pool.query<AddonRow>("SELECT * FROM addon_orders WHERE shop_code = $1 AND id = $2", [
+    ctx.settings.shop.code,
+    id,
+  ]);
+  const addon = rows[0];
+  if (!addon) throw orderNotFound();
+  if (!isUnpaid(addon)) throw invalidState("already paid or cancelled");
+  if (hasCode(addon)) return addonJson(addon);
+  requireBank(ctx);
+  const expiresAt = addMs(ctx.clock(), minutes(ctx.settings.times.addonKeepMinutes));
+  // As with ticket orders, the provider is asked before the write starts.
+  const qr = await ctx.qr.make(ctx, addon.code, addon.total_vnd, expiresAt);
+  await withTx(ctx.pool, async (tx) => {
+    // Two screens may ask at once: the first code stays.
+    if (hasCode(await lockUnpaid(ctx, tx, id))) return;
+    await tx.query(
+      `UPDATE addon_orders SET status = 'awaiting_payment', payment_method = 'qr', expires_at = $2,
+         bank_qr_payload = $3, bank_transfer_note = $4 WHERE id = $1`,
+      [id, expiresAt, qr.payload, qr.note],
+    );
+    await keepRequest(ctx, tx, { addonId: id }, qr);
+    queueAddon(ctx, tx, id);
+  });
+  return addonJson(await readAddon(ctx.pool, id));
 }
 
 export async function confirmAddonCash(ctx: Ctx, id: string): Promise<AddonOrder> {
   await withTx(ctx.pool, async (tx) => {
     const shift = await lockOpenShift(ctx, tx);
     if (!shift) throw noOpenShift();
-    const addon = await lockAddon(ctx, tx, id);
-    await markAddonPaid(ctx, tx, addon);
+    const addon = await lockUnpaid(ctx, tx, id);
+    await markAddonPaid(ctx, tx, addon, "cash");
     await addCashEntry(ctx, tx, shift.id, addon.total_vnd, "addon", id);
     queueShiftState(ctx, tx);
   });
@@ -211,22 +237,22 @@ export async function confirmAddonCash(ctx: Ctx, id: string): Promise<AddonOrder
 
 export async function cancelAddon(ctx: Ctx, id: string, reason: string): Promise<AddonOrder> {
   await withTx(ctx.pool, async (tx) => {
-    await lockAddon(ctx, tx, id);
+    await lockUnpaid(ctx, tx, id);
     await tx.query("UPDATE addon_orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1", [id, reason]);
     queueAddon(ctx, tx, id);
   });
   return addonJson(await readAddon(ctx.pool, id));
 }
 
-/** QR add-ons nobody paid for in time. Cash ones stay on the board until staff decide. */
-export async function expireAddons(ctx: Ctx): Promise<number> {
+/** The code is too old to scan. The order stays on the board, where staff show a new one, take cash or cancel. */
+export async function expireAddonQrs(ctx: Ctx): Promise<number> {
   return withTx(ctx.pool, async (tx) => {
     const { rows } = await tx.query<{ id: string }>(
-      `UPDATE addon_orders SET status = 'cancelled', cancel_reason = $3
+      `UPDATE addon_orders SET status = 'awaiting_cash', payment_method = 'cash'
         WHERE id IN (SELECT id FROM addon_orders
                       WHERE shop_code = $1 AND status = 'awaiting_payment' AND expires_at <= $2 FOR UPDATE SKIP LOCKED)
         RETURNING id`,
-      [ctx.settings.shop.code, ctx.clock(), EXPIRED_REASON],
+      [ctx.settings.shop.code, ctx.clock()],
     );
     for (const { id } of rows) queueAddon(ctx, tx, id);
     return rows.length;

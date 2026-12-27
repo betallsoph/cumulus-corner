@@ -64,28 +64,31 @@ func TestReshoot(t *testing.T) {
 	pin := manual["handover"].(map[string]any)["pin"].(string)
 	_, session := env.postJSON("/booth/tickets/redeem", "dev-booth-1", `{"code":"`+pin+`"}`)
 	sessionID := session["sessionId"].(string)
-	order := func(item, sessionID, method string) (int, map[string]any) {
+	order := func(item, sessionID string) (int, map[string]any) {
 		return env.postJSON("/booth/addons", "dev-booth-1",
-			`{"items":[{"id":"`+item+`","quantity":1}],"paymentMethod":"`+method+`","sessionId":"`+sessionID+`"}`)
+			`{"items":[{"id":"`+item+`","quantity":1}],"sessionId":"`+sessionID+`"}`)
 	}
 
-	if st, _ := order("reshoot_1", "session-99", "qr"); st != http.StatusNotFound {
+	if st, _ := order("reshoot_1", "session-99"); st != http.StatusNotFound {
 		t.Fatalf("unknown session: status %d", st)
 	}
-	if st, _ := order("reshoot_1", "", "qr"); st != http.StatusBadRequest {
+	if st, _ := order("reshoot_1", ""); st != http.StatusBadRequest {
 		t.Fatalf("no session: status %d", st)
 	}
-	_, first := order("reshoot_1", sessionID, "cash")
+	_, first := order("reshoot_1", sessionID)
 	if first["totalVnd"] != 15000.0 {
 		t.Fatalf("one shot: %v", first)
 	}
-	st, second := order("reshoot_3", sessionID, "qr")
-	if st != http.StatusCreated || second["totalVnd"] != 20000.0 || second["bank"] == nil {
-		t.Fatalf("three shots by QR: status %d, order %v", st, second)
+	st, second := order("reshoot_3", sessionID)
+	if st != http.StatusCreated || second["totalVnd"] != 20000.0 || second["status"] != "awaiting_cash" {
+		t.Fatalf("three shots: status %d, order %v", st, second)
 	}
 	validateDoc(t, addonSch, second)
 	if got := env.getJSON("/booth/addons/"+first["id"].(string), "dev-booth-1"); got["status"] != "cancelled" {
 		t.Fatalf("the unpaid order was not replaced: %v", got["status"])
+	}
+	if st, shown := env.postJSON("/staff/addons/"+second["id"].(string)+"/show-qr", "dev-staff", ""); st != http.StatusOK {
+		t.Fatalf("show qr: status %d, order %v", st, shown)
 	}
 	clk.Advance(time.Minute)
 	env.store.runDueAutoPays()
@@ -94,7 +97,7 @@ func TestReshoot(t *testing.T) {
 	if paid["status"] != "paid" || paid["printState"] != "none" {
 		t.Fatalf("paid reshoot: %v", paid)
 	}
-	if st, _ := order("reshoot_1", sessionID, "cash"); st != http.StatusConflict {
+	if st, _ := order("reshoot_1", sessionID); st != http.StatusConflict {
 		t.Fatalf("second reshoot: status %d", st)
 	}
 }

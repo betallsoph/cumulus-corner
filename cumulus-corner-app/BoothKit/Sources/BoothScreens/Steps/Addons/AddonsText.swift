@@ -34,17 +34,12 @@ enum AddonsText {
     }
     static func failed(_ language: Language) -> String {
         language.pick(
-            "Chưa đặt được. Bạn bấm Đặt mua lần nữa, hoặc mua ở quầy.",
-            "The order did not go through. Press Order again, or buy at the counter.")
+            "Chưa đặt được. Bạn bấm Xác nhận lần nữa, hoặc mua ở quầy.",
+            "The order did not go through. Press Confirm again, or buy at the counter.")
     }
     static func payLater(_ language: Language) -> String {
         language.pick(
-            "Bạn trả tiền ở quầy khi ra khỏi buồng. Tiệm nhận tiền rồi mới in thêm.",
-            "Pay at the counter when you leave the booth. We print once it is paid.")
-    }
-    static func payNow(_ language: Language) -> String {
-        language.pick(
-            "Quét mã bằng ứng dụng ngân hàng. Không cần đợi ở đây, tiền về là tiệm in.",
-            "Scan with your bank app. No need to wait here, we print once it is paid.")
+            "Bạn trả tiền ở quầy khi ra khỏi buồng, tiền mặt hay quét mã đều được. Quầy nhận tiền rồi mới làm phần mua thêm.",
+            "Pay at the counter when you leave the booth, in cash or by scanning a code. We start on your extras once they are paid.")
     }
 }

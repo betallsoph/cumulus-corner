@@ -30,7 +30,7 @@ struct ShopLinkTests {
         let pictures = BoothPictures()
         let visits = root.appending(path: "visits")
         let link = ShopLink(
-            flow: flow, pictures: pictures, settings: settings, servers: Servers(shop), root: visits)
+            flow: flow, settings: settings, servers: Servers(shop), root: visits)
         let keeper = VisitKeeper(
             flow: flow, root: visits, storeFolder: root.appending(path: "running"))
         return Studio(
@@ -122,25 +122,36 @@ struct ShopLinkTests {
         #expect(flow.choices.addons.prices?.digitalVnd == 10_000)
         flow.choices.addons.wantsDigital = true
         flow.choices.addons.changeExtraPrints(by: 2)
-        flow.choices.addons.payment.way = .qr
         flow.goForward()
         await link.placeOrder(in: studio.folder)
         #expect(
             shop.wishes == [
-                ExtrasWish(extraPrints: 2, hasDigital: true, payWay: .qr, sessionID: "ses_9")
+                ExtrasWish(extraPrints: 2, hasDigital: true, sessionID: "ses_9")
             ])
         guard case .waiting(let bill) = flow.choices.addons.payment.order else {
             Issue.record("the bill is not shown: \(flow.choices.addons.payment.order)")
             return
         }
-        #expect(bill.totalVnd == 40_000 && bill.transferNote == "DL1-M001")
-        #expect(try await codes(in: studio.pictures.payCodes["add_1"]) == ["000201"])
+        #expect(bill.totalVnd == 40_000)
 
-        shop.orders["add_1"] = .paid
+        // Rather one print only: the counter sees one order, and prints nothing before it is paid.
+        flow.choices.addons.payment.changeMind()
+        flow.choices.addons.changeExtraPrints(by: -1)
+        flow.goForward()
+        await link.placeOrder(in: studio.folder)
+        #expect(shop.orders == ["add_1": .cancelled, "add_2": .awaitingCash])
+        shop.orders["add_2"] = .awaitingPayment
         #expect(await link.sender.followOrders())
-        #expect(flow.choices.addons.payment.order == .paid(bill))
         #expect(await link.sender.sendPrints())
-        #expect(shop.printed.count == 2 && shop.printed[1].copies == 2)
+        #expect(shop.printed.count == 1)
+
+        shop.orders["add_2"] = .paid
+        #expect(await link.sender.followOrders())
+        #expect(
+            flow.choices.addons.payment.order
+                == .paid(Payment.Bill(orderID: "add_2", totalVnd: 25_000)))
+        #expect(await link.sender.sendPrints())
+        #expect(shop.printed.count == 2 && shop.printed[1].copies == 1)
         #expect(shop.printed[1].kind == .extra && shop.printed[1].id != job.id)
 
         flow.goForward()
@@ -154,7 +165,7 @@ struct ShopLinkTests {
 
         flow.goForward()
         studio.clear()
-        #expect(studio.pictures.payCodes.isEmpty && studio.pictures.downloadCode == nil)
+        #expect(studio.pictures.photos.isEmpty && studio.pictures.downloadCode == nil)
     }
 
     @Test func aLargeSheetStandsUpForThePrinter() async throws {
@@ -221,7 +232,6 @@ struct ShopLinkTests {
         // This package has the digital photos already.
         #expect(flow.choices.addons.prices?.digitalVnd == nil)
         flow.choices.addons.changeExtraPrints(by: 1)
-        flow.choices.addons.payment.way = .counter
         flow.goForward()
         shop.isDown = true
         await studio.shop?.placeOrder(in: studio.folder)
@@ -229,7 +239,7 @@ struct ShopLinkTests {
         shop.isDown = false
         flow.goForward()
         await studio.shop?.placeOrder(in: studio.folder)
-        #expect(!flow.choices.addons.payment.isChoosing && studio.pictures.payCodes.isEmpty)
+        #expect(!flow.choices.addons.payment.isChoosing)
     }
 
     // MARK: More photos
@@ -245,10 +255,9 @@ struct ShopLinkTests {
         #expect(flow.step == .select)
     }
 
-    func order(_ reshoot: Reshoot, _ way: Payment.Way, _ studio: Studio) async {
+    func order(_ reshoot: Reshoot, _ studio: Studio) async {
         studio.flow.openReshoot()
         studio.flow.choices.reshoot.wanted = reshoot
-        studio.flow.choices.reshoot.payment.way = way
         studio.flow.goForward()
         await studio.shop?.placeReshoot(in: studio.folder)
     }
@@ -268,25 +277,22 @@ struct ShopLinkTests {
         let offers = flow.choices.reshoot.offers
         #expect(flow.canBuyReshoot && offers == shop.catalog.reshoots)
 
-        // One photo by QR code, then rather three in cash: the server drops the first order.
-        await order(offers[0], .qr, studio)
+        // One photo, then rather three: the server drops the first order.
+        await order(offers[0], studio)
         let folder = try #require(studio.folder)
         #expect(folder.waiting(OrderItem.self).map(\.shots) == [1])
-        #expect(try await codes(in: studio.pictures.payCodes["add_1"]) == ["000201"])
         flow.choices.reshoot.payment.changeMind()
-        await order(offers[1], .counter, studio)
+        await order(offers[1], studio)
         #expect(
             shop.wishes == [
-                ExtrasWish(reshoot: offers[0], payWay: .qr, sessionID: "ses_9"),
-                ExtrasWish(reshoot: offers[1], payWay: .counter, sessionID: "ses_9"),
+                ExtrasWish(reshoot: offers[0], sessionID: "ses_9"),
+                ExtrasWish(reshoot: offers[1], sessionID: "ses_9"),
             ])
         #expect(shop.orders["add_1"] == .cancelled)
         #expect(await link.sender.followOrders())
         #expect(
             flow.choices.reshoot.payment.order
-                == .waiting(
-                    Payment.Bill(
-                        orderID: "add_2", totalVnd: 21_000, way: .counter, transferNote: nil)))
+                == .waiting(Payment.Bill(orderID: "add_2", totalVnd: 21_000)))
         #expect(flow.step == .select, "nobody shoots before the money is there")
 
         // They go back to their photos, and only then the counter takes the money.
@@ -321,7 +327,7 @@ struct ShopLinkTests {
         let link = try #require(studio.shop)
         try await chooseAfterAllPhotos(studio, code: "123456")
         await link.readPrices()
-        await order(shop.catalog.reshoots[0], .counter, studio)
+        await order(shop.catalog.reshoots[0], studio)
         let folder = try #require(studio.folder)
         flow.jump(to: .ticket)
         studio.clear()

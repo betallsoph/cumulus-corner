@@ -16,8 +16,8 @@
     | "setDeviceOnline"
     | "setDeviceScreen"
     | "setHeartbeats"
-    | "addAddonCash"
-    | "addAddonQr"
+    | "addAddonPrint"
+    | "addAddonDigital"
     | "addUnmatchedPayment"
     | "lockBooth"
     | "setInternet"
@@ -166,16 +166,16 @@
     <button
       type="button"
       class="roomio-button-white w-full mb-1"
-      onclick={() => run("addAddonCash")}
+      onclick={() => run("addAddonPrint")}
     >
-      Thêm đơn mua thêm tiền mặt
+      Khách mua in thêm
     </button>
     <button
       type="button"
       class="roomio-button-white w-full mb-1"
-      onclick={() => run("addAddonQr")}
+      onclick={() => run("addAddonDigital")}
     >
-      Thêm đơn mua thêm quét mã
+      Khách mua ảnh số
     </button>
     <button
       type="button"

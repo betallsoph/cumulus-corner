@@ -276,14 +276,14 @@ test("staff sell a ticket by transfer, without a shift", async () => {
 test("add-on order from the booth", async () => {
   const board = await listen(STAFF, "/staff/events");
   const items = [{ id: "extra_print", quantity: 1 }];
-  const created = await booth("POST", "/addons", { items, paymentMethod: "cash" });
+  const created = await booth("POST", "/addons", { items });
   assert.equal(created.status, 201);
   assertShape("staff.AddonOrder", created.body);
   assert.deepEqual([created.body.boothNumber, created.body.totalVnd, created.body.status], [1, 15_000, "awaiting_cash"]);
   assertShape("staff.AddonOrder", await board.wait("addon", (a) => a.id === created.body.id));
   assertShape("staff.AddonOrder", (await booth("GET", `/addons/${created.body.id}`)).body);
   await expectError(booth("GET", "/addons/nope"), 404, "order_not_found");
-  await expectError(booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 99 }], paymentMethod: "cash" }), 400, "invalid_request");
+  await expectError(booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 99 }] }), 400, "invalid_request");
 
   await expectError(staff("POST", `/addons/${created.body.id}/confirm-cash`), 409, "no_open_shift");
   await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 598_000 });
@@ -291,9 +291,24 @@ test("add-on order from the booth", async () => {
   assertShape("staff.AddonOrder", paid.body);
   assert.deepEqual([paid.body.status, paid.body.printState], ["paid", "waiting_to_print"]);
   await expectError(staff("POST", `/addons/${created.body.id}/cancel`, { reason: "x" }), 409, "invalid_state");
+  await expectError(staff("POST", `/addons/${created.body.id}/show-qr`), 409, "invalid_state");
   assertShape("staff.AddonOrderList", (await staff("GET", "/addons")).body);
   await staff("POST", "/shift/close", { countedAmountVnd: 613_000, note: null });
   await board.stop();
+});
+
+test("staff show a QR code for an add-on order", async () => {
+  const items = [{ id: "extra_print", quantity: 2 }];
+  const { id } = (await booth("POST", "/addons", { items })).body;
+  const shown = await staff("POST", `/addons/${id}/show-qr`);
+  assertShape("staff.AddonOrder", shown.body);
+  assert.deepEqual([shown.status, shown.body.status, shown.body.paymentMethod], [200, "awaiting_payment", "qr"]);
+  assert.ok(shown.body.bank.qrPayload);
+  assert.deepEqual((await staff("POST", `/addons/${id}/show-qr`)).body.bank, shown.body.bank);
+  const cancelled = await staff("POST", `/addons/${id}/cancel`, { reason: "khách đổi ý" });
+  assertShape("staff.AddonOrder", cancelled.body);
+  assert.deepEqual([cancelled.body.status, cancelled.body.bank], ["cancelled", null]);
+  await expectError(staff("POST", "/addons/nope/show-qr"), 404, "order_not_found");
 });
 
 test("the booth starts a session and sells a few more shots", async () => {
@@ -301,26 +316,32 @@ test("the booth starts a session and sells a few more shots", async () => {
   const order = (await staff("POST", "/tickets", { packageId: "nhom-ban", people: 4, note: null })).body;
   const { sessionId } = (await booth("POST", "/tickets/redeem", { code: order.handover.pin })).body;
   const items = [{ id: "reshoot_3", quantity: 1 }];
-  const ask = (over: object = {}) => booth("POST", "/addons", { items, paymentMethod: "cash", sessionId, ...over });
-  await expectError(booth("POST", "/addons", { items, paymentMethod: "cash" }), 400, "invalid_request");
+  const ask = (over: object = {}) => booth("POST", "/addons", { items, sessionId, ...over });
+  await expectError(booth("POST", "/addons", { items }), 400, "invalid_request");
   await expectError(ask({ items: [{ id: "reshoot_3", quantity: 2 }] }), 400, "invalid_request");
   await expectError(ask({ items: [...items, { id: "reshoot_1", quantity: 1 }] }), 400, "invalid_request");
   await expectError(ask({ items: [...items, { id: "extra_print", quantity: 1 }] }), 400, "invalid_request");
   await expectError(ask({ sessionId: "nope" }), 404, "session_not_found");
 
-  const byQr = await ask({ items: [{ id: "reshoot_1", quantity: 1 }], paymentMethod: "qr" });
-  assertShape("staff.AddonOrder", byQr.body);
-  assert.deepEqual([byQr.status, byQr.body.totalVnd, byQr.body.status], [201, 15_000, "awaiting_payment"]);
-  const byCash = await ask();
-  assertShape("staff.AddonOrder", byCash.body);
-  assert.deepEqual([byCash.body.status, byCash.body.totalVnd, byCash.body.sessionId], ["awaiting_cash", 20_000, sessionId]);
-  assert.equal((await booth("GET", `/addons/${byQr.body.id}`)).body.status, "cancelled");
+  const first = await ask({ items: [{ id: "reshoot_1", quantity: 1 }] });
+  assertShape("staff.AddonOrder", first.body);
+  assert.deepEqual([first.status, first.body.totalVnd, first.body.status], [201, 15_000, "awaiting_cash"]);
+  const second = await ask();
+  assertShape("staff.AddonOrder", second.body);
+  assert.deepEqual([second.body.status, second.body.totalVnd, second.body.sessionId], ["awaiting_cash", 20_000, sessionId]);
+  assert.equal((await booth("GET", `/addons/${first.body.id}`)).body.status, "cancelled");
 
-  const paid = await staff("POST", `/addons/${byCash.body.id}/confirm-cash`);
+  const paid = await staff("POST", `/addons/${second.body.id}/confirm-cash`);
   assert.deepEqual([paid.body.status, paid.body.printState, paid.body.digitalUnlocked], ["paid", "none", false]);
   await expectError(ask(), 409, "invalid_state");
+
+  // Changing their mind about extras leaves one order for the counter, next to what is paid.
   const print = await ask({ items: [{ id: "extra_print", quantity: 1 }] });
   assert.deepEqual([print.status, print.body.sessionId], [201, sessionId]);
+  const more = await ask({ items: [{ id: "extra_print", quantity: 2 }] });
+  assert.deepEqual([more.status, more.body.totalVnd], [201, 30_000]);
+  const statusOf = async (id: string) => (await booth("GET", `/addons/${id}`)).body.status;
+  assert.deepEqual([await statusOf(print.body.id), await statusOf(second.body.id)], ["cancelled", "paid"]);
   await staff("POST", "/shift/close", { countedAmountVnd: 732_000, note: null });
 });
 

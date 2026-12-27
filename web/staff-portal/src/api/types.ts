@@ -282,6 +282,8 @@ export interface AddonOrder {
   createdAt: string;
   paidAt: string | null;
   code?: string;
+  /** Only while the QR code is shown. */
+  bank?: Bank | null;
   sessionId?: string | null;
 }
 
@@ -476,6 +478,7 @@ export interface StaffApi {
   listAlerts(day?: string): Promise<StaffAlert[]>;
   listAddons(day?: string): Promise<AddonOrder[]>;
   confirmAddonCash(id: string): Promise<AddonOrder>;
+  showAddonQr(id: string): Promise<AddonOrder>;
   cancelAddon(id: string, body: CancelAddonRequest): Promise<AddonOrder>;
   listUnmatchedPayments(day?: string): Promise<UnmatchedPayment[]>;
   resolvePayment(id: string, body: ResolvePaymentRequest): Promise<UnmatchedPayment>;

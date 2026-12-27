@@ -58,7 +58,6 @@ struct CumulusCornerUITests {
         // One more photo. While trying the app nobody has to pay for it.
         app.buttons["reshoot"].click()
         app.buttons["reshoot-1"].click()
-        app.buttons["pay-qr"].click()
         keepPictures("reshoot")
         next.click()
         #expect(wait { app.buttons["photo-\(count + 1)"].exists })

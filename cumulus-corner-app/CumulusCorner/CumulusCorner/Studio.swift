@@ -97,7 +97,6 @@ final class Studio {
         visitCode = nil
         pictures.photos = []
         pictures.sheet = nil
-        pictures.payCodes = [:]
         pictures.downloadCode = nil
         stage?.clear()
         shop?.sender.closeVisit()
@@ -511,8 +510,7 @@ extension Studio {
             posesWithoutTicket: shots)
         let pictures = BoothPictures()
         let shop = settings.map {
-            ShopLink(
-                flow: flow, pictures: pictures, settings: $0, servers: Servers(GatewayClient($0)))
+            ShopLink(flow: flow, settings: $0, servers: Servers(GatewayClient($0)))
         }
         if let shop { Task { await shop.sender.run() } }
         if options.bool(forKey: "forgetVisit") { VisitStore.remove() }

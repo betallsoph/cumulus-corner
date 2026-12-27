@@ -5,7 +5,7 @@ import {
   copy,
   openBoard,
   openShiftForTest,
-  panelAddAddonCash,
+  panelAddAddonPrint,
   panelAddCashOrder,
   panelAddPaidOrder,
   typeMoney,
@@ -22,7 +22,7 @@ test.describe("Staff board part 2", () => {
     await confirmDialog(page);
     await page.getByRole("button", { name: copy.action.handedOver }).click();
 
-    await panelAddAddonCash(page);
+    await panelAddAddonPrint(page);
     const addonCard = page.locator("[data-testid^=needs-addon-]").first();
     await expect(addonCard).toBeVisible();
     await addonCard.getByRole("button", { name: copy.actionAddonConfirm }).click();
@@ -89,19 +89,78 @@ test.describe("Staff board part 2", () => {
     const section = page.getByTestId("addon-orders-section");
     await expect(section.getByRole("columnheader", { name: copy.tableItems })).toBeVisible();
 
-    await panelAddAddonCash(page);
+    await panelAddAddonPrint(page);
     await page
       .getByTestId("mock-panel")
-      .getByRole("button", { name: "Thêm đơn mua thêm quét mã" })
+      .getByRole("button", { name: "Khách mua ảnh số" })
       .click();
-    const cashRow = section.getByTestId("addon-row-addon-1");
-    const qrRow = section.getByTestId("addon-row-addon-2");
-    await expect(cashRow.getByTestId("addon-row-items")).toHaveText("In thêm 1 tấm");
-    await expect(qrRow.getByTestId("addon-row-items")).toHaveText("Nâng cấp ảnh số và video");
+    const printRow = section.getByTestId("addon-row-addon-1");
+    const digitalRow = section.getByTestId("addon-row-addon-2");
+    await expect(printRow.getByTestId("addon-row-items")).toHaveText("In thêm 1 tấm");
+    await expect(digitalRow.getByTestId("addon-row-items")).toHaveText("Nâng cấp ảnh số và video");
     // Same wording as the add-on card in the needs-action column.
     await expect(page.getByTestId("needs-addon-addon-1")).toContainText(
       "[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ",
     );
+  });
+
+  test("an add-on order is paid by QR at the counter, without a shift", async ({ page }) => {
+    await openBoard(page, "quiet", { panel: true });
+    await panelAddAddonPrint(page);
+    const card = page.getByTestId("needs-addon-addon-1");
+    const row = page.getByTestId("addon-row-addon-1");
+    await expect(row).toContainText(copy.addonStatus.awaiting_cash);
+    await expect(card).toContainText(copy.noOpenShiftCash);
+    await expect(card.getByRole("button", { name: copy.actionAddonConfirm })).toHaveCount(0);
+
+    await card.getByRole("button", { name: copy.actionAddonQr }).click();
+    const dialog = page.getByTestId("addon-qr-dialog");
+    await expect(dialog).toContainText(copy.addonQrTitle(1));
+    await expect(dialog.getByTestId("transfer-amount")).toHaveText("15.000đ");
+    await expect(dialog.getByTestId("transfer-note")).toHaveText("DL-M001");
+    const win = (await dialog.boundingBox())!;
+    expect(win.y).toBeGreaterThanOrEqual(0);
+    expect(win.y + win.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+
+    // Closing the QR code keeps the order, and the same code comes back.
+    await dialog.getByRole("button", { name: copy.dialogClose }).click();
+    await expect(card).toContainText(copy.addonCardQr);
+    await card.getByRole("button", { name: copy.actionAddonQr }).click();
+    await expect(dialog.getByTestId("transfer-note")).toHaveText("DL-M001");
+
+    await advance(page, 8_500);
+    await expect(dialog.getByTestId("addon-qr-result")).toHaveText(copy.addonQrPaid);
+    await expect(card).toHaveCount(0);
+    await expect(row).toContainText(copy.addonStatus.paid);
+  });
+
+  test("an add-on QR code gets too old, and the order waits for another one", async ({ page }) => {
+    await openBoard(page, "quiet", { panel: true });
+    await panelAddAddonPrint(page);
+    const card = page.getByTestId("needs-addon-addon-1");
+    await card.getByRole("button", { name: copy.actionAddonQr }).click();
+    const dialog = page.getByTestId("addon-qr-dialog");
+    await expect(dialog.getByTestId("transfer-note")).toBeVisible();
+    // The bank stays silent for as long as the code works.
+    const switchBank = () =>
+      page.evaluate(() =>
+        (window as unknown as { __staffMock: { setBankOnline(): void } }).__staffMock.setBankOnline(),
+      );
+    await switchBank();
+    await advance(page, 30 * 60_000 + 500);
+    await expect(dialog.getByTestId("addon-qr-result")).toHaveText(copy.addonQrExpired);
+    await dialog.getByRole("button", { name: copy.actionAddonQr }).click();
+    await expect(dialog).toContainText(copy.addonNoQr);
+    await switchBank();
+    await dialog.getByRole("button", { name: copy.actionAddonQr }).click();
+    await expect(dialog.getByTestId("transfer-note")).toHaveText("DL-M001");
+
+    // The order can still be cancelled while its code is shown.
+    await dialog.getByRole("button", { name: copy.dialogClose }).click();
+    await card.getByRole("button", { name: copy.actionAddonCancel }).click();
+    await confirmDialog(page, "khách đổi ý");
+    await expect(card).toHaveCount(0);
+    await expect(page.getByTestId("addon-row-addon-1")).toContainText(copy.addonStatus.cancelled);
   });
 
   test("money without an order is attached to one, and staff see its ticket code", async ({

@@ -9,10 +9,12 @@ import type {
   ShiftState,
 } from "../types.ts";
 import { ApiError } from "../errors.ts";
+import { mockVietQr } from "./hand-sold.ts";
 
 /** Mirrors fake payment server settings (not used in UI logic). */
 export const mockDiscrepancyThresholdVnd = 10_000;
 export const mockAddonAutoPayMs = 8_000;
+const ADDON_QR_TTL_MS = 30 * 60 * 1000;
 
 const VN_TZ = "Asia/Ho_Chi_Minh";
 
@@ -60,6 +62,7 @@ export interface ShiftAddonDeps {
   onAddonEvent: (order: AddonOrder) => void;
   onAlertEvent: (alert: DiscrepancyAlert) => void;
   schedule: (ms: number, fn: () => void) => void;
+  bankOnline: () => boolean;
 }
 
 export function createShiftAddonStore(deps: ShiftAddonDeps) {
@@ -242,17 +245,16 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
     ensureOpenShiftForCash() {
       requireOpenShift();
     },
-    createAddonCash(extraPrints = 1): AddonOrder {
-      const def = catalog.find((x) => x.id === "extra_print");
-      const price = def?.priceVnd ?? 15_000;
-      const qty = Math.max(1, extraPrints);
+    /** A new order from booth 1. The customer pays at the counter. */
+    createAddon(itemId: "extra_print" | "digital_upgrade"): AddonOrder {
+      const priceVnd = catalog.find((x) => x.id === itemId)!.priceVnd;
       addonSeq += 1;
-      const id = `addon-${addonSeq}`;
       const order: AddonOrder = {
-        id,
+        id: `addon-${addonSeq}`,
+        code: `DL-M${String(addonSeq).padStart(3, "0")}`,
         boothNumber: 1,
-        items: [{ id: "extra_print", quantity: qty, amountVnd: price * qty }],
-        totalVnd: price * qty,
+        items: [{ id: itemId, quantity: 1, amountVnd: priceVnd }],
+        totalVnd: priceVnd,
         paymentMethod: "cash",
         status: "awaiting_cash",
         cancelReason: null,
@@ -261,67 +263,67 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
         createdAt: new Date(deps.now()).toISOString(),
         paidAt: null,
       };
-      addons.set(id, order);
+      addons.set(order.id, order);
       deps.onAddonEvent(order);
-      return order;
-    },
-    createAddonQr(): AddonOrder {
-      const def = catalog.find((x) => x.id === "digital_upgrade");
-      const price = def?.priceVnd ?? 10_000;
-      addonSeq += 1;
-      const id = `addon-${addonSeq}`;
-      const order: AddonOrder = {
-        id,
-        boothNumber: 1,
-        items: [{ id: "digital_upgrade", quantity: 1, amountVnd: price }],
-        totalVnd: price,
-        paymentMethod: "qr",
-        status: "awaiting_payment",
-        cancelReason: null,
-        printState: "none",
-        digitalUnlocked: false,
-        createdAt: new Date(deps.now()).toISOString(),
-        paidAt: null,
-      };
-      addons.set(id, order);
-      deps.onAddonEvent(order);
-      deps.schedule(mockAddonAutoPayMs, () => markAddonPaid(id));
       return order;
     },
     confirmAddonCash(id: string): AddonOrder {
-      const o = addons.get(id);
-      if (!o) throw new ApiError("notFound");
-      if (o.status !== "awaiting_cash") throw new ApiError("conflict");
+      const o = unpaidAddon(id);
       const sh = requireOpenShift();
-      o.status = "paid";
-      o.paidAt = new Date(deps.now()).toISOString();
-      o.printState = "waiting_to_print";
-      o.digitalUnlocked = o.items.some((it) => it.id === "digital_upgrade");
       addCashEntry(sh, o.totalVnd, "addon", id);
-      addons.set(id, o);
+      return payAddon(o, "cash");
+    },
+    /** While the bank works, the mock customer scans the code and pays by itself. */
+    showAddonQr(id: string): AddonOrder {
+      const o = unpaidAddon(id);
+      if (o.status === "awaiting_payment") return o;
+      if (!deps.bankOnline()) throw new ApiError("network", undefined, "payment_offline");
+      const bank = {
+        qrPayload: mockVietQr(o.totalVnd, o.code!),
+        transferNote: o.code!,
+        expiresAt: new Date(deps.now() + ADDON_QR_TTL_MS).toISOString(),
+      };
+      o.status = "awaiting_payment";
+      o.paymentMethod = "qr";
+      o.bank = bank;
       deps.onAddonEvent(o);
+      deps.schedule(mockAddonAutoPayMs, () => {
+        if (o.bank === bank && deps.bankOnline()) payAddon(o, "qr");
+      });
+      deps.schedule(ADDON_QR_TTL_MS, () => {
+        if (o.bank !== bank) return;
+        o.status = "awaiting_cash";
+        o.paymentMethod = "cash";
+        o.bank = null;
+        deps.onAddonEvent(o);
+      });
       return o;
     },
     cancelAddon(id: string, reason: string) {
-      const o = addons.get(id);
-      if (!o) throw new ApiError("notFound");
-      if (o.status !== "awaiting_cash") throw new ApiError("conflict");
+      const o = unpaidAddon(id);
       o.status = "cancelled";
+      o.bank = null;
       o.cancelReason = reason.trim();
-      addons.set(id, o);
       deps.onAddonEvent(o);
       return o;
     },
   };
 
-  function markAddonPaid(id: string) {
+  function unpaidAddon(id: string): AddonOrder {
     const o = addons.get(id);
-    if (!o || o.status !== "awaiting_payment") return;
+    if (!o) throw new ApiError("notFound");
+    if (o.status !== "awaiting_cash" && o.status !== "awaiting_payment") throw new ApiError("conflict");
+    return o;
+  }
+
+  function payAddon(o: AddonOrder, method: AddonOrder["paymentMethod"]): AddonOrder {
     o.status = "paid";
+    o.paymentMethod = method;
+    o.bank = null;
     o.paidAt = new Date(deps.now()).toISOString();
-    o.printState = "waiting_to_print";
-    o.digitalUnlocked = true;
-    addons.set(id, o);
+    o.printState = o.items.some((it) => it.id === "extra_print") ? "waiting_to_print" : "none";
+    o.digitalUnlocked = o.items.some((it) => it.id === "digital_upgrade");
     deps.onAddonEvent(o);
+    return o;
   }
 }

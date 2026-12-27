@@ -23,8 +23,7 @@ public enum PanelCommand: Codable, Equatable, Sendable {
 
     case openReshoot
     case chooseReshoot(String)
-    /// How to pay for what is being bought at this step.
-    case pay(Payment.Way)
+    /// Back from the order that waits for money to choosing.
     case changeOrder
     /// One more, or one less with -1.
     case changePrints(Int)
@@ -108,7 +107,6 @@ extension FlowModel {
         case .chooseReshoot(let id):
             guard choices.reshoot.payment.isChoosing else { return }
             choices.reshoot.wanted = choices.reshoot.offers.first { $0.id == id }
-        case .pay(let way): choices.reshoot.payment.choose(way)
         case .changeOrder: choices.reshoot.payment.changeMind()
         default: break
         }
@@ -120,7 +118,6 @@ extension FlowModel {
         switch command {
         case .changePrints(let amount): choices.addons.changeExtraPrints(by: amount)
         case .wantDigital(let wanted): choices.addons.wantsDigital = wanted
-        case .pay(let way): choices.addons.payment.choose(way)
         case .buyNothing: choices.addons.chooseNothing()
         default: break
         }

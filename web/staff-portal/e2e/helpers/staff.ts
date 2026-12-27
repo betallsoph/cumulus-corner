@@ -53,10 +53,11 @@ export async function panelAddCashOrder(page: Page) {
   await page.getByTestId("mock-panel").getByRole("button", { name: "Thêm đơn tiền mặt" }).click();
 }
 
-export async function panelAddAddonCash(page: Page) {
+/** A customer in booth 1 orders one more print and comes to the counter. */
+export async function panelAddAddonPrint(page: Page) {
   await page
     .getByTestId("mock-panel")
-    .getByRole("button", { name: "Thêm đơn mua thêm tiền mặt" })
+    .getByRole("button", { name: "Khách mua in thêm" })
     .click();
 }
 

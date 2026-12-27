@@ -68,7 +68,7 @@ Each bank order has two times, as the existing contract says: when the QR code e
 - Late or not depends on **when the customer paid**, not on when the report arrives. If the bank reports 20 minutes late, the customer still gets the ticket.
 - Banks often drop the dash and add words to the note, so `CT DEN DL1417 CUMULUS` still matches `DL1-417`.
 - Cash orders also stop being kept. Switching from bank to cash starts a new 30 minutes.
-- Add-on orders paid by QR at the booth use the same path, with codes like `DL1-M001`, and are cancelled automatically after 30 minutes without payment.
+- Add-on orders from the booth are paid at the counter (the PO decided on 27/12). For customers who want to scan, staff show a QR code and the money uses the same path, with codes like `DL1-M001`. After 30 minutes the code stops working and the order waits at the counter again.
 - Today's staff board still shows earlier orders and payments that are not dealt with. Each iPad only sees its own orders.
 
 ## 5. Tickets and 6-digit codes (detailed proposal)

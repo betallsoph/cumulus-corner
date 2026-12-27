@@ -1,4 +1,4 @@
-import { markAddonPaid, type AddonRow } from "./addons.ts";
+import { isUnpaid, markAddonPaid, type AddonRow } from "./addons.ts";
 import type { Ctx } from "./context.ts";
 import { withTx, type Tx } from "./db.ts";
 import { ApiError, invalidRequest, invalidState, orderNotFound } from "./errors.ts";
@@ -158,13 +158,13 @@ async function receiveOne(ctx: Ctx, tx: Tx, provider: string, t: Transfer): Prom
     return true;
   }
   if (target?.kind === "addon") {
-    const problem = addonProblem(target.row, t.amountVnd, paidAt);
+    const problem = addonProblem(target.row, t.amountVnd);
     if (!problem) {
       await tx.query("UPDATE bank_transfers SET addon_order_id = $2, unmatched_reason = NULL WHERE id = $1", [
         id,
         target.row.id,
       ]);
-      await markAddonPaid(ctx, tx, target.row);
+      await markAddonPaid(ctx, tx, target.row, "qr");
       return true;
     }
     await tx.query("UPDATE bank_transfers SET unmatched_reason = $2, suggested_code = $3 WHERE id = $1", [
@@ -212,8 +212,9 @@ async function findTwin(tx: Tx, id: string, target: Target | null): Promise<Twin
   return rows[0] ?? null;
 }
 
-function addonProblem(addon: AddonRow, amountVnd: number, paidAt: Date): UnmatchedReason | null {
-  if (addon.status !== "awaiting_payment" || paidAt > addon.expires_at) return "addon_not_waiting";
+/** Money that comes after the code ran out still pays an order that nobody paid otherwise. */
+function addonProblem(addon: AddonRow, amountVnd: number): UnmatchedReason | null {
+  if (!isUnpaid(addon)) return "addon_not_waiting";
   return amountVnd === addon.total_vnd ? null : "addon_wrong_amount";
 }
 
@@ -301,11 +302,11 @@ export async function resolveUnmatched(
         await tx.query("UPDATE bank_transfers SET order_id = $2 WHERE id = $1", [id, target.row.id]);
         await applyToOrder(ctx, tx, target.row, transfer.amount_vnd, transfer.paid_at);
       } else {
-        if (addonProblem(target.row, transfer.amount_vnd, transfer.paid_at)) {
+        if (addonProblem(target.row, transfer.amount_vnd)) {
           throw invalidState("this add-on order cannot take this payment");
         }
         await tx.query("UPDATE bank_transfers SET addon_order_id = $2 WHERE id = $1", [id, target.row.id]);
-        await markAddonPaid(ctx, tx, target.row);
+        await markAddonPaid(ctx, tx, target.row, "qr");
       }
     }
     queueUnmatched(ctx, tx, id);

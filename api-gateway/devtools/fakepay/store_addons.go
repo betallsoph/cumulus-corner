@@ -56,10 +56,6 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 	if len(rawItems) == 0 {
 		return nil, errors.New("invalid request")
 	}
-	method, _ := body["paymentMethod"].(string)
-	if method != "cash" && method != "qr" {
-		return nil, errors.New("invalid request")
-	}
 	sessionID, _ := body["sessionId"].(string)
 	isReshoot := false
 	lineItems := make([]map[string]any, 0, len(rawItems))
@@ -104,44 +100,72 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		s.mu.Unlock()
 		return nil, ErrSessionNotFound
 	}
-	if isReshoot {
-		if err := s.makeRoomForReshootLocked(sessionID); err != nil {
+	if sessionID != "" {
+		if err := s.dropUnpaidLocked(sessionID, isReshoot); err != nil {
 			s.mu.Unlock()
 			return nil, err
 		}
 	}
 	s.addonSeq++
 	id := fmt.Sprintf("addon-%d", s.addonSeq)
-	status := "awaiting_payment"
-	if method == "cash" {
-		status = "awaiting_cash"
-	}
 	rec := &addonRecord{
 		id: id, boothNumber: booth, deviceID: deviceID, items: lineItems,
-		totalVnd: total, paymentMethod: method, status: status,
+		totalVnd: total, paymentMethod: "cash", status: "awaiting_cash",
 		printState: "none", digitalUnlocked: false, createdAt: now,
-		bankExpiresAt: now.Add(10 * time.Minute), sessionID: sessionID, isReshoot: isReshoot,
+		sessionID: sessionID, isReshoot: isReshoot,
 	}
 	s.addons[id] = rec
 	out := addonToJSON(rec)
 	s.mu.Unlock()
-	if method == "qr" {
-		s.scheduleAddonAutoPay(id)
-	}
 	go s.broadcastStaffAddon(out)
 	return out, nil
 }
 
-// makeRoomForReshootLocked cancels an unpaid reshoot of the session, so the customer can start over.
-func (s *Store) makeRoomForReshootLocked(sessionID string) error {
+func (rec *addonRecord) isUnpaid() bool {
+	return rec.status == "awaiting_cash" || rec.status == "awaiting_payment"
+}
+
+// showAddonQr puts a QR code on the counter's screen. The fake customer pays it a few seconds later.
+// Unlike the real server, the code never gets too old here.
+func (s *Store) showAddonQr(id string) (map[string]any, error) {
+	s.mu.Lock()
+	rec, ok := s.addons[id]
+	if !ok || !rec.isUnpaid() {
+		s.mu.Unlock()
+		if !ok {
+			return nil, ErrOrderNotFound
+		}
+		return nil, errors.New("already paid or cancelled")
+	}
+	isNew := rec.status == "awaiting_cash"
+	if isNew {
+		rec.status = "awaiting_payment"
+		rec.paymentMethod = "qr"
+		rec.bankExpiresAt = s.now().Add(10 * time.Minute)
+	}
+	out := addonToJSON(rec)
+	s.mu.Unlock()
+	if isNew {
+		s.scheduleAddonAutoPay(id)
+		go s.broadcastStaffAddon(out)
+	}
+	return out, nil
+}
+
+// dropUnpaidLocked cancels what the session ordered before and did not pay: the counter only sees
+// the newest order of each kind. A session pays for one reshoot.
+func (s *Store) dropUnpaidLocked(sessionID string, isReshoot bool) error {
 	for _, rec := range s.addons {
-		if !rec.isReshoot || rec.sessionID != sessionID || rec.status == "cancelled" {
+		if rec.isReshoot != isReshoot || rec.sessionID != sessionID || rec.status == "cancelled" {
 			continue
 		}
 		if rec.status == "paid" {
-			return ErrReshootPaid
+			if isReshoot {
+				return ErrReshootPaid
+			}
+			continue
 		}
-		reason := "Khách đặt lại đơn chụp lại"
+		reason := "Khách đặt lại đơn khác"
 		rec.status = "cancelled"
 		rec.cancelReason = &reason
 		go s.broadcastStaffAddon(addonToJSON(rec))
@@ -243,12 +267,13 @@ func (s *Store) confirmAddonCash(id string) (map[string]any, error) {
 		return nil, err
 	}
 	rec, ok := s.addons[id]
-	if !ok || rec.status != "awaiting_cash" {
+	if !ok || !rec.isUnpaid() {
 		s.mu.Unlock()
-		return nil, errors.New("not awaiting cash")
+		return nil, errors.New("already paid or cancelled")
 	}
 	now := s.now()
 	rec.status = "paid"
+	rec.paymentMethod = "cash"
 	rec.paidAt = &now
 	s.applyAddonFulfillmentLocked(rec)
 	s.addCashEntryLocked(sh, rec.totalVnd, "addon", id)
@@ -265,9 +290,9 @@ func (s *Store) cancelAddon(id, reason string) (map[string]any, error) {
 	}
 	s.mu.Lock()
 	rec, ok := s.addons[id]
-	if !ok || rec.status != "awaiting_cash" {
+	if !ok || !rec.isUnpaid() {
 		s.mu.Unlock()
-		return nil, errors.New("not awaiting cash")
+		return nil, errors.New("already paid or cancelled")
 	}
 	rec.status = "cancelled"
 	rec.cancelReason = &reason
@@ -294,25 +319,21 @@ func addonToJSON(rec *addonRecord) map[string]any {
 	if rec.sessionID != "" {
 		sessionID = rec.sessionID
 	}
-	out := map[string]any{
-		"id": rec.id, "boothNumber": rec.boothNumber, "items": rec.items,
+	code := strings.ToUpper(rec.id)
+	var bank any
+	if rec.status == "awaiting_payment" {
+		bank = map[string]any{
+			"qrPayload": "MOCK", "transferNote": code + " Cumulus",
+			"expiresAt": rec.bankExpiresAt.Format(time.RFC3339),
+		}
+	}
+	return map[string]any{
+		"id": rec.id, "code": code, "bank": bank, "boothNumber": rec.boothNumber, "items": rec.items,
 		"totalVnd": rec.totalVnd, "paymentMethod": rec.paymentMethod, "status": rec.status,
 		"cancelReason": cancel, "printState": rec.printState, "digitalUnlocked": rec.digitalUnlocked,
 		"createdAt": rec.createdAt.Format(time.RFC3339), "paidAt": paidAt,
 		"sessionId": sessionID,
 	}
-	if rec.paymentMethod == "qr" {
-		code := strings.ToUpper(rec.id)
-		out["code"] = code
-		out["bank"] = nil
-		if rec.status == "awaiting_payment" {
-			out["bank"] = map[string]any{
-				"qrPayload": "MOCK", "transferNote": code + " Cumulus",
-				"expiresAt": rec.bankExpiresAt.Format(time.RFC3339),
-			}
-		}
-	}
-	return out
 }
 
 func (s *Store) broadcastStaffAddon(order map[string]any) { s.broadcastStaff("addon", order) }

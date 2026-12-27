@@ -3,7 +3,7 @@ import BoothDesign
 import SwiftUI
 
 /// The sheet exactly as it will be printed. It fills up while the customers pick. While they buy
-/// more photos, the prices and the QR code.
+/// more photos, the prices.
 struct SelectBig: View {
     let flow: FlowModel
     let pictures: BoothPictures
@@ -13,7 +13,7 @@ struct SelectBig: View {
     var body: some View {
         if flow.isBuyingReshoot {
             PayBig(
-                flow: flow, pictures: pictures,
+                flow: flow,
                 lines: reshoot.offers.map {
                     .init(name: SelectText.offer($0, flow.language), count: $0 == reshoot.wanted ? 1 : 0)
                 },

@@ -195,6 +195,7 @@ export function buildApi({ ctx, watch, backup, checklists, log }: ApiDeps): Fast
     r.get<Day>("/alerts", async (req) => ({ alerts: await listAlerts(ctx, today(req.query.day)) }));
     r.get<Day>("/addons", async (req) => ({ orders: await addons.listAddons(ctx, today(req.query.day)) }));
     r.post<Id>("/addons/:id/confirm-cash", (req) => addons.confirmAddonCash(ctx, req.params.id));
+    r.post<Id>("/addons/:id/show-qr", (req) => addons.showAddonQr(ctx, req.params.id));
     r.post<Id & { Body: { reason: string } }>("/addons/:id/cancel", body(schemas.cancelAddon), (req) =>
       addons.cancelAddon(ctx, req.params.id, req.body.reason.trim()),
     );

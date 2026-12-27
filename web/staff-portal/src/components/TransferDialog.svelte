@@ -2,10 +2,9 @@
   import { untrack } from "svelte";
   import { copy } from "../copy.ts";
   import { errorText } from "../errorText.ts";
-  import { clockTime, money, paymentReceivedVnd } from "../format.ts";
+  import { money, paymentReceivedVnd } from "../format.ts";
   import type { StaffOrder } from "../api/types.ts";
-  import { vietQrAccount } from "../vietqr.ts";
-  import QrCode from "./QrCode.svelte";
+  import TransferFacts from "./TransferFacts.svelte";
 
   interface Props {
     order: StaffOrder;
@@ -22,7 +21,6 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
 
-  const account = $derived(order.bank ? vietQrAccount(order.bank.qrPayload) : null);
   const paid = $derived(order.ticket != null);
 
   async function reveal() {
@@ -60,36 +58,17 @@
       {order.bank ? copy.transferTitle(order.code) : copy.transferEndedTitle(order.code)}
     </h2>
     {#if order.bank}
-      <div class="staff-transfer">
-        <div>
-          <QrCode payload={order.bank.qrPayload} />
-          {#if mock}
-            <p class="text-center text-danger text-sm">{copy.transferMock}</p>
-          {/if}
-        </div>
-        <div>
-          <div class="staff-transfer__amount" data-testid="transfer-amount">{money(order.amountVnd)}</div>
-          {#if order.discountVnd}
-            <div class="text-sm">{copy.discounted(money(order.discountVnd))}</div>
-          {/if}
-          <dl class="staff-transfer__facts">
-            <dt>{copy.transferNote}</dt>
-            <dd class="font-semibold" data-testid="transfer-note">{order.bank.transferNote}</dd>
-            {#if account}
-              <dt>{copy.transferAccount}</dt>
-              <dd class="tabular" data-testid="transfer-account">{account.number}</dd>
-              <dt>{copy.transferBank}</dt>
-              <dd>{account.bank}</dd>
-            {/if}
-            <dt>{copy.detailPackage}</dt>
-            <dd>{packageName} · {order.people} {copy.peopleUnit}</dd>
-            <dt>{copy.transferKeptUntil}</dt>
-            <dd class="tabular">{clockTime(order.expiresAt)}</dd>
-          </dl>
-          <p class="font-medium" role="status">{copy.transferWaiting}</p>
-          <p class="text-sm mt-2">{copy.transferCloseHint}</p>
-        </div>
-      </div>
+      <TransferFacts
+        bank={order.bank}
+        amountVnd={order.amountVnd}
+        discountVnd={order.discountVnd}
+        {mock}
+        what={{ label: copy.detailPackage, text: `${packageName} · ${order.people} ${copy.peopleUnit}` }}
+        keptUntil={order.expiresAt}
+      >
+        <p class="font-medium" role="status">{copy.transferWaiting}</p>
+        <p class="text-sm mt-2">{copy.transferCloseHint}</p>
+      </TransferFacts>
       <div class="flex gap-2 justify-end mt-6">
         <button type="button" class="roomio-button-white" onclick={onCancelOrder}>
           {copy.action.cancelOrder}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addonCardHeadline, addonItemsDescription } from "../../src/addons.ts";
+import { addonCardHeadline, addonItemsDescription, addonQr, addonUnpaid } from "../../src/addons.ts";
 import type { AddonOrder } from "../../src/api/types.ts";
 
 const order: AddonOrder = {
@@ -33,5 +33,26 @@ describe("add-on item description", () => {
     expect(addonCardHeadline(order)).toBe(
       `[Buồng 3] ${addonItemsDescription(order)}, đợi thu 40.000đ`,
     );
+  });
+});
+
+describe("add-on orders waiting for money", () => {
+  const bank = { qrPayload: "000201", transferNote: "DL-M001", expiresAt: "2025-06-01T10:10:00+07:00" };
+
+  it("keeps an order in the list while its QR code is shown", () => {
+    const later = "2025-06-01T10:05:00+07:00";
+    const orders: AddonOrder[] = [
+      { ...order, id: "scanning", status: "awaiting_payment", createdAt: later },
+      { ...order, id: "paid", status: "paid" },
+      { ...order, id: "cancelled", status: "cancelled" },
+      { ...order, id: "waiting" },
+    ];
+    expect(addonUnpaid(orders).map((o) => o.id)).toEqual(["waiting", "scanning"]);
+  });
+
+  it("has a QR code only while it waits for the transfer", () => {
+    expect(addonQr({ ...order, status: "awaiting_payment", bank })).toEqual(bank);
+    expect(addonQr({ ...order, status: "awaiting_payment" })).toBeNull();
+    expect(addonQr({ ...order, status: "paid", bank })).toBeNull();
   });
 });

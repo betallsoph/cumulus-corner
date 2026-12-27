@@ -1,6 +1,6 @@
 import addonsJson from "../../../shared-contracts/data/addons.json";
 import { copy } from "./copy.ts";
-import type { AddonLineItem, AddonOrder, AddonOrderStatus } from "./api/types.ts";
+import type { AddonLineItem, AddonOrder, AddonOrderStatus, Bank } from "./api/types.ts";
 
 type AddonCatalogItem = {
   id: string;
@@ -18,10 +18,16 @@ export function addonStatusLabel(status: AddonOrderStatus): string {
   return copy.addonStatus[status];
 }
 
-export function addonAwaitingCash(orders: AddonOrder[]): AddonOrder[] {
+/** Orders whose customer still has to pay at the counter, with or without a QR code on screen. */
+export function addonUnpaid(orders: AddonOrder[]): AddonOrder[] {
   return [...orders]
-    .filter((o) => o.status === "awaiting_cash")
+    .filter((o) => o.status === "awaiting_cash" || o.status === "awaiting_payment")
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+}
+
+/** The transfer details while the QR code of this order is shown. */
+export function addonQr(order: AddonOrder): Bank | null {
+  return order.status === "awaiting_payment" ? (order.bank ?? null) : null;
 }
 
 export function addonTodayRows(orders: AddonOrder[]): AddonOrder[] {

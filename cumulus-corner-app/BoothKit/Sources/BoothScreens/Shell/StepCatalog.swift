@@ -43,7 +43,7 @@ enum StepCatalog {
         case .character: CharacterPanel(flow: flow, pictures: pictures)
         case .shoot: ShootPanel(flow: flow, pictures: pictures)
         case .select: SelectPanel(flow: flow, pictures: pictures)
-        case .addons: AddonsPanel(flow: flow, pictures: pictures)
+        case .addons: AddonsPanel(flow: flow)
         case .consent: ConsentPanel(flow: flow)
         case .done: DonePanel()
         }
@@ -59,7 +59,7 @@ enum StepCatalog {
         case .character: CharacterBig(flow: flow, pictures: pictures, mirror: mirror)
         case .shoot: ShootBig(flow: flow, pictures: pictures, mirror: mirror)
         case .select: SelectBig(flow: flow, pictures: pictures)
-        case .addons: AddonsBig(flow: flow, pictures: pictures)
+        case .addons: AddonsBig(flow: flow)
         case .consent: ConsentBig(flow: flow)
         case .done: DoneBig(flow: flow, pictures: pictures)
         }

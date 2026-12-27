@@ -7,8 +7,6 @@ public enum PictureName: Codable, Hashable, Sendable {
     case photo(Int)
     case scene(String)
     case character(String)
-    /// The bank transfer of this order.
-    case payCode(String)
 }
 
 /// What the Mac tells the iPad.

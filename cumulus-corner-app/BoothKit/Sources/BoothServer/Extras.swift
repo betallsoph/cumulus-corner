@@ -13,55 +13,41 @@ public struct ExtrasWish: Equatable, Sendable {
     public let extraPrints: Int
     public let hasDigital: Bool
     public let reshoot: Reshoot?
-    public let payWay: Payment.Way
     public let sessionID: String
 
-    public init(extraPrints: Int, hasDigital: Bool, payWay: Payment.Way, sessionID: String) {
+    public init(extraPrints: Int, hasDigital: Bool, sessionID: String) {
         self.extraPrints = extraPrints
         self.hasDigital = hasDigital
         reshoot = nil
-        self.payWay = payWay
         self.sessionID = sessionID
     }
 
-    public init(reshoot: Reshoot, payWay: Payment.Way, sessionID: String) {
+    public init(reshoot: Reshoot, sessionID: String) {
         extraPrints = 0
         hasDigital = false
         self.reshoot = reshoot
-        self.payWay = payWay
         self.sessionID = sessionID
     }
 }
 
 public struct ExtrasOrder: Decodable, Equatable, Sendable {
     public enum Status: String, Decodable, Sendable {
+        /// Waiting at the counter.
         case awaitingCash = "awaiting_cash"
+        /// The counter shows a QR code to the customers.
         case awaitingPayment = "awaiting_payment"
         case paid
         case cancelled
     }
 
-    public struct Bank: Decodable, Equatable, Sendable {
-        /// The text inside the QR code.
-        public var qrPayload: String
-        public var transferNote: String
-
-        public init(qrPayload: String, transferNote: String) {
-            self.qrPayload = qrPayload
-            self.transferNote = transferNote
-        }
-    }
-
     public var id: String
     public var totalVnd: Int
     public var status: Status
-    public var bank: Bank?
 
-    public init(id: String, totalVnd: Int, status: Status, bank: Bank?) {
+    public init(id: String, totalVnd: Int, status: Status) {
         self.id = id
         self.totalVnd = totalVnd
         self.status = status
-        self.bank = bank
     }
 }
 
@@ -104,19 +90,15 @@ extension GatewayClient: ExtrasServer {
                 var quantity: Int
             }
             var items: [Item] = []
-            var paymentMethod: String
             var sessionId: String
         }
-        var request = Request(
-            paymentMethod: wish.payWay == .qr ? "qr" : "cash", sessionId: wish.sessionID)
+        var request = Request(sessionId: wish.sessionID)
         if wish.extraPrints > 0 {
             request.items.append(.init(id: Extra.print, quantity: wish.extraPrints))
         }
         if wish.hasDigital { request.items.append(.init(id: Extra.digital, quantity: 1)) }
         if let reshoot = wish.reshoot { request.items.append(.init(id: reshoot.id, quantity: 1)) }
-        // Making a bank code can take the server a few seconds.
-        let body = try await call(
-            "POST", "\(Self.extras)/addons", content: .json(request), seconds: 20)
+        let body = try await call("POST", "\(Self.extras)/addons", content: .json(request))
         return try read(ExtrasOrder.self, from: body)
     }
 

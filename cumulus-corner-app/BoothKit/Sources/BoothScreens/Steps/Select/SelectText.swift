@@ -39,15 +39,10 @@ enum SelectText {
             "Nhờ một bạn ra quầy trả tiền. Quầy nhận tiền xong là máy tự qua bước chụp. Không chụp lại nữa thì bấm Quay lại.",
             "Please have one of you pay at the counter. Shooting starts by itself once it is paid. If you do not want more photos, press Back.")
     }
-    static func payNow(_ language: Language) -> String {
-        language.pick(
-            "Quét mã bằng ứng dụng ngân hàng. Tiền về là máy tự qua bước chụp. Không chụp lại nữa thì bấm Quay lại.",
-            "Scan with your bank app. Shooting starts by itself once it is paid. If you do not want more photos, press Back.")
-    }
     static func reshootFailed(_ language: Language) -> String {
         language.pick(
-            "Chưa đặt được. Bạn bấm Đặt mua lần nữa, vẫn không được thì gọi nhân viên.",
-            "The order did not go through. Press Order again, or call our staff.")
+            "Chưa đặt được. Bạn bấm Xác nhận lần nữa, vẫn không được thì gọi nhân viên.",
+            "The order did not go through. Press Confirm again, or call our staff.")
     }
     /// The sheet is final, so money that comes after it buys nothing.
     static func unpaidReshoot(_ language: Language) -> String {

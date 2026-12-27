@@ -2,8 +2,7 @@ import Testing
 @testable import BoothCore
 
 struct AddonTests {
-    private let bill = Payment.Bill(
-        orderID: "add_1", totalVnd: 40_000, way: .qr, transferNote: "DL1-M001")
+    private let bill = Payment.Bill(orderID: "add_1", totalVnd: 40_000)
 
     /// A visit with a ticket at the extras step, where the prices are known.
     private func atExtras() -> FlowModel {
@@ -28,14 +27,12 @@ struct AddonTests {
         #expect(flow.step == .consent)
     }
 
-    @Test func anOrderNeedsAWayToPay() {
+    @Test func choosingShowsThePriceAndConfirmingPlacesTheOrder() {
         let flow = atExtras()
         flow.choices.addons.changeExtraPrints(by: 9)
         flow.choices.addons.wantsDigital = true
         #expect(flow.choices.addons.extraPrints == 3)
         #expect(flow.choices.addons.totalVnd == 55_000)
-        #expect(!flow.canContinue)
-        flow.choices.addons.payment.way = .counter
         #expect(flow.nextPress == .order && flow.canContinue)
         flow.goForward()
         #expect(flow.step == .addons && flow.choices.addons.payment.order == .asking && !flow.canContinue)
@@ -44,7 +41,6 @@ struct AddonTests {
     @Test func whileWaitingForMoneyTheCustomersMayWalkOn() {
         let flow = atExtras()
         flow.choices.addons.changeExtraPrints(by: 1)
-        flow.choices.addons.payment.way = .qr
         flow.goForward()
         flow.choices.addons.payment.wait(for: bill)
         #expect(flow.choices.addons.payment.order == .waiting(bill))
@@ -57,7 +53,6 @@ struct AddonTests {
     @Test func changingTheMindGoesBackToChoosing() {
         let flow = atExtras()
         flow.choices.addons.changeExtraPrints(by: 1)
-        flow.choices.addons.payment.way = .qr
         flow.goForward()
         flow.choices.addons.payment.wait(for: bill)
         flow.choices.addons.payment.changeMind()
@@ -73,7 +68,6 @@ struct AddonTests {
     @Test func aFailedOrACancelledOrderCanBePlacedAgain() {
         let flow = atExtras()
         flow.choices.addons.changeExtraPrints(by: 1)
-        flow.choices.addons.payment.way = .qr
         flow.goForward()
         flow.choices.addons.payment.fail()
         #expect(flow.choices.addons.payment.order == .failed && flow.nextPress == .order)

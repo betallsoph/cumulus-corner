@@ -90,7 +90,7 @@ extension ShopLinkTests {
         let old = try await start()
         try await chooseAfterAllPhotos(old, code: "123456")
         await old.shop?.readPrices()
-        await order(shop.catalog.reshoots[0], .qr, old)
+        await order(shop.catalog.reshoots[0], old)
         await keep(old)
 
         let studio = try await start()
@@ -102,7 +102,6 @@ extension ShopLinkTests {
 
         await answer(.goOn, studio)
         #expect(flow.step == .select)
-        #expect(try await codes(in: studio.pictures.payCodes["add_1"]) == ["000201"])
         #expect(await sender.followOrders())
         #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 1)
         #expect(sender.orders.isEmpty)

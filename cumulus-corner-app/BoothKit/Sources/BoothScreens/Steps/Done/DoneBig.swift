@@ -8,9 +8,14 @@ struct DoneBig: View {
 
     var body: some View {
         HStack(spacing: 64) {
-            Text(DoneText.title(flow.language))
-                .font(Theme.bold(pictures.downloadCode == nil ? 64 : 48))
-                .multilineTextAlignment(.center)
+            VStack(spacing: 32) {
+                Text(DoneText.title(flow.language))
+                    .font(Theme.bold(pictures.downloadCode == nil ? 64 : 48))
+                if case .waiting(let bill) = flow.choices.addons.payment.order {
+                    Text(DoneText.unpaid(bill.totalVnd, flow.language)).font(Theme.bold(32))
+                }
+            }
+            .multilineTextAlignment(.center)
             if let code = pictures.downloadCode {
                 VStack(spacing: 20) {
                     CodeView(code: code)

@@ -114,6 +114,11 @@ export function httpStaffApi(base: string): StaffApi {
         `${root}/addons/${encodeURIComponent(id)}/confirm-cash`,
         { method: "POST", body: "{}" },
       ),
+    showAddonQr: (id) =>
+      jsonRequest<AddonOrder>(
+        `${root}/addons/${encodeURIComponent(id)}/show-qr`,
+        { method: "POST", body: "{}" },
+      ),
     cancelAddon: (id, body: CancelAddonRequest) =>
       jsonRequest<AddonOrder>(
         `${root}/addons/${encodeURIComponent(id)}/cancel`,

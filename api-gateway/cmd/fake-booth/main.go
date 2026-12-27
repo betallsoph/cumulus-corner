@@ -18,7 +18,6 @@ func main() {
 	digital := flag.Bool("digital", false, "include digital files and video upgrade")
 	reshoot := flag.Int("reshoot", 0, "order more shots: 1 or 3, needs -session")
 	session := flag.String("session", "", "photo session the order belongs to")
-	pay := flag.String("pay", "cash", "payment method: cash or qr")
 	redeem := flag.String("redeem", "", "6-digit ticket code to trade for a photo session")
 	flag.Parse()
 
@@ -42,11 +41,6 @@ func main() {
 		post(base+"/api/payment/booth/tickets/redeem", key, http.StatusOK, map[string]any{"code": *redeem})
 		return
 	}
-	method := strings.ToLower(strings.TrimSpace(*pay))
-	if method != "cash" && method != "qr" {
-		fmt.Fprintln(os.Stderr, "fake-booth: -pay must be cash or qr")
-		os.Exit(2)
-	}
 	if *prints <= 0 && !*digital && *reshoot <= 0 {
 		fmt.Fprintln(os.Stderr, "fake-booth: specify -prints and/or -digital, -reshoot, or -redeem")
 		os.Exit(2)
@@ -62,7 +56,7 @@ func main() {
 	if *reshoot > 0 {
 		items = append(items, map[string]any{"id": fmt.Sprintf("reshoot_%d", *reshoot), "quantity": 1})
 	}
-	order := map[string]any{"items": items, "paymentMethod": method}
+	order := map[string]any{"items": items}
 	if *session != "" {
 		order["sessionId"] = *session
 	}

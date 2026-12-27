@@ -32,7 +32,7 @@ Through the gateway: run `api-gateway/scripts/dev-up.sh`, open the staff board l
 ## Shifts and cash reconciliation
 
 - One open shift per shop at a time. **Open shift**: shift person's name and counted drawer amount; if the previous shift has a closing count, the system compares it with the opening amount (handover difference).
-- During the shift: every cash **Collected** tap (ticket order, manual ticket, cash add-on) counts toward the open shift at tap time. With no open shift the server returns 409 `no_open_shift`; the board asks you to open a shift before collecting cash.
+- During the shift: every cash **Collected** tap (ticket order, manual ticket, add-on paid in cash) counts toward the open shift at tap time. With no open shift the server returns 409 `no_open_shift`; the board asks you to open a shift before collecting cash.
 - **Close shift**: shows expected cash = opening amount + cash collected in the shift, with every line item; staff enter the counted amount and an optional note.
   - Matched; or a small difference below the threshold (recorded only); or |difference| ≥ threshold → report to the area manager and shop owner (sample names in fake payment settings), red banner on the board.
 
@@ -63,8 +63,10 @@ The difference report threshold (default 10,000 VND) and recipient list live in 
 ## Add-on orders from booths
 
 - The booth creates orders (extra print 15,000 VND each, digital files and video upgrade 10,000 VND, 1 more shot 15,000 VND or 3 more shots 20,000 VND — from `shared-contracts/data/addons.json` on the server).
-- Cash at the counter: a needs-action card, e.g. `[Booth 1] 1 extra print, awaiting collection 15,000 VND` (same shape as the Vietnamese board line `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`), with **Collected** / **Cancel** (cancel requires a reason).
-- QR at the booth: no counter action; does not count toward the drawer.
+- Customers choose and see the price in the booth, then pay at the counter. The order becomes a needs-action card, e.g. `[Booth 1] 1 extra print, awaiting collection 15,000 VND` (same shape as the Vietnamese board line `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`).
+- Cash: **Cash collected**, needs an open shift and counts toward the drawer.
+- QR: **Show QR code** opens a window with a large code to scan. It needs no open shift and does not count toward the drawer. When the money arrives the order becomes paid by itself. Closing the window keeps the order, and pressing again shows the same code. When the code gets too old the order waits again, and pressing makes a new one. Cash can still be collected while a code is shown.
+- **Cancel** requires a reason.
 - After collection or payment: if the order includes extra prints → print state “waiting to print” (fake implementation); if it includes the digital upgrade → digital-unlocked flag (fake implementation).
 
 ## Mock scenarios (`?demo=`)
@@ -114,8 +116,8 @@ Same part 1 buttons (orders, iPad, bank, stream, …). Additional buttons:
 
 | Button | Effect |
 |---|---|
-| Add cash add-on order | One booth order awaiting cash collection |
-| Add QR add-on order | Order awaiting QR payment (mock auto-pays after a few seconds) |
+| Customer buys an extra print | One extra-print order from the booth, to be paid at the counter. After Show QR code the mock pays by itself after a few seconds |
+| Customer buys digital files | One digital-upgrade order from the booth, to be paid at the counter |
 | Vé tay: tiền về đủ, Vé tay: tiền về thiếu | The newest hand-sold transfer gets the right amount, or too little |
 | Máy in: (9 buttons), Phần in bật/tắt | Add a print job, stop the printer for one reason, make it work again, print service off or on |
 | Checklist: (4 buttons) | Internet and photo uploader off or on, photos waiting, customers in the booth |

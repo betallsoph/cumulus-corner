@@ -241,6 +241,7 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       pushSse("alert", JSON.stringify(alert));
     },
     schedule,
+    bankOnline: () => bankOnline,
   });
 
   const skipAlerts: ChecklistSkipAlert[] = [];
@@ -808,7 +809,12 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       guardHub();
       return shiftAddon.confirmAddonCash(id);
     },
-    async     cancelAddon(id, body) {
+    async showAddonQr(id) {
+      guardAuth();
+      guardHub();
+      return shiftAddon.showAddonQr(id);
+    },
+    async cancelAddon(id, body) {
       guardAuth();
       guardHub();
       if (!body.reason?.trim()) throw new ApiError("invalid");
@@ -1157,11 +1163,11 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
         for (const d of devices.values()) d.heartbeatsEnabled = enabled;
         tickDevices();
       },
-      addAddonCash() {
-        shiftAddon.createAddonCash(1);
+      addAddonPrint() {
+        shiftAddon.createAddon("extra_print");
       },
-      addAddonQr() {
-        shiftAddon.createAddonQr();
+      addAddonDigital() {
+        shiftAddon.createAddon("digital_upgrade");
       },
       addUnmatchedPayment() {
         const created = nowFn();

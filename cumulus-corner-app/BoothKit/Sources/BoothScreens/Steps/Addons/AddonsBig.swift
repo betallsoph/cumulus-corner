@@ -3,14 +3,12 @@ import SwiftUI
 
 struct AddonsBig: View {
     let flow: FlowModel
-    let pictures: BoothPictures
 
     private var addons: AddonChoice { flow.choices.addons }
 
     var body: some View {
         PayBig(
-            flow: flow, pictures: pictures, lines: lines, totalVnd: addons.totalVnd,
-            payment: addons.payment)
+            flow: flow, lines: lines, totalVnd: addons.totalVnd, payment: addons.payment)
     }
 
     private var lines: [PayBig.Line] {

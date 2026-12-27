@@ -96,8 +96,10 @@ test("a new code for the same order: money on the old one still counts", async (
 
 test("add-on orders go through the same providers", async (t) => {
   const { w, payos } = await world(t);
-  const res = await w.booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 1 }], paymentMethod: "qr" });
-  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const { id } = (await w.booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 1 }] })).body;
+  assert.equal(payos.links.length, 0, "no provider is asked until staff show a code");
+  const res = await w.staff("POST", `/addons/${id}/show-qr`);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(payos.links[0]!.description, "DL1M001");
   await deliver(w, payos.pay(w, payos.links[0]!, "FT1", { description: "" }));
   assert.equal((await w.sql<{ status: string }>("SELECT status FROM addon_orders"))[0]!.status, "paid");
