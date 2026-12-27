@@ -475,7 +475,29 @@ paths:
               schema:
                 $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
         "409":
-          description: invalid_state (not awaiting_cash) or no_open_shift
+          description: invalid_state (already paid or cancelled) or no_open_shift
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/pos.schema.json#/$defs/ErrorBody"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /addons/{id}/show-qr:
+    post:
+      operationId: showAddonQr
+      summary: Show a QR code on the counter screen for an unpaid add-on order
+      parameters:
+        - $ref: "#/components/parameters/AddonOrderId"
+      responses:
+        "200":
+          description: AddonOrder with bank; the same code again while it still works
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
+        "409":
+          description: invalid_state (already paid or cancelled)
           content:
             application/json:
               schema:
@@ -486,7 +508,7 @@ paths:
   /addons/{id}/cancel:
     post:
       operationId: cancelAddonOrder
-      summary: Cancel an add-on order awaiting cash
+      summary: Cancel an unpaid add-on order
       parameters:
         - $ref: "#/components/parameters/AddonOrderId"
       requestBody:
@@ -503,7 +525,7 @@ paths:
               schema:
                 $ref: "../schemas/staff.schema.json#/$defs/AddonOrder"
         "409":
-          description: invalid_state (not awaiting_cash)
+          description: invalid_state (already paid or cancelled)
           content:
             application/json:
               schema:

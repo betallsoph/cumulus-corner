@@ -65,28 +65,27 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
 
     func order(_ wish: ExtrasWish) async throws -> ExtrasOrder {
         try answer()
-        if wish.reshoot != nil {
-            for (index, old) in wishes.enumerated()
-            where old.reshoot != nil && old.sessionID == wish.sessionID {
-                let id = "add_\(index + 1)"
-                if orders[id] == .paid { throw ServerError.refused("invalid_state") }
+        for (index, old) in wishes.enumerated()
+        where (old.reshoot == nil) == (wish.reshoot == nil) && old.sessionID == wish.sessionID {
+            let id = "add_\(index + 1)"
+            if orders[id] != .paid {
                 orders[id] = .cancelled
+            } else if wish.reshoot != nil {
+                throw ServerError.refused("invalid_state")
             }
         }
         wishes.append(wish)
         let id = "add_\(wishes.count)"
-        orders[id] = wish.payWay == .qr ? .awaitingPayment : .awaitingCash
+        orders[id] = .awaitingCash
         let total =
             wish.reshoot?.priceVnd ?? wish.extraPrints * 15_000 + (wish.hasDigital ? 10_000 : 0)
-        return ExtrasOrder(
-            id: id, totalVnd: total, status: orders[id]!,
-            bank: wish.payWay == .qr ? .init(qrPayload: "000201", transferNote: "DL1-M001") : nil)
+        return ExtrasOrder(id: id, totalVnd: total, status: .awaitingCash)
     }
 
     func order(id: String) async throws -> ExtrasOrder {
         try answer()
         guard let status = orders[id] else { throw ServerError.refused("order_not_found") }
-        return ExtrasOrder(id: id, totalVnd: 0, status: status, bank: nil)
+        return ExtrasOrder(id: id, totalVnd: 0, status: status)
     }
 
     func send(_ job: PrintJob, sheet: Data) async throws {

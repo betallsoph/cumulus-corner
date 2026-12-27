@@ -25,7 +25,7 @@ public struct ReshootChoice: Codable, Equatable, Sendable {
     public init() {}
 
     public var isForSale: Bool { !offers.isEmpty && !isBought }
-    public var canOrder: Bool { payment.isChoosing && wanted != nil && payment.way != nil }
+    public var canOrder: Bool { payment.isChoosing && wanted != nil }
 
     mutating func open() {
         if isForSale { isOpen = true }

@@ -53,10 +53,9 @@ export const createAddon = object(
       maxItems: 20,
       items: object({ id: text(100), quantity: { type: "integer", minimum: 1, maximum: 1000 } }),
     },
-    paymentMethod: { enum: ["cash", "qr"] },
     sessionId: text(200),
   },
-  ["items", "paymentMethod"],
+  ["items"],
 );
 export const redeemTicket = object({ code: ticketCode });
 export const tickItem = object({ key: text(200), done: { type: "boolean" } });

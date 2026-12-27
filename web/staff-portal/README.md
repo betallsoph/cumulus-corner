@@ -32,7 +32,7 @@ Qua gateway: chạy `api-gateway/scripts/dev-up.sh`, mở link bảng nhân viê
 ## Ca làm việc và đối soát tiền mặt
 
 - Một shop một ca mở tại một thời điểm. **Mở ca**: tên người trực và số tiền đếm trong ngăn kéo; nếu ca trước có số đóng ca, hệ thống so với số mở ca (chênh lệch giữa hai ca).
-- Trong ca: mọi tiền mặt thu qua **Đã thu** (đơn vé, vé tay, đơn mua thêm tiền mặt) cộng vào ca tại thời điểm bấm. Không có ca mở → máy chủ trả 409 `no_open_shift`; bảng báo mở ca trước khi thu tiền mặt.
+- Trong ca: mọi tiền mặt thu qua **Đã thu** (đơn vé, vé tay, đơn mua thêm trả tiền mặt) cộng vào ca tại thời điểm bấm. Không có ca mở → máy chủ trả 409 `no_open_shift`; bảng báo mở ca trước khi thu tiền mặt.
 - **Đóng ca**: hiển thị tiền kỳ vọng = số mở ca + tiền mặt đã thu, kèm từng dòng; nhân viên nhập số đếm và ghi chú tùy chọn.
   - Khớp; hoặc chênh nhỏ dưới ngưỡng (chỉ lưu); hoặc |chênh| ≥ ngưỡng → báo cáo tới quản lý vùng và chủ shop (tên mẫu trong cấu hình máy chủ giả), banner đỏ trên bảng.
 
@@ -63,8 +63,10 @@ Ngưỡng chênh lệch (mặc định 10.000 VND) và danh sách người nhậ
 ## Đơn mua thêm từ booth
 
 - Booth tạo đơn (in thêm 15.000 VND/tấm, nâng cấp ảnh số và video 10.000 VND, chụp lại 1 tấm 15.000 VND hoặc 3 tấm 20.000 VND — từ `shared-contracts/data/addons.json` trên máy chủ).
-- Tiền mặt tại quầy: thẻ trong cột cần xử lý, ví dụ `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`, nút **Đã thu** / **Hủy** (hủy cần lý do).
-- Quét mã tại booth: không cần thao tác quầy; không cộng vào ngăn kéo.
+- Khách chọn món và coi giá trong buồng, rồi ra quầy trả tiền. Đơn hiện thành thẻ trong cột cần xử lý, ví dụ `[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ`.
+- Tiền mặt: nút **Đã thu tiền mặt**, cần có ca mở và cộng vào ngăn kéo.
+- Quét mã: nút **Hiện mã QR** mở hộp có mã lớn cho khách quét, không cần ca mở, không cộng vào ngăn kéo. Tiền về thì đơn tự chuyển sang đã thu. Đóng hộp thì đơn vẫn còn, bấm lại ra đúng mã cũ. Mã hết hạn thì đơn quay lại chờ, bấm lại là có mã mới. Đang hiện mã mà khách đổi sang tiền mặt thì vẫn thu được.
+- **Hủy** cần lý do.
 - Sau khi thu hoặc thanh toán xong: nếu đơn có in thêm → trạng thái in “chờ in” (phiên bản giả); nếu đơn có nâng cấp ảnh số và video → cờ mở tải ảnh số (phiên bản giả).
 
 ## Kịch bản giả (`?demo=`)
@@ -114,8 +116,8 @@ Cùng các nút phần 1 (thêm đơn, iPad, ngân hàng, kênh…). Thêm:
 
 | Nút | Việc |
 |---|---|
-| Thêm đơn mua thêm tiền mặt | Một đơn booth chờ thu tiền mặt |
-| Thêm đơn mua thêm quét mã | Đơn chờ thanh toán mã (mock tự “đã trả” sau vài giây) |
+| Khách mua in thêm | Một đơn in thêm từ buồng, chờ trả ở quầy. Bấm Hiện mã QR thì mock tự “đã trả” sau vài giây |
+| Khách mua ảnh số | Một đơn nâng cấp ảnh số từ buồng, chờ trả ở quầy |
 | Vé tay: tiền về đủ, Vé tay: tiền về thiếu | Đơn vé tay chuyển khoản mới nhất nhận đủ tiền, hoặc thiếu tiền |
 | Máy in: (9 nút), Phần in bật/tắt | Thêm lệnh in, dừng máy in vì từng lý do, cho chạy lại, tắt hoặc bật máy chủ in |
 | Checklist: (4 nút) | Tắt hoặc bật internet và phần gửi ảnh, có ảnh chờ gửi, có khách trong buồng |

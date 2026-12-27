@@ -77,6 +77,9 @@ const mockApi: StaffApi = {
   confirmAddonCash: async () => {
     throw new Error("unused");
   },
+  showAddonQr: async () => {
+    throw new Error("unused");
+  },
   cancelAddon: async () => {
     throw new Error("unused");
   },

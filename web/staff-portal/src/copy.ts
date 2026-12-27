@@ -250,8 +250,8 @@ export const copy = {
     return `[Buồng ${booth}] ${detail}, đợi thu ${total}đ`;
   },
   addonStatus: {
-    awaiting_cash: "Chờ thu tiền mặt",
-    awaiting_payment: "Chờ thanh toán",
+    awaiting_cash: "Chờ trả ở quầy",
+    awaiting_payment: "Đang chờ quét mã",
     paid: "Đã thu",
     cancelled: "Đã hủy",
   } as const,
@@ -262,9 +262,18 @@ export const copy = {
     alert: "Đã báo",
   } as const,
 
-  actionAddonConfirm: "Đã thu",
+  actionAddonConfirm: "Đã thu tiền mặt",
+  actionAddonQr: "Hiện mã QR",
   actionAddonCancel: "Hủy",
   cancelAddonTitle: "Hủy đơn mua thêm?",
+  addonCardQr: "Đang chờ khách quét mã",
+  addonQrTitle: (booth: number) => `Buồng ${booth}: khách quét mã để trả tiền mua thêm`,
+  addonQrLoading: "Đang lấy mã QR",
+  addonQrWaiting: "Đang chờ tiền về. Tiền về thì máy tự làm tiếp phần mua thêm.",
+  addonQrCloseHint: "Đóng hộp này đơn vẫn còn ở cột Cần xử lý, bấm Hiện mã QR để mở lại.",
+  addonQrPaid: "Đã nhận đủ tiền mua thêm.",
+  addonQrExpired: "Mã đã hết hạn. Khách chưa chuyển thì hiện mã mới.",
+  addonNoQr: "Chưa tạo được mã QR. Thu tiền mặt giúp khách, hoặc thử lại sau.",
 
   unmatchedTitle: "Tiền chưa rõ đơn",
   unmatchedReason: {

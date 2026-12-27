@@ -41,7 +41,6 @@ public struct PanelPictures: Sendable {
 extension PictureName {
     fileprivate var rank: Int {
         switch self {
-        case .payCode: 0
         case .photo(let number): number
         case .scene, .character: .max
         }
@@ -49,13 +48,12 @@ extension PictureName {
 }
 
 enum PictureFile {
-    /// Photos and scenes as JPEG. A character has a see-through edge and a code has to stay sharp,
-    /// so those are PNG.
+    /// Photos and scenes as JPEG. A character has a see-through edge, which needs PNG.
     @concurrent static func make(_ image: CGImage, for name: PictureName) async -> Data? {
         let type: UTType =
             switch name {
             case .photo, .scene: .jpeg
-            case .character, .payCode: .png
+            case .character: .png
             }
         let data = NSMutableData()
         guard

@@ -170,7 +170,7 @@ func TestAddonCashQrBooth(t *testing.T) {
 	validateDoc(t, addonCatSch, cat)
 
 	stCreate, cashOrder := env.postJSON("/booth/addons", "dev-booth-1",
-		`{"items":[{"id":"extra_print","quantity":1}],"paymentMethod":"cash"}`)
+		`{"items":[{"id":"extra_print","quantity":1}]}`)
 	if stCreate != http.StatusCreated {
 		t.Fatalf("create cash addon %d", stCreate)
 	}
@@ -182,7 +182,7 @@ func TestAddonCashQrBooth(t *testing.T) {
 		t.Fatalf("total %v", cashOrder["totalVnd"])
 	}
 
-	st403, _ := env.postJSON("/booth/addons", "unknown-booth", `{"items":[{"id":"extra_print","quantity":1}],"paymentMethod":"cash"}`)
+	st403, _ := env.postJSON("/booth/addons", "unknown-booth", `{"items":[{"id":"extra_print","quantity":1}]}`)
 	if st403 != http.StatusForbidden {
 		t.Fatalf("unknown booth post %d", st403)
 	}
@@ -219,7 +219,12 @@ func TestAddonCashQrBooth(t *testing.T) {
 	}
 
 	_, qrOrder := env.postJSON("/booth/addons", "dev-booth-1",
-		`{"items":[{"id":"digital_upgrade","quantity":1}],"paymentMethod":"qr"}`)
+		`{"items":[{"id":"digital_upgrade","quantity":1}]}`)
+	stShow, shown := env.postJSON("/staff/addons/"+qrOrder["id"].(string)+"/show-qr", "dev-staff", "")
+	if stShow != http.StatusOK || shown["status"] != "awaiting_payment" || shown["bank"] == nil {
+		t.Fatalf("show qr %d %v", stShow, shown)
+	}
+	validateDoc(t, addonSch, shown)
 	clk.Advance(1500 * time.Millisecond)
 	env.store.runDueAutoPays()
 	paid := env.getJSON("/booth/addons/"+qrOrder["id"].(string), "dev-booth-1")
@@ -276,7 +281,7 @@ func TestAddonCancelAndLiveEvents(t *testing.T) {
 	}
 
 	_, addon := env.postJSON("/booth/addons", "dev-booth-1",
-		`{"items":[{"id":"extra_print","quantity":2}],"paymentMethod":"cash"}`)
+		`{"items":[{"id":"extra_print","quantity":2}]}`)
 	addonEvt, err := sr.waitForEvent(ctx, "addon")
 	if err != nil {
 		t.Fatalf("addon event: %v", err)
@@ -323,7 +328,7 @@ func TestExpectedCashWithEntries(t *testing.T) {
 		t.Fatalf("manual amount %v", manual["order"])
 	}
 	_, addon := env.postJSON("/booth/addons", "dev-booth-1",
-		`{"items":[{"id":"extra_print","quantity":1}],"paymentMethod":"cash"}`)
+		`{"items":[{"id":"extra_print","quantity":1}]}`)
 	_, _ = env.postJSON("/staff/addons/"+addon["id"].(string)+"/confirm-cash", "dev-staff", "")
 
 	closeRes := closeShiftForTest(env, wantExpected)

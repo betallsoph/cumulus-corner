@@ -9,6 +9,10 @@ enum DoneText {
     }
     static let notes = [Note(label: CommonText.undecided, body: "Khách không mua thêm thì có cần nhắc chữ thanh toán không. Màn này đang để tạm 60 giây rồi tự về màn chờ.")]
 
+    static func unpaid(_ vnd: Int, _ language: Language) -> String {
+        let total = CommonText.money(vnd)
+        return language.pick("Phần mua thêm: \(total)", "Your extras: \(total)")
+    }
     static func scan(_ language: Language) -> String {
         language.pick("Quét mã này để xem ảnh trên điện thoại", "Scan to see your photos on your phone")
     }

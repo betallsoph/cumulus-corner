@@ -22,11 +22,7 @@ public struct AddonChoice: Codable, Equatable, Sendable {
         return extraPrints * (prices.extraPrintVnd ?? 0) + (wantsDigital ? prices.digitalVnd ?? 0 : 0)
     }
 
-    public var canOrder: Bool { payment.isChoosing && totalVnd > 0 && payment.way != nil }
-    /// Something is chosen but not how to pay, or the order is on its way.
-    public var isUnfinished: Bool {
-        payment.order == .asking || (payment.isChoosing && totalVnd > 0 && payment.way == nil)
-    }
+    public var canOrder: Bool { payment.isChoosing && totalVnd > 0 }
 
     public mutating func changeExtraPrints(by amount: Int) {
         extraPrints = min(max(extraPrints + amount, 0), prices?.maxExtraPrints ?? 0)

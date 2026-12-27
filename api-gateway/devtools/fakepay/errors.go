@@ -10,6 +10,7 @@ var (
 	// ErrUnknownBooth is returned when the device is not mapped to a booth number.
 	ErrUnknownBooth = errors.New("unknown_booth")
 	// ErrSessionNotFound is returned when the session was not started by this booth.
+	ErrOrderNotFound   = errors.New("no such order")
 	ErrSessionNotFound = errors.New("not a session of this booth")
 	// ErrTicketNotUsed is returned when there is no ticket used today to open again.
 	ErrTicketNotUsed = errors.New("no ticket used today")

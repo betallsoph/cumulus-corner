@@ -104,10 +104,8 @@ struct ResumeTests {
         old.choices.reshoot.offers = AddonPrices.sample.reshoots
         old.openReshoot()
         old.choices.reshoot.wanted = old.choices.reshoot.offers[1]
-        old.choices.reshoot.payment.way = .qr
         old.goForward()
-        let bill = Payment.Bill(
-            orderID: "add_1", totalVnd: 20_000, way: .qr, transferNote: "DL1", qrText: "0002")
+        let bill = Payment.Bill(orderID: "add_1", totalVnd: 20_000)
         old.choices.reshoot.payment.wait(for: bill)
 
         // The money comes while the Mac is off.

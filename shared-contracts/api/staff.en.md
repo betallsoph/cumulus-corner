@@ -296,9 +296,10 @@ The board never receives a full Zalo number; the server masks it first.
 - `StaffOrder.discountVnd`: taken off because this is another round the same day; `amountVnd` is what to collect, already lower.
 - `StaffOrder.bank`: what the customer scans at the counter. Filled only when `source = manual`, `method = bank` and the order is `awaiting_payment`; otherwise `null` or missing, because the QR of an iPad order belongs on the iPad. It comes with every list and every `order` event, so the board can show the QR again after a reload.
 - `ticket.usedAt` and `usedByBooth`: when and which booth took the ticket code. Once set, the board no longer offers to show the code.
-- `AddonOrder.code` and `bank`: the add-on order code and transfer details, only when paid by QR.
+- `AddonOrder`: customers choose and see the price in the booth, then pay at the counter. A new order is `awaiting_cash`. Staff take cash, or show a QR code to scan: then the order is `awaiting_payment`, `paymentMethod` is `qr` and `bank` holds what to scan. When the code gets too old the order goes back to `awaiting_cash`; it is not lost. Money that comes late still pays the order as long as nobody else did.
+- `AddonOrder.code`: the order code, also the transfer note.
 - `AddonOrder.sessionId`: the photo session the order belongs to, when the booth sent one. The items `reshoot_1` and `reshoot_3` are 1 or 3 more shots (see `booth.en.md`).
-- `UnmatchedPayment`: money that arrived but no order could take. `no_order`: the transfer note has no order code (or two different ones); `addon_wrong_amount`: the add-on code is right but the amount is not; `addon_not_waiting`: that add-on order has run out of time, is paid or is cancelled.
+- `UnmatchedPayment`: money that arrived but no order could take. `no_order`: the transfer note has no order code (or two different ones); `addon_wrong_amount`: the add-on code is right but the amount is not; `addon_not_waiting`: that add-on order is already paid or cancelled.
 - `BoothLock`: a booth that takes no ticket codes for a while after several wrong codes in a row.
 
 ## 8.3 Routes
@@ -323,8 +324,9 @@ The board never receives a full Zalo number; the server masks it first.
 | `GET {API}/shifts?day=YYYY-MM-DD` | | 200 `{ shifts: Shift[] }` |
 | `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: StaffAlert[] }` |
 | `GET {API}/addons?day=YYYY-MM-DD` | | 200 `{ orders: AddonOrder[] }` |
-| `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` if no longer `awaiting_cash`; 409 `no_open_shift` |
-| `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` if no longer `awaiting_cash` |
+| `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` if already paid or cancelled; 409 `no_open_shift`. Cash can still be taken while the QR code is shown |
+| `POST {API}/addons/{id}/show-qr` | | 200 `AddonOrder` with `bank`; a code that still works is given back as it is. 404 `order_not_found`; 409 `invalid_state` if already paid or cancelled; 503 `payment_offline`. Needs no open shift |
+| `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` if already paid or cancelled |
 | `GET {API}/unmatched-payments?day=YYYY-MM-DD` | | 200 `{ payments: UnmatchedPayment[] }` |
 | `POST {API}/unmatched-payments/{id}/resolve` | `ResolvePaymentRequest` | 200 `UnmatchedPayment`; 404 `payment_not_found`, 404 `order_not_found`; 409 `invalid_state` if already handled or the add-on order cannot take this payment |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |

@@ -97,7 +97,7 @@ public final class FlowModel {
         case .shoot: choices.shoot.count >= photoCount
         case .select:
             isBuyingReshoot ? choices.reshoot.canOrder : choices.select.numbers.count == photoCount
-        case .addons: ticket == nil || !choices.addons.isUnfinished
+        case .addons: choices.addons.payment.order != .asking
         default: true
         }
     }

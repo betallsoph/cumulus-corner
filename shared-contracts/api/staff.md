@@ -296,9 +296,10 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 - `StaffOrder.discountVnd`: khách chụp lượt nữa trong ngày nên được giảm chừng này; `amountVnd` là số phải thu, đã trừ rồi.
 - `StaffOrder.bank`: thứ khách quét tại quầy. Chỉ có khi `source = manual`, `method = bank` và đơn đang `awaiting_payment`; còn lại là `null` hoặc không có, vì mã QR của đơn iPad nằm trên iPad. Nó đi kèm mọi danh sách và mọi tin `order`, nên tải lại trang vẫn mở lại được mã QR.
 - `ticket.usedAt` và `usedByBooth`: lúc nào, buồng nào đã nhận mã vé. Có rồi thì bảng không còn nút hiện mã.
-- `AddonOrder.code` và `bank`: mã đơn mua thêm và thông tin chuyển khoản, chỉ có khi trả bằng quét mã.
+- `AddonOrder`: khách chọn món và coi giá trong buồng, rồi ra quầy trả tiền. Đơn mới tới là `awaiting_cash`. Nhân viên thu tiền mặt, hoặc hiện mã QR cho khách quét: lúc đó đơn là `awaiting_payment`, `paymentMethod` là `qr` và `bank` có thứ để quét. Mã QR hết hạn thì đơn tự về `awaiting_cash`, không mất. Tiền tới trễ mà đơn chưa ai trả thì vẫn vô đúng đơn đó.
+- `AddonOrder.code`: mã đơn, cũng là nội dung chuyển khoản.
 - `AddonOrder.sessionId`: phiên chụp mà đơn thuộc về, có khi buồng gửi kèm. Món `reshoot_1` và `reshoot_3` là chụp thêm 1 hoặc 3 tấm (xem `booth.md`).
-- `UnmatchedPayment`: tiền đã về mà không vào được đơn nào. `no_order` là nội dung chuyển khoản không có mã đơn (hoặc có từ hai mã khác nhau); `addon_wrong_amount` là đúng mã đơn mua thêm nhưng sai số tiền; `addon_not_waiting` là đơn mua thêm đó đã hết giờ chờ, đã trả hoặc đã hủy.
+- `UnmatchedPayment`: tiền đã về mà không vào được đơn nào. `no_order` là nội dung chuyển khoản không có mã đơn (hoặc có từ hai mã khác nhau); `addon_wrong_amount` là đúng mã đơn mua thêm nhưng sai số tiền; `addon_not_waiting` là đơn mua thêm đó đã trả hoặc đã hủy.
 - `BoothLock`: buồng tạm không nhận mã vé vì khách nhập sai nhiều lần liền.
 
 ## 8.3 Đường gọi
@@ -323,8 +324,9 @@ Bảng không bao giờ nhận số Zalo đầy đủ: máy chủ che giữa s�
 | `GET {API}/shifts?day=YYYY-MM-DD` | | 200 `{ shifts: Shift[] }` |
 | `GET {API}/alerts?day=YYYY-MM-DD` | | 200 `{ alerts: StaffAlert[] }` |
 | `GET {API}/addons?day=YYYY-MM-DD` | | 200 `{ orders: AddonOrder[] }` |
-| `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash`; 409 `no_open_shift` |
-| `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` nếu không còn `awaiting_cash` |
+| `POST {API}/addons/{id}/confirm-cash` | | 200 `AddonOrder`; 409 `invalid_state` nếu đơn đã trả hoặc đã hủy; 409 `no_open_shift`. Đang hiện mã QR thì vẫn thu tiền mặt được |
+| `POST {API}/addons/{id}/show-qr` | | 200 `AddonOrder` kèm `bank`; mã cũ còn hạn thì trả lại đúng mã đó. 404 `order_not_found`; 409 `invalid_state` nếu đơn đã trả hoặc đã hủy; 503 `payment_offline`. Không cần mở ca |
+| `POST {API}/addons/{id}/cancel` | `CancelAddonRequest` | 200 `AddonOrder`; 409 `invalid_state` nếu đơn đã trả hoặc đã hủy |
 | `GET {API}/unmatched-payments?day=YYYY-MM-DD` | | 200 `{ payments: UnmatchedPayment[] }` |
 | `POST {API}/unmatched-payments/{id}/resolve` | `ResolvePaymentRequest` | 200 `UnmatchedPayment`; 404 `payment_not_found`, 404 `order_not_found`; 409 `invalid_state` nếu đã xử lý rồi hoặc đơn mua thêm không nhận được khoản này |
 | `GET {API}/devices` | | 200 `{ devices: DeviceStatus[] }` |

@@ -1,7 +1,5 @@
 import BoothCore
-import BoothScreens
 import BoothServer
-import BoothSheets
 import BoothStore
 import Foundation
 import os
@@ -12,16 +10,14 @@ final class ShopLink {
     let settings: BoothSettings
     let sender: Sender
     private let flow: FlowModel
-    private let pictures: BoothPictures
     private let servers: Servers
     private let log = Logger(subsystem: "com.theCumulusBrand.CumulusCorner", category: "shop")
 
     init(
-        flow: FlowModel, pictures: BoothPictures, settings: BoothSettings, servers: Servers,
+        flow: FlowModel, settings: BoothSettings, servers: Servers,
         root: URL = SessionFolder.root
     ) {
         self.flow = flow
-        self.pictures = pictures
         self.settings = settings
         self.servers = servers
         sender = Sender(servers: servers, root: root)
@@ -141,15 +137,13 @@ final class ShopLink {
 
     func placeOrder(in folder: SessionFolder?) async {
         let addons = flow.choices.addons
-        guard addons.payment.order == .asking, let ticket = flow.ticket,
-            let payWay = addons.payment.way
-        else { return }
+        guard addons.payment.order == .asking, let ticket = flow.ticket else { return }
         // Without a confirmed sheet there is nothing to print again.
         guard let folder, flow.choices.select.isConfirmed else {
             return flow.choices.addons.payment.fail()
         }
         let wish = ExtrasWish(
-            extraPrints: addons.extraPrints, hasDigital: addons.wantsDigital, payWay: payWay,
+            extraPrints: addons.extraPrints, hasDigital: addons.wantsDigital,
             sessionID: ticket.sessionID)
         await place(wish, of: ticket, in: folder, for: \.addons.payment)
     }
@@ -157,10 +151,10 @@ final class ShopLink {
     func placeReshoot(in folder: SessionFolder?) async {
         let reshoot = flow.choices.reshoot
         guard reshoot.payment.order == .asking, let ticket = flow.ticket,
-            let payWay = reshoot.payment.way, let wanted = reshoot.wanted
+            let wanted = reshoot.wanted
         else { return }
         guard let folder else { return flow.choices.reshoot.payment.fail() }
-        let wish = ExtrasWish(reshoot: wanted, payWay: payWay, sessionID: ticket.sessionID)
+        let wish = ExtrasWish(reshoot: wanted, sessionID: ticket.sessionID)
         await place(wish, of: ticket, in: folder, for: \.reshoot.payment)
     }
 
@@ -170,7 +164,6 @@ final class ShopLink {
     ) async {
         do {
             let order = try await servers.extras.order(wish)
-            if wish.payWay == .qr && order.bank == nil { throw ServerError.badAnswer }
             // On disk before anyone can pay, so money that came in is never forgotten.
             try sender.follow(
                 OrderItem(
@@ -179,11 +172,8 @@ final class ShopLink {
                     shots: wish.reshoot?.shots, sessionID: wish.sessionID, createdAt: .now),
                 in: folder)
             guard flow.ticket == ticket else { return }
-            let bill = Payment.Bill(
-                orderID: order.id, totalVnd: order.totalVnd, way: wish.payWay,
-                transferNote: order.bank?.transferNote, qrText: order.bank?.qrPayload)
-            try drawCode(of: bill)
-            flow.choices[keyPath: payment].wait(for: bill)
+            flow.choices[keyPath: payment].wait(
+                for: Payment.Bill(orderID: order.id, totalVnd: order.totalVnd))
         } catch {
             guard !Task.isCancelled else { return }
             log.error("order: \(String(describing: error), privacy: .public)")
@@ -191,21 +181,12 @@ final class ShopLink {
         }
     }
 
-    private func drawCode(of bill: Payment.Bill) throws {
-        pictures.payCodes[bill.orderID] = try bill.qrText.flatMap { try QRCode($0).picture() }
-    }
-
-    /// After a restart. The codes to pay with are drawn again. Orders that were settled while the
-    /// question was on the screen are asked about once more, so the money still counts; nothing
-    /// is printed twice, because an order keeps its job id.
+    /// After a restart. Orders that were settled while the question was on the screen are asked
+    /// about once more, so the money still counts; nothing is printed twice, because an order
+    /// keeps its job id.
     func reopenOrders(in folder: SessionFolder?) {
-        var paid: [String] = []
-        for payment in [flow.choices.reshoot.payment, flow.choices.addons.payment] {
-            switch payment.order {
-            case .waiting(let bill): try? drawCode(of: bill)
-            case .paid(let bill): paid.append(bill.orderID)
-            case .choosing, .asking, .failed, .ended: break
-            }
+        let paid: [String] = [flow.choices.reshoot.payment, flow.choices.addons.payment].compactMap {
+            if case .paid(let bill) = $0.order { bill.orderID } else { nil }
         }
         guard let folder else { return }
         for order in folder.finished(OrderItem.self) where !paid.contains(order.orderID) {

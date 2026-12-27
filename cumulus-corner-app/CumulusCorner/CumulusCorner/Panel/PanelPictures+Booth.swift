@@ -9,7 +9,6 @@ extension PanelPictures {
         for (index, photo) in pictures.photos.enumerated() { images[.photo(index + 1)] = photo }
         for (id, scene) in pictures.scenes { images[.scene(id)] = scene }
         for (id, character) in pictures.characters { images[.character(id)] = character }
-        for (id, code) in pictures.payCodes { images[.payCode(id)] = code }
         self.init(images)
     }
 }

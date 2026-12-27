@@ -43,7 +43,6 @@ interface AddonCatalog { items: AddonCatalogItem[] }
 
 interface CreateAddonOrderRequest {
   items: { id: "extra_print" | "digital_upgrade" | "reshoot_1" | "reshoot_3"; quantity: number }[];
-  paymentMethod: "cash" | "qr";
   sessionId?: string;
 }
 
@@ -86,7 +85,7 @@ interface BoothSession {
 }
 ```
 
-`code` và `bank` chỉ có khi khách mua thêm trả bằng quét mã; `Bank` giống hợp đồng trang mua vé.
+Buồng chỉ nhận đơn, không thu tiền. Khách ra quầy trả tiền mặt hoặc quét mã QR trên màn của nhân viên, nên buồng không cần đọc `bank`. `code` là mã đơn. `Bank` giống hợp đồng trang mua vé.
 
 
 ## 8.3 Đường gọi
@@ -99,8 +98,8 @@ interface BoothSession {
 | `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
 | `GET {API}/sessions/{id}` | | 200 `BoothSession`; 404 `session_not_found` nếu không phải phiên của buồng này |
 
-- `sessionId` không bắt buộc với món in thêm và nâng cấp ảnh số, nhưng nên gửi để biết đơn thuộc phiên nào.
-- **Chụp lại** (`reshoot_1` là 1 tấm, `reshoot_3` là 3 tấm): phải có `sessionId`, số lượng là 1, và đi một mình trong đơn. Mỗi phiên trả tiền chụp lại một lần, chọn món nào thì thôi món kia. Buồng gửi lại khi đơn trước chưa trả (khách đổi ý, đổi cách trả, hoặc rớt mạng) thì đơn trước tự hủy và buồng nhận đơn mới. Đơn chuyển sang `paid` thì buồng mới cho chụp.
+- `sessionId` không bắt buộc với món in thêm và nâng cấp ảnh số, nhưng nên gửi để biết đơn thuộc phiên nào. Có `sessionId` thì đơn mới thay đơn cũ chưa trả của phiên đó (khách đổi ý trong buồng), nên quầy chỉ thấy một đơn. Đơn chụp lại tính riêng.
+- **Chụp lại** (`reshoot_1` là 1 tấm, `reshoot_3` là 3 tấm): phải có `sessionId`, số lượng là 1, và đi một mình trong đơn. Mỗi phiên trả tiền chụp lại một lần, chọn món nào thì thôi món kia. Buồng gửi lại khi đơn trước chưa trả (khách đổi ý hoặc rớt mạng) thì đơn trước tự hủy và buồng nhận đơn mới. Đơn chuyển sang `paid` thì buồng mới cho chụp.
 - Mỗi mã vé dùng được một lần. Hai buồng nhập cùng một mã cùng lúc thì chỉ một buồng được nhận.
 - Buồng gửi lại đúng mã đó trong 2 phút (ví dụ rớt mạng giữa chừng) thì nhận lại đúng `sessionId` cũ, không mất vé.
 - Sai 5 lần liền thì buồng bị khóa 5 phút và bảng nhân viên hiện thẻ báo. Nhập đúng một lần thì đếm lại từ đầu. Hai con số này nằm trong cài đặt của payment.

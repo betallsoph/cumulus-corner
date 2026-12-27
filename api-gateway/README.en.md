@@ -36,7 +36,7 @@ cumulus-gateway keys revoke --config <file> <device-id>
 cumulus-gateway --version
 
 fake-payment -listen 127.0.0.1:7001 -settings <file.json>
-fake-booth -gateway http://127.0.0.1:8080 -prints 1 -pay cash   # requires CUMULUS_BOOTH_DEVICE_KEY
+fake-booth -gateway http://127.0.0.1:8080 -prints 1   # requires CUMULUS_BOOTH_DEVICE_KEY
 ```
 
 Device keys look like `ccd_…` (see [`shared-contracts/api/gateway.en.md`](../shared-contracts/api/gateway.en.md)). The `booth` kind may only call `/api/payment/booth/`, `/api/print/booth/` and `/api/media/booth/`; staff or POS routes return 403.
@@ -53,7 +53,6 @@ Stand-in until the real booth app exists: creates add-on orders through the gate
 | `-digital` | Include digital files and video upgrade |
 | `-reshoot N` | 1 or 3 more shots; ordered alone and needs `-session` |
 | `-session ID` | `sessionId` returned by `-redeem`, the session the order belongs to |
-| `-pay cash` or `qr` | Pay at counter or QR at the booth |
 | `-redeem 123456` | Trade a 6-digit ticket code for a photo session; not combined with the add-on flags |
 
 Prints the order or photo session JSON to stdout; errors to stderr.

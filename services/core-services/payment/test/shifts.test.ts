@@ -6,7 +6,7 @@ import { assertShape, BOOTH_1, BOOTH_2, buy, buyTicket, HOC_SINH, openShift, sta
 const close = (w: World, countedAmountVnd: number, note: string | null = null) =>
   w.staff("POST", "/shift/close", { countedAmountVnd, note });
 const cashAddon = async (w: World) =>
-  (await w.booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 1 }], paymentMethod: "cash" })).body;
+  (await w.booth("POST", "/addons", { items: [{ id: "extra_print", quantity: 1 }] })).body;
 
 test("cash from orders, counter tickets and add-ons adds up in the drawer", async (t) => {
   const w = await startWorld(t);
@@ -151,8 +151,7 @@ test("cash orders run out of time too", async (t) => {
 
 test("add-on limits, prices and ownership", async (t) => {
   const w = await startWorld(t);
-  const bad = async (items: unknown, paymentMethod = "cash") =>
-    (await w.booth("POST", "/addons", { items, paymentMethod })).status;
+  const bad = async (items: unknown) => (await w.booth("POST", "/addons", { items })).status;
   assert.equal(await bad([{ id: "extra_print", quantity: 11 }]), 400);
   assert.equal(await bad([{ id: "extra_print", quantity: 6 }, { id: "extra_print", quantity: 6 }]), 400);
   assert.equal(await bad([{ id: "extra_print", quantity: 0 }]), 400);

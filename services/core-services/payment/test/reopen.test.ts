@@ -81,7 +81,7 @@ test("the old session sells nothing more, and the new one may pay for a reshoot"
   const ticket = await usedTicket(w);
   const { pin } = (await reopen(w, ticket.id)).body.handover;
   const reshoot = (sessionId: string, booth: string) =>
-    w.booth("POST", "/addons", { items: [{ id: "reshoot_1", quantity: 1 }], paymentMethod: "cash", sessionId }, booth);
+    w.booth("POST", "/addons", { items: [{ id: "reshoot_1", quantity: 1 }], sessionId }, booth);
   assert.deepEqual(code(await reshoot(ticket.sessionId, BOOTH_1)), [404, "session_not_found"]);
   const { sessionId } = (await redeem(w, pin, BOOTH_2)).body;
   assert.equal((await reshoot(sessionId, BOOTH_2)).status, 201);

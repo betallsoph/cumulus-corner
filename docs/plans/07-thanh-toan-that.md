@@ -68,7 +68,7 @@ Mỗi đơn chuyển khoản có hai mốc giờ, đúng như hợp đồng đan
 - Tính trễ hay không theo **giờ khách chuyển**, không theo giờ tin báo tới. Ngân hàng báo chậm 20 phút thì khách vẫn được vé.
 - Ngân hàng hay bỏ dấu gạch và thêm chữ vào nội dung, nên `CT DEN DL1417 CUMULUS` vẫn khớp với `DL1-417`.
 - Đơn tiền mặt cũng hết giờ giữ. Khách đổi từ chuyển khoản sang tiền mặt thì đếm lại từ đầu 30 phút.
-- Đơn mua thêm trả bằng quét mã ở buồng đi chung đường này, mã kiểu `DL1-M001`, quá 30 phút chưa trả thì tự hủy.
+- Đơn mua thêm từ buồng trả ở quầy (PO chốt 27/12). Khách muốn quét thì nhân viên bấm hiện mã QR, tiền đi chung đường này, mã kiểu `DL1-M001`. Mã quá 30 phút thì hết dùng được, đơn quay lại chờ ở quầy.
 - Bảng nhân viên hôm nay vẫn hiện những đơn và khoản tiền của hôm trước chưa xử lý xong. Mỗi iPad chỉ thấy đơn của chính nó.
 
 ## 5. Vé và mã 6 số (đề xuất chi tiết)

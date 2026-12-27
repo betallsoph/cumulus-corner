@@ -1,4 +1,4 @@
-import { expireAddons } from "./addons.ts";
+import { expireAddonQrs } from "./addons.ts";
 import type { Ctx } from "./context.ts";
 import type { DeviceWatch } from "./devices.ts";
 import { expireOrders } from "./orders.ts";
@@ -7,7 +7,7 @@ import { eraseDeadPins } from "./tickets.ts";
 /** Work that only time triggers. Every step reads the clock, so running it late or twice is harmless. */
 export async function sweepOnce(ctx: Ctx, watch: DeviceWatch): Promise<void> {
   await expireOrders(ctx);
-  await expireAddons(ctx);
+  await expireAddonQrs(ctx);
   await eraseDeadPins(ctx);
   await watch.sweep();
 }

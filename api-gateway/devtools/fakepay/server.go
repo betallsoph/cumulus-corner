@@ -163,6 +163,9 @@ func (s *Server) handleStaff(w http.ResponseWriter, r *http.Request) {
 		case strings.HasSuffix(rest, "/cancel"):
 			id := strings.TrimSuffix(rest, "/cancel")
 			s.staffCancelAddon(w, r, id)
+		case strings.HasSuffix(rest, "/show-qr"):
+			id := strings.TrimSuffix(rest, "/show-qr")
+			s.staffShowAddonQr(w, id)
 		default:
 			writeError(w, http.StatusNotFound, "route_not_found", "not found")
 		}
@@ -513,6 +516,19 @@ func (s *Server) staffConfirmAddonCash(w http.ResponseWriter, r *http.Request, i
 			return
 		}
 		writeError(w, 409, "invalid_state", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+func (s *Server) staffShowAddonQr(w http.ResponseWriter, id string) {
+	order, err := s.store.showAddonQr(id)
+	if err != nil {
+		if errors.Is(err, ErrOrderNotFound) {
+			writeError(w, http.StatusNotFound, "order_not_found", err.Error())
+			return
+		}
+		writeError(w, http.StatusConflict, "invalid_state", err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, order)

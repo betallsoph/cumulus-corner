@@ -100,33 +100,36 @@ struct ClientTests {
         #expect(FakeGateway.calls(to: host).first?.path == "/api/payment/booth/catalog")
     }
 
-    @Test func ordersExtrasByQrAndAsksAboutThem() async throws {
+    @Test func ordersExtrasAndAsksAboutThem() async throws {
         let waiting = """
             {"id":"add_1","code":"DL1-M001","boothNumber":1,"items":[],"totalVnd":40000,
-             "paymentMethod":"qr","status":"awaiting_payment","cancelReason":null,"printState":"none",
+             "paymentMethod":"cash","status":"awaiting_cash","cancelReason":null,"printState":"none",
              "digitalUnlocked":false,"createdAt":"2026-12-25T17:00:00.000Z","paidAt":null,
-             "bank":{"qrPayload":"000201","transferNote":"DL1-M001","expiresAt":"2026-12-25T17:30:00.000Z"},
-             "sessionId":"ses_1"}
+             "bank":null,"sessionId":"ses_1"}
+            """
+        // The counter shows a QR code, and then the money is there.
+        let scanning = """
+            {"id":"add_1","totalVnd":40000,"status":"awaiting_payment",
+             "bank":{"qrPayload":"000201","transferNote":"DL1-M001","expiresAt":"2026-12-25T17:30:00.000Z"}}
             """
         let paid = #"{"id":"add_1","totalVnd":40000,"status":"paid","bank":null}"#
         let (client, host) = try FakeGateway.client(
-            .init(status: 201, body: waiting), .init(status: 200, body: paid))
+            .init(status: 201, body: waiting), .init(status: 200, body: scanning),
+            .init(status: 200, body: paid))
         let order = try await client.order(
-            ExtrasWish(extraPrints: 2, hasDigital: true, payWay: .qr, sessionID: "ses_1"))
-        #expect(
-            order
-                == ExtrasOrder(
-                    id: "add_1", totalVnd: 40_000, status: .awaitingPayment,
-                    bank: .init(qrPayload: "000201", transferNote: "DL1-M001")))
+            ExtrasWish(extraPrints: 2, hasDigital: true, sessionID: "ses_1"))
+        #expect(order == ExtrasOrder(id: "add_1", totalVnd: 40_000, status: .awaitingCash))
+        #expect(try await client.order(id: "add_1").status == .awaitingPayment)
         #expect(try await client.order(id: "add_1").status == .paid)
 
         let calls = FakeGateway.calls(to: host)
-        #expect(calls.map(\.method) == ["POST", "GET"])
-        #expect(calls.map(\.path) == ["/api/payment/booth/addons", "/api/payment/booth/addons/add_1"])
+        #expect(calls.map(\.method) == ["POST", "GET", "GET"])
+        #expect(calls[0].path == "/api/payment/booth/addons")
+        #expect(calls[1].path == "/api/payment/booth/addons/add_1")
         #expect(
             calls[0].json == """
                 {"items":[{"id":"extra_print","quantity":2},{"id":"digital_upgrade","quantity":1}],\
-                "paymentMethod":"qr","sessionId":"ses_1"}
+                "sessionId":"ses_1"}
                 """)
     }
 
@@ -136,27 +139,14 @@ struct ClientTests {
             .init(status: 201, body: #"{"id":"add_3","totalVnd":20000,"status":"awaiting_cash"}"#),
             .no(409, "invalid_state"))
         let wish = ExtrasWish(
-            reshoot: Reshoot(id: "reshoot_3", priceVnd: 20_000, shots: 3), payWay: .counter,
-            sessionID: "ses_1")
+            reshoot: Reshoot(id: "reshoot_3", priceVnd: 20_000, shots: 3), sessionID: "ses_1")
         #expect(try await client.order(wish).status == .awaitingCash)
         await #expect(throws: ServerError.refused("invalid_state")) {
             try await client.order(wish)
         }
         #expect(
             FakeGateway.calls(to: host).first?.json == """
-                {"items":[{"id":"reshoot_3","quantity":1}],"paymentMethod":"cash","sessionId":"ses_1"}
-                """)
-    }
-
-    @Test func cashOrdersHaveNoBankCode() async throws {
-        let (client, host) = try FakeGateway.client(
-            .init(status: 201, body: #"{"id":"add_2","totalVnd":15000,"status":"awaiting_cash"}"#))
-        let order = try await client.order(
-            ExtrasWish(extraPrints: 1, hasDigital: false, payWay: .counter, sessionID: "ses_1"))
-        #expect(order.status == .awaitingCash && order.bank == nil)
-        #expect(
-            FakeGateway.calls(to: host).first?.json == """
-                {"items":[{"id":"extra_print","quantity":1}],"paymentMethod":"cash","sessionId":"ses_1"}
+                {"items":[{"id":"reshoot_3","quantity":1}],"sessionId":"ses_1"}
                 """)
     }
 

@@ -4,7 +4,6 @@ import SwiftUI
 
 struct AddonsPanel: View {
     let flow: FlowModel
-    let pictures: BoothPictures
 
     private var addons: AddonChoice { flow.choices.addons }
     private var language: Language { flow.language }
@@ -20,10 +19,7 @@ struct AddonsPanel: View {
         case .asking: message(CommonText.ordering(language))
         case .waiting(let bill):
             // The customers may walk on: the app keeps asking.
-            PayBill(
-                flow: flow, bill: bill,
-                code: pictures.payCodes[bill.orderID],
-                hint: bill.way == .qr ? AddonsText.payNow(language) : AddonsText.payLater(language))
+            PayBill(flow: flow, bill: bill, hint: AddonsText.payLater(language))
         case .paid: message(CommonText.paid(language))
         }
     }
@@ -36,7 +32,7 @@ struct AddonsPanel: View {
     }
 }
 
-/// What to buy and how to pay.
+/// What to buy, and what it costs.
 private struct AddonsChooser: View {
     let flow: FlowModel
     let prices: AddonPrices
@@ -69,7 +65,6 @@ private struct AddonsChooser: View {
                 Text(CommonText.money(flow.choices.addons.totalVnd))
             }
             .font(Theme.bold(28))
-            PayWayButtons(flow: flow, payment: flow.choices.addons.payment)
             if flow.ticket != nil && flow.choices.addons.totalVnd > 0 {
                 Button(AddonsText.nothing(language)) { flow.press(.buyNothing) }
                     .buttonStyle(BoothButtonStyle(fill: .white))

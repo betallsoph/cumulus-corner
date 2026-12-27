@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { copy } from "../copy.ts";
-  import { addonAwaitingCash, addonCardHeadline } from "../addons.ts";
+  import { addonCardHeadline, addonQr, addonUnpaid } from "../addons.ts";
   import { clockTime, money, paymentReceivedVnd, waitedFor } from "../format.ts";
   import { mainAction, needsActionSort, reasonText } from "../orders.ts";
   import type {
@@ -39,7 +39,7 @@
       order: StaffOrder,
       action: NonNullable<ReturnType<typeof mainAction>>,
     ) => void;
-    onAddonAction: (addon: AddonOrder, action: "confirm" | "cancel") => void;
+    onAddonAction: (addon: AddonOrder, action: "confirm" | "showQr" | "cancel") => void;
     onPayment: (payment: UnmatchedPayment) => void;
     onPrintRetry: (job: PrintJob) => Promise<PrintJob>;
     onReprint: (job: PrintJob) => void;
@@ -66,7 +66,7 @@
   }: Props = $props();
 
   const orderList = $derived(needsActionSort(orders));
-  const addonList = $derived(addonAwaitingCash(addons));
+  const addonList = $derived(addonUnpaid(addons));
   // Waiting times and booth locks change with the clock alone, without any event.
   let nowMs = $state(now().getTime());
   onMount(() => {
@@ -240,30 +240,40 @@
             data-testid={`needs-addon-${a.id}`}
           >
             <div class="font-medium text-base">{addonCardHeadline(a)}</div>
+            {#if addonQr(a)}
+              <div class="text-sm mt-1">{copy.addonCardQr}</div>
+            {/if}
             <div class="text-sm mt-1 tabular">{clockTime(a.createdAt)}</div>
             <div class="text-sm mt-1 tabular {waitClass}">
               {waitedFor(a.createdAt, nowMs)}
             </div>
-            {#if !hasOpenShift}
-              <p class="staff-no-shift-msg">{copy.noOpenShiftCash}</p>
+            {#if hasOpenShift}
+              <button
+                type="button"
+                class="roomio-button mt-3 w-full"
+                onclick={() => onAddonAction(a, "confirm")}
+              >
+                {copy.actionAddonConfirm}
+              </button>
             {:else}
-              <div class="flex gap-2 mt-3">
-                <button
-                  type="button"
-                  class="roomio-button flex-1"
-                  onclick={() => onAddonAction(a, "confirm")}
-                >
-                  {copy.actionAddonConfirm}
-                </button>
-                <button
-                  type="button"
-                  class="roomio-button-white flex-1"
-                  onclick={() => onAddonAction(a, "cancel")}
-                >
-                  {copy.actionAddonCancel}
-                </button>
-              </div>
+              <p class="staff-no-shift-msg">{copy.noOpenShiftCash}</p>
             {/if}
+            <div class="flex gap-2 mt-2">
+              <button
+                type="button"
+                class="roomio-button-white flex-1"
+                onclick={() => onAddonAction(a, "showQr")}
+              >
+                {copy.actionAddonQr}
+              </button>
+              <button
+                type="button"
+                class="roomio-button-white flex-1"
+                onclick={() => onAddonAction(a, "cancel")}
+              >
+                {copy.actionAddonCancel}
+              </button>
+            </div>
           </div>
         {/if}
       {/each}

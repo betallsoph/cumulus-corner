@@ -53,7 +53,7 @@ test.describe("Gateway end-to-end", () => {
 
     await openShiftOnBoard(staff);
 
-    const addon = fakeBooth(env, env.boothKey, "-prints", "1", "-pay", "cash") as { id: string };
+    const addon = fakeBooth(env, env.boothKey, "-prints", "1") as { id: string };
     const addonCard = staff.getByTestId(`needs-addon-${addon.id}`);
     await expect(addonCard).toBeVisible({ timeout: 30_000 });
     await addonCard.getByRole("button", { name: "Đã thu" }).click();
