@@ -53,7 +53,7 @@ Mọi đường dẫn bên dưới tính từ `cumulus-corner-app/`.
 - [ ] Hai khách đứng với nhân vật thì hơi chật, tay nhân vật chạm mặt người kế bên. Coi lại với người thật rồi mới dời.
 - [ ] Mở video trên vài điện thoại Android coi màu có đúng không, mới coi bằng trình phát của Apple.
 - [ ] Hình thật cho nhân vật của tiệm.
-- [ ] Dò mặt hỏng giữa chừng thì ghi một dòng vô nhật ký. Giờ ảnh vẫn ra, chỉ là không mịn, và chỉ lúc mở app mới có ghi.
+- [x] Dò mặt hỏng giữa chừng thì ảnh vẫn ra, chỉ là không mịn, và nhật ký có một dòng (`BoothMirror`).
 - [ ] Trang mua vé không bán món mà buồng không làm được.
 
 ## Cách kiểm
