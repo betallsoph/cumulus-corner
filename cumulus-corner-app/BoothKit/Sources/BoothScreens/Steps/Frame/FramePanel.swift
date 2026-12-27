@@ -19,7 +19,7 @@ struct FramePanel: View {
 
     private func tile(_ layout: SheetLayout) -> some View {
         let isChosen = flow.layout == layout
-        return Button { flow.chooseFrame(layout) } label: {
+        return Button { flow.press(.chooseFrame(layout.id)) } label: {
             VStack(spacing: 12) {
                 EmptySheet(layout: layout).frame(height: 180)
                 Text(flow.language.pick(layout.name.vi, layout.name.en))

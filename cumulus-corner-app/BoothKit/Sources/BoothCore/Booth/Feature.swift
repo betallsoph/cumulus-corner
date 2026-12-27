@@ -1,6 +1,6 @@
 /// Something a booth can leave out, because its Mac is too weak for it or the shop does not want
 /// it. The word is written in `booth.json`, so it never changes meaning.
-public enum Feature: String, CaseIterable, Sendable {
+public enum Feature: String, CaseIterable, Codable, Sendable {
     /// A ready-made character stands next to the customers.
     case character = "character"
     /// Customers who copy a pose do not wait for the whole countdown.

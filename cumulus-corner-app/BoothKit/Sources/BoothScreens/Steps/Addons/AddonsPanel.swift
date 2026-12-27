@@ -3,7 +3,7 @@ import BoothDesign
 import SwiftUI
 
 struct AddonsPanel: View {
-    @Bindable var flow: FlowModel
+    let flow: FlowModel
     let pictures: BoothPictures
 
     private var addons: AddonChoice { flow.choices.addons }
@@ -21,10 +21,9 @@ struct AddonsPanel: View {
         case .waiting(let bill):
             // The customers may walk on: the app keeps asking.
             PayBill(
-                payment: $flow.choices.addons.payment, bill: bill,
+                flow: flow, bill: bill,
                 code: pictures.payCodes[bill.orderID],
-                hint: bill.way == .qr ? AddonsText.payNow(language) : AddonsText.payLater(language),
-                language: language)
+                hint: bill.way == .qr ? AddonsText.payNow(language) : AddonsText.payLater(language))
         case .paid: message(CommonText.paid(language))
         }
     }
@@ -39,7 +38,7 @@ struct AddonsPanel: View {
 
 /// What to buy and how to pay.
 private struct AddonsChooser: View {
-    @Bindable var flow: FlowModel
+    let flow: FlowModel
     let prices: AddonPrices
 
     private var language: Language { flow.language }
@@ -48,19 +47,19 @@ private struct AddonsChooser: View {
         VStack(spacing: 16) {
             if let vnd = prices.extraPrintVnd {
                 box(AddonsText.each(vnd, language)) {
-                    Button(AddonsText.minus(language)) { flow.choices.addons.changeExtraPrints(by: -1) }
+                    Button(AddonsText.minus(language)) { flow.press(.changePrints(-1)) }
                     Text("\(flow.choices.addons.extraPrints)").font(Theme.bold(28)).frame(width: 80)
-                    Button(AddonsText.plus(language)) { flow.choices.addons.changeExtraPrints(by: 1) }
+                    Button(AddonsText.plus(language)) { flow.press(.changePrints(1)) }
                 }
                 .buttonStyle(BoothButtonStyle(fill: .white))
             }
             if let vnd = prices.digitalVnd {
                 box(AddonsText.once(vnd, language)) {
                     ChoiceButton(name: AddonsText.on(language), isChosen: flow.choices.addons.wantsDigital) {
-                        flow.choices.addons.wantsDigital = true
+                        flow.press(.wantDigital(true))
                     }
                     ChoiceButton(name: AddonsText.off(language), isChosen: !flow.choices.addons.wantsDigital) {
-                        flow.choices.addons.wantsDigital = false
+                        flow.press(.wantDigital(false))
                     }
                 }
             }
@@ -70,9 +69,9 @@ private struct AddonsChooser: View {
                 Text(CommonText.money(flow.choices.addons.totalVnd))
             }
             .font(Theme.bold(28))
-            PayWayButtons(payment: $flow.choices.addons.payment, language: language)
+            PayWayButtons(flow: flow, payment: flow.choices.addons.payment)
             if flow.ticket != nil && flow.choices.addons.totalVnd > 0 {
-                Button(AddonsText.nothing(language)) { flow.choices.addons.chooseNothing() }
+                Button(AddonsText.nothing(language)) { flow.press(.buyNothing) }
                     .buttonStyle(BoothButtonStyle(fill: .white))
             }
             if let problem {

@@ -26,13 +26,19 @@ public final class FlowModel {
     /// What this booth can do. Customers never hear about the rest.
     public let features: Set<Feature>
     public let countdownSeconds: Int
-    public private(set) var step: FlowStep
+    public internal(set) var step: FlowStep
     public var choices = Choices()
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
     /// How well the customers copy the pose right now, 0 to 1. `nil` when nobody looks.
     public internal(set) var poseScore: Double?
     @ObservationIgnored var goodLooks = 0
+    /// Set by the app from what it hears of the iPad.
+    public var panel = PanelStanding.here
+    /// On the iPad: where a press goes. `nil` on the Mac, which decides itself.
+    @ObservationIgnored public var toMac: ((PanelCommand) -> Void)?
+    /// On the iPad: the ticket code as the Mac had it last.
+    @ObservationIgnored var ticketOfTheMac: TicketEntry?
     private var shots = 0
 
     /// Without a journey of its own a booth goes through every step it has something for.

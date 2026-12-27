@@ -51,12 +51,12 @@ public struct PanelView: View {
             }
             HStack(spacing: 16) {
                 if !flow.isFirst {
-                    Button(CommonText.back(language)) { flow.goBack() }
+                    Button(CommonText.back(language)) { flow.press(.goBack) }
                         .buttonStyle(BoothButtonStyle(fill: .white))
                         .disabled(!flow.canGoBack)
                         .accessibilityIdentifier("back")
                 }
-                Button(nextName) { flow.goForward() }
+                Button(nextName) { flow.press(.goForward) }
                     .buttonStyle(BoothButtonStyle())
                     .disabled(!flow.canContinue)
                     .accessibilityIdentifier("next")

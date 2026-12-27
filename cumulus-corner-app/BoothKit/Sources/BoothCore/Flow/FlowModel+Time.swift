@@ -38,6 +38,7 @@ extension FlowModel {
 
     /// One second went by.
     public func tick() {
+        guard panel == .here else { return }
         if choices.clock?.left(in: step) != nil {
             if isClockPaused { choices.clock?.pause() } else { choices.clock?.tick(step) }
         }

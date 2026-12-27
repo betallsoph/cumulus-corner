@@ -1,6 +1,7 @@
 import BoothCamera
 import BoothCore
 import BoothFaces
+import BoothLink
 import BoothPoses
 import BoothScenes
 import BoothScreens
@@ -22,6 +23,8 @@ final class Studio {
     let shop: ShopLink?
     /// Keeps the running visit on disk. `nil` in most tests.
     let keeper: VisitKeeper?
+    /// The way to the iPad inside the booth. `nil` in tests.
+    let panel: PanelHost?
     /// Why `booth.json` cannot be used, for staff.
     let settingsProblem: SettingsError?
     /// Words in its list of features this app does not know, for staff.
@@ -61,14 +64,15 @@ final class Studio {
 
     init(
         flow: FlowModel, pictures: BoothPictures = BoothPictures(), usesFakeCamera: Bool,
-        shop: ShopLink? = nil, keeper: VisitKeeper? = nil, settingsProblem: SettingsError? = nil,
-        unknownFeatures: [String] = [], scenes: SceneCatalog = SceneCatalog(),
+        shop: ShopLink? = nil, keeper: VisitKeeper? = nil, panel: PanelHost? = nil,
+        settingsProblem: SettingsError? = nil, unknownFeatures: [String] = [], scenes: SceneCatalog = SceneCatalog(),
         cast: CharacterCatalog = CharacterCatalog(), root: URL = SessionFolder.root
     ) {
         self.flow = flow
         self.pictures = pictures
         self.shop = shop
         self.keeper = keeper
+        self.panel = panel
         self.settingsProblem = settingsProblem
         self.unknownFeatures = unknownFeatures
         self.root = root
@@ -505,7 +509,9 @@ extension Studio {
         return Studio(
             flow: flow, pictures: pictures,
             usesFakeCamera: isTesting || options.bool(forKey: "fakeCamera"), shop: shop,
-            keeper: isTesting ? nil : VisitKeeper(flow: flow), settingsProblem: problem,
+            keeper: isTesting ? nil : VisitKeeper(flow: flow),
+            panel: isTesting ? nil : PanelHost(flow: flow) { PanelPictures(pictures) },
+            settingsProblem: problem,
             unknownFeatures: settings?.unknownFeatures ?? [])
     }
 }
