@@ -74,7 +74,7 @@ No real photo goes into this repository, because anybody can see it. On a Mac wi
 4. Pick a scene on the screen "Chọn nền"; the big screen changes at once. On the screen "Chụp ảnh" the booth counts down and shoots by itself, one photo after the other, and goes on to choosing when all poses are taken. Then pick photos; the big screen shows the sheet exactly as it will be printed.
 5. Menu "Camera", "Mở thư mục ảnh" (open the photo folder): one folder per visit, with the original `photo-1`, the one with the scene `photo-1-scene.jpg`, and `sheet-1.png` at 1200 × 1800.
 
-Every step has its own clock, and the app goes on by itself when the time is up. To see that quickly, add `-clockSpeed 10` under Arguments: the clock runs 10 times as fast.
+Every step has its own clock, and the app goes on by itself when the time is up. To skip most of a package, add `-tryOut YES -shots 4 -countdown 3` under Arguments: 4 photos per visit, 3 seconds before each. It takes at least as many photos as the frame with the most places needs, and the app raises a smaller number. To see the clock quickly, add `-clockSpeed 10` under Arguments: the clock runs 10 times as fast.
 
 Press Stop in Xcode in the middle of a visit, and the next start asks whether to go on, just as after a power cut. To start without that question, add `-forgetVisit YES` under Arguments.
 
