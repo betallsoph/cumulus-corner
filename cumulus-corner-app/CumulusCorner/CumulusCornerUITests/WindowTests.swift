@@ -1,16 +1,22 @@
 import Testing
 import XCUIAutomation
 
-/// A booth must never start with a window missing, whatever happened the last time.
+/// A booth without one of its windows stands still, and nobody would see why.
 @MainActor
 struct WindowTests {
-    @Test func bothWindowsComeBackAfterOneWasClosedAndTheAppWasKilled() {
+    @Test func noWindowCanBeClosedAndBothComeBackAfterTheAppWasKilled() {
         let app = XCUIApplication()
         app.launchArguments = ["-fakeCamera", "YES", "-tryOut", "YES", "-forgetVisit", "YES"]
         app.launch()
         #expect(app.windows.element(boundBy: 1).waitForExistence(timeout: 10))
-        app.windows.firstMatch.buttons[XCUIIdentifierCloseWindow].click()
-        #expect(app.windows.count == 1)
+        for index in 0..<2 {
+            let window = app.windows.element(boundBy: index)
+            #expect(!window.buttons[XCUIIdentifierCloseWindow].isEnabled)
+            #expect(!window.buttons[XCUIIdentifierMinimizeWindow].isEnabled)
+        }
+        app.typeKey("w", modifierFlags: .command)
+        app.typeKey("w", modifierFlags: [.command, .option])
+        #expect(app.windows.count == 2)
         app.terminate()
 
         app.launch()

@@ -32,6 +32,10 @@ struct CumulusCornerApp: App {
             .modifier(VisitTasks(studio: studio))
             .modifier(ShopTasks(studio: studio))
             .modifier(PanelTasks(panel: studio.panel))
+            // The camera, the countdown and the clocks live as long as this window does, so
+            // nobody may close it by accident in the middle of a visit.
+            .windowDismissBehavior(.disabled)
+            .windowMinimizeBehavior(.disabled)
         }
         .defaultSize(width: 640, height: 360)
         .defaultPosition(.topLeading)
@@ -40,6 +44,9 @@ struct CumulusCornerApp: App {
         Window(CommonText.panelWindow, id: "panel") {
             ScaledScreen(PanelView.size) { PanelView(flow: flow, pictures: studio.pictures) }
                 .frame(minWidth: 640, minHeight: 480)
+                // Without an iPad this is the only place where customers can press.
+                .windowDismissBehavior(studio.panel?.pair == nil ? .disabled : .automatic)
+                .windowMinimizeBehavior(studio.panel?.pair == nil ? .disabled : .automatic)
         }
         .defaultSize(width: 780, height: 585)
         .defaultPosition(.topTrailing)
