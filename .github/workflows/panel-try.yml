@@ -21,7 +21,9 @@ jobs:
       # Before the simulator starts: it takes most of this small machine.
       - name: the test itself
         working-directory: cumulus-corner-app/BoothKit
-        run: swift build --build-tests 2>&1 | tail -2
+        run: |
+          set -o pipefail
+          swift build --build-tests 2>&1 | grep -A8 -E 'error:|Build' | head -80
       - name: iPad app for the simulator
         run: |
           set -o pipefail
@@ -64,5 +66,7 @@ jobs:
       - name: the link's tests, again and again
         working-directory: cumulus-corner-app/BoothKit
         run: |
-          swift build --build-tests 2>&1 | tail -1
+          set -o pipefail
+          swift build --build-tests 2>&1 | grep -A8 -E 'error:|Build' | head -80
+          set +e
           for n in $(seq 20); do swift test --skip-build --filter 'BoothLinkTests|PanelTests' 2>&1 | grep -E '✘|Test run' ; done

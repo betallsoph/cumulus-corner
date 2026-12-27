@@ -4,10 +4,11 @@ import Testing
 @testable import BoothCore
 @testable import BoothLink
 
+private let folder = ProcessInfo.processInfo.environment["SHOTS"]
+
 /// Temporary: the real iPad app on the simulator against the real end of the Mac.
 @MainActor
 struct SimulatorTry {
-    static let folder = ProcessInfo.processInfo.environment["SHOTS"]
 
     private func say(_ words: String) {
         FileHandle.standardError.write(Data("TRY \(Date.now.ISO8601Format()) \(words)\n".utf8))
@@ -28,7 +29,7 @@ struct SimulatorTry {
 
     private func shoot(_ name: String, after seconds: Double = 2.5) async throws {
         try await Task.sleep(for: .seconds(seconds))
-        try await run("io", "booted", "screenshot", "--type=png", "\(Self.folder!)/\(name).png")
+        try await run("io", "booted", "screenshot", "--type=png", "\(folder!)/\(name).png")
     }
 
     private func until(_ what: String, _ isTrue: () -> Bool) async throws {
@@ -51,12 +52,16 @@ struct SimulatorTry {
 
     @Test(.enabled(if: folder != nil), .timeLimit(.minutes(4)))
     func theIPadPairsAndWalksThroughAVisit() async throws {
+        var boxes: [SheetLayout.Box] = []
+        for n in 0..<4 {
+            for x in [20, 620] {
+                boxes.append(.init(photo: n, x: x, y: 20 + n * 420, width: 560, height: 400))
+            }
+        }
         let strip = SheetLayout(
             format: 1, id: "strip", version: 1, name: .init(vi: "Dải 4 ảnh", en: "Strip"),
             width: 1200, height: 1800,
-            boxes: (0..<4).flatMap { n in
-                [20, 620].map { .init(photo: n, x: $0, y: 20 + n * 420, width: 560, height: 400) }
-            }, cuts: [600])
+            boxes: boxes, cuts: [600])
         let flow = FlowModel(mode: .shop, layouts: [strip])
         flow.scenes = [
             BackgroundScene(id: "a", vi: "Đồi chè", en: "Tea hill"),
@@ -68,8 +73,8 @@ struct SimulatorTry {
         pictures[.scene("a")] = Self.picture(0.3, 0.6, 0.3)
         pictures[.scene("b")] = Self.picture(0.3, 0.5, 0.8)
         pictures[.character("bear")] = Self.picture(0.6, 0.4, 0.2)
-        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-        let host = PanelHost(flow: flow, file: PairFile(in: folder)) { pictures }
+        let place = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let host = PanelHost(flow: flow, file: PairFile(in: place)) { pictures }
 
         // Nobody has paired: the screen for staff, with the booth that waits.
         host.startPairing()
