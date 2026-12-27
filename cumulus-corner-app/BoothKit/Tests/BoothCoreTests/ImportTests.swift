@@ -15,7 +15,7 @@ struct ImportTests {
         "BoothMatte": ["CoreVideo", "Synchronization", "Vision"],
         "BoothMirror": [
             "BoothCamera", "BoothFaces", "BoothMatte", "BoothRender", "CoreGraphics", "CoreImage",
-            "CoreVideo", "QuartzCore",
+            "CoreVideo", "QuartzCore", "os",
         ],
         "BoothPoses": ["BoothCore", "BoothMatte", "CoreVideo", "Vision"],
         "BoothRender": ["CoreGraphics", "CoreVideo", "Foundation", "Metal", "MetalFX", "QuartzCore"],
