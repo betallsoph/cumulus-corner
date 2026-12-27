@@ -398,7 +398,9 @@ export async function assertKioskLayout(page: Page): Promise<void> {
       if (rect.width < 1 || rect.height < 1) continue;
       const label = (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 48);
       const isLang = el.classList.contains("pos-btn--lang");
-      if (el.classList.contains("pos-btn") && !isLang && rect.height < 64) {
+      // WebKit places a box on fractions of a pixel, so a 64 px button can measure 63.99.
+      const height = Math.round(rect.height * 10) / 10;
+      if (el.classList.contains("pos-btn") && !isLang && height < 64) {
         problems.push(`short button ${rect.height.toFixed(1)}px: ${label}`);
       }
       if (rect.left < -1 || rect.top < -1 || rect.right > vw + 1 || rect.bottom > vh + 1) {
