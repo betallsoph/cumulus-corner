@@ -119,8 +119,19 @@ Tính mua máy nào thì chạy lệnh này trên máy đó trước.
 
 - Máy không nóng trong suốt các lượt.
 - Mức Vừa chạy đều hơn mức Nhanh, nên giữ mức Vừa cho gương.
-- Thêm da mịn thì rớt hình, càng về cuối càng nhiều. Nghi là do gương phải chờ tìm mặt xong mới vẽ. Đã sửa cho việc tìm mặt chạy riêng bên cạnh, còn phải đo lại.
-- Trễ ra màn cao hơn mốc 100 ms ở mục 5. Coi PO với khách có thấy ì không rồi mới tính sửa.
+- Thêm da mịn thì rớt hình, càng về cuối càng nhiều, vì gương phải chờ tìm mặt xong mới vẽ.
+
+**Đo lại sau khi cho việc tìm mặt chạy riêng bên cạnh (cũng tối 27/12, một phút, lần này cắm sạc):** mức Vừa, có da mịn và tay nhân vật, đủ 30 hình một giây, rớt đúng 1 hình. Phút đầu của lượt trước rớt 34 hình.
+
+| Việc | Mức giữa / chậm nhất (ms) |
+|---|---|
+| Vision tách người | 20,5 / 49,4 |
+| Tìm mặt, chạy bên cạnh | 25,5 / 30,0 |
+| GPU vẽ một hình | 16,6 / 22,7 |
+| Trễ từ camera ra màn | 143 / 193, trong đó riêng camera đã mất 77 / 94 |
+
+- Trễ ra màn cao hơn mốc 100 ms ở mục 5, mà hơn một nửa nằm ở camera, app không rút được. Coi PO với khách có thấy ì không rồi mới tính sửa phần còn lại.
+- Lượt 5 phút chưa đo lại sau khi sửa.
 
 ## 7. Phần B để sau, và vì sao
 

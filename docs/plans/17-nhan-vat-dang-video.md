@@ -26,7 +26,7 @@ Chỗ nào ghi **PO chốt** là PO đã nói. Còn lại là đề xuất của
 - Không đổi nền vẫn có nhân vật được: chỗ nào không có nhân vật thì vẫn là phông thật của tiệm.
 - Tiệm bỏ hình thật vô thư mục `Characters` trên máy buồng, mỗi nhân vật một thư mục tên kiểu "Gấu - Bear", trong có `body.png` và `arm.png`, nền trong suốt. Không cần bản app mới.
 - Thư mục đó trống thì app xài hai nhân vật vẽ tạm là gấu và bò sữa.
-- **Sau lưng khách phải trống.** Chụp thử tối 27/12 thì bộ quần áo treo phía sau bị máy cắt ra như một người. App không tự bỏ mấy mảng rời đó, vì có thể bỏ nhầm bàn tay khách đang giơ.
+- Đồ treo sau lưng khách bị máy cắt ra như một người. PO nói buồng thật không treo gì sau lưng nên kệ nó (27/12); app không làm gì thêm.
 
 ## 4. Trò khớp dáng
 
@@ -85,7 +85,8 @@ Trên MacBook Air M4 của PO, cắm sạc, chỉ xài hình vẽ:
 - Viền tóc sạch, coi ở cỡ nhỏ.
 - Tay con bò che mũi với miệng khách. Đã sửa: mặt khách luôn nằm trên tay nhân vật.
 - Vai cạnh con bò trắng bị nhòa. Đã sửa: ánh sáng của cảnh hắt lên viền người chỉ được một mức vừa phải.
-- Hai chỗ sửa này đã qua GitHub, còn phải coi lại bằng camera thật.
+- Chụp lại bốn tấm sau khi sửa: tay nhân vật dừng ở mép cằm, vai có mép, mấy ngón tay xòe ra rõ từng ngón.
+- Lượt chụp lại lòi thêm một chấm trắng sát cằm. Đoán là cảnh nền lọt qua chỗ mép mặt với cánh tay cùng mờ một nửa. Đã sửa cho cánh tay nằm giữa mặt và cảnh nền, chờ coi lại bằng camera thật.
 - Ngồi sát máy thì hình người mẫu của trò khớp dáng che hết nửa mặt. Khách đứng xa hơn, nên chờ coi với người đứng thật.
 
 ## 9. Câu hỏi cho PO

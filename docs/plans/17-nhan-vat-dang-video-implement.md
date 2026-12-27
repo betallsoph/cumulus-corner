@@ -49,7 +49,8 @@ Mọi đường dẫn bên dưới tính từ `cumulus-corner-app/`.
 ## Bước 6. Còn phải làm
 
 - [x] Coi lần đầu trên camera thật (kế hoạch 17, mục 8).
-- [ ] Coi lại sau khi sửa tay nhân vật và viền vai: thêm ngón tay, da mặt, nhận dáng lúc đứng xa.
+- [x] Coi lại sau khi sửa tay nhân vật và viền vai, có cả ngón tay.
+- [ ] Coi lại chấm trắng sát cằm, và nhận dáng lúc đứng xa.
 - [ ] Chỉnh mức da mịn theo mặt thật.
 - [ ] Hai khách đứng với nhân vật thì hơi chật, tay nhân vật chạm mặt người kế bên. Coi lại với người thật rồi mới dời.
 - [ ] Mở video trên vài điện thoại Android coi màu có đúng không, mới coi bằng trình phát của Apple.

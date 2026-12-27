@@ -43,7 +43,8 @@ PO chọn ngày 25/12: dùng Vision trước, không tải mô hình nào.
 - [x] Chạy liền 5 phút trên MacBook Air M4 bằng hình vẽ.
 - [x] Đo cả buồng làm việc cùng lúc bằng `ShaderLab --booth`: soi gương, dựng ảnh, tờ in, GIF, bộ nhớ sau mười lượt khách.
 - [x] Chạy liền 5 phút bằng camera thật, có người ngồi trước máy, bật da mịn và tay nhân vật: rớt 2,6% số hình.
-- [ ] Đo lại sau khi cho việc tìm mặt chạy riêng.
+- [x] Đo lại một phút sau khi cho việc tìm mặt chạy riêng: rớt đúng 1 hình.
+- [ ] Chạy lại lượt 5 phút.
 
 ## Giai đoạn 5. Kết luận
 

@@ -43,7 +43,8 @@ The PO chose on 25/12: Vision first, no model is downloaded.
 - [x] Run it for 5 minutes on the MacBook Air M4 with drawn pictures.
 - [x] Measure the whole booth at work at once with `ShaderLab --booth`: mirror, photos, sheet, GIF, memory after ten visits.
 - [x] Run it for 5 minutes with the real camera and a person in front, with smooth skin and the character's arm: 2.6% of the pictures were dropped.
-- [ ] Measure again now that the search for faces runs on its own.
+- [x] Measure one minute again with the search for faces running on its own: 1 picture dropped.
+- [ ] Repeat the 5-minute run.
 
 ## Stage 5. Conclusion
 

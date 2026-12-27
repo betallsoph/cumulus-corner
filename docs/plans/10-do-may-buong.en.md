@@ -119,8 +119,19 @@ Before buying a machine, run this command on that machine.
 
 - The Mac did not get hot in any run.
 - Balanced runs steadier than fast, so the mirror stays on balanced.
-- Smooth skin drops pictures, more of them towards the end. The likely reason is that the mirror waited for the search for faces before drawing. That search now runs beside the mirror; it still has to be measured again.
-- The delay to the screen is above the mark of 100 ms in section 5. First see whether the PO and customers notice it, then decide about a fix.
+- Smooth skin drops pictures, more of them towards the end, because the mirror waited for the search for faces before drawing.
+
+**Measured again with the search for faces running beside the mirror (same evening, one minute, this time on power):** balanced with smooth skin and the character's arm, a steady 30 pictures per second and 1 dropped. The first minute of the earlier run dropped 34.
+
+| Work | Typical / slowest (ms) |
+|---|---|
+| Vision finds the people | 20.5 / 49.4 |
+| Finding faces, beside the mirror | 25.5 / 30.0 |
+| GPU for one picture | 16.6 / 22.7 |
+| From the camera to the screen | 143 / 193, of which the camera alone takes 77 / 94 |
+
+- The delay to the screen is above the mark of 100 ms in section 5, but more than half of it is in the camera, where the app cannot save anything. First see whether the PO and customers notice it, then decide about the rest.
+- The 5-minute run has not been repeated since the fix.
 
 ## 7. Part B later, and why
 
