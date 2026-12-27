@@ -112,10 +112,12 @@ Tờ in luôn là 1200 × 1800 điểm ảnh, tức tấm 4x6 ở 300 dpi (3.1).
 - iPad chỉ gửi "khách muốn gì": nộp mã, chọn khung, chụp, đặt ảnh vào ô. Máy Mac kiểm có hợp với bước đang đứng không rồi mới làm. Mỗi lệnh có số riêng, gửi lại cũng chỉ tính một lần.
 - Lúc nối, hai bên nói số bản của nhau. Máy Mac hiểu được bản hiện tại và bản liền trước. Không hợp thì cả hai màn báo gọi nhân viên, không chạy tiếp.
 - Mất kết nối quá 3 giây thì đồng hồ dừng và màn lớn báo đang nối lại (3.2). Nối lại thì chạy tiếp.
-- Khung, nền, giá, số phút và câu chữ là dữ liệu do máy Mac gửi qua, không viết cứng trong app iPad. Đổi mẫu theo mùa hay đổi giá từng tiệm thì không phải ra bản iPad mới.
+- Khung, nền, giá, số phút và câu chữ là dữ liệu do máy Mac gửi qua, không viết cứng trong app iPad. Đổi mẫu theo mùa hay đổi giá từng tiệm thì không phải ra bản iPad mới. Bản ngày 27/12 làm được khung, cảnh, nhân vật, giá và giờ; chữ trên nút và danh sách dáng còn nằm trong app, đổi mấy cái đó vẫn phải ra bản iPad mới.
 - Đưa app iPad tới nhiều tiệm: lúc thử thì dùng TestFlight (mỗi bản sống 90 ngày). Mở tiệm thì phát hành riêng qua Apple Business, có ở Việt Nam và có sẵn phần quản lý thiết bị; mỗi bản mới phải chờ Apple duyệt, thường 1 tới 2 ngày. Cả hai cách cần tài khoản nhà phát triển trả phí. Nguồn: [Apple Business](https://support.apple.com/126603), [Custom Apps](https://support.apple.com/guide/deployment/distribute-custom-apps-dep0113f6e18/web).
 - Vì iPad lên bản mới chậm hơn máy Mac tới vài ngày, máy Mac phải luôn chạy được với bản iPad liền trước.
 - Trong lúc chưa có iPad: bảng bấm mở thành một cửa sổ trên chính máy Mac, dùng chung màn và chung kiểu tin nhắn với iPad. PO thử trọn phiên chỉ với một máy.
+- Ghép iPad với buồng (đã làm ngày 27/12, chờ thử trên iPad thật): nhân viên bấm "Ghép iPad" trong menu "Bảng bấm", màn lớn hiện mã 6 số, gõ mã đó trên iPad. Mã sống 2 phút, sai 5 lần là bỏ. Ghép xong hai máy tạo một khóa riêng, chỉ hai máy đó giữ, lần sau tự nối. Đường nối luôn được mã hóa bằng khóa đó.
+- Bảng nhân viên chưa báo khi iPad trong buồng rớt (3.2 của docx có ghi). Máy chủ chưa có chỗ nhận tin này từ buồng, làm sau.
 
 ## 7. Lưu trên máy và chạy tiếp khi tắt ngang
 

@@ -112,6 +112,56 @@ Không có tệp `booth.json` thì app là bản chạy thử: gõ 6 số nào c
 - Khóa này mở được máy chủ của tiệm, nên đừng bỏ `booth.json` vào git, tin nhắn hay hình chụp màn hình.
 - Việc còn phải gửi nằm trong thư mục `to-send` của từng lượt khách; máy chủ nhận rồi thì tệp chuyển qua `sent`.
 
+## Bảng bấm trên iPad
+
+Chưa có iPad thì bảng bấm là cửa sổ trên máy Mac. Có iPad thì iPad hiện đúng mấy màn đó, máy Mac chỉ còn màn lớn.
+
+### Thêm app iPad vào project, làm một lần
+
+1. Mở project `CumulusCorner` trong Xcode. Bấm File, New, Target, chọn iOS, chọn App.
+2. Đặt tên `CumulusPanel`. Team chọn như app cũ, Interface là SwiftUI, Language là Swift, Testing System là None, Storage là None. Bấm Finish.
+3. Trong target `CumulusPanel`, mục General: phần Supported Destinations chỉ để lại iPad, Minimum Deployments là iOS 27.0, phần Frameworks, Libraries, and Embedded Content bấm dấu cộng rồi thêm `BoothPanel`.
+4. Xóa `ContentView.swift`. Tệp `CumulusPanelApp.swift` chỉ còn:
+
+```swift
+import BoothPanel
+import SwiftUI
+
+@main
+struct CumulusPanelApp: App {
+    var body: some Scene {
+        WindowGroup { PanelRoot() }
+    }
+}
+```
+
+5. Mục Info của target: thêm `Privacy - Local Network Usage Description`, ghi "Để nối với máy Mac trong buồng", và thêm `Bonjour services` có hai dòng `_cumulus-booth._tcp` và `_cumulus-pair._tcp`. Thiếu hai mục này thì iPad không tìm ra máy Mac.
+
+Xong bước 2 là agent làm tiếp được ba bước còn lại.
+
+### Ghép iPad với buồng, làm một lần cho mỗi iPad
+
+1. iPad với máy Mac cùng một mạng. Mở app buồng trên Mac, mở app trên iPad. Máy nào hỏi quyền dùng mạng nội bộ thì cho phép.
+2. Trên Mac, menu "Bảng bấm", bấm "Ghép iPad". Màn lớn hiện mã 6 số.
+3. Trên iPad, chọn đúng số buồng rồi gõ mã đó. Mã sống 2 phút, sai 5 lần thì bấm "Ghép iPad" lại từ đầu.
+
+Từ đó mở hai app lên là tự nối. Khi đang có iPad thì cửa sổ bảng bấm trên Mac không tự mở nữa.
+
+- iPad rớt quá 3 giây thì đồng hồ dừng, màn lớn báo đang nối lại. Nối được là đi tiếp đúng bước.
+- iPad hư giữa ngày: menu "Bảng bấm", bấm "Bỏ iPad, bấm trên máy này", rồi mở cửa sổ "Bảng bấm" trong menu Window.
+- Đổi iPad qua buồng khác: ở màn chờ của iPad, giữ tay 3 giây lên tên buồng, rồi ghép lại.
+- Hai app lệch nhau quá một bản thì cả hai màn báo gọi nhân viên. Lên bản mới cho cái cũ là hết.
+
+### Khóa iPad chỉ chạy app này
+
+Dùng Truy cập được hướng dẫn (Guided Access) có sẵn trong iPad. Apple chỉ ở [trang này](https://support.apple.com/111795).
+
+1. Cài đặt, Trợ năng, Truy cập được hướng dẫn: bật lên, đặt mật mã riêng, chỉ nhân viên biết.
+2. Mở app, bấm ba lần nút Home (iPad không có nút Home thì nút nguồn), bấm Bắt đầu.
+3. Muốn thoát thì bấm ba lần nữa rồi gõ mật mã.
+
+App tự giữ cho màn hình không tắt. iPad khởi động lại thì phải làm lại bước 2. Khi có Apple Business thì khóa được từ xa, khỏi bấm tay.
+
 ## Tắt bớt tính năng
 
 Buồng nào yếu, hay tiệm không muốn một món nào đó, thì thêm dòng này vào `booth.json`. Không có dòng này thì mở hết, `[]` là tắt hết:

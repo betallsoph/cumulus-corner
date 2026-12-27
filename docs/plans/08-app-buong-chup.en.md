@@ -112,10 +112,12 @@ A print sheet is always 1200 × 1800 pixels, a 4x6 at 300 dpi (3.1). The app com
 - The iPad only sends what the customer wants: submit code, pick frame, shoot, place a photo in a slot. The Mac checks it against the current step before acting. Each command has its own id, so sending it twice counts once.
 - When they connect, both sides state their version. The Mac understands the current and the previous version. If they do not match, both screens ask for staff and nothing runs.
 - If the connection is lost for more than 3 seconds the clock stops and the big screen says it is reconnecting (3.2). It continues after reconnecting.
-- Frames, backgrounds, prices, minutes and wording are data sent by the Mac, never hard-coded in the iPad app. Seasonal designs or per-shop prices do not need a new iPad version.
+- Frames, backgrounds, prices, minutes and wording are data sent by the Mac, never hard-coded in the iPad app. Seasonal designs or per-shop prices do not need a new iPad version. The version of 27/12 does this for frames, scenes, characters, prices and times; the words on the buttons and the list of poses are still inside the app, so changing those needs a new iPad version.
 - Getting the iPad app to many shops: TestFlight while testing (each build lives 90 days). For open shops, private distribution through Apple Business, which is available in Vietnam and includes device management; every new version waits for Apple's review, usually 1 to 2 days. Both ways need a paid developer account. Sources: [Apple Business](https://support.apple.com/126603), [Custom Apps](https://support.apple.com/guide/deployment/distribute-custom-apps-dep0113f6e18/web).
 - Because the iPad gets new versions days later than the Mac, the Mac must always work with the previous iPad version.
 - While there is no iPad: the panel opens as a window on the Mac itself, with the same screens and the same messages as the iPad. The PO can try a whole session with one machine.
+- Pairing an iPad with a booth (built on 27/12, still to be tried on a real iPad): staff press "Ghép iPad" in the menu "Bảng bấm", the big screen shows a 6-digit code, and the code is typed on the iPad. The code lives for 2 minutes and is dropped after 5 wrong tries. The two devices then make a key only they have and connect by themselves from then on. The connection is always encrypted with that key.
+- The staff board does not say yet that the iPad of a booth is gone (the docx asks for it in 3.2). The server has no place for this news from a booth; later.
 
 ## 7. Saving, and continuing after a crash
 

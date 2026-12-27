@@ -108,6 +108,56 @@ Without the file `booth.json` the app is a try-out: any 6 digits open the booth 
 - The key opens the shop server, so never put `booth.json` into git, a chat or a picture of the screen.
 - What is still to be sent is in the folder `to-send` of every visit; what the server has moves to `sent`.
 
+## The panel on an iPad
+
+Without an iPad the panel is a window on the Mac. With one, the iPad shows those same screens and the Mac keeps only the big screen.
+
+### Adding the iPad app to the project, once
+
+1. Open the project `CumulusCorner` in Xcode. File, New, Target, iOS, App.
+2. Name it `CumulusPanel`. The same Team as the other app, Interface SwiftUI, Language Swift, Testing System None, Storage None. Finish.
+3. In the target `CumulusPanel`, under General: keep only iPad under Supported Destinations, set Minimum Deployments to iOS 27.0, and add `BoothPanel` with the plus under Frameworks, Libraries, and Embedded Content.
+4. Delete `ContentView.swift`. All that `CumulusPanelApp.swift` keeps:
+
+```swift
+import BoothPanel
+import SwiftUI
+
+@main
+struct CumulusPanelApp: App {
+    var body: some Scene {
+        WindowGroup { PanelRoot() }
+    }
+}
+```
+
+5. Under Info of the target: add `Privacy - Local Network Usage Description` with "Để nối với máy Mac trong buồng", and `Bonjour services` with the two lines `_cumulus-booth._tcp` and `_cumulus-pair._tcp`. Without these the iPad never finds the Mac.
+
+After step 2 an agent can do the other three.
+
+### Pairing an iPad with a booth, once per iPad
+
+1. The iPad and the Mac are on the same network. Open the booth app on the Mac and the app on the iPad. Allow the local network wherever it is asked for.
+2. On the Mac, menu "Bảng bấm", press "Ghép iPad". The big screen shows a 6-digit code.
+3. On the iPad, pick the number of the booth and type that code. It lives for 2 minutes; after 5 wrong tries press "Ghép iPad" again.
+
+From then on the two connect by themselves when both apps are open. While there is an iPad, the panel window on the Mac no longer opens by itself.
+
+- After more than 3 seconds without the iPad the clock stops and the big screen says it is reconnecting. Then the visit goes on at the same step.
+- The iPad breaks during the day: menu "Bảng bấm", press "Bỏ iPad, bấm trên máy này", then open the window "Bảng bấm" from the Window menu.
+- Moving an iPad to another booth: on the iPad's waiting screen, hold a finger on the booth's name for 3 seconds, then pair again.
+- When the two apps are more than one version apart, both screens ask for staff. Updating the older one solves it.
+
+### Locking the iPad to this app
+
+With Guided Access, which every iPad has. Apple explains it [here](https://support.apple.com/111795).
+
+1. Settings, Accessibility, Guided Access: switch it on and set a passcode only staff know.
+2. Open the app, press the Home button three times (the top button on an iPad without one), press Start.
+3. To leave, press three times again and type the passcode.
+
+The app keeps the screen on by itself. After the iPad restarts, step 2 has to be done again. With Apple Business the lock can be set from afar.
+
 ## Switching features off
 
 For a weak booth, or a shop that does not want something, add this line to `booth.json`. Without it everything is on, and `[]` switches everything off:
