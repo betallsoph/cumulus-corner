@@ -70,6 +70,8 @@ extension LabText {
     static let shadow = "Bóng đổ"
     static let skin = "Mịn da"
     static let arm = "Có tay khoác vai (hình vẽ)"
+    static let yes = "có"
+    static let no = "không"
     static let clearScene = "Bỏ cảnh, giữ phòng thật"
     static let mirrored = "Lật như soi gương"
     static let measureShort = "Đo 2 phút"

@@ -68,6 +68,18 @@ struct MirrorTests {
         }
     }
 
+    @Test func aRunCanSmoothSkinAndHaveAnArm() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Mirror-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = MirrorModel(results: folder)
+        let run = try #require(MirrorRun(["--mirror=1,fake,fast,skin,arm"]))
+        #expect(await model.measure(run))
+        #expect(model.problem == nil)
+        #expect(model.look.skin == 0.5 && model.hasArm)
+        // The table says so, or nobody knows later what was measured.
+        #expect(model.result?.contains("\(LabText.arm): \(LabText.yes)") == true)
+    }
+
     @Test func aRunSomebodyStopsIsNotFinished() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "Mirror-\(UUID())")
         defer { try? FileManager.default.removeItem(at: folder) }
