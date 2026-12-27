@@ -14,7 +14,8 @@ struct RecordingTests {
             recording.wasShown(time, at: time + 0.05)
             recording.add(
                 Recording.Shot(
-                    time: time, arrival: 20, matte: 10, stages: LiveStage.allCases.map { _ in 1 }),
+                    time: time, arrival: 20, matte: 10, faces: index % 3 == 0 ? 12 : nil,
+                    stages: LiveStage.allCases.map { _ in 1 }),
                 state: { MachineState(heat: heat(index / 30), memoryMegabytes: Double(index)) })
         }
         return recording
@@ -34,6 +35,7 @@ struct RecordingTests {
         #expect(now.dropped == 0)
         #expect(now.arrival.middle == 20)
         #expect(now.matte.middle == 10)
+        #expect(now.faces == Spread([12]))
         #expect(now.gpu.middle == Double(LiveStage.allCases.count))
         #expect(abs(try #require(now.delay).middle - 50) < 0.001)
     }
@@ -60,9 +62,9 @@ struct RecordingTests {
     @Test func oneLinePerSecond() {
         let lines = recording(seconds: 5, missing: Set(60..<90)).csv().split(separator: "\n")
         #expect(lines.count == 6)
-        // Twelve numbers and one for every GPU stage, in the head and in every line.
+        // Thirteen numbers and one for every GPU stage, in the head and in every line.
         let counts = Set(lines.filter { !$0.hasPrefix("2,") }.map { $0.split(separator: ",").count })
-        #expect(counts == [12 + LiveStage.allCases.count])
+        #expect(counts == [13 + LiveStage.allCases.count])
         #expect(lines[3] == "2,0")
     }
 

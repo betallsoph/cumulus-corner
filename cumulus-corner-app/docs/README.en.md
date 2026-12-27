@@ -17,7 +17,7 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change how shaders run on the GPU | `BoothKit/Sources/BoothRender/` |
 | Change how people sit in the scene: edge, shadow, light, color match | `BoothKit/Sources/BoothRender/Live/Live.metal` |
 | Change how people are cut out | `BoothKit/Sources/BoothMatte/` |
-| Change how faces are found, for smooth skin | `BoothKit/Sources/BoothFaces/`; the smoothing itself is in `Live.metal` |
+| Change how faces are found, for smooth skin and for an arm that stays off faces | `BoothKit/Sources/BoothFaces/`; the smoothing itself is in `Live.metal` |
 | Add a scene | put a picture into the folder `Scenes`, see below |
 | Change how the scenes are read, or the three painted ones | `BoothKit/Sources/BoothScenes/` |
 | Change how camera, people and drawing are joined, for the mirror or for a photo | `BoothKit/Sources/BoothMirror/` |

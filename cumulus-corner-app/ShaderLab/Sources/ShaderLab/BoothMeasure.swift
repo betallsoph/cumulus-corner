@@ -241,6 +241,9 @@ final class BoothMeasure {
         print("\(name), \(Int(end - 2)) s: \(LabText.line(all))")
         print("  pictures in the worst second: \(Int(seconds.min() ?? 0))")
         print("  Vision, slowest in 100: \(Self.text(all.matte.slow)); GPU: \(Self.text(all.gpu.slow))")
+        if let faces = all.faces {
+            print("  looking for faces: \(Self.text(faces.middle)), slowest in 100: \(Self.text(faces.slow))")
+        }
         print("  GPU, putting it together: \(Self.text(all.stages[LiveStage.compose.rawValue].middle))")
         print("  most memory: \(Int(all.state.memoryMegabytes)) MB")
     }

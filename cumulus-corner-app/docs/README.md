@@ -17,7 +17,7 @@ Vì sao chia như vầy: [`docs/plans/09-khung-app.md`](../../docs/plans/09-khun
 | Sửa cách chạy shader trên GPU | `BoothKit/Sources/BoothRender/` |
 | Sửa cách ghép người vô cảnh: viền, bóng, ánh sáng, hợp màu | `BoothKit/Sources/BoothRender/Live/Live.metal` |
 | Đổi cách tách người khỏi nền | `BoothKit/Sources/BoothMatte/` |
-| Đổi cách dò khuôn mặt, để làm mịn da | `BoothKit/Sources/BoothFaces/`; phần làm mịn nằm trong `Live.metal` |
+| Đổi cách dò khuôn mặt, để làm mịn da và để tay nhân vật không che mặt | `BoothKit/Sources/BoothFaces/`; phần làm mịn nằm trong `Live.metal` |
 | Thêm một cảnh nền | bỏ ảnh vào thư mục `Scenes`, xem mục dưới |
 | Sửa cách đọc kho cảnh, hay ba cảnh vẽ sẵn | `BoothKit/Sources/BoothScenes/` |
 | Thêm một nhân vật | bỏ hình vào thư mục `Characters`, xem mục dưới |

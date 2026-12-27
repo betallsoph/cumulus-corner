@@ -14,7 +14,7 @@ public actor LivePath {
         public var picture: CVPixelBuffer
         /// One byte per pixel, any size, white where there is a person.
         public var mask: CVPixelBuffer
-        /// Only needed when `LiveLook.skin` is above 0.
+        /// Only needed when `wantsFaces` says so.
         public var faces: [LiveFace]
 
         public init(picture: CVPixelBuffer, mask: CVPixelBuffer, faces: [LiveFace] = []) {
@@ -216,14 +216,20 @@ public actor LivePath {
     }
 
     /// Where the scene is see-through, the camera's own room shows, so a clear one gives the camera
-    /// picture. `front` is what lies over the people, like the arm of a character on a shoulder: empty where
-    /// they should be seen, and of the same shape as the scene, so both fit together.
+    /// picture. `front` is what lies over the people but not over their faces, like the arm of a
+    /// character on a shoulder: empty where they should be seen, and of the same shape as the scene,
+    /// so both fit together.
     public func setScene(_ image: CGImage, front frontImage: CGImage? = nil) throws {
         let next = try Picture(image, levels: true, device: device)
         front = try Self.front(frontImage, over: image, device) ?? nothing
         scene = next
         sceneNeedsCopies = true
     }
+
+    private var hasFront: Bool { front.texture !== nothing.texture }
+
+    /// Skin is only smoothed in faces, and what stands in front never covers one.
+    public func wantsFaces(_ look: LiveLook) -> Bool { look.skin > 0 || hasFront }
 
     private static func front(
         _ image: CGImage?, over scene: CGImage, _ device: any MTLDevice
@@ -269,7 +275,7 @@ public actor LivePath {
         write(look, for: input.picture)
         write(time)
         let isSmooth = look.skin > 0 && !input.faces.isEmpty
-        if isSmooth { write(input.faces) }
+        write(input.faces)
 
         // The GPU is done with the picture before this one, so its memory can be let go.
         once.removeAllAllocations()
@@ -304,7 +310,7 @@ public actor LivePath {
                     cutout.people, scene.texture, front.texture, isSmooth ? second : cutout.people,
                     luma.texture, chroma.texture, first,
                 ],
-                encoder)
+                slots: [0, Self.faceSlot], encoder)
         }
         var (finished, spare) = (first, second)
         try stage(.effects) { encoder in
@@ -430,7 +436,7 @@ public actor LivePath {
         let value = Numbers(
             look, for: picture, size: size,
             scene: Self.crop(width: scene.width, height: scene.height, to: size),
-            hasFront: front.texture !== nothing.texture)
+            hasFront: hasFront)
         numbers.contents().storeBytes(of: value, as: Numbers.self)
     }
 

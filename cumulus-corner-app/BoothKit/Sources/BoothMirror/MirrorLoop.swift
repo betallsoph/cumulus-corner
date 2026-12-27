@@ -17,22 +17,23 @@ public struct MirrorLoop: Sendable {
         public var time: Double
         /// From that moment until it got here, in milliseconds.
         public var arrival: Double
-        /// Finding the people, and their faces when skin is smoothed, in milliseconds.
+        /// Finding the people, in milliseconds, with the wait for a search for faces.
         public var matte: Double
+        /// The search for faces that ended since the picture before, in milliseconds. Mostly none.
+        public var faces: Double?
         /// Every GPU stage in milliseconds, in the order of `LiveStage`.
         public var stages: [Double]
 
-        public init(time: Double, arrival: Double, matte: Double, stages: [Double]) {
+        public init(
+            time: Double, arrival: Double, matte: Double, faces: Double? = nil, stages: [Double]
+        ) {
             self.time = time
             self.arrival = arrival
             self.matte = matte
+            self.faces = faces
             self.stages = stages
         }
     }
-
-    /// Faces move little from one picture to the next, and looking for them takes a third of the
-    /// time a picture has. So only every second picture is searched.
-    private static let facesEvery = 2
 
     private let matte: any Matte
     private let path: LivePath
@@ -43,7 +44,7 @@ public struct MirrorLoop: Sendable {
     private let onShot: @Sendable (Shot) -> Void
     private let copying: @Sendable () -> (@Sendable (Picture) -> Void)?
 
-    /// `look` is read for every picture, and `faces` is only asked while skin is smoothed.
+    /// `look` is read for every picture, and `faces` is only asked while `LivePath.wantsFaces`.
     /// `onShown` gets the time of a picture and the moment it appeared; `onShot` comes when the GPU
     /// is done with one. `copying` is asked after every picture who wants a copy of it, mostly
     /// nobody.
@@ -70,9 +71,7 @@ public struct MirrorLoop: Sendable {
     /// Runs until the pictures end or the task is cancelled.
     public func run(_ frames: AsyncStream<CameraFrame>) async throws {
         var start: Double?
-        var found: [LiveFace] = []
-        var sinceFaces = 0
-        var hasFaceProblem = false
+        let search = FaceSearch(faces)
         var drawing: Task<Void, any Error>?
         do {
             for await frame in frames {
@@ -80,31 +79,20 @@ public struct MirrorLoop: Sendable {
                 let began = ContinuousClock.now
                 let look = look()
                 let mask = try await matte.mask(of: frame.pixelBuffer)
-                if look.skin == 0 {
-                    (found, sinceFaces) = ([], 0)
-                } else {
-                    if sinceFaces == 0 {
-                        // A search that does not work must not stop the mirror. One line in the
-                        // log is enough, the next picture is only a moment away.
-                        do {
-                            found = try await faces(frame.pixelBuffer)
-                        } catch {
-                            found = []
-                            if !hasFaceProblem && !Task.isCancelled {
-                                log.error("no smooth skin in the mirror: \(String(describing: error), privacy: .public)")
-                            }
-                            hasFaceProblem = true
-                        }
-                    }
-                    sinceFaces = (sinceFaces + 1) % Self.facesEvery
-                }
                 let milliseconds = (ContinuousClock.now - began) / .milliseconds(1)
+                var found: (faces: [LiveFace], milliseconds: Double?) = ([], nil)
+                if await path.wantsFaces(look) {
+                    found = search.faces(for: frame)
+                } else {
+                    search.forget()
+                }
                 try await drawing?.value
 
                 let input = LivePath.Input(
-                    picture: frame.pixelBuffer, mask: mask.pixelBuffer, faces: found)
+                    picture: frame.pixelBuffer, mask: mask.pixelBuffer, faces: found.faces)
                 let time = frame.time - (start ?? frame.time)
                 start = start ?? frame.time
+                let searched = found.milliseconds
                 drawing = Task {
                     let report = try await path.draw(input, look: look, time: time, on: screen) {
                         onShown(frame.time, $0)
@@ -112,7 +100,7 @@ public struct MirrorLoop: Sendable {
                     onShot(
                         Shot(
                             time: frame.time, arrival: arrival, matte: milliseconds,
-                            stages: report.stages))
+                            faces: searched, stages: report.stages))
                     // A copy that does not work must not stop the mirror.
                     if let keep = copying(), let copy = try? await path.picture() { keep(copy) }
                 }
@@ -120,8 +108,10 @@ public struct MirrorLoop: Sendable {
         } catch {
             // The path is free for the next loop only when its last picture is done.
             _ = await drawing?.result
+            await search.stop()
             throw error
         }
+        await search.stop()
         try await drawing?.value
     }
 }

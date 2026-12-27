@@ -34,6 +34,8 @@ nonisolated struct Recording: Sendable {
         var dropped: Int
         var arrival: Spread
         var matte: Spread
+        /// Only when faces were searched for.
+        var faces: Spread?
         var stages: [Spread]
         var gpu: Spread
         /// From the camera to the screen. Missing when nothing was shown.
@@ -92,6 +94,7 @@ nonisolated struct Recording: Sendable {
             dropped: dropped,
             arrival: arrival,
             matte: matte,
+            faces: Spread(part.compactMap(\.faces)),
             stages: LiveStage.allCases.compactMap { stage in Spread(part.map { $0.stages[stage.rawValue] }) },
             gpu: gpu,
             delay: Spread(part.compactMap { shot in shown[shot.time].map { ($0 - shot.time) * 1000 } }),
@@ -121,7 +124,8 @@ nonisolated struct Recording: Sendable {
     func csv() -> String {
         let stages = LiveStage.allCases.map { "\($0)_ms" }
         let head =
-            ["second", "pictures_per_second", "dropped", "arrival_ms", "matte_ms", "matte_slow_ms"] + stages
+            ["second", "pictures_per_second", "dropped", "arrival_ms", "matte_ms", "matte_slow_ms", "faces_ms"]
+            + stages
             + ["gpu_ms", "gpu_slow_ms", "delay_ms", "delay_slow_ms", "heat", "memory_mb"]
         var lines = [head.joined(separator: ",")]
         for second in 0..<Int(length) {
@@ -131,6 +135,7 @@ nonisolated struct Recording: Sendable {
             }
             var line = ["\(second)", Self.text(now.picturesPerSecond), "\(now.dropped)"]
             line += [now.arrival.middle, now.matte.middle, now.matte.slow].map(Self.text)
+            line.append(now.faces.map { Self.text($0.middle) } ?? "")
             line += now.stages.map { Self.text($0.middle) }
             line += [now.gpu.middle, now.gpu.slow].map(Self.text)
             line += [now.delay?.middle, now.delay?.slow].map { $0.map(Self.text) ?? "" }

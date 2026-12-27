@@ -207,7 +207,10 @@ final class Studio {
     func prepareModels() async {
         guard fakeCamera == nil else { return }
         do {
-            if stage != nil && flow.has(.smoothSkin) { try await FaceFinder().prepare() }
+            // Smooth skin, and a character's arm that stays off faces.
+            if stage != nil && (flow.has(.smoothSkin) || flow.has(.character)) {
+                try await FaceFinder().prepare()
+            }
             if flow.has(.poseGame) { try await PoseFinder().prepare() }
         } catch {
             log.error("models are not ready: \(String(describing: error), privacy: .public)")
