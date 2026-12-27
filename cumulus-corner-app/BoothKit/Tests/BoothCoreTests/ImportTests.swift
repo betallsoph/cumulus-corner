@@ -19,7 +19,7 @@ struct ImportTests {
         "BoothMatte": ["CoreVideo", "Synchronization", "Vision"],
         "BoothMirror": [
             "BoothCamera", "BoothFaces", "BoothMatte", "BoothRender", "CoreGraphics", "CoreImage",
-            "CoreVideo", "QuartzCore", "os",
+            "CoreVideo", "QuartzCore", "Synchronization", "os",
         ],
         "BoothPanel": [
             "BoothCore", "BoothDesign", "BoothLink", "BoothScreens", "SwiftUI", "UIKit",
