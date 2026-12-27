@@ -32,7 +32,8 @@ struct ShootPanel: View {
             }
 
             PhotoGrid(count: shoot.count, spacing: 12) { number in
-                PhotoTile(photo: pictures.photo(number)).frame(height: 96)
+                PhotoTile(photo: pictures.photo(number), shape: flow.photoShape)
+                    .frame(maxWidth: .infinity, minHeight: 96, maxHeight: 96)
             }
         }
         .multilineTextAlignment(.center)

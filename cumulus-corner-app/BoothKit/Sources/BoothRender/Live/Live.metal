@@ -354,7 +354,9 @@ inline float onHead(float2 camera, float4 box) {
 // Where the scene is see-through, the room behind it is the one the camera sees, and its light needs
 // no matching: a clear scene gives the camera picture. Scene colors are already multiplied by how
 // solid they are.
-// `front` lies over everything but faces, in the same place as the scene, like an arm on a shoulder.
+// `front` lies over everything but heads, in the same place as the scene, like an arm on a shoulder.
+// Under a head it lies between the person and the scene, or the scene would shine through where the
+// soft edge of the head meets the arm.
 // Its colors are already multiplied by how solid they are.
 kernel void compose(texture2d<float> people [[texture(0)]],
                     texture2d<float> scene [[texture(1)]],
@@ -404,17 +406,18 @@ kernel void compose(texture2d<float> people [[texture(0)]],
     float most = 0.35 * brightness(color) + 0.01 * person.a;
     color += glow * most / max(most + brightness(glow), 0.0001);
 
-    color += back * (1 - person.a);
+    float3 finished = color + back * (1 - person.a);
     if (live.front > 0.5) {
         float4 over = front.sample(smooth, sceneSpot, level(0));
         float head = 0;
         for (int i = 0; i < mostFaces && faces[i].box.z > 0; i++) {
             head = max(head, onHead(inside(spot, live.crop), faces[i].box));
         }
-        over *= 1 - head * person.a;
-        color = over.rgb + color * (1 - over.a);
+        float3 before = over.rgb + finished * (1 - over.a);
+        float3 after = color + (over.rgb + back * (1 - over.a)) * (1 - person.a);
+        finished = mix(before, after, head);
     }
-    result.write(float4(color, 1), pixel);
+    result.write(float4(finished, 1), pixel);
 }
 
 // Makes the finished picture as small as the window. Four samples keep thin lines calm.
