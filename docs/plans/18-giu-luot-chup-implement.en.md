@@ -22,7 +22,7 @@ This file has the steps for [`18-giu-luot-chup.en.md`](18-giu-luot-chup.en.md). 
 
 ## Stage 4: checks
 
-- [ ] The tests of the payment service, the fake server, the staff board and the app are all green on GitHub.
+- [x] The tests of the payment service, the fake server, the staff board and the app are all green on GitHub.
 - [ ] A try on a real Mac: customers A go outside, customers B do a whole visit, customers A come back.
 
 ## Stage 5: two booths

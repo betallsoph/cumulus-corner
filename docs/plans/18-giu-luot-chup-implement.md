@@ -22,7 +22,7 @@ Tệp này ghi các bước cho [`18-giu-luot-chup.md`](18-giu-luot-chup.md). B�
 
 ## Giai đoạn 4: kiểm
 
-- [ ] Bài kiểm của dịch vụ thanh toán, máy chủ giả, bảng nhân viên và app đều xanh trên GitHub.
+- [x] Bài kiểm của dịch vụ thanh toán, máy chủ giả, bảng nhân viên và app đều xanh trên GitHub.
 - [ ] Chạy thử trên Mac thật: khách A ra ngoài, khách B chụp trọn lượt, khách A quay lại.
 
 ## Giai đoạn 5: hai buồng
