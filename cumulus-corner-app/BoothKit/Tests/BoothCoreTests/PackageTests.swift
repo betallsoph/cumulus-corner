@@ -40,6 +40,8 @@ struct PackageTests {
             // The two large packages promise everything, so their text does not name it.
             let namesGIF = entry.outputs.values.allSatisfy { $0.contains("GIF") }
             #expect(package.hasGIF == (namesGIF || package.poses == nil))
+            #expect(package.hasVideo == entry.outputs["en"]?.contains("time-lapse video"))
+            #expect(package.hasVideo == entry.outputs["vi"]?.contains("video tua nhanh"))
             // "2 dải ảnh dọc 2x6. ...": two strips come from one sheet.
             let text = try #require(entry.outputs["vi"])
             let count = package.paper == .strip ? package.sheets * 2 : package.sheets

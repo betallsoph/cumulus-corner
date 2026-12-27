@@ -12,7 +12,7 @@ struct ShootPanel: View {
         VStack(spacing: 24) {
             Text(isDone ? ShootText.allTaken(flow.language) : ShootText.byItself(flow.language))
                 .font(Theme.bold(36))
-                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(24)
                 .frame(maxWidth: .infinity, minHeight: 160)
                 .boxed()
@@ -23,12 +23,19 @@ struct ShootPanel: View {
             if shoot.hasFailed {
                 Text(ShootText.failed(flow.language)).accessibilityIdentifier("shot-failed")
             }
-            if mayLeaveEarly { Text(ShootText.mayLeave(after: flow.photoCount, flow.language)) }
+            if flow.has(.video) {
+                Text(ShootText.isFilming(flow.language)).accessibilityIdentifier("is-filming")
+            }
+            if mayLeaveEarly {
+                Text(ShootText.mayLeave(after: flow.photoCount, flow.language))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             PhotoGrid(count: shoot.count, spacing: 12) { number in
                 PhotoTile(photo: pictures.photo(number)).frame(height: 96)
             }
         }
+        .multilineTextAlignment(.center)
     }
 
     /// Only for customers who came back from choosing.

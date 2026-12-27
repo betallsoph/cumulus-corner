@@ -66,10 +66,12 @@ cumulus-corner-app/
 │   │   │   ├── Effects/               hiệu ứng đã duyệt, mỗi cái một thư mục
 │   │   │   └── Looks/                 bộ màu: nhiều hiệu ứng nối nhau (sau)
 │   │   ├── BoothMatte/                tách người khỏi hình, bản thật và bản giả
+│   │   ├── BoothFaces/                dò mặt, mắt, lông mày, môi, để làm mịn da
+│   │   ├── BoothPoses/                dò vai, khuỷu tay, cổ tay, cho trò khớp dáng
 │   │   ├── BoothMirror/               nối camera, tách người, vẽ hình: màn soi và tấm ảnh
-│   │   ├── BoothScenes/               kho cảnh nền khách chọn
+│   │   ├── BoothScenes/               kho cảnh nền và nhân vật khách chọn
 │   │   ├── BoothCamera/               camera thật (của Mac hay iPhone) và camera giả
-│   │   ├── BoothSheets/               ghép tờ in từ ảnh và mẫu khung, vẽ mã QR
+│   │   ├── BoothSheets/               ghép tờ in, vẽ mã QR, làm GIF và video tua nhanh
 │   │   ├── BoothStore/                tệp của từng lượt, hàng đợi của lượt đó, lượt đang dở
 │   │   ├── BoothServer/               gọi gateway của tiệm: vé, mua thêm, in, ảnh số
 │   │   └── BoothLink/                 nối máy Mac với iPad (sau)
@@ -94,7 +96,9 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 | `BoothScreens` | `BoothCore`, `BoothDesign` | camera, mạng, Metal. Hình sống được đưa vào từ ngoài |
 | `BoothRender` | không gọi ai | giao diện, phiên chụp |
 | `BoothMatte` | không gọi ai | giao diện, camera, vẽ hình. Chỉ nhận hình vô, trả người ra |
-| `BoothMirror` | `BoothCamera`, `BoothMatte`, `BoothRender` | giao diện, phiên chụp, tệp |
+| `BoothFaces` | `BoothMatte` (để chờ lượt chạy Vision), `BoothRender` | giao diện, camera |
+| `BoothPoses` | `BoothCore`, `BoothMatte` (để chờ lượt chạy Vision) | giao diện, camera, vẽ hình |
+| `BoothMirror` | `BoothCamera`, `BoothFaces`, `BoothMatte`, `BoothRender` | giao diện, phiên chụp, tệp |
 | `BoothScenes` | `BoothCore` | giao diện, Metal |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` sau này thêm `BoothRender` | gọi lẫn nhau |
 | App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
@@ -207,7 +211,7 @@ Luật giữ khung khỏi mục dần:
 PO chốt 26/12: app làm cho đủ tính năng, trên Mac mini thì khóa bớt, sau này có M5 Max thì mở ra. Cách làm bên dưới là đề xuất của Claude.
 
 - Chỉ có **một app, một bản dựng**. Không có "bản mini" với "bản Max".
-- Tính năng nào khóa được thì có một mã bằng chữ, ví dụ `character-live`, `relight`. Tệp cấu hình của buồng liệt kê mã nào đang mở. Đổi máy là đổi tệp này, không sửa code.
+- Tính năng nào khóa được thì có một mã bằng chữ. Đang có bốn mã: `character`, `pose-game`, `smooth-skin`, `video`. Danh sách `features` trong `booth.json` ghi mã nào đang mở, không ghi thì mở hết. Đổi máy là đổi tệp này, không sửa code. Chi tiết nằm trong [kế hoạch 17](17-nhan-vat-dang-video.md).
 - Khách thấy một tính năng khi đủ cả hai: **gói có bán** và **buồng có mở**. Trang mua vé cũng nhìn vào đó, để không bán thứ buồng không làm được.
 - Khóa thì phải mất hẳn: không nạp mô hình vào bộ nhớ, không hiện nút mờ cho khách thấy tiếc.
 - Mở một tính năng trên một loại máy khi đã đo trên đúng loại máy đó: soi gương vẫn đủ 30 hình một giây, và khách không phải chờ lâu hơn mức PO chấp nhận.
@@ -217,9 +221,9 @@ PO chốt 26/12: app làm cho đủ tính năng, trên Mac mini thì khóa bớt
 | Tính năng | Mac mini M4 | M5 Max |
 |---|---|---|
 | Soi gương đổi nền, khớp màu, viền sáng, bóng | mở (đã đo trên Air M4, bằng hình vẽ) | mở |
-| Nền tự chụp, ảnh khách gửi, khung, da mịn | mở | mở |
-| Nhân vật làm sẵn, trò khớp dáng | mở, đo lại khi làm xong | mở |
-| GIF, video tua nhanh | mở, đo lại khi làm xong | mở |
+| Nền tự chụp, ảnh khách gửi, khung | mở | mở |
+| Nhân vật làm sẵn, da mịn | mở (đã đo trên Air M4, bằng hình vẽ) | mở |
+| Trò khớp dáng, GIF, video tua nhanh | mở, đã làm xong, đo lại với camera thật | mở |
 | Nền AI vẽ sẵn lúc vắng khách | mở, đo lại khi làm xong | mở |
 | Đánh sáng theo độ sâu lúc soi | chưa biết, phải đo | mở |
 | Nền AI vẽ ngay trước mặt khách | khóa | mở |

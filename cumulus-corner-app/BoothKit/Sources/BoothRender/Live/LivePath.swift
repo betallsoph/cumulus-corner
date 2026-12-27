@@ -14,10 +14,13 @@ public actor LivePath {
         public var picture: CVPixelBuffer
         /// One byte per pixel, any size, white where there is a person.
         public var mask: CVPixelBuffer
+        /// Only needed when `LiveLook.skin` is above 0.
+        public var faces: [LiveFace]
 
-        public init(picture: CVPixelBuffer, mask: CVPixelBuffer) {
+        public init(picture: CVPixelBuffer, mask: CVPixelBuffer, faces: [LiveFace] = []) {
             self.picture = picture
             self.mask = mask
+            self.faces = faces
         }
     }
 
@@ -50,9 +53,14 @@ public actor LivePath {
         var rim: Float
         var shadow: Float
         var finer: Float
+        var front: Float
+        var skin: Float
 
         /// `scene` is how much of the scene is used, across and down.
-        init(_ look: LiveLook, for picture: CVPixelBuffer, size: Size, scene: SIMD2<Float>) {
+        init(
+            _ look: LiveLook, for picture: CVPixelBuffer, size: Size, scene: SIMD2<Float>,
+            hasFront: Bool = false
+        ) {
             let matrix = CVBufferCopyAttachment(picture, kCVImageBufferYCbCrMatrixKey, nil) as? String
             let isOld = matrix == kCVImageBufferYCbCrMatrix_ITU_R_601_4 as String
             self.size = [Float(size.width), Float(size.height)]
@@ -65,6 +73,8 @@ public actor LivePath {
             (edge, grow) = (look.edge, look.grow)
             (match, rim, shadow) = (look.match, look.rim, look.shadow)
             finer = log2(self.size.y / 1440)
+            front = hasFront ? 1 : 0
+            skin = look.skin
         }
     }
 
@@ -73,6 +83,8 @@ public actor LivePath {
     private static let mostEffects = 8
     /// Every group of numbers for a shader starts at a multiple of this many bytes.
     private static let slot = 256
+    /// The faces come after everything else.
+    private static let faceSlot = 2 + mostEffects
 
     private let size: Size
     private let engine: Engine
@@ -87,6 +99,7 @@ public actor LivePath {
     private let planes: CVMetalTextureCache
 
     private let cutout: LiveCutout
+    private let smoothSkin: any MTLComputePipelineState
     private let compose: any MTLComputePipelineState
     private let show: any MTLComputePipelineState
 
@@ -99,6 +112,9 @@ public actor LivePath {
     private let once: any MTLResidencySet
 
     private var scene: Picture
+    /// What stands in front of the people, or `nothing`, one empty pixel.
+    private var front: Picture
+    private let nothing: Picture
     private var sceneNeedsCopies = true
     private var effects: [(effect: Effect, values: [Float])] = []
     private var isDrawing = false
@@ -106,7 +122,8 @@ public actor LivePath {
 
     /// With `isForScreen` off, every picture stops at `size` and is only read with `picture`.
     public init(
-        scene image: CGImage, size: Size = Size(shape: 16.0 / 9), isForScreen: Bool = true
+        scene image: CGImage, front frontImage: CGImage? = nil,
+        size: Size = Size(shape: 16.0 / 9), isForScreen: Bool = true
     ) throws {
         let engine = try Engine()
         let device = engine.device
@@ -114,7 +131,7 @@ public actor LivePath {
             let allocator = device.makeCommandAllocator(),
             let commands = device.makeCommandBuffer(),
             let numbers = device.makeBuffer(
-                length: Self.slot * (2 + Self.mostEffects), options: .storageModeShared)
+                length: Self.slot * Self.faceSlot + LiveFace.bytes, options: .storageModeShared)
         else { throw RenderError.noMetal4 }
 
         let table = MTL4ArgumentTableDescriptor()
@@ -137,6 +154,7 @@ public actor LivePath {
         else { throw RenderError.noKernel }
         let name = file.lastPathComponent
         let library = try engine.compiler.library(String(contentsOf: file, encoding: .utf8), file: name)
+        smoothSkin = try engine.compiler.pipeline("smoothSkin", in: library, file: name)
         compose = try engine.compiler.pipeline("compose", in: library, file: name)
         show = try engine.compiler.pipeline("show", in: library, file: name)
 
@@ -169,6 +187,9 @@ public actor LivePath {
         once = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
 
         scene = try Picture(image, levels: true, device: device)
+        let nothing = try Picture(width: 1, height: 1, device: device)
+        front = try Self.front(frontImage, over: image, device) ?? nothing
+        self.nothing = nothing
         self.size = size
         self.engine = engine
         self.device = device
@@ -194,9 +215,24 @@ public actor LivePath {
         return scaler
     }
 
-    public func setScene(_ image: CGImage) throws {
-        scene = try Picture(image, levels: true, device: device)
+    /// Where the scene is see-through, the camera's own room shows, so a clear one gives the camera
+    /// picture. `front` is what lies over the people, like the arm of a character on a shoulder: empty where
+    /// they should be seen, and of the same shape as the scene, so both fit together.
+    public func setScene(_ image: CGImage, front frontImage: CGImage? = nil) throws {
+        let next = try Picture(image, levels: true, device: device)
+        front = try Self.front(frontImage, over: image, device) ?? nothing
+        scene = next
         sceneNeedsCopies = true
+    }
+
+    private static func front(
+        _ image: CGImage?, over scene: CGImage, _ device: any MTLDevice
+    ) throws -> Picture? {
+        guard let image else { return nil }
+        // A difference of less than one pixel in height comes from rounding.
+        let height = Double(image.width) * Double(scene.height) / Double(scene.width)
+        guard abs(height - Double(image.height)) <= 1 else { throw RenderError.frontShape }
+        return try Picture(image, device: device)
     }
 
     /// Effects run in this order. `values` follow the order of an effect's sliders.
@@ -223,7 +259,7 @@ public actor LivePath {
         defer { isDrawing = false }
         // Both may be replaced while this picture waits for the GPU, which does not hold on to
         // what it uses.
-        let (scene, effects) = (scene, effects)
+        let (scene, front, effects) = (scene, front, effects)
         let needsCopies = sceneNeedsCopies
         sceneNeedsCopies = false
 
@@ -232,10 +268,12 @@ public actor LivePath {
         let mask = try plane(0, of: input.mask, format: .r8Unorm)
         write(look, for: input.picture)
         write(time)
+        let isSmooth = look.skin > 0 && !input.faces.isEmpty
+        if isSmooth { write(input.faces) }
 
         // The GPU is done with the picture before this one, so its memory can be let go.
         once.removeAllAllocations()
-        once.addAllocations([luma.texture, chroma.texture, mask.texture, scene.texture])
+        once.addAllocations([luma.texture, chroma.texture, mask.texture, scene.texture, front.texture])
         once.commit()
         clock.invalidateCounterRange(0..<clock.count)
         allocator.reset()
@@ -256,7 +294,17 @@ public actor LivePath {
             if needsCopies { encoder.generateMipmaps(texture: scene.texture) }
         }
         try stage(.compose) { encoder in
-            run(compose, [cutout.people, scene.texture, first], encoder)
+            if isSmooth {
+                run(smoothSkin, [cutout.people, second], slots: [0, Self.faceSlot], encoder)
+                waitInside(encoder)
+            }
+            run(
+                compose,
+                [
+                    cutout.people, scene.texture, front.texture, isSmooth ? second : cutout.people,
+                    luma.texture, chroma.texture, first,
+                ],
+                encoder)
         }
         var (finished, spare) = (first, second)
         try stage(.effects) { encoder in
@@ -288,7 +336,7 @@ public actor LivePath {
             }
         }
         try await commitAndWait(showing: drawable)
-        withExtendedLifetime((luma, chroma, mask, scene, effects)) {}
+        withExtendedLifetime((luma, chroma, mask, scene, front, effects)) {}
         return try report()
     }
 
@@ -381,8 +429,16 @@ public actor LivePath {
     private func write(_ look: LiveLook, for picture: CVPixelBuffer) {
         let value = Numbers(
             look, for: picture, size: size,
-            scene: Self.crop(width: scene.width, height: scene.height, to: size))
+            scene: Self.crop(width: scene.width, height: scene.height, to: size),
+            hasFront: front.texture !== nothing.texture)
         numbers.contents().storeBytes(of: value, as: Numbers.self)
+    }
+
+    private func write(_ faces: [LiveFace]) {
+        for (index, value) in LiveFace.numbers(faces).enumerated() {
+            numbers.contents().storeBytes(
+                of: value, toByteOffset: Self.slot * Self.faceSlot + index * 16, as: SIMD4<Float>.self)
+        }
     }
 
     private func write(_ time: Double) {

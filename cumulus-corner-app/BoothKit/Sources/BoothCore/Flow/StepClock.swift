@@ -15,10 +15,11 @@ public struct StepClock: Codable, Equatable, Sendable {
 
     /// Shooting gets all the shooting time of the package. The other steps share the rest, and
     /// most of that is for choosing photos. The last screen comes on top.
-    public init(_ package: PhotoPackage) {
+    public init(_ package: PhotoPackage, journey: Journey = .standard) {
         var limits: [FlowStep: Int] = [
             .frame: 60, .background: 60, .character: 30, .addons: 60, .consent: 30,
         ]
+        limits = limits.filter { journey.steps.contains($0.key) }
         limits[.select] = package.selectMinutes * 60 - limits.values.reduce(0, +)
         limits[.shoot] = package.shootMinutes * 60
         limits[.done] = 60

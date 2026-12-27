@@ -14,8 +14,10 @@ let package = Package(
             dependencies: [
                 .product(name: "BoothCamera", package: "BoothKit"),
                 .product(name: "BoothCore", package: "BoothKit"),
+                .product(name: "BoothFaces", package: "BoothKit"),
                 .product(name: "BoothMatte", package: "BoothKit"),
                 .product(name: "BoothMirror", package: "BoothKit"),
+                .product(name: "BoothPoses", package: "BoothKit"),
                 .product(name: "BoothRender", package: "BoothKit"),
                 .product(name: "BoothScenes", package: "BoothKit"),
                 .product(name: "BoothSheets", package: "BoothKit"),

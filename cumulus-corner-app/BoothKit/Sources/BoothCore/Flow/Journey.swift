@@ -6,6 +6,12 @@ public struct Journey: Equatable, Sendable {
         .ticket, .frame, .background, .character, .shoot, .select, .addons, .consent, .done,
     ])
 
+    /// Without a step that would be empty in this booth.
+    public static func of(_ features: Set<Feature>) -> Journey {
+        let isEmpty = features.isDisjoint(with: [.character, .poseGame])
+        return isEmpty ? Journey(standard.steps.filter { $0 != .character }) : standard
+    }
+
     /// At least one step, and no step twice.
     public init(_ steps: [FlowStep]) {
         precondition(!steps.isEmpty && Set(steps).count == steps.count)

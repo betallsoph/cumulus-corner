@@ -36,13 +36,14 @@ public enum PaintedScene: String, CaseIterable, Sendable {
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                 space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
             let air = CGGradient(
-                colorsSpace: space, colors: [color(colors.ground), color(colors.sky)] as CFArray,
+                colorsSpace: space,
+                colors: [CGColor.hex(colors.ground), CGColor.hex(colors.sky)] as CFArray,
                 locations: nil)
         else { return nil }
         context.scaleBy(x: CGFloat(width) / 1800, y: CGFloat(height) / 1200)
         context.drawLinearGradient(
             air, start: .zero, end: CGPoint(x: 0, y: 1200), options: [])
-        context.setFillColor(color(colors.light))
+        context.setFillColor(.hex(colors.light))
         context.fillEllipse(in: CGRect(x: 1400, y: 930, width: 140, height: 140))
         let shapes: [(top: CGFloat, wave: CGFloat, length: CGFloat)] = [
             (760, 80, 330), (620, 60, 250), (470, 40, 410),
@@ -55,15 +56,9 @@ public enum PaintedScene: String, CaseIterable, Sendable {
                         x: x, y: shape.top + shape.wave * sin(x / shape.length * 2 + shape.top)))
             }
             context.addLine(to: CGPoint(x: 1800, y: 0))
-            context.setFillColor(color(hill))
+            context.setFillColor(.hex(hill))
             context.fillPath()
         }
         return context.makeImage()
-    }
-
-    private func color(_ hex: Int) -> CGColor {
-        CGColor(
-            srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,
-            blue: CGFloat(hex & 255) / 255, alpha: 1)
     }
 }

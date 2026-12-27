@@ -53,16 +53,25 @@ public struct VisitState: Decodable, Equatable, Sendable {
 extension GatewayClient: MediaServer {
     private static func visit(_ code: String) -> String { "api/media/booth/sessions/\(code)" }
 
+    /// The server refuses a file whose type does not fit its name.
+    private static func type(of name: String) -> String {
+        switch name.split(separator: ".").last {
+        case "png": "image/png"
+        case "gif": "image/gif"
+        case "mp4": "video/mp4"
+        default: "image/jpeg"
+        }
+    }
+
     public func open(_ code: String, _ info: VisitInfo) async throws -> VisitState {
         let body = try await call("PUT", Self.visit(code), content: .json(info))
         return try read(VisitState.self, from: body)
     }
 
     public func send(_ file: Data, name: String, to code: String) async throws {
-        let type = name.hasSuffix(".png") ? "image/png" : "image/jpeg"
         try await call(
-            "PUT", "\(Self.visit(code))/files/\(name)", content: Content(type: type, data: file),
-            seconds: 60)
+            "PUT", "\(Self.visit(code))/files/\(name)",
+            content: Content(type: Self.type(of: name), data: file), seconds: 60)
     }
 
     public func complete(_ code: String, files: [VisitFile]) async throws {

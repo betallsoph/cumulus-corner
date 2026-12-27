@@ -31,5 +31,6 @@ public final class VisionMatte: Matte {
 
     /// Shared by the whole app: on macOS 27.3 Vision itself sometimes crashes when two of these
     /// requests start at the same moment, for example the mirror's and the one for a photo.
-    private static let turns = Turns()
+    /// Finding poses waits here too.
+    package static let turns = Turns()
 }

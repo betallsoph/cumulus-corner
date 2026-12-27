@@ -8,6 +8,8 @@ public final class BoothPictures {
     public var photos: [CGImage] = []
     /// A small picture of every scene, by its id.
     public var scenes: [String: CGImage] = [:]
+    /// A small picture of every character, by its id.
+    public var characters: [String: CGImage] = [:]
     /// The sheet as it will be printed.
     public var sheet: CGImage?
     /// The QR codes of the bank transfers, by the order each one pays.

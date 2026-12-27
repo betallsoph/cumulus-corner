@@ -219,4 +219,17 @@ struct ClientTests {
         #expect(calls[1].headers["Content-Type"] == "image/jpeg" && calls[1].body == Data([1, 2, 3]))
         #expect(calls[3].json == #"{"files":[{"bytes":3,"name":"photo-1.jpg"}]}"#)
     }
+
+    /// The shop's cloud-uploader refuses a file whose type and name do not fit together.
+    @Test func everyFileIsSentAsWhatItIs() async throws {
+        let types = [
+            "sheet-1.png": "image/png", "photo-12.jpg": "image/jpeg", "gif-1.gif": "image/gif",
+            "video-1.mp4": "video/mp4",
+        ]
+        for (name, type) in types {
+            let (client, host) = try FakeGateway.client(.init(status: 201))
+            try await client.send(Data([1]), name: name, to: "AAAAAAAAAAAAAAAAAAAAAA")
+            #expect(FakeGateway.calls(to: host).first?.headers["Content-Type"] == type, "\(name)")
+        }
+    }
 }

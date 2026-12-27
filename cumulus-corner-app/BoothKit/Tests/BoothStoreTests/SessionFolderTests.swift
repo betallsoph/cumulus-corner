@@ -52,6 +52,25 @@ struct SessionFolderTests {
         #expect(folder.has("aside/photo-3.heic") && folder.has("aside/photo-3-scene.jpg"))
     }
 
+    @Test func theFilmLeavesOnlyItselfBehind() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = try SessionFolder.create(in: root)
+        #expect(folder.filmPictures().isEmpty)
+        for number in [2, 10, 1] { try folder.saveFilmPicture(Data([0xFF]), number: number) }
+        #expect(
+            folder.filmPictures().map(\.lastPathComponent)
+                == ["000001.jpg", "000002.jpg", "000010.jpg"])
+        #expect(try folder.photos().isEmpty)
+
+        try Data([7]).write(to: folder.filmDraft)
+        #expect(folder.filmPictures().count == 3)
+        try folder.keepFilm(as: "video-1.mp4")
+        folder.removeFilmPictures()
+        #expect(try folder.read("digital/video-1.mp4") == Data([7]))
+        #expect(!folder.has("film") && folder.filmPictures().isEmpty)
+    }
+
     @Test func theNameIsTheTime() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

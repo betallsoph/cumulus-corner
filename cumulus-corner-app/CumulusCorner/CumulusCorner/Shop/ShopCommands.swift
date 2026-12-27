@@ -9,6 +9,9 @@ struct ShopCommands: Commands {
     var body: some Commands {
         CommandMenu(ShopText.menu) {
             Text(state)
+            if !studio.unknownFeatures.isEmpty {
+                Text(ShopText.unknownFeatures(studio.unknownFeatures))
+            }
             if let sender = studio.shop?.sender {
                 Text(ShopText.waiting(sender.prints.count + sender.files.count))
                 if !sender.refused.isEmpty {

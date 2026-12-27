@@ -1,7 +1,6 @@
 import BoothCore
 import CoreGraphics
 import Foundation
-import ImageIO
 
 /// The scenes this booth offers: every picture in one folder, or the painted ones while there is
 /// none. A new picture needs no new app.
@@ -24,12 +23,12 @@ public struct SceneCatalog: Sendable {
 
     /// In the order of the file names. A file that is not a picture is left out.
     public func tiles() -> [Tile] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        let tiles = names.filter { !$0.hasPrefix(".") }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-            .compactMap { name in
-                read(name, longestSide: 480).map { Tile(scene: Self.scene(of: name), picture: $0) }
+        let tiles = PictureFile.names(in: folder).compactMap { name in
+            read(name, longestSide: 480).map { picture in
+                let (vi, en) = PictureFile.words(in: name)
+                return Tile(scene: BackgroundScene(id: name, vi: vi, en: en), picture: picture)
             }
+        }
         guard tiles.isEmpty else { return tiles }
         return PaintedScene.allCases.compactMap { scene in
             scene.picture(width: 480, height: 320).map { Tile(scene: scene.about, picture: $0) }
@@ -42,23 +41,8 @@ public struct SceneCatalog: Sendable {
         return read(id, longestSide: 3840)
     }
 
-    /// "Đồi chè - Tea hill.jpg" has a name in both languages, "Hồ.jpg" the same in both.
-    private static func scene(of file: String) -> BackgroundScene {
-        let name = (file as NSString).deletingPathExtension
-        let parts = name.split(separator: " - ", maxSplits: 1).map(String.init)
-        return BackgroundScene(id: file, vi: parts.first ?? name, en: parts.last ?? name)
-    }
-
-    /// Upright, whichever way the camera was held.
     private func read(_ name: String, longestSide: Int) -> CGImage? {
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: longestSide,
-        ]
-        return CGImageSourceCreateWithURL(folder.appending(path: name) as CFURL, nil)
-            .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options as CFDictionary) }
+        PictureFile.read(folder.appending(path: name), longestSide: longestSide)
     }
 }
 
