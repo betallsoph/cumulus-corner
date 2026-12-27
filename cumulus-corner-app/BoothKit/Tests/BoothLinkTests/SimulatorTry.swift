@@ -9,24 +9,31 @@ import Testing
 struct SimulatorTry {
     static let folder = ProcessInfo.processInfo.environment["SHOTS"]
 
-    private func run(_ words: String..., environment: [String: String] = [:]) throws {
+    private func say(_ words: String) {
+        FileHandle.standardError.write(Data("TRY \(Date.now.ISO8601Format()) \(words)\n".utf8))
+    }
+
+    private func run(_ words: String..., environment: [String: String] = [:]) async throws {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/xcrun")
         process.arguments = ["simctl"] + words
         process.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
-        try process.run()
-        process.waitUntilExit()
-        print("simctl", words.first ?? "", process.terminationStatus)
+        say("simctl \(words)")
+        let status = try await withCheckedThrowingContinuation { answer in
+            process.terminationHandler = { answer.resume(returning: $0.terminationStatus) }
+            do { try process.run() } catch { answer.resume(throwing: error) }
+        }
+        say("simctl ended \(status)")
     }
 
     private func shoot(_ name: String, after seconds: Double = 2.5) async throws {
         try await Task.sleep(for: .seconds(seconds))
-        try run("io", "booted", "screenshot", "--type=png", "\(Self.folder!)/\(name).png")
+        try await run("io", "booted", "screenshot", "--type=png", "\(Self.folder!)/\(name).png")
     }
 
     private func until(_ what: String, _ isTrue: () -> Bool) async throws {
         for _ in 0..<300 where !isTrue() { try await Task.sleep(for: .milliseconds(100)) }
-        print("until", what, isTrue())
+        say("until \(what) \(isTrue())")
         try #require(isTrue(), "\(what)")
     }
 
@@ -42,7 +49,7 @@ struct SimulatorTry {
         return context.makeImage()!
     }
 
-    @Test(.enabled(if: folder != nil))
+    @Test(.enabled(if: folder != nil), .timeLimit(.minutes(4)))
     func theIPadPairsAndWalksThroughAVisit() async throws {
         let strip = SheetLayout(
             format: 1, id: "strip", version: 1, name: .init(vi: "Dải 4 ảnh", en: "Strip"),
@@ -67,12 +74,12 @@ struct SimulatorTry {
         // Nobody has paired: the screen for staff, with the booth that waits.
         host.startPairing()
         let door = Task { await host.waitForPanel() }
-        try run("launch", "--terminate-running-process", "booted", "com.example.paneltry")
+        try await run("launch", "--terminate-running-process", "booted", "com.example.paneltry")
         try await shoot("00-pairing", after: 12)
 
         // The app types the code by itself here.
         let code = try #require(host.code)
-        try run(
+        try await run(
             "launch", "--terminate-running-process", "booted", "com.example.paneltry",
             environment: ["SIMCTL_CHILD_PAIR_CODE": code])
         try await until("paired") { host.pair != nil }
@@ -123,9 +130,9 @@ struct SimulatorTry {
 
         // The iPad starts again in the middle.
         flow.jump(to: .addons)
-        try run("terminate", "booted", "com.example.paneltry")
+        try await run("terminate", "booted", "com.example.paneltry")
         try await until("away without the iPad") { flow.panel == .away }
-        try run("launch", "booted", "com.example.paneltry")
+        try await run("launch", "booted", "com.example.paneltry")
         try await until("the iPad is back") { flow.panel == .here }
         try await shoot("11-restarted", after: 4)
     }

@@ -120,7 +120,7 @@ Chưa có iPad thì bảng bấm là cửa sổ trên máy Mac. Có iPad thì iP
 
 1. Mở project `CumulusCorner` trong Xcode. Bấm File, New, Target, chọn iOS, chọn App.
 2. Đặt tên `CumulusPanel`. Team chọn như app cũ, Interface là SwiftUI, Language là Swift, Testing System là None, Storage là None. Bấm Finish.
-3. Trong target `CumulusPanel`, mục General: phần Supported Destinations chỉ để lại iPad, Minimum Deployments là iOS 27.0, phần Frameworks, Libraries, and Embedded Content bấm dấu cộng rồi thêm `BoothPanel`.
+3. Trong target `CumulusPanel`, mục General: phần Supported Destinations chỉ để lại iPad, Minimum Deployments là iOS 27.0, iPad Orientation chỉ chọn hai chiều Landscape, phần Frameworks, Libraries, and Embedded Content bấm dấu cộng rồi thêm `BoothPanel`.
 4. Xóa `ContentView.swift`. Tệp `CumulusPanelApp.swift` chỉ còn:
 
 ```swift

@@ -116,7 +116,7 @@ Without an iPad the panel is a window on the Mac. With one, the iPad shows those
 
 1. Open the project `CumulusCorner` in Xcode. File, New, Target, iOS, App.
 2. Name it `CumulusPanel`. The same Team as the other app, Interface SwiftUI, Language Swift, Testing System None, Storage None. Finish.
-3. In the target `CumulusPanel`, under General: keep only iPad under Supported Destinations, set Minimum Deployments to iOS 27.0, and add `BoothPanel` with the plus under Frameworks, Libraries, and Embedded Content.
+3. In the target `CumulusPanel`, under General: keep only iPad under Supported Destinations, set Minimum Deployments to iOS 27.0, tick only the two Landscape boxes under iPad Orientation, and add `BoothPanel` with the plus under Frameworks, Libraries, and Embedded Content.
 4. Delete `ContentView.swift`. All that `CumulusPanelApp.swift` keeps:
 
 ```swift
