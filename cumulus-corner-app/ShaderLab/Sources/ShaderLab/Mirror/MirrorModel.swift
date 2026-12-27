@@ -91,6 +91,9 @@ final class MirrorModel {
     /// early: something went wrong, or somebody closed the window or stopped the camera.
     func measure(_ run: MirrorRun) async -> Bool {
         if run.isFake { camera = .fake }
+        // As much as in the booth app.
+        if run.smoothsSkin { look.skin = 0.5 }
+        if run.hasArm { hasArm = true }
         for level in run.levels {
             stop()
             await wait { !isRunning }
@@ -213,7 +216,9 @@ final class MirrorModel {
             about: [
                 Machine.description,
                 "Camera: \(camera == .fake ? "\(LabText.fakeCamera), " : "")\(cameraFormat?.description ?? "?")",
-                "Vision: \(level.rawValue)", "\(LabText.window): \(Int(size.width))x\(Int(size.height))",
+                "Vision: \(level.rawValue)",
+                "\(LabText.skin): \(look.skin.formatted()), \(LabText.arm): \(hasArm ? LabText.yes : LabText.no)",
+                "\(LabText.window): \(Int(size.width))x\(Int(size.height))",
             ])
         result = table
         let name =
