@@ -237,6 +237,13 @@ jobs:
       - name: core and render tests
         working-directory: cumulus-corner-app/BoothKit
         run: swift test
+      # Until the project has an iPad target, this is what keeps its screens building for the iPad.
+      - name: the panel for the iPad
+        working-directory: cumulus-corner-app/BoothKit
+        run: >-
+          xcodebuild build -quiet
+          -scheme BoothPanel -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/ipad" ARCHS=arm64
       - name: ShaderLab build and tests
         working-directory: cumulus-corner-app/ShaderLab
         run: swift test

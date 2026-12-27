@@ -1,5 +1,6 @@
 import BoothCore
 import BoothDesign
+import BoothLink
 import BoothScreens
 import SwiftUI
 
@@ -30,6 +31,7 @@ struct CumulusCornerApp: App {
             .modifier(CameraTasks(studio: studio))
             .modifier(VisitTasks(studio: studio))
             .modifier(ShopTasks(studio: studio))
+            .modifier(PanelTasks(panel: studio.panel))
         }
         .defaultSize(width: 640, height: 360)
         .defaultPosition(.topLeading)
@@ -41,7 +43,8 @@ struct CumulusCornerApp: App {
         }
         .defaultSize(width: 780, height: 585)
         .defaultPosition(.topTrailing)
-        .defaultLaunchBehavior(.presented)
+        // With an iPad the customers press there. The window can still be opened from the menu.
+        .defaultLaunchBehavior(studio.panel?.pair == nil ? .presented : .suppressed)
         .commands {
             CommandMenu(CommonText.stepMenu) {
                 ForEach(flow.journey.steps) { step in
@@ -50,6 +53,7 @@ struct CumulusCornerApp: App {
             }
             CameraCommands(studio: studio)
             ShopCommands(studio: studio)
+            PanelCommands(panel: studio.panel)
         }
     }
 }

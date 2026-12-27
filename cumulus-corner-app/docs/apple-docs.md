@@ -9,7 +9,8 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 | Trang | Để biết | Đọc lần cuối |
 |---|---|---|
 | [App Transport Security](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity) và [mạng nội bộ](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) | lúc nào được dùng địa chỉ `http` thường | 25/12/2026 |
-| [Quyền dùng mạng nội bộ, TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) | lúc nào macOS hỏi trước khi app gọi máy chủ của tiệm | 25/12/2026 |
+| [Quyền dùng mạng nội bộ, TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) | lúc nào macOS hỏi trước khi app gọi máy chủ của tiệm | 27/12/2026 |
+| [Mạng, Network framework](https://developer.apple.com/documentation/network), [bài mẫu hai máy nối thẳng với nhau](https://developer.apple.com/documentation/network/building-a-custom-peer-to-peer-protocol), [bài mẫu iPad với máy khác trong mạng nội bộ](https://developer.apple.com/documentation/visionos/connecting-ipados-and-visionos-apps-over-the-local-network) và [khóa chung cho TLS](<https://developer.apple.com/documentation/security/sec_protocol_options_add_pre_shared_key(_:_:_:)>) | iPad trong buồng tìm và nối máy Mac | 27/12/2026 |
 | [Gọi mạng](https://developer.apple.com/documentation/foundation/urlsessionconfiguration/ephemeral), [các header](https://developer.apple.com/documentation/foundation/nsurlrequest) và [câu trả lời giả cho bài kiểm](https://developer.apple.com/documentation/foundation/urlprotocol) | không giữ gì trên ổ cứng, header nào hệ thống giữ riêng | 25/12/2026 |
 | [Vẽ mã QR](https://developer.apple.com/documentation/coreimage/cifilter-swift.class/qrcodegenerator()) và [đọc mã QR](https://developer.apple.com/documentation/vision/detectbarcodesrequest) | bốn mức tự sửa lỗi, cách đọc mới bằng Swift | 25/12/2026 |
 | [Mở và xoay ảnh](https://developer.apple.com/documentation/imageio/kcgimagesourcecreatethumbnailfromimagealways) | ra JPEG đủ cỡ và đúng chiều | 25/12/2026 |
@@ -81,6 +82,8 @@ Apple đổi liên tục, nên trước khi đụng tới shader, camera hay mô
 - **Từ macOS 15, máy hỏi một lần** trước khi app gọi máy khác trong mạng nội bộ. Gọi lúc chưa trả lời thì có thể bị hụt, nên app chỉ việc thử lại. Gọi vào chính máy đó thì không hỏi.
 - **Apple giữ riêng header `Authorization`** và nói có thể bỏ qua cái app đặt vào. Cổng API cần header này, nên `NetworkTests` gọi thật một lần rồi coi bên kia nhận được gì. Bữa nào bài đó hỏng thì hợp đồng phải đổi qua header khác.
 - **Cách đọc QR cũ là `CIDetector`** đã được thay bằng Vision. App chỉ vẽ mã; Vision đọc lại trong bài kiểm.
+- **Cách viết mạng mới của Apple (`NetworkConnection`, có từ macOS 26)** chưa cho đặt khóa chung giữa hai máy, chỉ có chứng thư. Bài mẫu mới tự ký chứng thư bằng thư viện ngoài và dặn đừng đem đi xài thật. Nên iPad với máy Mac nối bằng cách cũ (`NWConnection`) kèm khóa chung, đúng như bài mẫu hai máy nối thẳng với nhau. Bữa nào cách mới có khóa chung thì đổi, chỉ sửa hai tệp trong `BoothLink/Wire/`.
+- **iPad muốn tìm máy Mac** thì Info của cả hai app phải khai tên dịch vụ trong `NSBonjourServices` và có câu xin quyền mạng nội bộ. iPad giả lập không hỏi quyền này, nên quyền thì phải thử trên iPad thật.
 
 ## Chưa đọc được hoặc chưa rõ
 

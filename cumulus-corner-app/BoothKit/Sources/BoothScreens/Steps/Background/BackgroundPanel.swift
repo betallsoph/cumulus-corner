@@ -26,7 +26,7 @@ struct BackgroundPanel: View {
                         : BackgroundText.smoothSkin(flow.language),
                     isChosen: flow.smoothsSkin
                 ) {
-                    flow.choices.background.smoothsSkin.toggle()
+                    flow.press(.smoothSkin(!flow.smoothsSkin))
                 }
                 .accessibilityIdentifier("smooth-skin")
             }
@@ -35,7 +35,7 @@ struct BackgroundPanel: View {
 
     private func tile(_ id: String?, name: String) -> some View {
         let isChosen = flow.scene?.id == id
-        return Button { flow.choices.background.sceneID = id } label: {
+        return Button { flow.press(.chooseScene(id)) } label: {
             VStack(spacing: 10) {
                 picture(of: id)
                     .frame(maxWidth: .infinity)

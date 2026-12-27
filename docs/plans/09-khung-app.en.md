@@ -32,8 +32,9 @@ cumulus-corner-app/
 │   │   ├── CumulusCornerApp.swift     starts the app, two windows, connects the parts
 │   │   ├── Studio.swift               connects camera, sheet and files to the flow
 │   │   ├── Shop/                      connects the shop server to the flow, empties the outbox
+│   │   ├── Panel/                     menu for pairing an iPad, which pictures go to it
 │   │   └── Assets.xcassets
-│   ├── CumulusPanel/                  iPad app (later)
+│   ├── CumulusPanel/                  iPad app, only the file that starts it (the PO makes it in Xcode)
 │   ├── CumulusCornerTests/            checks the identifier and camera permission
 │   └── CumulusCornerUITests/          clicks through the whole flow like a customer
 │
@@ -45,7 +46,7 @@ cumulus-corner-app/
 │   │   │   ├── Steps/                 one folder per step: what the customer chose, that step's rules
 │   │   │   ├── Booth/                 booth number, language, packages, try-out or shop
 │   │   │   ├── Settings/              numbers and switches (later)
-│   │   │   └── Messages/              messages between Mac and iPad (later)
+│   │   │   └── Messages/              messages between Mac and iPad: what is pressed, what the Mac answers
 │   │   ├── BoothDesign/               fonts, colors, buttons, placeholders; knows nothing about sessions
 │   │   │   └── Fonts/
 │   │   ├── BoothScreens/              every screen a customer sees
@@ -74,7 +75,8 @@ cumulus-corner-app/
 │   │   ├── BoothSheets/               composes the print, draws the QR code, makes the GIF and the fast film
 │   │   ├── BoothStore/                files of every visit, its outbox, the running visit
 │   │   ├── BoothServer/               calls the shop gateway: tickets, extras, prints, digital files
-│   │   └── BoothLink/                 connects the Mac and the iPad (later)
+│   │   ├── BoothLink/                 connects the Mac and the iPad: finding, pairing, encryption, reconnecting
+│   │   └── BoothPanel/                the whole iPad app: pairing, waiting, then the screens of BoothScreens
 │   └── Tests/                         one test folder per part, same name
 │
 ├── ShaderLab/                         small app for trying shaders, never goes into a booth
@@ -101,6 +103,7 @@ Arrows go one way, top to bottom. No circles.
 | `BoothMirror` | `BoothCamera`, `BoothFaces`, `BoothMatte`, `BoothRender` | interface, sessions, files |
 | `BoothScenes` | `BoothCore` | interface, Metal |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; `BoothSheets` later also `BoothRender` | each other |
+| `BoothPanel` | `BoothCore`, `BoothDesign`, `BoothLink`, `BoothScreens` | camera, files, the shop server |
 | Apps `CumulusCorner`, `CumulusPanel` | everything | holding rules or drawings: they only connect parts |
 | `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte`, `BoothMirror`, `BoothScenes` | the booth app |
 
@@ -123,6 +126,7 @@ A part with a real and a fake version (camera, server, iPad) has both behind the
 | Change timing rules or number of poses | `BoothCore/` |
 | Change a call to the shop server | `BoothServer/`, one file per contract |
 | Change when something is sent or sent again | `Shop/Sender.swift` in the app |
+| Add a button to the panel | a command in `BoothCore/Messages/PanelCommand.swift`, and a higher `PanelVersion.current` if an older iPad does not know it |
 
 ## 5. What an effect is made of
 

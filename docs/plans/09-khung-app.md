@@ -32,8 +32,9 @@ cumulus-corner-app/
 │   │   ├── CumulusCornerApp.swift     mở app, hai cửa sổ, nối các khối lại
 │   │   ├── Studio.swift               nối camera, tờ in và tệp vào luồng
 │   │   ├── Shop/                      nối máy chủ của tiệm vào luồng, gửi hết hàng đợi
+│   │   ├── Panel/                     menu ghép iPad, hình nào gửi qua iPad
 │   │   └── Assets.xcassets
-│   ├── CumulusPanel/                  app iPad (sau)
+│   ├── CumulusPanel/                  app iPad, chỉ có tệp mở app (chờ PO tạo trong Xcode)
 │   ├── CumulusCornerTests/            kiểm mã định danh, quyền camera
 │   └── CumulusCornerUITests/          bấm trọn luồng như khách
 │
@@ -45,7 +46,7 @@ cumulus-corner-app/
 │   │   │   ├── Steps/                 mỗi bước một thư mục: khách đã chọn gì, luật của bước đó
 │   │   │   ├── Booth/                 buồng số mấy, ngôn ngữ, các gói, chạy thử hay chạy thật
 │   │   │   ├── Settings/              con số và công tắc (sau)
-│   │   │   └── Messages/              tin nhắn giữa Mac và iPad (sau)
+│   │   │   └── Messages/              tin nhắn giữa Mac và iPad: khách bấm gì, máy Mac trả gì
 │   │   ├── BoothDesign/               phông, màu, nút, ô giữ chỗ; không biết gì về phiên chụp
 │   │   │   └── Fonts/
 │   │   ├── BoothScreens/              mọi màn khách thấy
@@ -74,7 +75,8 @@ cumulus-corner-app/
 │   │   ├── BoothSheets/               ghép tờ in, vẽ mã QR, làm GIF và video tua nhanh
 │   │   ├── BoothStore/                tệp của từng lượt, hàng đợi của lượt đó, lượt đang dở
 │   │   ├── BoothServer/               gọi gateway của tiệm: vé, mua thêm, in, ảnh số
-│   │   └── BoothLink/                 nối máy Mac với iPad (sau)
+│   │   ├── BoothLink/                 nối máy Mac với iPad: tìm nhau, ghép cặp, mã hóa, nối lại
+│   │   └── BoothPanel/                cả app iPad: màn ghép, màn chờ, rồi các màn của BoothScreens
 │   └── Tests/                         mỗi khối một thư mục bài kiểm, cùng tên
 │
 ├── ShaderLab/                         app nhỏ để thử shader, không bao giờ vào buồng
@@ -101,6 +103,7 @@ Mũi tên đi một chiều, từ trên xuống. Không có vòng.
 | `BoothMirror` | `BoothCamera`, `BoothFaces`, `BoothMatte`, `BoothRender` | giao diện, phiên chụp, tệp |
 | `BoothScenes` | `BoothCore` | giao diện, Metal |
 | `BoothCamera`, `BoothSheets`, `BoothStore`, `BoothServer`, `BoothLink` | `BoothCore`; riêng `BoothSheets` sau này thêm `BoothRender` | gọi lẫn nhau |
+| `BoothPanel` | `BoothCore`, `BoothDesign`, `BoothLink`, `BoothScreens` | camera, tệp, máy chủ của tiệm |
 | App `CumulusCorner`, `CumulusPanel` | tất cả | chứa luật hay hình vẽ: chỉ nối khối |
 | `ShaderLab` | `BoothRender`, `BoothCamera`, `BoothMatte`, `BoothMirror`, `BoothScenes` | app buồng |
 
@@ -123,6 +126,7 @@ Khối nào có bản thật và bản giả (camera, máy chủ, iPad) thì hai
 | Đổi luật thời gian, số kiểu | `BoothCore/` |
 | Sửa một lần gọi máy chủ của tiệm | `BoothServer/`, mỗi hợp đồng một tệp |
 | Đổi lúc nào gửi, lúc nào gửi lại | `Shop/Sender.swift` trong app |
+| Thêm một nút trên bảng bấm | thêm một lệnh trong `BoothCore/Messages/PanelCommand.swift`, và tăng `PanelVersion.current` nếu iPad bản cũ không hiểu |
 
 ## 5. Một hiệu ứng gồm những gì
 

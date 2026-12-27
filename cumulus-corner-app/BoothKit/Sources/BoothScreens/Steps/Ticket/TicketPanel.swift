@@ -24,7 +24,7 @@ struct TicketPanel: View {
                 GridRow {
                     Color.clear.frame(height: 1)
                     key(0)
-                    Button(TicketText.delete) { flow.choices.ticket.deleteDigit() }
+                    Button(TicketText.delete) { flow.press(.deleteDigit) }
                 }
             }
             .buttonStyle(BoothButtonStyle(fill: .white))
@@ -46,6 +46,6 @@ struct TicketPanel: View {
     }
 
     private func key(_ digit: Int) -> some View {
-        Button("\(digit)") { flow.choices.ticket.type(digit) }.accessibilityIdentifier("key-\(digit)")
+        Button("\(digit)") { flow.press(.type(digit)) }.accessibilityIdentifier("key-\(digit)")
     }
 }

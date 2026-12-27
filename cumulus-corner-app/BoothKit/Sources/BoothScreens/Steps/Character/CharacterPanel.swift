@@ -35,7 +35,7 @@ struct CharacterPanel: View {
 
     private func character(_ id: String?, name: String) -> some View {
         tile(name: name, isChosen: flow.character?.id == id, identifier: "character-\(id ?? "none")") {
-            flow.choices.character.characterID = id
+            flow.press(.chooseCharacter(id))
         } picture: {
             if let picture = id.flatMap({ pictures.characters[$0] }) {
                 Image(decorative: picture, scale: 1).resizable().scaledToFit()
@@ -51,7 +51,7 @@ struct CharacterPanel: View {
             isChosen: flow.choices.character.poseIDs.contains(pose.id),
             identifier: "pose-\(pose.id)"
         ) {
-            flow.choices.character.togglePose(pose.id)
+            flow.press(.togglePose(pose.id))
         } picture: {
             PoseFigure(pose: pose, place: .tile)
         }

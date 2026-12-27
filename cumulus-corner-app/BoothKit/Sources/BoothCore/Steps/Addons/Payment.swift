@@ -47,6 +47,10 @@ public struct Payment: Codable, Equatable, Sendable {
 
     public var isChoosing: Bool { [.choosing, .failed, .ended].contains(order) }
 
+    mutating func choose(_ way: Way) {
+        if isChoosing { self.way = way }
+    }
+
     /// The customers want nothing after all.
     mutating func startOver() {
         way = nil

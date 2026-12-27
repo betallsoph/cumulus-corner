@@ -55,6 +55,9 @@
           "product-name": "BoothFaces",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "BoothLink",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "BoothMatte",
           "build-phase": { "build-phase": "frameworks" },
         }, {

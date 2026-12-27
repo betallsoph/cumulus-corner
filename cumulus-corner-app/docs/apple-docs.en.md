@@ -9,7 +9,8 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 | Page | Tells us | Last read |
 |---|---|---|
 | [App Transport Security](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity) and [local networking](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) | when a plain `http` address is allowed | 25/12/2026 |
-| [Local network privacy, TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) | when macOS asks before the app reaches the shop server | 25/12/2026 |
+| [Local network privacy, TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) | when macOS asks before the app reaches the shop server | 27/12/2026 |
+| [Network framework](https://developer.apple.com/documentation/network), [the sample that joins two devices directly](https://developer.apple.com/documentation/network/building-a-custom-peer-to-peer-protocol), [the sample for an iPad and another device on the local network](https://developer.apple.com/documentation/visionos/connecting-ipados-and-visionos-apps-over-the-local-network) and [a shared key for TLS](<https://developer.apple.com/documentation/security/sec_protocol_options_add_pre_shared_key(_:_:_:)>) | how the iPad in the booth finds and joins the Mac | 27/12/2026 |
 | [Network calls](https://developer.apple.com/documentation/foundation/urlsessionconfiguration/ephemeral), [their headers](https://developer.apple.com/documentation/foundation/nsurlrequest) and [answers made up for tests](https://developer.apple.com/documentation/foundation/urlprotocol) | nothing kept on disk, which headers the system keeps for itself | 25/12/2026 |
 | [Drawing a QR code](https://developer.apple.com/documentation/coreimage/cifilter-swift.class/qrcodegenerator()) and [reading one](https://developer.apple.com/documentation/vision/detectbarcodesrequest) | the four levels of repair, the new Swift way to read | 25/12/2026 |
 | [Opening and turning a photo](https://developer.apple.com/documentation/imageio/kcgimagesourcecreatethumbnailfromimagealways) | a full size JPEG that stands upright | 25/12/2026 |
@@ -81,6 +82,8 @@ Apple keeps changing things, so read these pages again before touching shaders, 
 - **macOS 15 and later ask once** before an app reaches other machines in the local network. A call made before the answer can fail, so the app simply tries again. Calls to the same Mac are not asked about.
 - **Apple keeps the header `Authorization` for itself** and says it may ignore what an app sets. The gateway needs it, so `NetworkTests` sends one real call and looks at what arrives. If that test fails one day, the contract needs another header.
 - **The old QR reader `CIDetector`** is replaced by Vision. The app only draws codes; Vision reads them back in the tests.
+- **Apple's new way to write network code (`NetworkConnection`, since macOS 26)** takes certificates only, not a key two devices share. The new sample signs its own certificates with an outside library and says not to ship that. So the iPad and the Mac use the older `NWConnection` with a shared key, as in the sample that joins two devices directly. Once the new way takes a shared key, change it; only two files in `BoothLink/Wire/` are touched.
+- **For the iPad to find the Mac**, the Info of both apps has to name the services under `NSBonjourServices` and explain the use of the local network. The iPad simulator does not ask for that permission, so the permission has to be tried on a real iPad.
 
 ## Not read or not clear
 

@@ -40,6 +40,24 @@ public struct TicketEntry: Codable, Equatable, Sendable {
         forgetMessage()
     }
 
+    /// A whole code, typed on the iPad. False when it cannot be sent now.
+    mutating func fill(_ code: String) -> Bool {
+        let isCode = code.utf8.count == Self.codeLength && code.utf8.allSatisfy { 48...57 ~= $0 }
+        guard isCode, check != .asking, !isLocked else { return false }
+        digits = code
+        check = .typing
+        return true
+    }
+
+    /// On the iPad: what the Mac says now, without losing the digits typed since the last time.
+    func following(_ now: TicketEntry, after before: TicketEntry?) -> TicketEntry {
+        guard now != before else { return self }
+        var entry = now
+        // The lock counts down while the next code is typed.
+        if before?.isLocked == true && now.digits.isEmpty { entry.digits = digits }
+        return entry
+    }
+
     /// Typing takes an old message away, but never the lock.
     private mutating func forgetMessage() {
         if !isLocked { check = .typing }

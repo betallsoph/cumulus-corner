@@ -9,8 +9,8 @@ public struct SavedVisit: Codable, Equatable, Sendable {
 }
 
 /// A visit that was going on when the app or the Mac went down.
-public struct InterruptedVisit: Equatable, Sendable {
-    public enum Answer: Equatable, Sendable {
+public struct InterruptedVisit: Codable, Equatable, Sendable {
+    public enum Answer: String, Codable, Sendable {
         case goOn
         /// Print what the package has and end the visit.
         case finish

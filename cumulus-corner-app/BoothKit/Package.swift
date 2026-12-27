@@ -14,8 +14,10 @@ let package = Package(
         .library(name: "BoothCore", targets: ["BoothCore"]),
         .library(name: "BoothDesign", targets: ["BoothDesign"]),
         .library(name: "BoothFaces", targets: ["BoothFaces"]),
+        .library(name: "BoothLink", targets: ["BoothLink"]),
         .library(name: "BoothMatte", targets: ["BoothMatte"]),
         .library(name: "BoothMirror", targets: ["BoothMirror"]),
+        .library(name: "BoothPanel", targets: ["BoothPanel"]),
         .library(name: "BoothPoses", targets: ["BoothPoses"]),
         .library(name: "BoothScenes", targets: ["BoothScenes"]),
         .library(name: "BoothScreens", targets: ["BoothScreens"]),
@@ -42,8 +44,16 @@ let package = Package(
         .target(name: "BoothCamera"),
         // Finds the faces in a picture, for smoothing their skin.
         .target(name: "BoothFaces", dependencies: ["BoothMatte", "BoothRender"]),
+        // Joins the Mac of a booth and its iPad: finding each other, pairing, messages.
+        .target(name: "BoothLink", dependencies: ["BoothCore"]),
         // Finds the people in a picture.
         .target(name: "BoothMatte"),
+        // The app on the iPad: pairing, and the panel of `BoothScreens` with what the Mac says.
+        .target(
+            name: "BoothPanel",
+            dependencies: ["BoothCore", "BoothDesign", "BoothLink", "BoothScreens"],
+            swiftSettings: screenSettings
+        ),
         // Finds where the arms of the people are.
         .target(name: "BoothPoses", dependencies: ["BoothCore", "BoothMatte"]),
         // Camera, people and scene joined: the mirror, and the same for a photo.
@@ -59,6 +69,7 @@ let package = Package(
         .testTarget(name: "BoothCameraTests", dependencies: ["BoothCamera"]),
         .testTarget(name: "BoothCoreTests", dependencies: ["BoothCore"]),
         .testTarget(name: "BoothFacesTests", dependencies: ["BoothFaces"]),
+        .testTarget(name: "BoothLinkTests", dependencies: ["BoothLink"]),
         .testTarget(name: "BoothMatteTests", dependencies: ["BoothMatte"]),
         .testTarget(name: "BoothMirrorTests", dependencies: ["BoothMirror"]),
         .testTarget(name: "BoothPosesTests", dependencies: ["BoothPoses"]),

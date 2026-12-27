@@ -26,7 +26,7 @@ Tệp này ghi các bước làm phần 1 của app buồng chụp, theo thứ t
 | `BoothKit/` | Gói Swift chứa mọi khối của app: luật của phiên, các màn, đường hình. Chia thư mục theo [`09-khung-app.md`](09-khung-app.md) |
 | `CumulusCorner/CumulusCorner/` | App trên máy Mac: chỉ mở app, mở cửa sổ và nối các khối |
 | `BoothKit/Sources/BoothScreens/` | Các màn khách thấy, dùng chung cho cửa sổ trên Mac và app iPad |
-| `CumulusCorner/CumulusPanel/` | App iPad, thêm ở giai đoạn 7 |
+| `CumulusCorner/CumulusPanel/` | App iPad, thêm ở giai đoạn 7. Chỉ có tệp mở app, phần còn lại ở `BoothKit/Sources/BoothPanel/` |
 
 ## Giai đoạn 0. Dọn project và tự kiểm trên GitHub
 
@@ -85,10 +85,11 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 - [ ] `SessionEngine`: nhận trạng thái, việc vừa xảy ra và giờ hiện tại; trả về trạng thái mới và danh sách việc cần làm (chụp, lưu, gọi máy chủ).
 - [ ] Bảy bước ở mục 4 của kế hoạch, đủ các trường hợp hết giờ, tự điền ô trống, chưa chụp tấm nào, chụp lại vài tấm có trả tiền.
 - [x] (26/12) Đồng hồ riêng cho từng bước, máy tự làm nốt khi hết giờ: `BoothCore/Flow/StepClock.swift` và `FlowModel+Time.swift`. Phần lõi chỉ đếm giây do app báo, nên bài kiểm không chờ giờ thật.
-- [ ] Đồng hồ dừng khi mất iPad, chạy tiếp khi nối lại; lưu giờ còn lại chứ không lưu giờ hết hạn.
+- [x] (27/12) Đồng hồ dừng khi mất iPad, chạy tiếp khi nối lại; lưu giờ còn lại chứ không lưu giờ hết hạn. Đang đếm ngược dở thì vẫn chụp xong tấm đó.
 - [ ] Đọc gói và khung từ JSON; tính ảnh nào vào ô nào, tờ nào.
-- [ ] Tin nhắn giữa Mac và iPad: lời chào có số bản, trạng thái phiên, lệnh có số riêng, ảnh nhỏ.
-- [ ] Bài kiểm: năm gói đi hết phiên; hết giờ ở từng bước; lệnh trùng; lệnh sai bước; bản iPad cũ hơn một số và cũ hơn hai số.
+- [x] (27/12) Tin nhắn giữa Mac và iPad: lời chào có số bản, trạng thái phiên, lệnh có số riêng, ảnh nhỏ. Luật nằm ở `BoothCore/Messages/`, đường đi ở `BoothLink/`.
+- [ ] Bài kiểm: năm gói đi hết phiên; hết giờ ở từng bước.
+- [x] (27/12) Bài kiểm: lệnh trùng; lệnh sai bước; bản iPad cũ hơn một số và cũ hơn hai số.
 
 **Xong khi**: `swift test` trong `BoothKit` qua hết, không bài nào chờ giờ thật.
 
@@ -113,7 +114,7 @@ Làm sớm vì tiệm một buồng cần hai thứ này trước nhất (docx m
 
 - [ ] Màn lớn: bảy bước theo bảng ở mục 4 của kế hoạch, chạy toàn màn hình.
 - [ ] Bảng bấm: bảy bước, giao diện theo trang mua vé (màu, viền, bóng, kiểu nút), nút cao từ 64, chữ từ 20.
-- [ ] Bảng bấm mở thành cửa sổ thứ hai trên Mac, nói chuyện với phần lõi bằng đúng kiểu tin nhắn của iPad.
+- [x] (27/12) Bảng bấm mở thành cửa sổ thứ hai trên Mac, nói chuyện với phần lõi bằng đúng kiểu tin nhắn của iPad.
 - [ ] Đủ tiếng Việt và tiếng Anh, đổi được giữa phiên.
 - [ ] Phím tắt cho nhân viên: mở cài đặt, kết thúc phiên đang chạy.
 
@@ -153,12 +154,15 @@ Làm ngày 25/12, nằm ở khối `BoothServer`, hàng đợi trong `BoothStore
 
 ## Giai đoạn 7. App iPad
 
-**Chờ PO chốt** các câu ở mục 14 của kế hoạch.
+Làm sẵn ngày 27/12, chờ PO thêm phần iPad vào project.
 
-- [ ] PO thêm phần iPad vào project từ mẫu App cho iOS của Apple, tên `CumulusPanel`.
-- [ ] Hai máy tìm nhau bằng Bonjour, ghép cặp một lần bằng mã hiện trên màn lớn, đường nối được mã hóa.
-- [ ] Mất kết nối, nối lại, lệch bản: đúng như mục 6 của kế hoạch.
-- [ ] Hướng dẫn khóa iPad chỉ chạy app này.
+- [ ] PO thêm phần iPad vào project từ mẫu App cho iOS của Apple, tên `CumulusPanel`. Các bước ở mục "Bảng bấm trên iPad" của [README](../../cumulus-corner-app/docs/README.md).
+- [x] Hai máy tìm nhau bằng Bonjour, ghép cặp một lần bằng mã hiện trên màn lớn, đường nối được mã hóa: khối `BoothLink`.
+- [x] Mất kết nối, nối lại, lệch bản: đúng như mục 6 của kế hoạch.
+- [x] Cả app iPad là một màn `PanelRoot` trong khối `BoothPanel`: màn ghép, màn chờ, rồi các bước y như cửa sổ trên Mac. GitHub dựng thử khối này cho iPad giả lập mỗi lần đẩy code.
+- [x] Hướng dẫn khóa iPad chỉ chạy app này, ở README.
+- [ ] Bảng nhân viên báo khi iPad của buồng nào rớt.
+- [ ] Chữ trên nút và danh sách dáng do máy Mac gửi qua, không nằm trong app iPad.
 - [ ] Thử trên iPad giả lập của Xcode trước, iPad thật sau.
 
 **Xong khi**: rút mạng iPad giữa lúc chụp thì đồng hồ dừng, cắm lại thì đi tiếp đúng bước.

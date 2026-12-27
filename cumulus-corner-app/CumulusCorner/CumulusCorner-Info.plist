@@ -9,5 +9,11 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- How the iPad inside the booth finds this Mac: when paired, and while pairing. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_cumulus-booth._tcp</string>
+		<string>_cumulus-pair._tcp</string>
+	</array>
 </dict>
 </plist>

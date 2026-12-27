@@ -22,10 +22,10 @@ struct ResumePanel: View {
             .font(Theme.text(26))
             Spacer(minLength: 0)
             HStack(spacing: 16) {
-                Button(ResumeText.finish(visit)) { flow.answer(.finish) }
+                Button(ResumeText.finish(visit)) { flow.press(.answer(.finish)) }
                     .buttonStyle(BoothButtonStyle(fill: .white))
                     .accessibilityIdentifier("finish")
-                Button(ResumeText.goOn(language)) { flow.answer(.goOn) }
+                Button(ResumeText.goOn(language)) { flow.press(.answer(.goOn)) }
                     .buttonStyle(BoothButtonStyle())
                     .accessibilityIdentifier("go-on")
             }

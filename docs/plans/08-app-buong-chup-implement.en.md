@@ -26,7 +26,7 @@ This file lists the steps for part 1 of the booth app, in order. Each box is one
 | `BoothKit/` | Swift package with every part of the app: session rules, screens, picture path. Folders follow [`09-khung-app.en.md`](09-khung-app.en.md) |
 | `CumulusCorner/CumulusCorner/` | The Mac app: only starts the app, opens the windows and connects the parts |
 | `BoothKit/Sources/BoothScreens/` | The screens customers see, shared by the window on the Mac and the iPad app |
-| `CumulusCorner/CumulusPanel/` | The iPad app, added in stage 7 |
+| `CumulusCorner/CumulusPanel/` | The iPad app, added in stage 7. Only the file that starts it, the rest is in `BoothKit/Sources/BoothPanel/` |
 
 ## Stage 0. Clean the project and check it on GitHub
 
@@ -85,10 +85,11 @@ Done early because a shop with one booth needs these two things first (docx sect
 - [ ] `SessionEngine`: takes the state, what just happened and the current time; returns the new state and a list of work to do (shoot, save, call the server).
 - [ ] The seven steps in section 4 of the plan, with every case of time running out, filling empty slots, no photo taken, and a few paid extra shots.
 - [x] (26/12) A clock for every step, and the machine finishing when the time is up: `BoothCore/Flow/StepClock.swift` and `FlowModel+Time.swift`. The core only counts seconds the app reports, so no test waits for real time.
-- [ ] The clock stops when the iPad is lost and continues when it returns; store the time left, not the end time.
+- [x] (27/12) The clock stops when the iPad is lost and continues when it returns; store the time left, not the end time. A countdown that is running still takes its photo.
 - [ ] Read packages and frames from JSON; work out which photo goes to which slot on which sheet.
-- [ ] Messages between Mac and iPad: hello with version, session state, commands with ids, thumbnails.
-- [ ] Tests: five packages through a full session; time running out at every step; repeated commands; commands for the wrong step; an iPad one version older and two versions older.
+- [x] (27/12) Messages between Mac and iPad: hello with version, session state, commands with ids, thumbnails. The rules are in `BoothCore/Messages/`, the way there in `BoothLink/`.
+- [ ] Tests: five packages through a full session; time running out at every step.
+- [x] (27/12) Tests: repeated commands; commands for the wrong step; an iPad one version older and two versions older.
 
 **Done when**: `swift test` in `BoothKit` passes and no test waits for real time.
 
@@ -113,7 +114,7 @@ Done early because a shop with one booth needs these two things first (docx sect
 
 - [ ] Big screen: the seven steps from the table in section 4 of the plan, full screen.
 - [ ] Panel: the seven steps, in the look of the ticket page (colors, borders, shadows, buttons), buttons at least 64 high, text at least 20.
-- [ ] The panel opens as a second window on the Mac and talks to the core with exactly the iPad messages.
+- [x] (27/12) The panel opens as a second window on the Mac and talks to the core with exactly the iPad messages.
 - [ ] Vietnamese and English complete, switchable during a session.
 - [ ] Staff shortcuts: open settings, end the running session.
 
@@ -153,12 +154,15 @@ Built on 25/12 in the module `BoothServer`, the outbox in `BoothStore` and the f
 
 ## Stage 7. iPad app
 
-**Waiting for the PO** to answer section 14 of the plan.
+Prepared on 27/12; waiting for the PO to add the iPad part to the project.
 
-- [ ] The PO adds the iPad part to the project from Apple's iOS App template, named `CumulusPanel`.
-- [ ] The two machines find each other with Bonjour, pair once with a code shown on the big screen, over an encrypted connection.
-- [ ] Lost connection, reconnecting, version mismatch: as in section 6 of the plan.
-- [ ] Guide for locking the iPad to this app.
+- [ ] The PO adds the iPad part to the project from Apple's iOS App template, named `CumulusPanel`. The steps are under "The panel on an iPad" in the [README](../../cumulus-corner-app/docs/README.en.md).
+- [x] The two machines find each other with Bonjour, pair once with a code shown on the big screen, over an encrypted connection: the part `BoothLink`.
+- [x] Lost connection, reconnecting, version mismatch: as in section 6 of the plan.
+- [x] The whole iPad app is one view, `PanelRoot`, in the part `BoothPanel`: pairing, waiting, then the same steps as in the window on the Mac. GitHub builds this part for the iPad simulator on every push.
+- [x] Guide for locking the iPad to this app, in the README.
+- [ ] The staff board says which booth's iPad is gone.
+- [ ] The words on the buttons and the list of poses come from the Mac, not from the iPad app.
 - [ ] Try on Xcode's iPad simulator first, a real iPad after.
 
 **Done when**: unplugging the iPad's network while shooting stops the clock, and plugging it back continues at the right step.

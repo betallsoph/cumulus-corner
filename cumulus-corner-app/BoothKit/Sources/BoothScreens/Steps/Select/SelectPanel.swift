@@ -34,10 +34,10 @@ struct SelectPanel: View {
     @ViewBuilder private var reshoot: some View {
         let left = flow.choices.shoot.extraLeft
         if left > 0 && !flow.choices.select.isConfirmed {
-            Button(SelectText.shootTheRest(left, flow.language)) { flow.goBack() }
+            Button(SelectText.shootTheRest(left, flow.language)) { flow.press(.goBack) }
                 .buttonStyle(BoothButtonStyle(fill: .white))
         } else if flow.canBuyReshoot {
-            Button(SelectText.reshoot(flow.language)) { flow.openReshoot() }
+            Button(SelectText.reshoot(flow.language)) { flow.press(.openReshoot) }
                 .buttonStyle(BoothButtonStyle(fill: .white))
                 .accessibilityIdentifier("reshoot")
         }
@@ -52,7 +52,7 @@ struct SelectPanel: View {
     @ViewBuilder private func photo(_ number: Int) -> some View {
         let place = flow.choices.select.numbers.firstIndex(of: number)
         if number <= flow.choices.shoot.count {
-            Button { flow.togglePhoto(number) } label: {
+            Button { flow.press(.togglePhoto(number)) } label: {
                 PhotoTile(photo: pictures.photo(number))
                     .frame(height: 150)
                     .overlay(alignment: .topLeading) {

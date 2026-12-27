@@ -4,17 +4,19 @@ import SwiftUI
 
 /// The two ways to pay for something in the booth.
 struct PayWayButtons: View {
-    @Binding var payment: Payment
-    let language: Language
+    let flow: FlowModel
+    let payment: Payment
 
     var body: some View {
         HStack(spacing: 12) {
-            ChoiceButton(name: CommonText.payAtCounter(language), isChosen: payment.way == .counter) {
-                payment.way = .counter
+            ChoiceButton(
+                name: CommonText.payAtCounter(flow.language), isChosen: payment.way == .counter
+            ) {
+                flow.press(.pay(.counter))
             }
             .accessibilityIdentifier("pay-counter")
-            ChoiceButton(name: CommonText.payByQr(language), isChosen: payment.way == .qr) {
-                payment.way = .qr
+            ChoiceButton(name: CommonText.payByQr(flow.language), isChosen: payment.way == .qr) {
+                flow.press(.pay(.qr))
             }
             .accessibilityIdentifier("pay-qr")
         }
@@ -23,12 +25,13 @@ struct PayWayButtons: View {
 
 /// How to pay for an order the server has.
 struct PayBill: View {
-    @Binding var payment: Payment
+    let flow: FlowModel
     let bill: Payment.Bill
     let code: CGImage?
     /// What happens once it is paid.
     let hint: String
-    let language: Language
+
+    private var language: Language { flow.language }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -36,7 +39,7 @@ struct PayBill: View {
             Text(hint).font(Theme.bold(24))
             if let code { CodeView(code: code).frame(width: 220, height: 220) }
             if let note = bill.transferNote { Text(CommonText.transferNote(note, language)) }
-            Button(CommonText.changeOrder(language)) { payment.changeMind() }
+            Button(CommonText.changeOrder(language)) { flow.press(.changeOrder) }
                 .buttonStyle(BoothButtonStyle(fill: .white))
         }
     }

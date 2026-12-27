@@ -5,7 +5,7 @@ import SwiftUI
 /// More photos for money: how many, how to pay, and waiting for it. "Back" leads to the photos
 /// again, paid or not.
 struct ReshootPanel: View {
-    @Bindable var flow: FlowModel
+    let flow: FlowModel
     let pictures: BoothPictures
 
     private var reshoot: ReshootChoice { flow.choices.reshoot }
@@ -18,10 +18,9 @@ struct ReshootPanel: View {
             case .asking: Text(CommonText.ordering(language)).font(Theme.bold(28))
             case .waiting(let bill):
                 PayBill(
-                    payment: $flow.choices.reshoot.payment, bill: bill,
+                    flow: flow, bill: bill,
                     code: pictures.payCodes[bill.orderID],
-                    hint: bill.way == .qr ? SelectText.payNow(language) : SelectText.payAtCounter(language),
-                    language: language)
+                    hint: bill.way == .qr ? SelectText.payNow(language) : SelectText.payAtCounter(language))
             case .paid: Text(CommonText.paid(language)).font(Theme.bold(28))
             }
         }
@@ -36,12 +35,12 @@ struct ReshootPanel: View {
                 ChoiceButton(
                     name: SelectText.offer(offer, language), isChosen: reshoot.wanted == offer
                 ) {
-                    flow.choices.reshoot.wanted = offer
+                    flow.press(.chooseReshoot(offer.id))
                 }
                 .accessibilityIdentifier("reshoot-\(offer.shots)")
             }
         }
-        PayWayButtons(payment: $flow.choices.reshoot.payment, language: language)
+        PayWayButtons(flow: flow, payment: reshoot.payment)
         // Nobody should pay for what the package still gives.
         if flow.canShootMore { Text(SelectText.packageHasMore(language)) }
         if let problem { Text(problem).font(Theme.bold()) }

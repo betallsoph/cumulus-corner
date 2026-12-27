@@ -18,7 +18,9 @@ public struct BigScreenView: View {
 
     public var body: some View {
         Group {
-            if let visit = flow.interrupted {
+            if flow.panel != .here {
+                StandingBig(standing: flow.panel, language: flow.language)
+            } else if let visit = flow.interrupted {
                 ResumeBig(visit: visit)
             } else {
                 StepCatalog.bigScreen(flow, pictures, mirror)
