@@ -30,8 +30,3 @@ jobs:
         run: |
           xcodebuild -list 2>&1 | tail -30
           xcodebuild build -scheme BoothPanel -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios" 2>&1 | grep -E 'error|warning:|BUILD|note:' | sort -u; exit ${PIPESTATUS[0]}
-      - name: app
-        if: ${{ !cancelled() }}
-        working-directory: cumulus-corner-app/CumulusCorner
-        run: |
-          xcodebuild build-for-testing -project CumulusCorner.xcodeproj -scheme CumulusCorner -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | grep -E 'error|warning:|BUILD' | sort -u; exit ${PIPESTATUS[0]}

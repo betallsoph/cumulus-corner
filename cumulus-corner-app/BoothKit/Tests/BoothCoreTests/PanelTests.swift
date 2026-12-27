@@ -250,12 +250,18 @@ struct PanelTests {
         inbox.begin(launch: "a")
         let first = outbox.add(.goForward, at: .frame)
         let second = outbox.add(.goBack, at: .background)
-        #expect(inbox.isNew(first) && inbox.last == 1)
+        var isNew = inbox.isNew(first)
+        #expect(isNew && inbox.last == 1)
         outbox.arrived(upTo: inbox.last)
         #expect(outbox.waiting == [second])
         // The connection broke, and the iPad sends again what it knows nothing about.
         inbox.begin(launch: "a")
-        #expect(!inbox.isNew(first) && inbox.isNew(second) && !inbox.isNew(second))
+        isNew = inbox.isNew(first)
+        #expect(!isNew)
+        isNew = inbox.isNew(second)
+        #expect(isNew)
+        isNew = inbox.isNew(second)
+        #expect(!isNew)
         #expect(try Self.sent(second) == second)
     }
 
@@ -263,10 +269,12 @@ struct PanelTests {
         var inbox = CommandInbox()
         inbox.begin(launch: "a")
         var old = CommandOutbox()
-        for _ in 0..<5 { #expect(inbox.isNew(old.add(.goForward, at: .frame))) }
+        for _ in 0..<5 { _ = inbox.isNew(old.add(.goForward, at: .frame)) }
+        #expect(inbox.last == 5)
         inbox.begin(launch: "b")
         var new = CommandOutbox()
-        #expect(inbox.isNew(new.add(.goForward, at: .frame)))
+        let isNew = inbox.isNew(new.add(.goForward, at: .frame))
+        #expect(isNew && inbox.last == 1)
     }
 
     // MARK: Versions and losing the iPad
