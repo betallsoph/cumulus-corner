@@ -16,7 +16,10 @@ struct SelectPanel: View {
 
     private var photos: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PhotoGrid(count: flow.choices.shoot.count, spacing: 16) { photo($0) }
+            // Three wide photos in a row are easier to tell apart than four small ones.
+            PhotoGrid(columns: shape > 1 ? 3 : 4, count: flow.choices.shoot.count, spacing: 16) {
+                photo($0)
+            }
             HStack(spacing: 16) {
                 Text(picked).font(Theme.bold(28))
                 Spacer(minLength: 0)
@@ -29,6 +32,8 @@ struct SelectPanel: View {
             }
         }
     }
+
+    private var shape: Double { flow.photoShape }
 
     /// Paid shots that are not taken yet come before anything else that could be bought.
     @ViewBuilder private var reshoot: some View {
@@ -53,8 +58,7 @@ struct SelectPanel: View {
         let place = flow.choices.select.numbers.firstIndex(of: number)
         if number <= flow.choices.shoot.count {
             Button { flow.press(.togglePhoto(number)) } label: {
-                PhotoTile(photo: pictures.photo(number))
-                    .frame(height: 150)
+                PhotoTile(photo: pictures.photo(number), shape: shape)
                     .overlay(alignment: .topLeading) {
                         if let place {
                             Text("\(place + 1)")
@@ -69,7 +73,7 @@ struct SelectPanel: View {
             .accessibilityAddTraits(place != nil ? .isSelected : [])
             .accessibilityIdentifier("photo-\(number)")
         } else {
-            Color.clear.frame(height: 166)
+            Color.clear.aspectRatio(shape, contentMode: .fit).padding(8)
         }
     }
 }

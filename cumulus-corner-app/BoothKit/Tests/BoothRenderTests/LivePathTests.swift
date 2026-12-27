@@ -212,6 +212,14 @@ struct LivePathTests {
         #expect(isBlue(pixel(picture, 0.43, 0.6)))
         #expect(isBlue(pixel(picture, 0.55, 0.35)))
 
+        // Across the edge of the head the arm follows the person, with no scene shining through.
+        withFace.faces = [LiveFace(box: CGRect(x: 0.45, y: 0.2, width: 0.1, height: 0.3))]
+        _ = try await path.draw(withFace, look: plain)
+        let edge = try await path.picture()
+        for x in stride(from: 0.47, through: 0.53, by: 1.0 / 1280) {
+            #expect(pixel(edge, x, 0.35).y < 0.15, "\(x)")
+        }
+
         try await path.setScene(greenScene())
         #expect(await !path.wantsFaces(plain))
     }

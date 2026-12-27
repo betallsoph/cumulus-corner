@@ -23,7 +23,7 @@ struct MirrorBox: View {
 
     var body: some View {
         mirror
-            .aspectRatio(flow.layout?.photoShape ?? 4.0 / 3, contentMode: .fit)
+            .aspectRatio(flow.photoShape, contentMode: .fit)
             .overlay {
                 if let pose {
                     PoseFigure(
