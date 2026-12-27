@@ -181,21 +181,32 @@ struct StepClockTests {
         #expect(flow.step == .addons && flow.choices.select.isConfirmed)
     }
 
-    private func buy(_ flow: FlowModel) {
+    private func ask(_ flow: FlowModel) {
         let three = Reshoot(id: "reshoot_3", priceVnd: 20_000, shots: 3)
         flow.choices.reshoot.offers = [three]
         flow.openReshoot()
         flow.choices.reshoot.wanted = three
         flow.goForward()
-        flow.choices.reshoot.payment.wait(for: .init(orderID: "add_1", totalVnd: 20_000))
+        #expect(flow.choices.reshoot.order == .asking)
     }
 
-    @Test func payingForMorePhotosAndTakingThemCostsNoTime() {
+    /// They left, paid, and are back.
+    private func buy(_ flow: FlowModel) throws {
+        ask(flow)
+        let visit = try #require(flow.visitToSetAside)
+        let photos = flow.choices.shoot.count
+        flow.leave(toPay: 20_000)
+        wait(5, flow)
+        for digit in 1...6 { flow.choices.ticket.type(digit) }
+        flow.press(.closeNotice)
+        flow.goForward()
+        #expect(flow.comeBack(to: visit, photoCount: photos, reshootShots: 3))
+        flow.reopen(photoCount: photos)
+    }
+
+    @Test func payingForMorePhotosAndTakingThemCostsNoTime() throws {
         let flow = atSelect()
-        buy(flow)
-        wait(100, flow)
-        #expect(flow.secondsLeft == 180)
-        flow.reshootPaid("add_1", shots: 3)
+        try buy(flow)
         #expect(flow.step == .shoot && flow.secondsLeft == nil)
         wait(8, flow)
         #expect(flow.choices.shoot.extraLeft == 1 && flow.secondsLeft == nil)
@@ -203,19 +214,19 @@ struct StepClockTests {
         #expect(flow.step == .select && flow.choices.shoot.count == 9 && flow.secondsLeft == 180)
     }
 
-    @Test func nobodyHoldsTheBoothByNotPaying() {
+    @Test func aServerThatNeverAnswersDoesNotHoldTheBooth() {
         let flow = atSelect()
-        buy(flow)
-        wait(StepClock.longestPause + 180 + 60, flow)
+        ask(flow)
+        wait(StepClock.longestPause, flow)
+        #expect(flow.secondsLeft == 180)
+        wait(180 + 60, flow)
         #expect(flow.step == .addons && flow.choices.select.numbers == [1, 2, 3, 4])
-        flow.reshootPaid("add_1", shots: 3)
-        #expect(flow.step == .addons, "the sheet is at the printer")
+        #expect(flow.visitToSetAside == nil, "the sheet is at the printer")
     }
 
-    @Test func boughtPhotosAreTakenEvenIfNobodyPresses() {
+    @Test func boughtPhotosAreTakenEvenIfNobodyPresses() throws {
         let flow = atSelect()
-        buy(flow)
-        flow.reshootPaid("add_1", shots: 3)
+        try buy(flow)
         flow.goForward()
         #expect(flow.step == .select && flow.choices.shoot.extraLeft == 3, "they walked past them")
         wait(240, flow)

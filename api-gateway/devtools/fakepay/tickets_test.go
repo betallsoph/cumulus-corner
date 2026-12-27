@@ -102,6 +102,56 @@ func TestReshoot(t *testing.T) {
 	}
 }
 
+func TestComeBackAfterPayingForAReshoot(t *testing.T) {
+	sessionSch := loadValidator(t, "booth.schema.json", "#/$defs/RedeemedTicket")
+	clk := newFakeClock(time.Date(2025, 6, 1, 8, 0, 0, 0, time.UTC))
+	env := newAPIEnv(t, 8, clk.Now)
+	openShiftForTest(env, "Lan", 500000)
+	_, manual := env.postJSON("/staff/tickets", "dev-staff", `{"packageId":"hoc-sinh","people":2,"note":null}`)
+	pin := manual["handover"].(map[string]any)["pin"].(string)
+	redeem := func(booth string) (int, map[string]any) {
+		return env.postJSON("/booth/tickets/redeem", booth, `{"code":"`+pin+`"}`)
+	}
+	_, session := redeem("dev-booth-1")
+	order := func(item string) string {
+		st, made := env.postJSON("/booth/addons", "dev-booth-1",
+			`{"items":[{"id":"`+item+`","quantity":1}],"sessionId":"`+session["sessionId"].(string)+`"}`)
+		if st != http.StatusCreated {
+			t.Fatalf("order %s: status %d, %v", item, st, made)
+		}
+		return "/staff/addons/" + made["id"].(string)
+	}
+	comeBack := func(shots float64) {
+		t.Helper()
+		st, back := redeem("dev-booth-1")
+		if st != http.StatusOK {
+			t.Fatalf("come back: status %d, %v", st, back)
+		}
+		validateDoc(t, sessionSch, back)
+		resume, _ := back["resume"].(map[string]any)
+		if back["sessionId"] != session["sessionId"] || resume["reshootShots"] != shots {
+			t.Fatalf("come back with %v shots: %v", shots, back)
+		}
+	}
+
+	first := order("reshoot_1")
+	if st, _ := redeem("dev-booth-1"); st != http.StatusConflict {
+		t.Fatalf("back before the money: status %d", st)
+	}
+	env.postJSON(first+"/cancel", "dev-staff", `{"reason":"Khách đổi ý"}`)
+	comeBack(0)
+
+	second := order("reshoot_3")
+	env.postJSON(second+"/confirm-cash", "dev-staff", "")
+	clk.Advance(time.Hour)
+	comeBack(3)
+	comeBack(3)
+	clk.Advance(redeemResend)
+	if st, _ := redeem("dev-booth-1"); st != http.StatusNotFound {
+		t.Fatalf("code after coming back: status %d", st)
+	}
+}
+
 func TestReopenTicket(t *testing.T) {
 	handoverSch := loadValidator(t, "staff.schema.json", "#/$defs/OrderHandoverResponse")
 	sessionSch := loadValidator(t, "booth.schema.json", "#/$defs/BoothSession")

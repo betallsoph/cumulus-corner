@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { addonItemsDescription, addonQr } from "../addons.ts";
+  import { addonItemsDescription, addonQr, isReshoot } from "../addons.ts";
   import type { AddonOrder } from "../api/types.ts";
   import { copy } from "../copy.ts";
   import { errorText } from "../errorText.ts";
@@ -39,7 +39,9 @@
   onMount(() => void show());
 
   const text = $derived.by(() => {
-    if (addon.status === "paid") return copy.addonQrPaid;
+    if (addon.status === "paid") {
+      return isReshoot(addon) ? copy.reshootPaid(addon.boothNumber) : copy.addonQrPaid;
+    }
     if (addon.status === "cancelled") return copy.transferCancelled;
     if (busy) return copy.addonQrLoading;
     return shown ? copy.addonQrExpired : null;

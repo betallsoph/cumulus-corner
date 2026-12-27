@@ -30,6 +30,9 @@ type sessionRecord struct {
 	deviceID string
 	usedAt   time.Time
 	json     map[string]any
+	// The customers ordered more photos and went to the counter.
+	isAway     bool
+	returnedAt time.Time
 }
 
 type reopenedSession struct {
@@ -64,6 +67,9 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 			continue
 		}
 		if used, ok := s.sessions[id]; ok {
+			if used.isAway || now.Sub(used.returnedAt) < redeemResend {
+				return s.comeBackLocked(used, guard, deviceID)
+			}
 			if used.deviceID == deviceID && now.Sub(used.usedAt) < redeemResend {
 				guard.wrong = 0
 				return used.json, nil
@@ -81,6 +87,7 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 			"sessionId": fmt.Sprintf("session-%d", s.sessionSeq),
 			"packageId": rec.posJSON["packageId"], "people": rec.posJSON["people"], "lang": rec.posJSON["lang"],
 			"queueNumber": ticket["queueNumber"], "startedAt": now.Format(time.RFC3339),
+			"resume": nil,
 		}
 		s.sessions[id] = &sessionRecord{deviceID: deviceID, usedAt: now, json: session}
 		guard.wrong = 0
@@ -101,6 +108,30 @@ func (s *Store) redeemTicket(deviceID string, booth int, code string) (map[strin
 		"boothNumber": booth, "lockedUntil": guard.lockedUntil.Format(time.RFC3339),
 	})
 	return nil, guard.wait(now)
+}
+
+// comeBackLocked opens the session again for customers who paid for more photos at the counter.
+func (s *Store) comeBackLocked(session *sessionRecord, guard *boothGuard, deviceID string) (map[string]any, error) {
+	if session.deviceID != deviceID {
+		return nil, ErrOtherBooth
+	}
+	shots := 0.0
+	for _, rec := range s.addons {
+		if !rec.isReshoot || rec.sessionID != session.json["sessionId"] || rec.status == "cancelled" {
+			continue
+		}
+		if rec.status != "paid" {
+			return nil, ErrReshootNotPaid
+		}
+		shots = rec.shots
+	}
+	if session.isAway {
+		session.isAway, session.returnedAt = false, s.now()
+	}
+	guard.wrong = 0
+	back := cloneMap(session.json)
+	back["resume"] = map[string]any{"reshootShots": shots}
+	return back, nil
 }
 
 // reopenTicket gives a used ticket a new code after a booth broke down, like the real payment service.
@@ -165,10 +196,14 @@ func (s *Store) sessionState(deviceID, sessionID string) (map[string]any, error)
 
 // isSessionOfLocked says whether this booth started the session.
 func (s *Store) isSessionOfLocked(deviceID, sessionID string) bool {
+	return s.sessionOfLocked(deviceID, sessionID) != nil
+}
+
+func (s *Store) sessionOfLocked(deviceID, sessionID string) *sessionRecord {
 	for _, session := range s.sessions {
 		if session.deviceID == deviceID && session.json["sessionId"] == sessionID {
-			return true
+			return session
 		}
 	}
-	return false
+	return nil
 }

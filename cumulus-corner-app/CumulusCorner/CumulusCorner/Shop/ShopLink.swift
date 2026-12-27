@@ -11,6 +11,7 @@ final class ShopLink {
     let sender: Sender
     private let flow: FlowModel
     private let servers: Servers
+    private let root: URL
     private let log = Logger(subsystem: "com.theCumulusBrand.CumulusCorner", category: "shop")
 
     init(
@@ -20,18 +21,12 @@ final class ShopLink {
         self.flow = flow
         self.settings = settings
         self.servers = servers
+        self.root = root
         sender = Sender(servers: servers, root: root)
         sender.orderChanged = { order, status in
             switch status {
-            case .paid:
-                if let shots = order.shots {
-                    flow.reshootPaid(order.orderID, shots: shots)
-                } else {
-                    flow.choices.addons.payment.markPaid(order.orderID)
-                }
-            case .cancelled:
-                flow.choices.reshoot.payment.markEnded(order.orderID)
-                flow.choices.addons.payment.markEnded(order.orderID)
+            case .paid: flow.choices.addons.payment.markPaid(order.orderID)
+            case .cancelled: flow.choices.addons.payment.markEnded(order.orderID)
             case .awaitingCash, .awaitingPayment: break
             }
         }
@@ -42,9 +37,13 @@ final class ShopLink {
     func checkTicket() async {
         guard flow.choices.ticket.check == .asking else { return }
         do {
-            let ticket = try await servers.tickets.redeem(flow.choices.ticket.digits)
+            let redeemed = try await servers.tickets.redeem(flow.choices.ticket.digits)
             guard !Task.isCancelled else { return }
-            flow.open(with: ticket)
+            if let shots = redeemed.reshootShots {
+                comeBack(redeemed.ticket, shots: shots)
+            } else {
+                flow.open(with: redeemed.ticket)
+            }
         } catch {
             guard !Task.isCancelled else { return }
             log.error("ticket: \(String(describing: error), privacy: .public)")
@@ -59,6 +58,8 @@ final class ShopLink {
         case .tooManyAttempts(let seconds): return .locked(seconds)
         // The code may be used up by now, but the same booth can send it again for two minutes.
         case .noAnswer, .badAnswer: return .noAnswer
+        case .refused("reshoot_not_paid"): return .reshootNotPaid
+        case .refused("other_booth"): return .otherBooth
         case .notAllowed, .unknownPackage, .refused: return .needsStaff
         }
     }
@@ -68,6 +69,39 @@ final class ShopLink {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             flow.choices.ticket.tick()
+        }
+    }
+
+    /// The customers paid for more photos. `Studio` loads the ones they have.
+    private func comeBack(_ ticket: Ticket, shots: Int) {
+        let folder = awayFolder(of: ticket)
+        guard let folder, let visit = Self.visit(in: folder),
+            flow.comeBack(
+                to: visit, photoCount: (try? folder.photos().count) ?? 0, reshootShots: shots)
+        else {
+            log.error("no visit to come back to")
+            return flow.choices.ticket.refuse(.visitGone)
+        }
+        log.notice("customers are back for \(shots) more photos")
+    }
+
+    func awayFolder(of ticket: Ticket) -> SessionFolder? {
+        SessionFolder.away(ticket.sessionID, in: root)
+    }
+
+    /// `nil` when another version of the app wrote it.
+    private static func visit(in folder: SessionFolder) -> SavedVisit? {
+        guard let away = folder.away, away.format == SavedVisit.format else { return nil }
+        return try? JSONDecoder().decode(SavedVisit.self, from: away.state)
+    }
+
+    /// Visits whose customers did not come back in time.
+    func overdueVisits(at time: Date = .now) -> [(folder: SessionFolder, visit: SavedVisit?)] {
+        SessionFolder.all(in: root).compactMap { folder in
+            guard let away = folder.away, time.timeIntervalSince(away.leftAt) > AwayVisit.longest,
+                away.sessionID != flow.interrupted?.ticket?.sessionID
+            else { return nil }
+            return (folder: folder, visit: Self.visit(in: folder))
         }
     }
 
@@ -99,8 +133,11 @@ final class ShopLink {
 
     // MARK: Print and digital files
 
-    /// The sheet is in the folder. From here on it gets printed, whatever the network does.
-    func send(_ folder: SessionFolder, of ticket: Ticket, code: String) throws {
+    /// The sheet is in the folder. From here on it gets printed, whatever the network does. A visit
+    /// is over when its customers can buy nothing more.
+    func send(
+        _ folder: SessionFolder, of ticket: Ticket, code: String, isOver: Bool = false
+    ) throws {
         let print = PrintItem(
             id: UUID().uuidString.lowercased(), purpose: .package, copies: ticket.package.sheets,
             sessionID: ticket.sessionID, sheet: folder.sheetForPrinter)
@@ -108,10 +145,10 @@ final class ShopLink {
             code: code, sessionID: ticket.sessionID, packageID: ticket.package.id,
             hasDigital: ticket.package.hasDigital, language: ticket.language.rawValue,
             shotAt: Date.now.formatted(.iso8601))
-        try sender.add(print, files, in: folder)
+        try sender.add(print, files, in: folder, isOver: isOver)
     }
 
-    // MARK: Extras and more photos
+    // MARK: Extras
 
     /// Asked anew on every visit to a step that sells something, unless the prices are already
     /// there.
@@ -145,23 +182,6 @@ final class ShopLink {
         let wish = ExtrasWish(
             extraPrints: addons.extraPrints, hasDigital: addons.wantsDigital,
             sessionID: ticket.sessionID)
-        await place(wish, of: ticket, in: folder, for: \.addons.payment)
-    }
-
-    func placeReshoot(in folder: SessionFolder?) async {
-        let reshoot = flow.choices.reshoot
-        guard reshoot.payment.order == .asking, let ticket = flow.ticket,
-            let wanted = reshoot.wanted
-        else { return }
-        guard let folder else { return flow.choices.reshoot.payment.fail() }
-        let wish = ExtrasWish(reshoot: wanted, sessionID: ticket.sessionID)
-        await place(wish, of: ticket, in: folder, for: \.reshoot.payment)
-    }
-
-    private func place(
-        _ wish: ExtrasWish, of ticket: Ticket, in folder: SessionFolder,
-        for payment: WritableKeyPath<Choices, Payment>
-    ) async {
         do {
             let order = try await servers.extras.order(wish)
             // On disk before anyone can pay, so money that came in is never forgotten.
@@ -169,15 +189,40 @@ final class ShopLink {
                 OrderItem(
                     id: UUID().uuidString.lowercased(), orderID: order.id,
                     extraPrints: wish.extraPrints, hasDigital: wish.hasDigital,
-                    shots: wish.reshoot?.shots, sessionID: wish.sessionID, createdAt: .now),
+                    sessionID: wish.sessionID, createdAt: .now),
                 in: folder)
             guard flow.ticket == ticket else { return }
-            flow.choices[keyPath: payment].wait(
+            flow.choices.addons.payment.wait(
                 for: Payment.Bill(orderID: order.id, totalVnd: order.totalVnd))
         } catch {
             guard !Task.isCancelled else { return }
             log.error("order: \(String(describing: error), privacy: .public)")
-            flow.choices[keyPath: payment].fail()
+            flow.choices.addons.payment.fail()
+        }
+    }
+
+    /// The customers pay at the counter, so their visit goes to disk and the booth is free for
+    /// others.
+    func placeReshoot(in folder: SessionFolder?) async {
+        guard flow.choices.reshoot.order == .asking, let ticket = flow.ticket,
+            let wanted = flow.choices.reshoot.wanted
+        else { return }
+        // Without photos there is nothing to come back to.
+        guard let folder else { return flow.choices.reshoot.fail() }
+        do {
+            let order = try await servers.extras.order(
+                ExtrasWish(reshoot: wanted, sessionID: ticket.sessionID))
+            guard flow.ticket == ticket, let visit = flow.visitToSetAside else { return }
+            try folder.keepAway(
+                AwayVisit(
+                    sessionID: ticket.sessionID, leftAt: .now, format: SavedVisit.format,
+                    state: JSONEncoder().encode(visit)))
+            log.notice("customers left to pay for more photos")
+            flow.leave(toPay: order.totalVnd)
+        } catch {
+            guard !Task.isCancelled else { return }
+            log.error("more photos: \(String(describing: error), privacy: .public)")
+            flow.choices.reshoot.fail()
         }
     }
 
@@ -185,11 +230,10 @@ final class ShopLink {
     /// about once more, so the money still counts; nothing is printed twice, because an order
     /// keeps its job id.
     func reopenOrders(in folder: SessionFolder?) {
-        let paid: [String] = [flow.choices.reshoot.payment, flow.choices.addons.payment].compactMap {
-            if case .paid(let bill) = $0.order { bill.orderID } else { nil }
-        }
         guard let folder else { return }
-        for order in folder.finished(OrderItem.self) where !paid.contains(order.orderID) {
+        var paid: String?
+        if case .paid(let bill) = flow.choices.addons.payment.order { paid = bill.orderID }
+        for order in folder.finished(OrderItem.self) where order.orderID != paid {
             try? sender.follow(order, in: folder)
         }
     }

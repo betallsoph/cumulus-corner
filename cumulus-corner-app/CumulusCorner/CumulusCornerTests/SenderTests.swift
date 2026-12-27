@@ -294,23 +294,21 @@ struct SenderTests {
         #expect(folder.waiting(OrderItem.self).isEmpty)
     }
 
-    /// There is nothing to print or to open: the booth only has to hear about the money.
-    @Test func anOrderForMorePhotosSurvivesARestart() async throws {
+    /// Its customers left long ago, so its files do not wait for the ones in the booth.
+    @Test func aVisitThatIsOverDoesNotTouchTheRunningOne() async throws {
         defer { clean() }
-        let (folder, _, _) = try await makeVisit()
-        let order = OrderItem(
-            id: UUID().uuidString.lowercased(), orderID: "add_1", extraPrints: 0,
-            hasDigital: false, shots: 3, sessionID: "ses_1", createdAt: .now)
-        try makeSender().follow(order, in: folder)
-
-        shop.orders["add_1"] = .paid
-        let second = makeSender()
-        var shots: [Int?] = []
-        second.orderChanged = { order, _ in shots.append(order.shots) }
-        #expect(await second.followOrders())
-        #expect(await second.sendPrints())
-        #expect(shots == [3] && second.orders.isEmpty && shop.printed.isEmpty)
-        #expect(folder.finished(OrderItem.self).map(\.shots) == [3])
+        let sender = makeSender()
+        let (running, print, files) = try await makeVisit()
+        try sender.add(print, files, in: running)
+        let (folder, otherPrint, otherFiles) = try await makeVisit()
+        var other = otherFiles
+        other.code = "BBBBBBBBBBBBBBBBBBBBBB"
+        try sender.add(otherPrint, other, in: folder, isOver: true)
+        #expect(await sender.sendPrints())
+        #expect(await sender.sendFiles())
+        #expect(shop.printed.count == 2)
+        #expect(shop.visits[other.code]?.isComplete == true)
+        #expect(shop.visits[code]?.isComplete == false, "its customers can still buy extras")
     }
 
     /// The app stops after the extra print was sent but before the order was put away.

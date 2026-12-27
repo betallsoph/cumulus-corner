@@ -12,12 +12,21 @@ public struct Reshoot: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// More photos, bought while choosing and before anything is printed. Once per visit.
+/// More photos, bought while choosing and before anything is printed. Once per visit. The customers
+/// pay at the counter and come back, see `AwayNotice`.
 public struct ReshootChoice: Codable, Equatable, Sendable {
+    public enum Order: String, Codable, Sendable {
+        case choosing
+        /// On its way to the server.
+        case asking
+        /// The server did not take it.
+        case failed
+    }
+
     /// Empty until the prices are there, and when the shop cannot sell any.
     public var offers = AddonPrices.sample.reshoots
     public var wanted: Reshoot?
-    public var payment = Payment()
+    public private(set) var order = Order.choosing
     /// The customers look at the offers instead of at their photos.
     public private(set) var isOpen = false
     public private(set) var isBought = false
@@ -25,19 +34,23 @@ public struct ReshootChoice: Codable, Equatable, Sendable {
     public init() {}
 
     public var isForSale: Bool { !offers.isEmpty && !isBought }
-    public var canOrder: Bool { payment.isChoosing && wanted != nil }
+    public var canOrder: Bool { order != .asking && wanted != nil }
 
     mutating func open() {
         if isForSale { isOpen = true }
     }
 
-    /// An order that was placed stays: opened again, it can still be paid.
     mutating func close() {
         isOpen = false
+        order = .choosing
     }
 
     mutating func ask() {
-        if canOrder { payment.ask() }
+        if canOrder { order = .asking }
+    }
+
+    public mutating func fail() {
+        if order == .asking { order = .failed }
     }
 
     mutating func markBought() {

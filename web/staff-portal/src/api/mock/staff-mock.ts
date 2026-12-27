@@ -1169,6 +1169,9 @@ export function createMockStaffApi(options: MockOptions = {}): StaffApi {
       addAddonDigital() {
         shiftAddon.createAddon("digital_upgrade");
       },
+      addReshoot() {
+        shiftAddon.createAddon("reshoot_3");
+      },
       addUnmatchedPayment() {
         const created = nowFn();
         putPayment({

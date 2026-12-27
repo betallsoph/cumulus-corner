@@ -32,6 +32,8 @@ public final class FlowModel {
     public var choices: Choices
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
+    /// For customers who are leaving to pay for more photos. `nil`: nobody is.
+    public internal(set) var awayNotice: AwayNotice?
     /// How well the customers copy the pose right now, 0 to 1. `nil` when nobody looks.
     public internal(set) var poseScore: Double?
     @ObservationIgnored var goodLooks = 0
@@ -80,7 +82,7 @@ public final class FlowModel {
     /// sheet at the printer cannot change, and the last screen ends the visit. A step whose time
     /// is up stays closed, unless photos that were bought still have to be taken there.
     public var canGoBack: Bool {
-        if isBuyingReshoot { return true }
+        if isBuyingReshoot { return choices.reshoot.order != .asking }
         guard let previous = journey.previous(before: step) else { return false }
         if let clock = choices.clock, choices.shoot.extraLeft == 0 {
             guard !clock.isOver(step), !clock.isOver(previous) else { return false }
@@ -192,15 +194,8 @@ public final class FlowModel {
         if canBuyReshoot { choices.reshoot.open() }
     }
 
-    /// Money came in, maybe for an order the customers had walked away from. An order of another
-    /// visit changes nothing here.
-    public func reshootPaid(_ orderID: String, shots: Int) {
-        guard choices.reshoot.payment.markPaid(orderID) else { return }
-        startReshoot(shots)
-    }
-
-    /// Customers who went back further than choosing find the shots when they shoot again.
-    private func startReshoot(_ shots: Int) {
+    /// They are paid for. Customers who have to take a lost photo again are shooting already.
+    func startReshoot(_ shots: Int) {
         choices.reshoot.markBought()
         choices.shoot.add(shots)
         choices.clock?.startNewPause()
@@ -273,6 +268,7 @@ public final class FlowModel {
     public func jump(to target: FlowStep) {
         guard journey.steps.contains(target) else { return }
         interrupted = nil
+        awayNotice = nil
         step = target
         choices.shoot.cancel()
         choices.reshoot.close()

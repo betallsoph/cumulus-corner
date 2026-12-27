@@ -5,6 +5,8 @@ public enum PanelCommand: Codable, Equatable, Sendable {
     case goBack
     /// A visit was interrupted. Does it go on?
     case answer(InterruptedVisit.Answer)
+    /// The customers read how to pay for more photos, and leave.
+    case closeNotice
 
     /// The code being typed stays on the panel. These two are never sent.
     case type(Int)
@@ -50,6 +52,8 @@ extension FlowModel {
     public func carryOut(_ command: PanelCommand) {
         if case .answer(let answer) = command { return self.answer(answer) }
         guard interrupted == nil else { return }
+        if command == .closeNotice { return awayNotice = nil }
+        guard awayNotice == nil else { return }
         switch command {
         case .goForward: return goForward()
         case .goBack: return goBack()
@@ -103,12 +107,8 @@ extension FlowModel {
             }
             return
         }
-        switch command {
-        case .chooseReshoot(let id):
-            guard choices.reshoot.payment.isChoosing else { return }
+        if case .chooseReshoot(let id) = command, choices.reshoot.order != .asking {
             choices.reshoot.wanted = choices.reshoot.offers.first { $0.id == id }
-        case .changeOrder: choices.reshoot.payment.changeMind()
-        default: break
         }
     }
 

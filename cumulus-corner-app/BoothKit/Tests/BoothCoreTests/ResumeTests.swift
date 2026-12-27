@@ -105,18 +105,16 @@ struct ResumeTests {
         old.openReshoot()
         old.choices.reshoot.wanted = old.choices.reshoot.offers[1]
         old.goForward()
-        let bill = Payment.Bill(orderID: "add_1", totalVnd: 20_000)
-        old.choices.reshoot.payment.wait(for: bill)
 
-        // The money comes while the Mac is off.
-        let waiting = try restart(old, photos: 6, .goOn)
-        #expect(waiting.step == .select && !waiting.isBuyingReshoot && waiting.canBuyReshoot)
-        #expect(waiting.choices.reshoot.payment.order == .waiting(bill))
-        waiting.reshootPaid("add_1", shots: 3)
-        #expect(waiting.step == .shoot && waiting.choices.shoot.extraLeft == 3)
+        // Down before the server had the order. They see their photos and can order again.
+        let choosing = try restart(old, photos: 6, .goOn)
+        #expect(choosing.step == .select && !choosing.isBuyingReshoot && choosing.canBuyReshoot)
+        #expect(choosing.choices.reshoot.order == .choosing)
 
-        shoot(1, waiting)
-        let shooting = try restart(waiting, photos: 8, .goOn)
+        choosing.startReshoot(3)
+        #expect(choosing.step == .shoot && choosing.choices.shoot.extraLeft == 3)
+        shoot(1, choosing)
+        let shooting = try restart(choosing, photos: 8, .goOn)
         #expect(shooting.step == .shoot && shooting.choices.shoot.extraLeft == 1)
         shoot(1, shooting)
         #expect(shooting.step == .select && shooting.choices.shoot.count == 9)

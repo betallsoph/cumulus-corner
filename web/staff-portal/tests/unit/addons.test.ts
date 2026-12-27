@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addonCardHeadline, addonItemsDescription, addonQr, addonUnpaid } from "../../src/addons.ts";
+import { addonCardHeadline, addonItemsDescription, addonQr, addonUnpaid, isReshoot } from "../../src/addons.ts";
 import type { AddonOrder } from "../../src/api/types.ts";
 
 const order: AddonOrder = {
@@ -27,6 +27,8 @@ describe("add-on item description", () => {
   it("names a reshoot by its number of shots", () => {
     const items = [{ id: "reshoot_3" as const, quantity: 1, amountVnd: 20_000 }];
     expect(addonCardHeadline({ ...order, items, totalVnd: 20_000 })).toBe("[Buồng 3] Chụp lại 3 tấm, đợi thu 20.000đ");
+    expect(isReshoot({ ...order, items })).toBe(true);
+    expect(isReshoot(order)).toBe(false);
   });
 
   it("is the same text the add-on card shows", () => {

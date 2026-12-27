@@ -16,6 +16,7 @@ public struct PanelState: Codable, Equatable, Sendable {
     var step: FlowStep
     var choices: Choices
     var interrupted: InterruptedVisit?
+    var awayNotice: AwayNotice?
 }
 
 extension FlowModel {
@@ -26,7 +27,7 @@ extension FlowModel {
                 identity: booth, mode: mode, steps: journey.steps,
                 features: features.sorted { $0.rawValue < $1.rawValue }, frames: layouts,
                 scenes: scenes, characters: characters),
-            step: step, choices: choices, interrupted: interrupted)
+            step: step, choices: choices, interrupted: interrupted, awayNotice: awayNotice)
     }
 
     /// The iPad's own copy. Where a press goes is set with `toMac`.
@@ -48,6 +49,7 @@ extension FlowModel {
         let typed = choices.ticket
         step = state.step
         interrupted = state.interrupted
+        awayNotice = state.awayNotice
         choices = state.choices
         choices.ticket = typed.following(state.choices.ticket, after: ticketOfTheMac)
         ticketOfTheMac = state.choices.ticket

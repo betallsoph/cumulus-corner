@@ -246,7 +246,7 @@ export function createShiftAddonStore(deps: ShiftAddonDeps) {
       requireOpenShift();
     },
     /** A new order from booth 1. The customer pays at the counter. */
-    createAddon(itemId: "extra_print" | "digital_upgrade"): AddonOrder {
+    createAddon(itemId: "extra_print" | "digital_upgrade" | "reshoot_3"): AddonOrder {
       const priceVnd = catalog.find((x) => x.id === itemId)!.priceVnd;
       addonSeq += 1;
       const order: AddonOrder = {

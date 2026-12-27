@@ -43,7 +43,20 @@
         "people": { "type": "integer", "minimum": 1 },
         "lang": { "$ref": "common.schema.json#/$defs/Lang" },
         "queueNumber": { "type": "string", "minLength": 1 },
-        "startedAt": { "type": "string", "format": "date-time" }
+        "startedAt": { "type": "string", "format": "date-time" },
+        "resume": {
+          "description": "Set when the customers come back to a session they left to pay for more photos.",
+          "type": ["object", "null"],
+          "properties": {
+            "reshootShots": {
+              "description": "How many more photos they paid for. 0 when staff cancelled the order.",
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["reshootShots"],
+          "additionalProperties": false
+        }
       },
       "required": [
         "sessionId",
@@ -51,7 +64,8 @@
         "people",
         "lang",
         "queueNumber",
-        "startedAt"
+        "startedAt",
+        "resume"
       ],
       "additionalProperties": false
     }

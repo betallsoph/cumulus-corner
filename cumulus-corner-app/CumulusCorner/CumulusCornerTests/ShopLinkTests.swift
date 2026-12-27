@@ -195,6 +195,8 @@ struct ShopLinkTests {
         (.notAllowed, .needsStaff),
         (.unknownPackage, .needsStaff),
         (.refused("invalid_request"), .needsStaff),
+        (.refused("reshoot_not_paid"), .reshootNotPaid),
+        (.refused("other_booth"), .otherBooth),
     ]
 
     @Test(arguments: refusals)
@@ -255,16 +257,19 @@ struct ShopLinkTests {
         #expect(flow.step == .select)
     }
 
+    /// Then the app shows how to pay, and the booth is free.
     func order(_ reshoot: Reshoot, _ studio: Studio) async {
         studio.flow.openReshoot()
         studio.flow.choices.reshoot.wanted = reshoot
         studio.flow.goForward()
         await studio.shop?.placeReshoot(in: studio.folder)
+        if studio.flow.isFirst { studio.clear() }
     }
 
-    @Test func morePhotosComeAfterTheMoney() async throws {
+    @Test func morePhotosArePaidOutsideWhileOthersUseTheBooth() async throws {
         defer { clean() }
         shop.tickets["123456"] = ticket("hoc-sinh")
+        shop.tickets["222222"] = ticket("cap-doi", session: "ses_10")
         let studio = try booth()
         let flow = studio.flow
         let link = try #require(studio.shop)
@@ -276,37 +281,43 @@ struct ShopLinkTests {
         await link.readPrices()
         let offers = flow.choices.reshoot.offers
         #expect(flow.canBuyReshoot && offers == shop.catalog.reshoots)
+        for number in [6, 1] { flow.togglePhoto(number) }
 
-        // One photo, then rather three: the server drops the first order.
+        shop.isDown = true
         await order(offers[0], studio)
+        #expect(flow.step == .select && flow.choices.reshoot.order == .failed)
+        shop.isDown = false
         let folder = try #require(studio.folder)
-        #expect(folder.waiting(OrderItem.self).map(\.shots) == [1])
-        flow.choices.reshoot.payment.changeMind()
         await order(offers[1], studio)
-        #expect(
-            shop.wishes == [
-                ExtrasWish(reshoot: offers[0], sessionID: "ses_9"),
-                ExtrasWish(reshoot: offers[1], sessionID: "ses_9"),
-            ])
-        #expect(shop.orders["add_1"] == .cancelled)
-        #expect(await link.sender.followOrders())
-        #expect(
-            flow.choices.reshoot.payment.order
-                == .waiting(Payment.Bill(orderID: "add_2", totalVnd: 21_000)))
-        #expect(flow.step == .select, "nobody shoots before the money is there")
+        #expect(shop.wishes == [ExtrasWish(reshoot: offers[1], sessionID: "ses_9")])
+        #expect(flow.step == .ticket && flow.awayNotice?.totalVnd == 21_000)
+        #expect(folder.away?.sessionID == "ses_9" && link.sender.orders.isEmpty)
+        #expect(studio.folder == nil && studio.pictures.photos.isEmpty)
 
-        // They go back to their photos, and only then the counter takes the money.
-        flow.goBack()
-        shop.orders["add_2"] = .paid
-        #expect(await link.sender.followOrders())
-        #expect(flow.step == .shoot && link.sender.orders.isEmpty)
+        // The next customers do a whole visit.
+        await enter("222222", studio)
+        try await shootAndConfirm(studio)
+        #expect(await link.sender.sendPrints())
+        #expect(shop.printed.map(\.sessionID) == ["ses_10"])
+        #expect(studio.folder != folder)
+        flow.jump(to: .ticket)
+        studio.clear()
+
+        await enter("123456", studio)
+        #expect(flow.choices.ticket.check == .reshootNotPaid && flow.choices.ticket.digits.isEmpty)
+        shop.orders["add_1"] = .paid
+        await enter("123456", studio)
+        #expect(flow.interrupted?.answer == .goOn && flow.interrupted?.photoCount == 6)
+        await studio.reopenVisit()
+        #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 3)
+        #expect(flow.ticket?.sessionID == "ses_9" && studio.folder == folder && folder.away == nil)
         await shoot(studio, until: 9)
-        #expect(flow.step == .select && !flow.canBuyReshoot)
-        #expect(studio.pictures.photos.count == 9)
+        #expect(flow.step == .select && !flow.canBuyReshoot && studio.pictures.photos.count == 9)
+        #expect(flow.choices.select.numbers == [6, 1], "what they had chosen before")
         #expect(
             try folder.photos().compactMap { SessionFolder.number(ofPhoto: $0) } == Array(1...9))
 
-        for number in [9, 1, 8, 2] { flow.togglePhoto(number) }
+        for number in [9, 2] { flow.togglePhoto(number) }
         await studio.drawSheet()
         flow.goForward()
         studio.printSheet()
@@ -314,29 +325,58 @@ struct ShopLinkTests {
         link.sender.closeVisit()
         #expect(await link.sender.sendPrints())
         #expect(await link.sender.sendFiles())
-        #expect(shop.printed.map(\.kind) == [.package], "more photos are no extra print")
-        #expect(shop.visits.values.first?.files.count == 10)
+        #expect(shop.printed.map(\.kind) == [.package, .package], "more photos are no extra print")
+        #expect(shop.printed.last?.sessionID == "ses_9")
+        #expect(shop.visits.values.first { $0.info.sessionId == "ses_9" }?.files.count == 10)
     }
 
-    @Test func moneyForTheLastCustomersDoesNothingForTheNext() async throws {
+    @Test func aVisitThatIsNotOnThisMacCannotGoOnHere() async throws {
         defer { clean() }
         shop.tickets["123456"] = ticket("hoc-sinh")
-        shop.tickets["222222"] = ticket("hoc-sinh", session: "ses_10")
         let studio = try booth()
         let flow = studio.flow
-        let link = try #require(studio.shop)
         try await chooseAfterAllPhotos(studio, code: "123456")
-        await link.readPrices()
+        await studio.shop?.readPrices()
         await order(shop.catalog.reshoots[0], studio)
-        let folder = try #require(studio.folder)
-        flow.jump(to: .ticket)
-        studio.clear()
+        shop.otherBooth = ["ses_9"]
+        await enter("123456", studio)
+        #expect(flow.choices.ticket.check == .otherBooth)
 
-        try await chooseAfterAllPhotos(studio, code: "222222")
+        shop.otherBooth = []
         shop.orders["add_1"] = .paid
-        #expect(await link.sender.followOrders())
-        #expect(flow.step == .select && flow.choices.shoot.extra == 0)
-        #expect(folder.finished(OrderItem.self).map(\.shots) == [1], "staff can still find it")
-        #expect(link.sender.orders.isEmpty)
+        SessionFolder.away("ses_9", in: root.appending(path: "visits"))?.endAway()
+        await enter("123456", studio)
+        #expect(flow.choices.ticket.check == .visitGone && flow.interrupted == nil)
+        #expect(flow.step == .ticket && flow.choices.ticket.digits.isEmpty)
+    }
+
+    /// Others are in the booth by then, and see nothing of it.
+    @Test func whoeverNeverComesBackStillGetsTheirSheet() async throws {
+        defer { clean() }
+        shop.tickets["123456"] = ticket("hoc-sinh")
+        shop.tickets["222222"] = ticket("cap-doi", session: "ses_10")
+        let studio = try booth()
+        let flow = studio.flow
+        let sender = try #require(studio.shop?.sender)
+        try await chooseAfterAllPhotos(studio, code: "123456")
+        await studio.shop?.readPrices()
+        for number in [6, 5] { flow.togglePhoto(number) }
+        await order(shop.catalog.reshoots[0], studio)
+        await enter("222222", studio)
+        let before = flow.choices
+
+        await studio.finishAwayVisits(at: .now + AwayVisit.longest - 60)
+        #expect(sender.prints.isEmpty)
+        await studio.finishAwayVisits(at: .now + AwayVisit.longest + 60)
+        await studio.finishAwayVisits(at: .now + AwayVisit.longest + 60)
+        #expect(sender.prints.count == 1, "only once")
+        #expect(flow.choices == before && studio.pictures.sheet == nil && studio.folder == nil)
+        #expect(await sender.sendPrints())
+        #expect(await sender.sendFiles())
+        #expect(shop.printed.map(\.sessionID) == ["ses_9"])
+        let visit = try #require(shop.visits.values.first)
+        #expect(visit.isComplete && visit.files.count == 7)
+        let sheet = try #require(shop.printed.first.flatMap { shop.sheets[$0.id] })
+        #expect(try await codes(in: PhotoReader.read(sheet, longestSide: 1800)).count == 2)
     }
 }

@@ -102,6 +102,20 @@ async function dropUnpaid(ctx: Ctx, tx: Tx, sessionId: string, isReshoot: boolea
   }
 }
 
+/** The reshoot the session ordered, paid or not. Every session has at most one that was not cancelled. */
+export async function liveReshoot(tx: Tx, sessionId: string): Promise<AddonRow | null> {
+  const { rows } = await tx.query<AddonRow>(
+    "SELECT * FROM addon_orders WHERE session_id = $1 AND is_reshoot AND status <> 'cancelled'",
+    [sessionId],
+  );
+  return rows[0] ?? null;
+}
+
+export function shotsOf(ctx: Ctx, addon: AddonRow): number {
+  const shots = (id: string) => ctx.catalog.addons.items.find((i) => i.id === id)?.shots ?? 0;
+  return addon.items.reduce((sum, i) => sum + shots(i.id) * i.quantity, 0);
+}
+
 /** Booths only take orders. The customers pay at the counter, so the next ones can have the booth. */
 export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon): Promise<AddonOrder> {
   const booth = boothNumber(ctx, deviceId);
@@ -127,6 +141,10 @@ export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon):
     if (sessionId) {
       await lockSession(ctx, tx, deviceId, sessionId);
       await dropUnpaid(ctx, tx, sessionId, isReshoot);
+      // From here on the customers are on their way to the counter, and their code opens the session again.
+      if (isReshoot) {
+        await tx.query("UPDATE photo_sessions SET away_since = $2, returned_at = NULL WHERE id = $1", [sessionId, now]);
+      }
     }
     const number = await nextNumber(tx, shop, "addon");
     // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.

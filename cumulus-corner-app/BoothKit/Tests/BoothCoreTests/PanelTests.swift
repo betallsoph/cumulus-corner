@@ -211,10 +211,16 @@ struct PanelTests {
         #expect(mac.choices.select.numbers.isEmpty)
         mac.press(.chooseReshoot("reshoot_3"))
         mac.press(.goForward)
-        #expect(mac.choices.reshoot.payment.order == .asking)
+        #expect(mac.choices.reshoot.order == .asking)
         // The order is on its way: another choice comes too late.
         mac.press(.chooseReshoot("reshoot_1"))
         #expect(mac.choices.reshoot.wanted?.shots == 3)
+        mac.leave(toPay: 20_000)
+        #expect(mac.panelState.awayNotice?.totalVnd == 20_000 && mac.panelState.step == .ticket)
+        mac.press(.sendCode("123456"))
+        #expect(mac.choices.ticket.check == .typing, "the notice comes first")
+        mac.press(.closeNotice)
+        #expect(mac.panelState.awayNotice == nil)
     }
 
     @Test func extrasCannotChangeOnceTheyAreOrdered() {
@@ -318,6 +324,7 @@ struct PanelTests {
             (.goForward, #"{"goForward":{}}"#), (.goBack, #"{"goBack":{}}"#),
             (.answer(.goOn), #"{"answer":{"_0":"goOn"}}"#),
             (.answer(.finish), #"{"answer":{"_0":"finish"}}"#),
+            (.closeNotice, #"{"closeNotice":{}}"#),
             (.sendCode("123456"), #"{"sendCode":{"_0":"123456"}}"#),
             (.chooseFrame("strip"), #"{"chooseFrame":{"_0":"strip"}}"#),
             (.chooseScene("a"), #"{"chooseScene":{"_0":"a"}}"#),
