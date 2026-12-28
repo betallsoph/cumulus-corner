@@ -3,7 +3,7 @@
 public struct StepClock: Codable, Equatable, Sendable {
     /// One more minute for choosing photos, once per visit. The owner decided this on 26/12.
     public static let extraSeconds = 60
-    /// Paying for more photos and taking them stops the clock, each for at most this long.
+    /// Taking photos that were bought stops the clock, for at most this long.
     public static let longestPause = 120
     /// From here on the screens warn the customers.
     public static let warningSeconds = 20
@@ -40,11 +40,6 @@ public struct StepClock: Codable, Equatable, Sendable {
 
     mutating func pause() {
         paused += 1
-    }
-
-    /// The money is there, and taking the photos may stop the clock as long again.
-    mutating func startNewPause() {
-        paused = 0
     }
 
     mutating func giveExtra() {

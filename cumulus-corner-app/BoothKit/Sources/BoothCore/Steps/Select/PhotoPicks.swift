@@ -17,21 +17,39 @@ public struct PhotoPicks: Codable, Equatable, Sendable {
     }
 
     /// The machine fills what is still empty with the photos nobody chose, first the first ones.
-    mutating func fill(from count: Int, limit: Int) {
-        let unused = (0..<count).map { $0 + 1 }.filter { !numbers.contains($0) }
+    mutating func fill(from photos: [Int], limit: Int) {
+        let unused = photos.filter { !numbers.contains($0) }
         numbers += unused.prefix(max(limit - numbers.count, 0))
     }
 
     /// Nobody comes back to take the photos that are missing, so the ones that are there come
     /// again until the sheet is full.
-    mutating func fillAndRepeat(from count: Int, limit: Int) {
-        fill(from: count, limit: limit)
-        while count > 0 && numbers.count < limit { numbers.append(numbers.count % count + 1) }
+    mutating func fillAndRepeat(from photos: [Int], limit: Int) {
+        fill(from: photos, limit: limit)
+        while !photos.isEmpty && numbers.count < limit {
+            numbers.append(photos[numbers.count % photos.count])
+        }
     }
 
     /// Photos that are gone cannot be chosen.
-    mutating func drop(after count: Int) {
-        numbers.removeAll { $0 > count }
+    mutating func keepOnly(_ photos: [Int]) {
+        numbers.removeAll { !photos.contains($0) }
+    }
+
+    /// The same sheet from only these photos, and never with an empty place. What is on it already
+    /// stays where it is. The other places get what was there `before`, then what nobody chose,
+    /// and in the end some photos twice.
+    func numbersUsingOnly(_ photos: [Int], before: [Int]) -> [Int] {
+        guard !photos.isEmpty else { return [] }
+        let old = before.filter { photos.contains($0) }
+        var spare = (old + photos.filter { !old.contains($0) }).filter { !numbers.contains($0) }
+        var repeated = 0
+        return numbers.map { number in
+            if photos.contains(number) { return number }
+            if !spare.isEmpty { return spare.removeFirst() }
+            defer { repeated += 1 }
+            return photos[repeated % photos.count]
+        }
     }
 
     /// Another frame may have fewer places.

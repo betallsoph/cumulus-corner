@@ -23,6 +23,8 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
         ])
     private(set) var wishes: [ExtrasWish] = []
     var orders: [String: ExtrasOrder.Status] = [:]
+    /// The order is at the counter, but the booth never hears its name.
+    var losesOrderAnswers = false
 
     /// What comes out of the printer.
     private(set) var printed: [PrintJob] = []
@@ -65,20 +67,20 @@ final class FakeShop: TicketServer, ExtrasServer, PrintServer, MediaServer {
 
     func order(_ wish: ExtrasWish) async throws -> ExtrasOrder {
         try answer()
-        for (index, old) in wishes.enumerated()
-        where (old.reshoot == nil) == (wish.reshoot == nil) && old.sessionID == wish.sessionID {
-            let id = "add_\(index + 1)"
-            if orders[id] != .paid {
-                orders[id] = .cancelled
-            } else if wish.reshoot != nil {
-                throw ServerError.refused("invalid_state")
-            }
+        let earlier = wishes.enumerated().filter { $0.element.sessionID == wish.sessionID }
+            .map { (id: "add_\($0.offset + 1)", wish: $0.element) }
+        if wish.reshootID != nil
+            && earlier.contains(where: { $0.wish.reshootID != nil && orders[$0.id] == .paid })
+        {
+            throw ServerError.refused("invalid_state")
         }
+        for old in earlier where orders[old.id] != .paid { orders[old.id] = .cancelled }
         wishes.append(wish)
         let id = "add_\(wishes.count)"
         orders[id] = .awaitingCash
-        let total =
-            wish.reshoot?.priceVnd ?? wish.extraPrints * 15_000 + (wish.hasDigital ? 10_000 : 0)
+        let reshoot = catalog.reshoots.first { $0.id == wish.reshootID }?.priceVnd ?? 0
+        let total = reshoot + wish.extraPrints * 15_000 + (wish.hasDigital ? 10_000 : 0)
+        if losesOrderAnswers { throw ServerError.noAnswer }
         return ExtrasOrder(id: id, totalVnd: total, status: .awaitingCash)
     }
 

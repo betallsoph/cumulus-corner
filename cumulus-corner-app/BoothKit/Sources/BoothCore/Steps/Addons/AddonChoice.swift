@@ -17,12 +17,11 @@ public struct AddonChoice: Codable, Equatable, Sendable {
 
     public var prices: AddonPrices? { if case .open(let prices) = offer { prices } else { nil } }
 
+    /// Without the photos that were bought at the choosing step.
     public var totalVnd: Int {
         guard let prices else { return 0 }
         return extraPrints * (prices.extraPrintVnd ?? 0) + (wantsDigital ? prices.digitalVnd ?? 0 : 0)
     }
-
-    public var canOrder: Bool { payment.isChoosing && totalVnd > 0 }
 
     public mutating func changeExtraPrints(by amount: Int) {
         extraPrints = min(max(extraPrints + amount, 0), prices?.maxExtraPrints ?? 0)
@@ -34,9 +33,5 @@ public struct AddonChoice: Codable, Equatable, Sendable {
         extraPrints = 0
         wantsDigital = false
         payment.startOver()
-    }
-
-    mutating func ask() {
-        if canOrder { payment.ask() }
     }
 }

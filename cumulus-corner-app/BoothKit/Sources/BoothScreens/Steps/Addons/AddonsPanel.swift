@@ -11,17 +11,36 @@ struct AddonsPanel: View {
     var body: some View {
         switch addons.payment.order {
         case .choosing, .failed, .ended:
-            switch addons.offer {
-            case .asking: message(AddonsText.askingPrices(language))
-            case .closed: message(AddonsText.closed(language))
-            case .open(let prices): AddonsChooser(flow: flow, prices: prices)
+            VStack(alignment: .leading, spacing: 16) {
+                if let reshoot = flow.owedReshoot { owed(reshoot) }
+                switch addons.offer {
+                case .asking: message(AddonsText.askingPrices(language))
+                case .closed: message(AddonsText.closed(language))
+                case .open(let prices): AddonsChooser(flow: flow, prices: prices)
+                }
             }
         case .asking: message(CommonText.ordering(language))
         case .waiting(let bill):
             // The customers may walk on: the app keeps asking.
-            PayBill(flow: flow, bill: bill, hint: AddonsText.payLater(language))
+            PayBill(
+                flow: flow, bill: bill,
+                hint: flow.owedReshoot == nil
+                    ? AddonsText.payLater(language) : AddonsText.payBeforePrinting(language))
         case .paid: message(CommonText.paid(language))
         }
+    }
+
+    /// What they took at the choosing step is on the same bill, whatever they buy here.
+    private func owed(_ reshoot: Reshoot) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(SelectText.offer(reshoot, language)).font(Theme.bold())
+            Text(AddonsText.payBeforePrinting(language))
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .boxed()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("owed-reshoot")
     }
 
     private func message(_ text: String) -> some View {
@@ -62,7 +81,7 @@ private struct AddonsChooser: View {
             HStack {
                 Text(CommonText.total(language))
                 Spacer()
-                Text(CommonText.money(flow.choices.addons.totalVnd))
+                Text(CommonText.money(flow.billVnd))
             }
             .font(Theme.bold(28))
             if flow.ticket != nil && flow.choices.addons.totalVnd > 0 {

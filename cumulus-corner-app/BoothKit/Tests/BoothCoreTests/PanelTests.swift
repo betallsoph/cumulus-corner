@@ -211,8 +211,8 @@ struct PanelTests {
         #expect(mac.choices.select.numbers.isEmpty)
         mac.press(.chooseReshoot("reshoot_3"))
         mac.press(.goForward)
-        #expect(mac.choices.reshoot.payment.order == .asking)
-        // The order is on its way: another choice comes too late.
+        #expect(mac.step == .shoot && mac.choices.shoot.extraLeft == 3)
+        // They are bought: another choice comes too late.
         mac.press(.chooseReshoot("reshoot_1"))
         #expect(mac.choices.reshoot.wanted?.shots == 3)
     }

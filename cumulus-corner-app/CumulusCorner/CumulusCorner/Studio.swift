@@ -117,7 +117,10 @@ final class Studio {
             opened.append(copies)
         }
         guard !Task.isCancelled, flow.interrupted?.answer != nil else { return }
-        try? found?.setAside(photosAfter: opened.count)
+        // A photo that does not open is taken again. Once the sheet is confirmed nobody shoots.
+        if flow.interrupted?.isConfirmed == false {
+            try? found?.setAside(photosAfter: opened.count)
+        }
         folder = found
         visitCode = found?.visitCode
         photos = opened.map { $0.large }
@@ -125,7 +128,7 @@ final class Studio {
         log.notice("a visit is open again, with \(opened.count) photos")
         flow.reopen(photoCount: opened.count)
         // Without a photo there may be nothing to go on with.
-        if flow.isFirst { clear() } else { shop?.reopenOrders(in: folder) }
+        if flow.isFirst { clear() } else { shop?.reopenVisit(in: folder) }
     }
 
     // MARK: Time
@@ -402,7 +405,7 @@ final class Studio {
     /// Draws the sheet the customers are filling. A full one is also saved, ready to print.
     func drawSheet() async {
         guard flow.step == .select, let layout = flow.layout else { return }
-        let picked = pickedPhotos
+        let picked = photosNumbered(flow.choices.select.numbers)
         let isFull = picked.count == layout.photoCount
         let link = downloadLink
         do {
@@ -420,9 +423,8 @@ final class Studio {
         }
     }
 
-    private var pickedPhotos: [CGImage] {
-        flow.choices.select.numbers.filter { photos.indices.contains($0 - 1) }
-            .map { photos[$0 - 1] }
+    private func photosNumbered(_ numbers: [Int]) -> [CGImage] {
+        numbers.filter { photos.indices.contains($0 - 1) }.map { photos[$0 - 1] }
     }
 
     private func codeOfThisVisit() -> String {
@@ -440,11 +442,17 @@ final class Studio {
     /// The customers are done choosing. The sheet is drawn once more from exactly that choice,
     /// kept on disk and handed over, while they move on. After a restart it may have been handed
     /// over already, and a visit prints its package only once.
+    ///
+    /// When the counter still has to be paid for more photos, a second sheet is made without them.
     func printSheet() {
         guard flow.choices.select.isConfirmed, let shop, let ticket = flow.ticket, let folder,
             let layout = flow.layout
         else { return }
-        let picked = pickedPhotos
+        let picked = photosNumbered(flow.choices.select.numbers)
+        let owed = flow.owedReshoot.map {
+            ShopLink.Owed(reshoot: $0, photos: flow.choices.reshoot.photos)
+        }
+        let spare = owed == nil ? nil : photosNumbered(flow.numbersWithoutReshoot)
         let code = codeOfThisVisit()
         let link = downloadLink
         guard !folder.hasPackagePrint else {
@@ -453,19 +461,15 @@ final class Studio {
         }
         Task {
             do {
-                let (sheet, turned) = try await Task.detached(priority: .userInitiated) {
-                    () throws -> (Data, Data?) in
-                    let sheet = try SheetComposer.compose(
-                        layout, photos: picked, code: try link.map { try QRCode($0) })
-                    let isLying = sheet.width > sheet.height
-                    return (
-                        try SheetComposer.png(sheet),
-                        try isLying ? SheetComposer.png(SheetComposer.forPrinter(sheet)) : nil
-                    )
-                }.value
-                try folder.saveSheet(sheet)
-                if let turned { try folder.savePrinterSheet(turned) }
-                try shop.send(folder, of: ticket, code: code)
+                let sheet = try await Self.finished(layout, picked, link: link)
+                try folder.saveSheet(sheet.file)
+                if let turned = sheet.turned { try folder.savePrinterSheet(turned) }
+                if let spare {
+                    let sheet = try await Self.finished(layout, spare, link: link)
+                    try folder.saveSpareSheet(sheet.file)
+                    if let turned = sheet.turned { try folder.saveSparePrinterSheet(turned) }
+                }
+                try shop.send(folder, of: ticket, code: code, owed: owed)
                 guard flow.ticket == ticket else { return }
                 pictures.downloadCode = link.flatMap { try? QRCode($0).picture() }
             } catch {
@@ -473,6 +477,22 @@ final class Studio {
                 if flow.ticket == ticket { flow.sheetFailed() }
             }
         }
+    }
+
+    /// The whole sheet, and the same one standing up when it lies on its side.
+    private static func finished(
+        _ layout: SheetLayout, _ photos: [CGImage], link: String?
+    ) async throws -> (file: Data, turned: Data?) {
+        try await Task.detached(priority: .userInitiated) {
+            () throws -> (file: Data, turned: Data?) in
+            let sheet = try SheetComposer.compose(
+                layout, photos: photos, code: try link.map { try QRCode($0) })
+            let isLying = sheet.width > sheet.height
+            return (
+                try SheetComposer.png(sheet),
+                try isLying ? SheetComposer.png(SheetComposer.forPrinter(sheet)) : nil
+            )
+        }.value
     }
 }
 

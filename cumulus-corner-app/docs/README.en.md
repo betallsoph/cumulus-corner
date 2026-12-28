@@ -32,8 +32,8 @@ Why it is split this way: [`docs/plans/09-khung-app.en.md`](../../docs/plans/09-
 | Change a call to the shop server | `BoothKit/Sources/BoothServer/`: `Tickets`, `Extras`, `Prints`, `Media` |
 | Change when something is sent or sent again | `CumulusCorner/CumulusCorner/Shop/Sender.swift` |
 | Change how ticket, extras and shooting again are connected to the flow | `CumulusCorner/CumulusCorner/Shop/ShopLink.swift` |
-| Change where customers buy more shots | `BoothKit/Sources/BoothScreens/Steps/Select/ReshootPanel.swift`; its rules are in `BoothCore/Steps/Select/ReshootChoice.swift` |
-| Change the paying screens that extras and more shots share | `BoothKit/Sources/BoothScreens/Shell/Paying.swift`; the rules are in `BoothCore/Steps/Addons/Payment.swift` |
+| Change where customers buy more shots | `BoothKit/Sources/BoothScreens/Steps/Select/ReshootPanel.swift`; its rules are in `BoothCore/Flow/FlowModel+Reshoot.swift` |
+| Change the screens with the bill for extras and more shots | `BoothKit/Sources/BoothScreens/Shell/Paying.swift`; the rules are in `BoothCore/Steps/Addons/Payment.swift` |
 | Change what a package means in the booth | `BoothKit/Sources/BoothCore/Booth/PhotoPackage.swift`, after `shared-contracts/data/packages.json` |
 | Change the countdown | `BoothKit/Sources/BoothCore/Steps/Shoot/Shooting.swift` |
 | Change how camera, frame and files are connected to the flow | `CumulusCorner/CumulusCorner/Studio.swift` |
@@ -99,7 +99,7 @@ Without the file `booth.json` the app is a try-out: any 6 digits open the booth 
 
 3. Open the app again. The menu "Máy chủ" says "Gọi máy chủ 127.0.0.1". A mistake in the file is named there, and nobody gets in until it is right.
 4. Open a shift on the staff board, buy a ticket on the ticket page and collect the money on the staff board. The 6-digit code on the ticket opens the booth once.
-5. "Chụp lại" at the choosing step, or an order at the extras step, shows up on the staff board. With the fake payment server a QR order is paid by itself after 8 seconds.
+5. "Chụp lại" at the choosing step shoots at once. It is on one bill with the extras. The order shows up on the staff board when the customers press "Xác nhận" at the extras step, or, without extras, when the app reaches the last screen. The photos are printed once it is paid; when staff cancel it, the sheet has only the photos of the first round. With the fake payment server a QR order is paid by itself after 8 seconds.
 6. The menu "Máy chủ" counts what is not sent yet. While the print service or the service for the digital files is not running, the prints and the photos wait there. The app tries again every few seconds and sends them once those answer.
 
 - `downloadPage` may be left out. Then there is no QR code on the print and on the last screen, and the digital upgrade is not for sale.

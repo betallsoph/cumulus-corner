@@ -27,15 +27,13 @@ struct SelectPanel: View {
             }
             if flow.choices.select.hasFailed {
                 Text(SelectText.failed(flow.language)).font(Theme.bold())
-            } else if case .waiting = flow.choices.reshoot.payment.order {
-                Text(SelectText.unpaidReshoot(flow.language)).font(Theme.bold())
             }
         }
     }
 
     private var shape: Double { flow.photoShape }
 
-    /// Paid shots that are not taken yet come before anything else that could be bought.
+    /// Shots that were bought and are not taken yet come first.
     @ViewBuilder private var reshoot: some View {
         let left = flow.choices.shoot.extraLeft
         if left > 0 && !flow.choices.select.isConfirmed {

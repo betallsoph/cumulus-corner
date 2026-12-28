@@ -23,7 +23,7 @@ public enum PanelCommand: Codable, Equatable, Sendable {
 
     case openReshoot
     case chooseReshoot(String)
-    /// Back from the order that waits for money to choosing.
+    /// Back from the order that waits for money to choosing extras.
     case changeOrder
     /// One more, or one less with -1.
     case changePrints(Int)
@@ -94,20 +94,12 @@ extension FlowModel {
     }
 
     private func choosePhotos(_ command: PanelCommand) {
-        guard isBuyingReshoot else {
-            switch command {
-            case .togglePhoto(let number):
-                if number > 0 && number <= choices.shoot.count { togglePhoto(number) }
-            case .openReshoot: openReshoot()
-            default: break
-            }
-            return
-        }
         switch command {
-        case .chooseReshoot(let id):
-            guard choices.reshoot.payment.isChoosing else { return }
+        case .togglePhoto(let number) where !isBuyingReshoot:
+            if number > 0 && number <= choices.shoot.count { togglePhoto(number) }
+        case .openReshoot: openReshoot()
+        case .chooseReshoot(let id) where isBuyingReshoot:
             choices.reshoot.wanted = choices.reshoot.offers.first { $0.id == id }
-        case .changeOrder: choices.reshoot.payment.changeMind()
         default: break
         }
     }

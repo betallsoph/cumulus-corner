@@ -55,6 +55,28 @@ public struct SessionFolder: Equatable, Sendable {
         try save(file, as: Self.printerSheet)
     }
 
+    // MARK: Two sheets
+
+    private static func spare(_ name: String) -> String { "spare-\(name)" }
+
+    /// The sheet without the photos that still have to be paid.
+    public func saveSpareSheet(_ file: Data) throws {
+        try save(file, as: Self.spare(Self.sheet))
+    }
+
+    public func saveSparePrinterSheet(_ file: Data) throws {
+        try save(file, as: Self.spare(Self.printerSheet))
+    }
+
+    /// Nobody pays, so the spare sheet is the sheet from now on. Doing it twice changes nothing.
+    public func useSpareSheet() throws {
+        for name in [Self.sheet, Self.printerSheet] where has(Self.spare(name)) {
+            let target = url.appending(path: name)
+            try? FileManager.default.removeItem(at: target)
+            try FileManager.default.moveItem(at: url.appending(path: Self.spare(name)), to: target)
+        }
+    }
+
     /// Name of the picture the printer gets.
     public var sheetForPrinter: String {
         has(Self.printerSheet) ? Self.printerSheet : Self.sheet
@@ -73,9 +95,18 @@ public struct SessionFolder: Equatable, Sendable {
 
     /// Photos that cannot be used go into the folder `aside`, so the next one can have the number.
     public func setAside(photosAfter count: Int) throws {
+        try setAside { $0 > count }
+    }
+
+    /// Nobody paid for these. Staff can still find them.
+    public func setAside(photos: [Int]) throws {
+        try setAside { photos.contains($0) }
+    }
+
+    private func setAside(where isUnwanted: (Int) -> Bool) throws {
         let aside = url.appending(path: "aside", directoryHint: .isDirectory)
         for name in try FileManager.default.contentsOfDirectory(atPath: url.path) {
-            guard let number = Self.number(ofPhoto: name), number > count else { continue }
+            guard let number = Self.number(ofPhoto: name), isUnwanted(number) else { continue }
             try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
             let target = aside.appending(path: name)
             try? FileManager.default.removeItem(at: target)

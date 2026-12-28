@@ -36,9 +36,11 @@ extension SessionFolder {
     /// What `finish` put away.
     public func finished<Item: OutboxItem>(_ type: Item.Type) -> [Item] { items(in: sent) }
 
-    /// The sheet of the package was handed over, sent or not. A visit prints it only once.
+    /// The sheet of the package was handed over: sent or not, or held until it is paid. A visit
+    /// prints it only once.
     public var hasPackagePrint: Bool {
         (waiting(PrintItem.self) + finished(PrintItem.self)).contains { $0.purpose == .package }
+            || (waiting(OrderItem.self) + finished(OrderItem.self)).contains { $0.held != nil }
     }
 
     /// The code that opens the customers' photos, once it was handed over.

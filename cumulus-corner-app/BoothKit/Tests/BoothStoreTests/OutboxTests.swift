@@ -20,7 +20,8 @@ struct OutboxTests {
                 id: "a", orderID: "add_1", extraPrints: 1, hasDigital: true, sessionID: "ses_1",
                 createdAt: Date(timeIntervalSince1970: 1_800_000_000))
             let reshoot = OrderItem(
-                id: "b", orderID: "add_2", extraPrints: 0, hasDigital: false, shots: 3,
+                id: "b", orderID: nil, extraPrints: 0, hasDigital: false,
+                held: HeldSheet(reshootID: "reshoot_3", photos: [9, 10, 11], printID: "c", copies: 1),
                 sessionID: "ses_1", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
             var files = FilesItem(
                 code: "AAAAAAAAAAAAAAAAAAAAAA", sessionID: "ses_1", packageID: "hoc-sinh",
@@ -51,7 +52,7 @@ struct OutboxTests {
                 """#
             try Data(old.utf8).write(to: visit.url.appending(path: "to-send/order-a.json"))
             let found = visit.waiting(OrderItem.self)
-            #expect(found.map(\.extraPrints) == [2] && found.map(\.shots) == [nil])
+            #expect(found.map(\.extraPrints) == [2] && found.map(\.held) == [nil])
         }
     }
 
@@ -62,6 +63,7 @@ struct OutboxTests {
             try visit.finish(print)
             #expect(visit.waiting(PrintItem.self).isEmpty)
             #expect(visit.has("sent/print-\(print.id).json"))
+            #expect(visit.hasPackagePrint)
             // Once more, as after a crash between sending and moving the file.
             try visit.keep(print)
             try visit.finish(print)
@@ -78,6 +80,23 @@ struct OutboxTests {
             try Data("{".utf8).write(to: outbox.appending(path: "print-broken.json"))
             #expect(visit.waiting(PrintItem.self) == [print])
             #expect(visit.has("to-send/print-new.json") && visit.has("to-send/print-broken.json"))
+        }
+    }
+
+    /// Whether it waits for the money or was settled: the package is not handed over again.
+    @Test func aSheetThatWaitsForMoneyCountsAsHandedOver() throws {
+        try inFolder { root in
+            let visit = try SessionFolder.create(in: root)
+            var order = OrderItem(
+                id: "a", orderID: "add_1", extraPrints: 1, hasDigital: false, sessionID: "ses_1",
+                createdAt: .now)
+            try visit.keep(order)
+            #expect(!visit.hasPackagePrint, "only extras")
+            order.held = HeldSheet(reshootID: "reshoot_1", photos: [9], printID: "c", copies: 1)
+            try visit.keep(order)
+            #expect(visit.hasPackagePrint)
+            try visit.finish(order)
+            #expect(visit.hasPackagePrint)
         }
     }
 

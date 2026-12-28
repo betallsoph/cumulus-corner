@@ -7,25 +7,21 @@ public protocol ExtrasServer: Sendable {
     func order(id: String) async throws -> ExtrasOrder
 }
 
-/// What the customers want to buy: extras, or more photos. The server takes more photos only
-/// alone on their order, so there is no way to ask for both.
+/// Everything on one bill: extras, more photos that were taken already, or both. A new order
+/// replaces every unpaid one of the visit.
 public struct ExtrasWish: Equatable, Sendable {
     public let extraPrints: Int
     public let hasDigital: Bool
-    public let reshoot: Reshoot?
+    /// The name on the price list. The server sells it once per visit.
+    public let reshootID: String?
     public let sessionID: String
 
-    public init(extraPrints: Int, hasDigital: Bool, sessionID: String) {
+    public init(
+        extraPrints: Int = 0, hasDigital: Bool = false, reshootID: String? = nil, sessionID: String
+    ) {
         self.extraPrints = extraPrints
         self.hasDigital = hasDigital
-        reshoot = nil
-        self.sessionID = sessionID
-    }
-
-    public init(reshoot: Reshoot, sessionID: String) {
-        extraPrints = 0
-        hasDigital = false
-        self.reshoot = reshoot
+        self.reshootID = reshootID
         self.sessionID = sessionID
     }
 }
@@ -97,7 +93,7 @@ extension GatewayClient: ExtrasServer {
             request.items.append(.init(id: Extra.print, quantity: wish.extraPrints))
         }
         if wish.hasDigital { request.items.append(.init(id: Extra.digital, quantity: 1)) }
-        if let reshoot = wish.reshoot { request.items.append(.init(id: reshoot.id, quantity: 1)) }
+        if let id = wish.reshootID { request.items.append(.init(id: id, quantity: 1)) }
         let body = try await call("POST", "\(Self.extras)/addons", content: .json(request))
         return try read(ExtrasOrder.self, from: body)
     }

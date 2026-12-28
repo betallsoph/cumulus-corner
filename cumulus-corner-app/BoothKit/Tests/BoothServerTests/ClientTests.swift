@@ -133,21 +133,27 @@ struct ClientTests {
                 """)
     }
 
-    /// Alone on its order, once, and for a visit the server knows. It takes nothing else.
-    @Test func morePhotosAreOrderedAlone() async throws {
+    /// Once per visit, alone or on one bill with the extras.
+    @Test func morePhotosAreOrdered() async throws {
+        let waiting = #"{"id":"add_3","totalVnd":35000,"status":"awaiting_cash"}"#
         let (client, host) = try FakeGateway.client(
-            .init(status: 201, body: #"{"id":"add_3","totalVnd":20000,"status":"awaiting_cash"}"#),
+            .init(status: 201, body: waiting), .init(status: 201, body: waiting),
             .no(409, "invalid_state"))
-        let wish = ExtrasWish(
-            reshoot: Reshoot(id: "reshoot_3", priceVnd: 20_000, shots: 3), sessionID: "ses_1")
-        #expect(try await client.order(wish).status == .awaitingCash)
+        let alone = ExtrasWish(reshootID: "reshoot_3", sessionID: "ses_1")
+        #expect(try await client.order(alone).status == .awaitingCash)
+        _ = try await client.order(
+            ExtrasWish(extraPrints: 1, reshootID: "reshoot_3", sessionID: "ses_1"))
         await #expect(throws: ServerError.refused("invalid_state")) {
-            try await client.order(wish)
+            try await client.order(alone)
         }
         #expect(
-            FakeGateway.calls(to: host).first?.json == """
-                {"items":[{"id":"reshoot_3","quantity":1}],"sessionId":"ses_1"}
-                """)
+            FakeGateway.calls(to: host).prefix(2).map(\.json) == [
+                #"{"items":[{"id":"reshoot_3","quantity":1}],"sessionId":"ses_1"}"#,
+                """
+                {"items":[{"id":"extra_print","quantity":1},{"id":"reshoot_3","quantity":1}],\
+                "sessionId":"ses_1"}
+                """,
+            ])
     }
 
     // MARK: Print

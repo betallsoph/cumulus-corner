@@ -27,13 +27,7 @@ extension FlowModel {
     var isTakingBoughtPhotos: Bool { step == .shoot && choices.shoot.extraLeft > 0 }
 
     private var isClockPaused: Bool {
-        guard choices.clock?.isPauseOver == false else { return false }
-        if isTakingBoughtPhotos { return true }
-        guard step == .select && isBuyingReshoot else { return false }
-        switch choices.reshoot.payment.order {
-        case .asking, .waiting: return true
-        case .choosing, .paid, .failed, .ended: return false
-        }
+        isTakingBoughtPhotos && choices.clock?.isPauseOver == false
     }
 
     /// One second went by.
@@ -75,7 +69,7 @@ extension FlowModel {
             return jump(to: .shoot)
         }
         choices.reshoot.close()
-        choices.select.fill(from: choices.shoot.count, limit: photoCount)
+        choices.select.fill(from: photosTaken, limit: photoCount)
         goForward()
     }
 }

@@ -21,7 +21,7 @@ struct PayBill: View {
     }
 }
 
-/// The big screen while something is chosen and ordered.
+/// The big screen while something is chosen that costs money.
 struct PayBig: View {
     struct Line {
         var name: String
@@ -31,7 +31,7 @@ struct PayBig: View {
     let flow: FlowModel
     let lines: [Line]
     let totalVnd: Int
-    let payment: Payment
+    var isPaid = false
 
     private var language: Language { flow.language }
 
@@ -40,7 +40,7 @@ struct PayBig: View {
             ForEach(lines, id: \.name) { line($0.name, "x \($0.count)") }
             Rectangle().fill(.black).frame(height: 2)
             line(CommonText.total(language), CommonText.money(totalVnd)).font(Theme.bold(44))
-            Text(payment.isPaid ? CommonText.paid(language) : CommonText.payAtCounter(language))
+            Text(isPaid ? CommonText.paid(language) : CommonText.payAtCounter(language))
         }
         .font(Theme.text(32))
         .frame(maxWidth: .infinity, maxHeight: .infinity)

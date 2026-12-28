@@ -87,16 +87,19 @@ extension FlowModel {
 
     private func goOn(at step: FlowStep) {
         guard !choices.select.isConfirmed else { return jump(to: step) }
-        choices.select.drop(after: choices.shoot.count)
+        choices.select.keepOnly(photosTaken)
         // A photo that is gone has to be taken again.
         jump(to: step == .select && choices.shoot.count < photoCount ? .shoot : step)
     }
 
+    /// Nobody is there to pay for more photos, so the sheet has only those of the package.
     private func finishAlone() {
         if !choices.select.isConfirmed {
-            guard choices.shoot.count > 0 else { return jump(to: journey.first) }
-            choices.select.drop(after: choices.shoot.count)
-            choices.select.fillAndRepeat(from: choices.shoot.count, limit: photoCount)
+            let photos = photosOfThePackage
+            guard !photos.isEmpty else { return jump(to: journey.first) }
+            choices.select.keepOnly(photos)
+            choices.select.fillAndRepeat(from: photos, limit: photoCount)
+            choices.reshoot.forget()
             choices.select.confirm()
         }
         jump(to: journey.last)

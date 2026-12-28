@@ -84,27 +84,59 @@ extension ShopLinkTests {
         #expect(shop.printed.count == 1)
     }
 
+    /// The order goes out while the question is on the screen, and somebody pays right away.
     @Test func moneyThatCameDuringTheQuestionStillCounts() async throws {
         defer { clean() }
         shop.tickets["123456"] = ticket("hoc-sinh")
         let old = try await start()
         try await chooseAfterAllPhotos(old, code: "123456")
         await old.shop?.readPrices()
-        await order(shop.catalog.reshoots[0], old)
+        await shootMore(shop.catalog.reshoots[0], old)
+        try await confirm([7, 1, 2, 3], old)
         await keep(old)
 
         let studio = try await start()
         let flow = studio.flow
         let sender = try #require(studio.shop?.sender)
+        #expect(await sender.followOrders())
+        #expect(shop.wishes.map(\.reshootID) == ["reshoot_1"])
         shop.orders["add_1"] = .paid
         #expect(await sender.followOrders())
         #expect(flow.interrupted != nil && sender.orders.isEmpty)
+        #expect(await sender.sendPrints())
 
         await answer(.goOn, studio)
-        #expect(flow.step == .select)
+        #expect(flow.step == .addons && flow.unpaidVnd == 16_000)
+        studio.printSheet()
         #expect(await sender.followOrders())
-        #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 1)
-        #expect(sender.orders.isEmpty)
+        #expect(await sender.sendPrints())
+        #expect(flow.unpaidVnd == nil && sender.orders.isEmpty)
+        #expect(shop.printed.map(\.kind) == [.package], "and only once")
+    }
+
+    /// Down after the choice was confirmed and before the sheets were drawn. Nobody comes back.
+    @Test func theCounterDecidesAlsoAfterARestart() async throws {
+        defer { clean() }
+        shop.tickets["123456"] = ticket("hoc-sinh")
+        let old = try await start()
+        try await chooseAfterAllPhotos(old, code: "123456")
+        await old.shop?.readPrices()
+        await shootMore(shop.catalog.reshoots[0], old)
+        for number in [7, 1, 2, 3] { old.flow.togglePhoto(number) }
+        old.flow.goForward()
+        await keep(old)
+
+        let studio = try await start()
+        let sender = try #require(studio.shop?.sender)
+        await answer(.finish, studio)
+        studio.printSheet()
+        try await wait { studio.folder?.hasPackagePrint == true }
+        #expect(await sender.followOrders())
+        #expect(shop.orders == ["add_1": .awaitingCash], "nobody is there to buy extras")
+        shop.orders["add_1"] = .cancelled
+        #expect(await sender.followOrders())
+        #expect(await sender.sendPrints())
+        #expect(shop.printed.map(\.kind) == [.package])
     }
 
     @Test func afterHalfAnHourTheMachineFinishesTheVisit() async throws {
