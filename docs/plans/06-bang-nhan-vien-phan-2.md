@@ -64,7 +64,7 @@ App buồng chưa có, nên phần 2 có thêm một **máy buồng giả** (l�
 - **Đề xuất**: bảng giá món mua thêm nằm ở `shared-contracts/data/addons.json` (in thêm 15.000đ/tấm, bản số và video 10.000đ), máy chủ đọc từ đó.
 - Trả tiền mặt: đơn ở trạng thái **chờ thu**, hiện thẻ ở cột "Cần xử lý": "[Buồng 1] In thêm 1 tấm, đợi thu 15.000đ", có nút "Đã thu" và "Hủy". "Đã thu" chuyển sang **đã thu** và tính vào ca; "Hủy" chuyển sang **hủy**, phải ghi lý do.
 - Quét mã: nhân viên bấm "Hiện mã QR" trên thẻ, khách quét ngay trên màn của quầy. Đơn chuyển sang chờ tiền, máy chủ giả tự coi như đã trả sau vài giây (giống đơn vé). Mã hết hạn sau 30 phút thì đơn quay về chờ thu. Khoản này không tính vào két.
-- Sau khi đã thu hoặc đã trả: phần in thêm ghi "chờ in"; phần bản số ghi "đã mở bản số". Đơn chụp lại thì thẻ nhắc mời khách vô lại buồng, nhập mã vé cũ ([kế hoạch 18](18-giu-luot-chup.md)). Máy buồng xem được trạng thái đơn của mình.
+- Sau khi đã thu hoặc đã trả: phần in thêm ghi "chờ in"; phần bản số ghi "đã mở bản số". Đơn có chụp lại thì ảnh của lượt đó chưa in: thu tiền xong máy mới in, bấm "Hủy" thì máy in bằng mấy tấm chụp lần đầu ([kế hoạch 18](18-giu-luot-chup.md)). Máy buồng xem được trạng thái đơn của mình.
 - Đơn chờ thu quá lâu: **đề xuất** sau 30 phút thẻ chuyển màu nhắc, không tự hủy (số phút nằm trong cài đặt).
 
 ## 6. Hợp đồng API (tóm tắt, agent viết bản đầy đủ)

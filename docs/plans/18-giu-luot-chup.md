@@ -1,11 +1,12 @@
-# Kế hoạch: Giữ lượt chụp cho khách ra quầy rồi vô lại
+# Kế hoạch: Chụp lại trả tiền ở quầy, và giữ lượt chụp trên máy chủ của tiệm
 
-Tệp này là kế hoạch cho việc cất một lượt chụp đang dở để khách ra quầy trả tiền chụp lại, rồi vô buồng làm tiếp. Các bước làm nằm ở tệp đi kèm: [`18-giu-luot-chup-implement.md`](18-giu-luot-chup-implement.md).
+Tệp này gồm hai việc. Việc thứ nhất: khách bấm chụp lại thì được chụp liền, trả tiền ở quầy xong máy mới in. Việc thứ hai: giữ lượt chụp trên máy chủ của tiệm, để sau này buồng nào cũng làm tiếp được. Các bước làm nằm ở tệp đi kèm: [`18-giu-luot-chup-implement.md`](18-giu-luot-chup-implement.md).
 
 Bản tiếng Anh: [`18-giu-luot-chup.en.md`](18-giu-luot-chup.en.md) và [`18-giu-luot-chup-implement.en.md`](18-giu-luot-chup-implement.en.md). Hai bản khớp từng mục; sửa bản nào thì sửa luôn bản kia trong cùng commit.
 
 - Gốc của mọi quyết định: `docs/cumulus-plan-context-global.docx`, mục 7.4; hợp đồng [`shared-contracts/api/booth.md`](../../shared-contracts/api/booth.md); app buồng ở [kế hoạch 08](08-app-buong-chup.md).
-- Tình trạng: mục 3 tới mục 6 (một buồng) được làm từ ngày 27/12. Mục 7 (hai buồng) mới là **bản thiết kế chờ PO coi**, chưa làm.
+- Tình trạng: mục 3 tới mục 6 đã làm ngày 28/12. Mục 7 (hai buồng) chưa làm; chỗ cất đã chốt là máy chủ của tiệm, cách làm còn là đề xuất.
+- Cách ngày 27/12 (ra quầy trả tiền trước, rồi nhập lại mã vé cũ để vô chụp tiếp) đã bỏ, code cũng gỡ rồi.
 
 **Cách đọc tệp này**
 
@@ -17,90 +18,86 @@ Bản tiếng Anh: [`18-giu-luot-chup.en.md`](18-giu-luot-chup.en.md) và [`18-g
 
 ## 1. Vì sao cần
 
-Khách chụp lại phải trả thêm tiền, mà tiền thì thu ở quầy. Đứng đợi trong buồng lúc trả tiền là giữ buồng của khách sau. Nên khách đi ra, buồng đón khách khác, và lượt chụp dở phải nằm yên một chỗ cho tới khi khách quay lại.
+Khách chụp lại phải trả thêm tiền, mà tiền thì thu ở quầy. Đứng đợi trong buồng lúc trả tiền là giữ buồng của khách sau, còn đi ra rồi quay lại thì mất công. Nên khách chụp liền, xong lượt mới ra quầy. Cái giữ lại là tờ ảnh: chưa trả tiền thì máy chưa in.
 
 ## 2. Những gì đã chốt
 
-- **Đã chốt** (PO, 27/12): khách muốn chụp lại thì ra ngoài trả tiền, xong vô buồng lại đúng bước đó.
-- **Đã chốt** (PO, 27/12): kẹt khách khác thì đợi khách đó xong rồi vô.
+- **Đã chốt** (PO, 28/12): bấm chụp lại là chụp luôn trong buồng, nhưng muốn in thì phải ra quầy trả tiền. Câu này thay cho cách ngày 27/12.
+- **Đã chốt** (PO, 28/12): giữ lượt chụp của khách thì giữ trên máy chủ của tiệm (con M6), không gửi lên cloud.
 - **Đã chốt** (PO, 27/12): món mua thêm chọn và coi giá trong buồng, trả tiền ở quầy, nhân viên bấm xác nhận thì mới in thêm hay mở ảnh số.
 - **Đã chốt** (PO, 25/12): chụp lại 1 tấm 15.000đ hoặc 3 tấm 20.000đ, mỗi lượt một lần, trước khi in.
-- **Hướng PO nêu** (27/12): sau này có hai buồng thì tiếp tục ở buồng nào cũng được, và cần một hệ thống giữ trạng thái cho khách chụp lại. Cách làm nằm ở mục 7, chờ PO coi.
+- **Đã chốt** (PO, 25/12): chụp lại nguyên lượt thì mua vé mới, giảm 20%. Không đi qua đường này.
+- **PO dặn** (28/12): khách chụp lại rồi đổi ý không trả thì không được in ra tờ thiếu tấm.
+- **Hướng PO nêu** (27/12): sau này có hai buồng thì tiếp tục ở buồng nào cũng được.
 
-## 3. Khách đi như thế nào (một buồng)
+## 3. Khách đi như thế nào
 
-1. Ở bước chọn ảnh, khách bấm "Chụp lại", chọn 1 hay 3 tấm, coi giá, bấm "Xác nhận".
-2. Đơn hiện trên bảng nhân viên. Buồng cất lượt chụp, báo khách ra quầy trả tiền rồi quay lại nhập **mã vé cũ**. Câu này hiện tối đa 30 giây, hoặc tới khi có người bấm.
-3. Buồng về màn nhập mã vé, khách khác vô được liền.
-4. Khách trả tiền mặt hoặc quét mã ở quầy.
-5. Buồng trống thì khách vô, nhập mã vé cũ. App mở lại đúng lượt đó và qua thẳng bước chụp, đúng số tấm đã mua. Khung, cảnh nền, da mịn, nhân vật, ảnh đã chụp và ảnh đã chọn còn nguyên.
-6. Chụp đủ thì app về bước chọn ảnh, khách chọn trong cả tấm cũ lẫn tấm mới rồi in như thường.
-
-Đồng hồ chọn ảnh đứng yên suốt lúc khách ở ngoài.
+1. Ở bước chọn ảnh, khách bấm "Chụp lại", chọn 1 hay 3 tấm, coi giá. Bảng bấm nói rõ là trả tiền ở quầy sau, trả xong máy mới in.
+2. Khách bấm "Chụp luôn". Máy đếm ngược rồi chụp đúng số tấm đó, vẫn khung và cảnh cũ, xong tự về bước chọn ảnh.
+3. Khách chọn trong cả tấm cũ lẫn tấm mới, rồi bấm in. Máy ghép sẵn **hai tờ**, tờ nào cũng đủ ô: một tờ đúng như khách chọn, một tờ chỉ dùng mấy tấm chụp lần đầu.
+4. Bước mua thêm nhắc lại khoản chụp lại. Khách mua gì nữa thì tất cả nằm chung **một đơn**.
+5. Màn cuối ghi số tiền cần trả ở quầy, và nói trả xong máy mới in. Buồng đón khách sau liền.
+6. Ở quầy, nhân viên thu tiền mặt hoặc hiện mã QR. Tiền vô thì máy in tờ khách chọn. Khách đổi ý thì nhân viên bấm "Hủy", máy in tờ toàn tấm cũ, vì gói đó khách trả rồi.
 
 ## 4. Mấy tình huống khó
 
-Các dòng dưới đây là **đề xuất**.
+Trừ dòng đầu là ý PO dặn, các dòng còn lại là **đề xuất**.
 
 | Tình huống | Làm gì |
 |---|---|
-| Chưa trả tiền mà nhập mã | Buồng nhắc ra quầy trả tiền trước. Không tính là nhập sai mã |
-| Đổi ý, không chụp lại nữa | Nhân viên bấm hủy đơn. Khách nhập mã vé cũ thì về bước chọn ảnh, chọn rồi in, không mất gì |
-| Khách không quay lại | Sau 45 phút, buồng tự xếp ảnh cho đủ tờ rồi in, khỏi mất tờ khách đã mua. Trong buồng đang có khách khác thì cũng không ai thấy. 45 phút là bằng hạn của mã vé |
-| Đã trả tiền chụp lại mà quá 45 phút mới vô | Buồng nhờ gọi nhân viên. Tờ ảnh đã in rồi nên tính như câu hỏi "tiền chụp lại về trễ" trong kế hoạch 08: trả lại tiền hay đổi món khác, PO chưa chốt |
-| Khách quay lại với khách mới, ai vô trước | Khách quay lại vô trước. Nhân viên mời, máy không xếp hàng giùm |
-| Buồng tắt ngang lúc khách ở ngoài | Lượt đã cất là một tệp nằm cạnh ảnh, bật lên vẫn còn |
-| Buồng hư hẳn lúc khách ở ngoài | Nhân viên bấm "Mở lại mã vé" như cũ, khách chụp lại từ đầu ở buồng khác |
-| Rớt mạng lúc bấm "Xác nhận" | Chưa đặt được đơn thì khách vẫn ở bước chọn ảnh, bấm lại |
-| Tiệm có hai buồng mà nhập nhầm buồng | Buồng nhắc vô buồng lúc nãy, cho tới khi mục 7 được làm |
+| Đổi ý không trả tiền | In tờ chỉ có mấy tấm chụp lần đầu, đủ ô, không thiếu tấm nào |
+| Không trả mà cũng không ai bấm "Hủy" | Sau 12 tiếng máy coi như hủy và in tờ cũ |
+| Không trả thì mấy tấm chụp thêm đi đâu | Cất riêng trên máy buồng, không đưa vô ảnh số. Trả tiền rồi thì có đủ |
+| Mua thêm lúc đơn chụp lại đang chờ | Một đơn mới gộp cả hai, đơn cũ tự hủy. Khách chỉ trả một lần |
+| Bỏ phần chụp lại mà vẫn muốn in thêm | Chưa làm được: một đơn thì trả hết hoặc hủy hết. Câu hỏi 2 ở mục 9 |
+| Bỏ đi lúc chưa chụp tấm nào thêm | Không nợ gì, máy in như thường |
+| Buồng tắt ngang, khách bỏ về trước khi bấm in | Máy tự in bằng mấy tấm chụp lần đầu, không tính tiền chụp lại |
+| Buồng tắt ngang lúc tờ ảnh đang chờ tiền | Hai tờ và đơn đều nằm trên ổ cứng, bật lên máy hỏi tiếp |
+| Rớt mạng lúc đặt đơn | Máy đặt lại tới khi được. Máy chủ báo đã trả rồi thì in luôn |
 
 ## 5. Phần máy chủ
 
-- Phiên chụp giữ mã vé tới hết ngày, và biết khách đang ở ngoài từ lúc nào. Đặt đơn chụp lại là bắt đầu tính ở ngoài.
-- Buồng gửi mã lên đường `POST /tickets/redeem` như mọi khi. Mã của phiên đang ở ngoài thì máy chủ trả lại đúng phiên cũ, kèm `resume.reshootShots` là số tấm đã trả tiền, hay 0 nếu đơn bị hủy.
-- Chưa trả tiền thì 409 `reshoot_not_paid`. Nhầm buồng thì 409 `other_booth`. Hai câu này không tính là nhập sai.
-- Quay lại rồi thì mã hết dùng, trừ 2 phút gửi lại khi rớt mạng, y như mã mới.
-- Mã đang giữ thì không phát cho vé khác, để không ai mở nhầm lượt của người ta.
-- Mở lại mã vé cho buồng khác thì phiên cũ hết, mã cũ hết theo.
+- Đơn từ buồng (`POST {API}/addons`) chứa được một món chụp lại cùng với in thêm và ảnh số.
+- Đơn mới của cùng một phiên thì thay mọi đơn chưa trả của phiên đó. Nhờ vậy ở quầy chỉ có một thẻ.
+- Phiên đã trả tiền chụp lại rồi mà đặt nữa thì 409 `invalid_state`. Buồng hiểu câu này là tiền đã vô.
+- Thẻ trên bảng nhân viên ghi rõ đơn này đang giữ ảnh chưa in. Bấm "Hủy" thì cửa sổ hỏi lại, nói máy sẽ in tờ không có tấm chụp lại.
 
 ## 6. Phần app buồng
 
-- Lượt được cất thành tệp `away.json` trong thư mục ảnh của lượt đó. Viết xong tệp này thì màn mới về đầu.
-- Khách quay lại thì app đọc ảnh từ ổ cứng và đi tiếp bằng đúng đường của lượt bị tắt ngang. Lượt đang chạy ghi xuống đĩa rồi thì tệp `away.json` mới bị xóa.
-- Trong buồng không còn đứng đợi tiền nữa, nên bỏ phần hỏi thăm đơn chụp lại và phần đồng hồ đứng yên lúc chờ tiền.
-- Tờ in của lượt không ai quay lại được ghép ngầm, không hiện lên màn nào.
+- Lúc khách bấm in, app ghép tờ chính và tờ dự phòng, ghi cả hai xuống ổ cứng, rồi mới ghi việc "chờ tiền". Chưa có việc nào được gửi đi in.
+- Có tiền thì in tờ chính. Hủy thì tờ dự phòng thay chỗ tờ chính, mấy tấm mua thêm dời qua thư mục `aside`, rồi in.
+- Mã của lệnh in có sẵn từ đầu, nên app có tắt giữa chừng rồi làm lại thì cũng không in hai lần.
+- Ảnh số của lượt đó chờ theo tờ ảnh, vì tới lúc có tiền mới biết khách được những tấm nào.
+- Đồng hồ chọn ảnh đứng yên lúc đang chụp mấy tấm mua thêm, tối đa 2 phút.
 
-## 7. Hai buồng: tiếp tục ở buồng nào cũng được (chờ PO coi)
+## 7. Hai buồng: làm tiếp ở buồng nào cũng được
 
-Toàn bộ mục này là **đề xuất**.
+**Đã chốt**: chỗ cất là máy chủ của tiệm, không phải cloud. Rớt mạng internet thì vẫn chạy. Phần còn lại của mục này là **đề xuất**.
 
-**Ý chính.** Lượt chụp nằm ở máy chủ của tiệm, buồng chỉ mượn về làm. Khách ra ngoài thì buồng gửi lượt đó về máy chủ. Khách nhập mã ở buồng nào thì buồng đó tải về và đi tiếp.
+**Dùng khi nào.** Buồng hư hay tắt ngang giữa lượt mà không bật lên được: khách qua buồng kia, nhập mã vé, làm tiếp từ tấm cuối. Bây giờ thì nhân viên phải bấm "Mở lại mã vé" và khách chụp lại từ đầu. Chuyện chụp lại không cần tới mục này nữa, vì khách không phải ra vô.
 
-**Cất những gì.** Một tệp nhỏ ghi các lựa chọn (khung, cảnh, ảnh đã chọn, đồng hồ), ảnh gốc, ảnh đã ghép cảnh, và các hình nhỏ của đoạn phim nhanh. Dịch vụ giữ ảnh trong tiệm nhận những thứ này, vì nó đã biết nhận ảnh rồi. Dịch vụ thanh toán chỉ giữ một dòng: phiên này đang nằm ở đâu, buồng nào đang mượn.
+**Ý chính.** Lượt chụp nằm ở máy chủ của tiệm, buồng chỉ mượn về làm. Cứ xong một tấm ảnh hay một lựa chọn là buồng gửi về, chạy ngầm, khách không phải đợi.
 
-**Mỗi lúc chỉ một buồng được làm.** Buồng nào nhập mã trước thì được mượn. Buồng cũ thấy vậy thì bỏ bản của nó.
+**Cất những gì.** Một tệp nhỏ ghi các lựa chọn (khung, cảnh, ảnh đã chọn, đồng hồ), ảnh gốc, ảnh đã ghép cảnh, và các hình nhỏ của đoạn phim nhanh. Dịch vụ giữ ảnh trong tiệm nhận những thứ này, vì nó đã biết nhận ảnh rồi. Dịch vụ thanh toán chỉ giữ một dòng: buồng nào đang mượn phiên này.
 
-**Hai buồng phải giống nhau.** Cùng bản app, cùng khung và cảnh nền. Buồng này chưa có thứ mà lượt đó cần, hoặc app cũ hơn, thì mời khách vô buồng lúc nãy.
+**Mỗi lúc chỉ một buồng được làm.** Buồng nào nhập mã sau thì được mượn. Buồng cũ sống lại, hỏi máy chủ, thấy vậy thì bỏ bản của nó, khỏi in trùng.
 
-**Máy chủ không nghe máy.** Lượt vẫn còn ở buồng cũ, khách vô lại buồng đó như mục 3. Nghĩa là cách một buồng không bỏ đi, mà thành đường dự phòng.
+**Hai buồng phải giống nhau.** Cùng bản app, cùng khung và cảnh nền. Buồng này chưa có thứ mà lượt đó cần, hoặc app cũ hơn, thì báo nhân viên.
 
-**Làm theo hai nấc.**
+**Máy chủ không nghe máy.** Buồng vẫn chụp bình thường và giữ bản của mình, có lại kết nối thì gửi bù. Trong lúc đó buồng hư thì chỉ còn cách "Mở lại mã vé" như bây giờ.
 
-1. Gửi về máy chủ khi khách ra ngoài trả tiền. Đủ cho chuyện chụp lại.
-2. Gửi về sau mỗi tấm ảnh. Lúc đó buồng hư giữa chừng thì khách qua buồng kia làm tiếp, khỏi chụp lại từ đầu như nút "Mở lại mã vé" bây giờ.
-
-**Khi nào làm.** Tiệm mở với một buồng thì mục 3 là đủ. Làm mục này trước khi buồng thứ hai chạy, và cần hai máy thật để đo coi tải ảnh qua lại mất mấy giây.
+**Khi nào làm.** Trước khi buồng thứ hai chạy. Cần hai máy thật để đo coi gửi và tải mất mấy giây.
 
 ## 8. Các con số
 
 | Con số | Bây giờ | Nằm ở đâu |
 |---|---|---|
-| Câu mời ra quầy | tối đa 30 giây | `AwayNotice.seconds` |
-| Đợi khách quay lại | 45 phút | `AwayVisit.longest` |
-| Gửi lại mã sau khi quay lại | 2 phút | `times.redeemResendSeconds` của dịch vụ thanh toán |
+| Đơn không ai trả thì coi như hủy | 12 tiếng | `Sender.longestOrder` |
+| Đồng hồ đứng yên lúc chụp mấy tấm mua thêm | tối đa 2 phút | `StepClock` |
+| Giá và số tấm | 1 tấm 15.000đ, 3 tấm 20.000đ | `shared-contracts/data/addons.json` |
 
 ## 9. Câu hỏi chờ PO
 
-1. Khách không quay lại thì đợi 45 phút rồi tự in, hay lâu hơn?
-2. Khách quay lại có được vô trước khách mới không?
-3. Mục 7: hướng này có đúng ý không, và làm nấc 1 thôi hay cả hai nấc?
+1. Khách không trả tiền thì mấy tấm chụp thêm có cho vô ảnh số không? Bây giờ là không.
+2. Khách bỏ phần chụp lại mà vẫn muốn in thêm: có cần cho nhân viên bỏ riêng từng món không? Bây giờ phải hủy nguyên đơn.
+3. Mục 7: gửi về máy chủ sau mỗi tấm ảnh có đúng ý không?

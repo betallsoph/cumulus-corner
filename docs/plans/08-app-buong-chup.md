@@ -39,7 +39,7 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 - **Đã chốt** (PO, 26/12): máy tắt ngang giữa lượt thì mở lên **hỏi khách làm tiếp không**. Ảnh cũ còn nguyên, giờ tính tiếp từ lúc tắt. Tắt quá **30 phút** thì máy tự hoàn tất và in phần trong gói.
 - **Đã chốt** (8.4): ảnh trong gói in ngay, chỉ phần mua thêm mới chờ thu tiền.
 - **Đã chốt** (PO, 27/12): món mua thêm **chọn và coi giá trong buồng, trả tiền ở quầy** (tiền mặt hoặc quét mã), nhân viên xác nhận thì mới in thêm hay mở bản số. Buồng không hiện mã QR.
-- **Đã chốt** (PO, 27/12): muốn chụp lại thì **ra quầy trả tiền, xong vô buồng lại đúng bước đó**; kẹt khách khác thì đợi. Cách làm nằm ở [kế hoạch 18](18-giu-luot-chup.md).
+- **Đã chốt** (PO, 28/12, thay cho cách ngày 27/12): bấm chụp lại là **chụp luôn trong buồng, ra quầy trả tiền xong máy mới in**. Khách đổi ý không trả thì in tờ toàn tấm cũ, không được thiếu tấm. Cách làm nằm ở [kế hoạch 18](18-giu-luot-chup.md).
 - **Đã chốt** (13.2): câu hỏi chiếu ảnh lên TV và làm tranh ghép hỏi ở cuối phiên, trong buồng.
 - **Đã chốt** (13.7): không dùng emoji hay biểu tượng. Giao diện các trang của khách theo trang mua vé.
 - Theo docx (6.1): số phút và số kiểu của từng gói, lấy từ `shared-contracts/data/packages.json`.
@@ -64,8 +64,8 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 | 1. Chờ khách | Bàn phím số để nhập mã vé 6 số | Số buồng, lời mời nhập mã vé |
 | 2. Khung và nền | Chọn khung, chọn nền | Khách thấy mình trong khung và nền đang chọn |
 | 3. Chụp | Số kiểu đã chụp, các tấm đã chụp, nút đi tiếp khi đã đủ tấm cho khung | Hình soi, đếm ngược, tấm vừa chụp hiện 2 giây |
-| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in. Đang mua chụp lại thì hiện giá |
-| 5. Mua thêm | In thêm, nâng cấp ảnh số; xác nhận rồi ra quầy trả tiền | Các món đã chọn và giá |
+| 4. Chọn ảnh | Lưới các tấm đã chụp, bấm để đặt vào từng ô; nút "Chụp lại" với hai lựa chọn 1 tấm và 3 tấm, kèm giá | Tờ ảnh đúng như sẽ in. Đang coi giá chụp lại thì hiện giá |
+| 5. Mua thêm | In thêm, nâng cấp ảnh số, chung một đơn với phần chụp lại; xác nhận rồi ra quầy trả tiền | Các món đã chọn và giá |
 | 6. Đồng ý | Hai câu hỏi riêng: chiếu lên TV, làm tranh ghép | Ảnh khách vừa chọn |
 | 7. Xong | Mời ra quầy nhận ảnh; hiện lại mã vé, kèm câu "Muốn chụp thêm lượt nữa hôm nay, nhập mã này trên iPad ở cửa để được giảm 20%" (đề xuất). Vé đã giảm thì không hiện câu này | Mời ra quầy nhận ảnh |
 
@@ -80,7 +80,7 @@ Phần hình: tách nền bằng công cụ có sẵn của Apple, ghép ngườ
 - Màn cuối tự về màn chờ sau 60 giây, để khách kịp quét mã tải ảnh.
 - **Máy tự chụp** (PO chốt 26/12, như booth truyền thống): vô bước chụp là máy tự đếm ngược rồi chụp, tấm này xong thì đếm tiếp tấm kia, khách không bấm. Mỗi tấm 10 giây là số của mình, chưa chốt. Đủ số kiểu của gói thì tự qua chọn ảnh. Đủ tấm cho khung rồi thì khách bấm đi tiếp sớm được, và quay lại chụp nốt được. Gói chụp không giới hạn thì chụp tới hết giờ. Gói có số kiểu thì màn hình chỉ hiện đếm ngược của từng tấm, khỏi hiện thêm đồng hồ của cả bước. Camera đang hư thì đếm ngược đứng chờ.
 - Một kiểu là một tấm máy chụp. Không bỏ từng tấm để chụp lại miễn phí.
-- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Khách ra quầy trả tiền, buồng đón khách khác; trả xong thì nhập lại mã vé cũ để chụp tiếp. Đồng hồ chọn ảnh đứng yên suốt lúc khách ở ngoài và lúc chụp lại (chụp lại tối đa 2 phút). Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới. Cách app làm nằm ở mục 8 và kế hoạch 18.
+- **Chụp lại** là chụp thêm vài tấm, bấm ở bước chọn ảnh, trước khi in. Khách chọn 1 tấm (15.000đ) hoặc 3 tấm (20.000đ), mỗi phiên một lần. Bấm là máy chụp liền, xong lượt mới ra quầy trả tiền, trả xong máy mới in. Đồng hồ chọn ảnh đứng yên lúc chụp lại, tối đa 2 phút. Các tấm đã chụp vẫn giữ, khách chọn trong cả tấm cũ lẫn tấm mới. Cách app làm nằm ở mục 8 và kế hoạch 18.
 - Mất mạng nội bộ hay không đọc được bảng giá thì ẩn nút "Chụp lại", vì không thu tiền được.
 - Ảnh soi trên màn lật như gương. Ảnh in ra đúng chiều thật, để chữ trên áo đọc được. Phần mềm photobooth cũng để sẵn như vậy ([nguồn](https://support.photoboothsupplyco.com/hc/en-us/articles/42025920385933)); có một công tắc trong cài đặt để đổi.
 
@@ -175,10 +175,10 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 - Ảnh gửi đi là JPEG, đúng chiều, không kèm nơi chụp. Lượt khách được khép lại khi khách tới màn cuối, hoặc trễ nhất 30 phút sau đó nếu còn chờ tiền ảnh số. Tiền về trễ hơn nữa (tới 12 tiếng) thì app báo lại cho máy chủ, ảnh số vẫn mở.
 - Việc nào máy chủ từ chối (400, 409, 413) thì để riêng và vẫn nằm trên ổ cứng. Menu "Máy chủ" cho biết có mấy việc và cho gửi lại. Mọi lỗi khác thì thử lại sau 1, 2, 5 rồi cứ 10 giây một lần.
 
-**Chụp lại, làm ngày 26/12, đổi ngày 27/12.** Giá, số tấm, số lần, và chuyện ra quầy trả tiền rồi vô lại là PO chốt (mục 2). Những chỗ dưới đây là đề xuất; phần khách ra ngoài rồi quay lại nằm hết ở [kế hoạch 18](18-giu-luot-chup.md).
+**Chụp lại, làm ngày 26/12, đổi ngày 28/12.** Giá, số tấm, số lần, và chuyện chụp luôn rồi trả tiền mới in là PO chốt (mục 2). Những chỗ dưới đây là đề xuất; phần giữ tờ ảnh chờ tiền nằm hết ở [kế hoạch 18](18-giu-luot-chup.md).
 
 - Nút "Chụp lại" nằm ở bước chọn ảnh. Bấm vô thì bảng hiện các lựa chọn trong bảng giá. Bấm "Quay lại" là về chọn ảnh, không mất gì.
-- Khách nhập lại mã vé cũ thì app vô thẳng bước chụp, đúng số tấm đã mua, vẫn khung đó và cảnh đó. Chụp hỏng không tính. Đủ số tấm thì app tự về bước chọn ảnh; những tấm khách đã chọn vẫn được chọn, tấm mới nằm cuối.
+- Bấm "Chụp luôn" thì app qua bước chụp, chụp đúng số tấm khách chọn, vẫn khung đó và cảnh đó. Chụp hỏng không tính. Đủ số tấm thì app tự về bước chọn ảnh; những tấm khách đã chọn vẫn được chọn, tấm mới nằm cuối.
 - Gói còn kiểu chưa chụp thì vẫn bán chụp lại, nhưng màn mua nói rõ là quay lại chụp tiếp thì không phải trả thêm.
 - Bản chạy thử không có máy chủ thì hiện giá mẫu như bước mua thêm, và cho chụp luôn.
 
@@ -213,7 +213,7 @@ Cần thêm vào hợp đồng, bản cũ vẫn chạy được:
 | Mua thêm | 60 giây |
 | Hai câu đồng ý | 30 giây |
 | Nhắc sắp hết giờ | còn 20 giây |
-| Đồng hồ đứng yên khi mua chụp lại | tối đa 2 phút lúc gửi đơn, 2 phút lúc chụp; lúc khách ở ngoài thì đứng yên luôn |
+| Đồng hồ đứng yên lúc chụp lại | tối đa 2 phút |
 | Màn cuối tự về màn chờ | 60 giây |
 | Mất kết nối iPad thì dừng đồng hồ | sau 3 giây |
 | Phiên dở còn hỏi tiếp | trong 30 phút (đã chốt) |
@@ -250,11 +250,11 @@ Ghi lại lúc tra cứu ngày 23/12, để khỏi tra lại. Chưa chọn cái 
 
 Bàn từng câu theo thứ tự này, chốt câu nào thì chuyển câu đó lên mục 2 và ghi vào docx. Chưa chốt thì chưa làm.
 
-1. **Mua thêm**: đã chốt ngày 27/12 (mục 2). Câu hỏi còn lại của khúc khách ra vô nằm ở kế hoạch 18, mục 9.
+1. **Mua thêm**: đã chốt ngày 27/12 (mục 2). Câu hỏi còn lại nằm ở kế hoạch 18, mục 9.
 2. **Giữ ảnh trên máy buồng** bao nhiêu ngày (mục 7).
 3. **Gói có nhiều tờ**: khách được chọn khung và ảnh khác nhau cho từng tờ, hay in cùng một tờ nhiều lần (mục 8).
 4. **Hủy đơn mua thêm**: khách đổi ý thì đơn chưa trả tiền vẫn nằm trên bảng nhân viên tới khi nhân viên hủy. Có cho buồng tự hủy không (mục 8).
-5. **Trả tiền chụp lại rồi mà quá 45 phút mới vô**: tờ ảnh đã tự in rồi nên không chụp thêm được nữa. Trả lại tiền, hay đổi thành món khác (kế hoạch 18, mục 4).
+5. **Không trả tiền chụp lại thì mấy tấm đó đi đâu**: có cho vô ảnh số không. Bây giờ là không (kế hoạch 18, mục 4).
 6. **Gói còn kiểu chưa chụp**: có nên ẩn nút "Chụp lại" tới khi khách chụp hết số kiểu trong gói không (mục 8).
 7. **Tấm GIF**: các tấm ảnh chạy nối nhau, hay quay thật một đoạn ngắn quanh lúc chụp cho nó động đậy (mục 8).
 

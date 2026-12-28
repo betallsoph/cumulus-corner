@@ -1,11 +1,12 @@
-# Plan: Keep a visit while the customers pay outside and come back
+# Plan: More photos paid at the counter, and visits kept on the shop's server
 
-This file plans how a visit in the middle is put away so the customers can pay for more photos at the counter, come back into the booth and go on. The steps are in the file next to it: [`18-giu-luot-chup-implement.en.md`](18-giu-luot-chup-implement.en.md).
+This file covers two things. First: customers who want more photos take them at once, and the machine prints once they paid at the counter. Second: visits are kept on the shop's server, so that later any booth can go on with them. The steps are in the file next to it: [`18-giu-luot-chup-implement.en.md`](18-giu-luot-chup-implement.en.md).
 
 Vietnamese version: [`18-giu-luot-chup.md`](18-giu-luot-chup.md) and [`18-giu-luot-chup-implement.md`](18-giu-luot-chup-implement.md). The two versions match section by section; a change to one goes into the other in the same commit.
 
 - Root of every decision: `docs/cumulus-plan-context-global.docx`, section 7.4; contract [`shared-contracts/api/booth.en.md`](../../shared-contracts/api/booth.en.md); booth app in [plan 08](08-app-buong-chup.en.md).
-- Status: sections 3 to 6 (one booth) are being built since 27/12. Section 7 (two booths) is only a **design waiting for the PO**, nothing of it is built.
+- Status: sections 3 to 6 were built on 28/12. Section 7 (two booths) is not built; that visits are kept on the shop's server is decided, how it works is still a proposal.
+- The way of 27/12 (pay at the counter first, then enter the old ticket code again to go on) is dropped, and its code is gone.
 
 **How to read this file**
 
@@ -17,90 +18,86 @@ Vietnamese version: [`18-giu-luot-chup.md`](18-giu-luot-chup.md) and [`18-giu-lu
 
 ## 1. Why this is needed
 
-Shooting again costs extra money, and money is taken at the counter. Customers who wait for their payment inside the booth keep it from the next ones. So they go outside, the booth takes other customers, and the visit in the middle has to rest somewhere until they are back.
+More photos cost extra money, and money is taken at the counter. Customers who wait for their payment inside the booth keep it from the next ones, and leaving and coming back is a bother. So they shoot at once and go to the counter when the visit is over. What waits is the sheet: it is not printed before it is paid.
 
 ## 2. What is decided
 
-- **Decided** (PO, 27/12): customers who want to shoot again go outside to pay, then come back into the booth at exactly that step.
-- **Decided** (PO, 27/12): when others are in the booth, they wait until those are done.
+- **Decided** (PO, 28/12): pressing for more photos shoots at once in the booth, but to get them printed the customers pay at the counter. This replaces the way of 27/12.
+- **Decided** (PO, 28/12): customers' visits are kept on the shop's server (the M6), not sent to the cloud.
 - **Decided** (PO, 27/12): extras are chosen in the booth, with their prices, and paid at the counter. Only when staff confirm the money are they printed or the digital photos opened.
 - **Decided** (PO, 25/12): 1 more shot for 15,000đ or 3 for 20,000đ, once per visit, before printing.
-- **Direction named by the PO** (27/12): with two booths later, the customers may go on in either of them, which needs a system that keeps the state of customers who shoot again. How it could work is in section 7, waiting for the PO.
+- **Decided** (PO, 25/12): shooting everything again means a new ticket with 20% off. It does not go this way.
+- **Asked for by the PO** (28/12): customers who took more photos and then decide not to pay must not get a sheet with photos missing.
+- **Direction named by the PO** (27/12): with two booths later, the customers may go on in either of them.
 
-## 3. What the customers do (one booth)
+## 3. What the customers do
 
-1. At the choosing step they press "Shoot more", pick 1 or 3 shots, see the price and press "Confirm".
-2. The order shows up on the staff board. The booth puts the visit away and asks them to pay at the counter and then enter their **old ticket code** again. This text stays for at most 30 seconds, or until somebody presses the button.
-3. The booth is back at the ticket code, and others can come in at once.
-4. They pay in cash or by QR code at the counter.
-5. Once the booth is free they come in and enter the old code. The app opens the same visit and goes straight to the shooting step, for exactly the shots they bought. The frame, scene, smooth skin, character, photos and chosen photos are all still there.
-6. After the last shot the app is back at the choosing step. They choose from old and new photos and print as usual.
-
-The clock of the choosing step stands still all the time they are outside.
+1. At the choosing step they press "Shoot more", pick 1 or 3 shots and see the price. The panel says that they pay at the counter afterwards, and that the machine prints once it is paid.
+2. They press "Shoot now". The machine counts down and takes exactly that many shots, with the same frame and scene, and returns to the choosing step by itself.
+3. They choose from old and new photos and press print. The machine makes **two sheets**, both without an empty place: one as they chose it, and one with only the photos of the first round.
+4. The extras step reminds them of the extra photos. Whatever else they buy is on **one bill** with them.
+5. The last screen shows what to pay at the counter and says that the machine prints once it is paid. The booth takes the next customers at once.
+6. At the counter staff take cash or show a QR code. When the money is in, the sheet the customers chose is printed. When they change their mind staff press "Cancel", and the sheet with only the old photos is printed, because that package is paid.
 
 ## 4. Hard cases
 
-The rows below are **proposals**.
+The first row is what the PO asked for; the others are **proposals**.
 
 | Case | What happens |
 |---|---|
-| They enter the code before paying | The booth asks them to pay at the counter first. It does not count as a wrong code |
-| They change their mind | Staff cancel the order. With the old code they are back at the choosing step, choose and print, and lose nothing |
-| They do not come back | After 45 minutes the booth fills the sheet by itself and prints it, so the sheet they paid for is not lost. Others who are in the booth see nothing of it. A ticket code also lasts 45 minutes |
-| They paid, but come back after more than 45 minutes | The booth asks them to call staff. Their sheet is printed already, so this is the question "late money for more shots" of plan 08: pay it back or turn it into something else, not decided by the PO |
-| They come back while new customers wait | Whoever comes back goes first. Staff call them, the machine keeps no queue |
-| The booth goes down while they are outside | The visit is a file next to its photos, so it is still there afterwards |
-| The booth breaks for good while they are outside | Staff press "Mở lại mã vé" as before, and they shoot from the start in another booth |
-| The network fails when they press "Confirm" | Without an order they stay at the choosing step and can press again |
-| The shop has two booths and they go into the wrong one | The booth sends them to the one they were in, until section 7 is built |
+| They change their mind and do not pay | The sheet with only the photos of the first round is printed. It has no empty place |
+| They do not pay, and nobody presses "Cancel" | After 12 hours the machine takes it as cancelled and prints the old photos |
+| What happens to the extra photos when nobody pays | They are set aside on the booth's Mac and are not among the digital files. Once paid, all are there |
+| They buy extras while the bill for the photos waits | A new order has both, and the old one is cancelled by itself. They pay once |
+| They drop the extra photos but still want extra prints | Not possible yet: an order is paid or cancelled as a whole. Question 2 in section 9 |
+| They leave before any extra photo was taken | They owe nothing, and the sheet is printed as usual |
+| The booth goes down, and they leave before pressing print | The machine prints the photos of the first round by itself and charges nothing for more |
+| The booth goes down while the sheet waits for money | Both sheets and the order are on disk, and the machine keeps asking after the restart |
+| The network fails while the order is placed | The machine places it again until it works. When the server says it is paid already, the sheet is printed |
 
 ## 5. The server
 
-- A session keeps its ticket code until the end of the day and knows since when the customers are away. Placing an order for more shots starts it.
-- The booth sends the code to `POST /tickets/redeem` as always. For a session whose customers are away the server gives back the same session, with `resume.reshootShots`: the number of shots they paid for, or 0 when the order was cancelled.
-- Not paid yet: 409 `reshoot_not_paid`. Wrong booth: 409 `other_booth`. Neither counts as a wrong code.
-- Once they are back the code is used up, except for 2 minutes in which it can be sent again after a dropped connection, like a new code.
-- A code that is kept is not given to another ticket, so nobody opens somebody else's visit.
-- When the ticket is opened again for another booth, the old session ends and its code with it.
+- An order from the booth (`POST {API}/addons`) can hold one item for more shots together with extra prints and digital files.
+- A new order of the same session replaces every unpaid order of that session. So there is only one card at the counter.
+- When the session has paid for more shots already, another order gets 409 `invalid_state`. The booth takes this as "the money is in".
+- The card on the staff board says that this order holds photos that are not printed yet. "Cancel" asks again and says that the sheet will be printed without the extra photos.
 
 ## 6. The booth app
 
-- The visit is put away as `away.json` in the folder of its photos. Only when this file is written does the screen go back to the start.
-- When the customers are back the app reads the photos from disk and goes on the same way as after a visit that was cut off. `away.json` is deleted only once the running visit is on disk.
-- Nobody waits for money inside the booth any more, so asking about the order and stopping the clock for the money are gone.
-- The sheet of a visit nobody comes back to is made in the background and shown on no screen.
+- When the customers press print, the app makes the main sheet and the spare sheet, writes both to disk, and only then writes down the job that waits for money. Nothing is sent to the printer yet.
+- With the money in, the main sheet is printed. When the order is cancelled the spare sheet takes the place of the main one, the extra photos move to the folder `aside`, and it is printed.
+- The print job has its id from the start, so an app that goes down in the middle and does this again does not print twice.
+- The digital files of the visit wait together with the sheet, because only the money decides which photos the customers get.
+- The clock of the choosing step stands still while the extra photos are taken, for at most 2 minutes.
 
-## 7. Two booths: going on in either of them (waiting for the PO)
+## 7. Two booths: going on in either of them
 
-All of this section is a **proposal**.
+**Decided**: visits are kept on the shop's server, not on the cloud. It works without internet. The rest of this section is a **proposal**.
 
-**The idea.** The visit lives on the shop server, and a booth only borrows it. When the customers go outside, the booth sends the visit to the server. Whichever booth gets the code fetches it and goes on.
+**When it helps.** A booth breaks or goes down in the middle of a visit and does not come back: the customers go to the other booth, enter the ticket code and go on after the last photo. Today staff have to press "Mở lại mã vé", and the customers shoot from the start. More photos do not need this section any more, because nobody has to leave and come back.
 
-**What is kept.** A small file with the choices (frame, scene, chosen photos, clock), the original photos, the photos with their scene, and the small pictures of the fast film. The shop's photo service takes these, because it already knows how to receive photos. The payment service keeps only one line: where this session is, and which booth has borrowed it.
+**The idea.** The visit lives on the shop's server, and a booth only borrows it. After every photo and every choice the booth sends it there, in the background, and the customers do not wait for it.
 
-**One booth at a time.** The booth that gets the code first borrows the visit. The old booth sees that and drops its copy.
+**What is kept.** A small file with the choices (frame, scene, chosen photos, clock), the original photos, the photos with their scene, and the small pictures of the fast film. The shop's photo service takes these, because it already knows how to receive photos. The payment service keeps only one line: which booth has borrowed this session.
 
-**Both booths must be alike.** The same app version, the same frames and scenes. A booth that lacks something the visit needs, or has an older app, sends the customers to the one they were in.
+**One booth at a time.** The booth that gets the code last borrows the visit. When the old booth is back it asks the server, sees that, and drops its copy, so nothing is printed twice.
 
-**The server cannot be reached.** The visit is still in the old booth, and the customers go back there as in section 3. So the way for one booth is not thrown away, it becomes the fallback.
+**Both booths must be alike.** The same app version, the same frames and scenes. A booth that lacks something the visit needs, or has an older app, tells the staff.
 
-**Two stages.**
+**The server cannot be reached.** The booth goes on as usual with its own copy, and sends what is missing once the connection is back. If the booth breaks meanwhile, only "Mở lại mã vé" is left, as today.
 
-1. Send the visit to the server when the customers go out to pay. That is enough for shooting again.
-2. Send it after every photo. Then a booth that breaks in the middle no longer means shooting from the start, as "Mở lại mã vé" does now: the customers go on in the other booth.
-
-**When.** The shop opens with one booth, and section 3 is enough for it. This section is built before the second booth runs, and it needs two real machines to measure how many seconds the photos take to travel.
+**When.** Before the second booth runs. It needs two real machines to measure how many seconds sending and fetching take.
 
 ## 8. Numbers
 
 | Number | Now | Where it is |
 |---|---|---|
-| Text that sends them to the counter | at most 30 seconds | `AwayNotice.seconds` |
-| Waiting for them to come back | 45 minutes | `AwayVisit.longest` |
-| Sending the code again after coming back | 2 minutes | `times.redeemResendSeconds` of the payment service |
+| An order nobody pays counts as cancelled | 12 hours | `Sender.longestOrder` |
+| The clock stands still while extra photos are taken | at most 2 minutes | `StepClock` |
+| Prices and shots | 1 shot 15,000đ, 3 shots 20,000đ | `shared-contracts/data/addons.json` |
 
 ## 9. Questions for the PO
 
-1. When they do not come back: print after 45 minutes, or wait longer?
-2. May customers who come back go in before new ones?
-3. Section 7: is this the right direction, and only stage 1 or both?
+1. When the customers do not pay, may the extra photos be among the digital files? Now they are not.
+2. They drop the extra photos but still want extra prints: should staff be able to remove single items? Now the whole order has to be cancelled.
+3. Section 7: is sending to the server after every photo the right way?
