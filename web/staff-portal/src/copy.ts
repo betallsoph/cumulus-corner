@@ -267,10 +267,10 @@ export const copy = {
   actionAddonCancel: "Hủy",
   cancelAddonTitle: "Hủy đơn mua thêm?",
   addonCardQr: "Đang chờ khách quét mã",
-  reshootHint: (booth: number) =>
-    `Thu xong thì mời khách vô lại buồng ${booth}, nhập mã vé cũ để chụp tiếp.`,
-  reshootPaid: (booth: number) =>
-    `Đã nhận đủ tiền. Mời khách vô lại buồng ${booth}, nhập mã vé cũ để chụp tiếp.`,
+  reshootHint:
+    "Thu tiền xong máy mới in ảnh. Khách không lấy nữa thì bấm Hủy, máy in bằng mấy tấm chụp lần đầu.",
+  reshootPaid: "Đã nhận đủ tiền. Máy in ảnh cho khách liền.",
+  cancelReshootTitle: "Hủy đơn chụp lại? Máy sẽ in bằng mấy tấm chụp lần đầu.",
   addonQrTitle: (booth: number) => `Buồng ${booth}: khách quét mã để trả tiền mua thêm`,
   addonQrLoading: "Đang lấy mã QR",
   addonQrWaiting: "Đang chờ tiền về. Tiền về thì máy tự làm tiếp phần mua thêm.",

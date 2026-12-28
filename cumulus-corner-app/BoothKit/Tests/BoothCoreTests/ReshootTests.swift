@@ -32,50 +32,28 @@ struct ReshootTests {
         return flow
     }
 
-    private func type(_ flow: FlowModel) {
+    private func enter(_ flow: FlowModel, _ session: String) {
         for digit in 1...6 { flow.choices.ticket.type(digit) }
         flow.goForward()
-    }
-
-    private func enter(_ flow: FlowModel, _ session: String) {
-        type(flow)
         flow.open(
             with: Ticket(
                 sessionID: session, package: PhotoPackage.with(id: "cap-doi")!, people: 2,
-                language: .en))
+                language: .vi))
     }
 
-    /// The app keeps the visit, and the customers go to the counter.
-    private func leave(_ flow: FlowModel, for wanted: Reshoot) throws -> SavedVisit {
+    private func buy(_ wanted: Reshoot, _ flow: FlowModel) {
         flow.openReshoot()
         flow.choices.reshoot.wanted = wanted
-        #expect(flow.nextPress == .order && flow.canContinue)
+        #expect(flow.nextPress == .shootMore && flow.canContinue)
         flow.goForward()
-        #expect(flow.choices.reshoot.order == .asking && !flow.canContinue && !flow.canGoBack)
-        let visit = try #require(flow.visitToSetAside)
-        flow.leave(toPay: wanted.priceVnd)
-        return visit
+        #expect(flow.step == .shoot && !flow.isBuyingReshoot)
     }
 
-    /// They enter their old code, and the app has loaded their photos.
-    private func comeBack(_ flow: FlowModel, to visit: SavedVisit, photos: Int = 8, shots: Int) {
-        type(flow)
-        #expect(flow.comeBack(to: visit, photoCount: photos, reshootShots: shots))
-        #expect(flow.interrupted?.answer == .goOn, "nobody is asked")
-        flow.reopen(photoCount: photos)
-    }
-
-    @Test func theyPayOutsideComeBackAndChooseFromAllPhotos() throws {
+    @Test func theyShootAtOnceAndThenChooseAgain() {
         let flow = atSelect()
         for number in 1...4 { flow.togglePhoto(number) }
-        let left = flow.choices.clock?.left(in: .select)
-        let visit = try leave(flow, for: Self.three)
-        #expect(flow.isFirst && flow.ticket == nil && flow.savedVisit == nil, "the booth is free")
-        #expect(flow.awayNotice?.totalVnd == 20_000 && flow.awayNotice?.language == .en)
-
-        comeBack(flow, to: visit, shots: 3)
-        #expect(flow.step == .shoot && !flow.isBuyingReshoot && flow.choices.shoot.extraLeft == 3)
-        #expect(flow.ticket?.sessionID == "ses_1" && flow.awayNotice == nil)
+        buy(Self.three, flow)
+        #expect(flow.choices.shoot.extraLeft == 3 && flow.owedReshoot == nil, "nothing is taken yet")
         flow.startShot()
         flow.finishPhoto(taken: false)
         #expect(flow.choices.shoot.extraLeft == 3, "a failed photo costs nothing")
@@ -83,8 +61,8 @@ struct ReshootTests {
         #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 1)
         shoot(1, flow)
         #expect(flow.step == .select && flow.choices.shoot.count == 11)
+        #expect(flow.choices.reshoot.photos == [9, 10, 11])
         #expect(flow.choices.select.numbers == [1, 2, 3, 4], "the old choice is still there")
-        #expect(flow.choices.clock?.left(in: .select) == left, "being away cost no time")
         flow.togglePhoto(4)
         flow.togglePhoto(11)
         #expect(flow.choices.select.numbers == [1, 2, 3, 11] && flow.nextPress == .printSheet)
@@ -97,51 +75,15 @@ struct ReshootTests {
         #expect(flow.choices.shoot.allowed == 11)
     }
 
-    @Test func othersUseTheBoothMeanwhile() throws {
-        let flow = atSelect()
-        flow.togglePhoto(8)
-        let visit = try leave(flow, for: Self.one)
-
-        enter(flow, "ses_2")
-        #expect(flow.awayNotice == nil && flow.choices.reshoot.offers.isEmpty)
-        #expect(flow.choices.shoot.count == 0 && flow.choices.select.numbers.isEmpty)
-        #expect(!flow.comeBack(to: visit, photoCount: 8, reshootShots: 1), "somebody is in there")
-        #expect(flow.interrupted == nil && flow.ticket?.sessionID == "ses_2")
-
-        flow.jump(to: .ticket)
-        comeBack(flow, to: visit, shots: 1)
-        #expect(flow.ticket?.sessionID == "ses_1" && flow.choices.select.numbers == [8])
-        #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 1)
-    }
-
-    /// The counter took no money, for example because they changed their mind.
-    @Test func whoeverComesBackWithoutAnOrderChoosesFromTheOldPhotos() throws {
-        let flow = atSelect()
-        let visit = try leave(flow, for: Self.one)
-        comeBack(flow, to: visit, shots: 0)
-        #expect(flow.step == .select && !flow.isBuyingReshoot && flow.choices.shoot.extra == 0)
-        #expect(flow.choices.reshoot.order == .choosing && flow.canBuyReshoot)
-    }
-
-    @Test func aPhotoThatGotLostIsTakenAgain() throws {
-        let flow = atSelect(photos: 4)
-        let visit = try leave(flow, for: Self.one)
-        comeBack(flow, to: visit, photos: 3, shots: 1)
-        #expect(flow.step == .shoot && flow.choices.shoot.count == 3)
-        shoot(1, flow)
-        #expect(flow.step == .select && flow.choices.shoot.count == 4)
-        #expect(flow.choices.shoot.allowed == 9, "8 of the package and the one they paid for")
-    }
-
-    @Test func whatThePackageStillGivesIsNotLost() throws {
+    @Test func whatThePackageStillGivesIsNotLost() {
         let flow = atSelect(photos: 6)
-        let visit = try leave(flow, for: Self.one)
-        comeBack(flow, to: visit, photos: 6, shots: 1)
+        buy(Self.one, flow)
         shoot(1, flow)
         #expect(flow.step == .select && flow.choices.shoot.count == 7)
         flow.goBack()
         shoot(5, flow)
         #expect(flow.step == .select && flow.choices.shoot.count == 9)
+        #expect(flow.choices.reshoot.photos == [7])
     }
 
     @Test func aPackageWithoutALimitGetsMoreToo() {
@@ -155,36 +97,22 @@ struct ReshootTests {
         #expect(shoot.canStart && shoot.allowed == nil)
     }
 
-    @Test func theCustomersCanGoBackWithoutOrdering() {
+    @Test func lookingAtTheOffersCostsNothing() {
         let flow = atSelect()
         flow.openReshoot()
         #expect(flow.isBuyingReshoot && !flow.canContinue, "nothing is chosen yet")
-        #expect(flow.visitToSetAside == nil)
         flow.choices.reshoot.wanted = Self.one
-        #expect(flow.canContinue)
         flow.goBack()
         #expect(flow.step == .select && !flow.isBuyingReshoot && flow.canBuyReshoot)
         for number in 1...4 { flow.togglePhoto(number) }
         flow.goForward()
-        #expect(flow.step == .addons && flow.choices.shoot.extra == 0 && !flow.canBuyReshoot)
+        #expect(flow.step == .addons && flow.choices.shoot.extra == 0 && flow.owedReshoot == nil)
+        #expect(flow.unpaidVnd == nil)
     }
 
-    @Test func anOrderTheServerDidNotTakeKeepsThemInTheBooth() throws {
+    @Test func leavingEarlyKeepsWhatWasBought() {
         let flow = atSelect()
-        flow.openReshoot()
-        flow.choices.reshoot.wanted = Self.one
-        flow.goForward()
-        flow.choices.reshoot.fail()
-        #expect(flow.choices.reshoot.order == .failed && flow.canContinue && flow.canGoBack)
-        flow.leave(toPay: 15_000)
-        #expect(flow.step == .select && flow.awayNotice == nil)
-        flow.goForward()
-        #expect(flow.visitToSetAside != nil, "they can press again")
-    }
-
-    @Test func leavingEarlyKeepsWhatWasPaid() throws {
-        let flow = atSelect()
-        comeBack(flow, to: try leave(flow, for: Self.three), shots: 3)
+        buy(Self.three, flow)
         shoot(1, flow)
         flow.goForward()
         #expect(flow.step == .select && flow.choices.shoot.extraLeft == 2)
@@ -193,50 +121,135 @@ struct ReshootTests {
         #expect(flow.step == .select && flow.choices.shoot.count == 11)
     }
 
-    // MARK: The notice
-
-    @Test func theNoticeGoesAwayByItselfOrWithAPress() throws {
+    @Test func nobodyPaysForPhotosThatWereNeverTaken() {
         let flow = atSelect()
-        _ = try leave(flow, for: Self.one)
-        flow.press(.type(1))
-        #expect(flow.choices.ticket.digits.isEmpty, "first they read it")
-        for _ in 1..<AwayNotice.seconds { flow.tick() }
-        #expect(flow.awayNotice != nil)
-        flow.tick()
-        #expect(flow.awayNotice == nil && flow.step == .ticket)
-
-        let other = atSelect()
-        _ = try leave(other, for: Self.one)
-        other.press(.closeNotice)
-        #expect(other.awayNotice == nil)
-        other.press(.type(1))
-        #expect(other.choices.ticket.digits == "1")
+        buy(Self.one, flow)
+        flow.goForward()
+        for number in 1...4 { flow.togglePhoto(number) }
+        flow.goForward()
+        #expect(flow.step == .addons && flow.owedReshoot == nil && flow.billVnd == 0)
     }
 
-    // MARK: Codes that do not lead back
-
-    @Test(arguments: [TicketEntry.Check.reshootNotPaid, .otherBooth, .visitGone])
-    func theNextCustomersDoNotSeeTheCodeOfSomebodyElse(reason: TicketEntry.Check) {
-        let flow = FlowModel(mode: .shop, layouts: Self.layouts)
-        type(flow)
-        flow.choices.ticket.refuse(reason)
-        #expect(flow.choices.ticket.check == reason && flow.choices.ticket.digits.isEmpty)
-        #expect(flow.step == .ticket && !flow.canContinue)
+    @Test func theNextCustomersOweNothing() {
+        let flow = atSelect()
+        buy(Self.one, flow)
+        shoot(1, flow)
+        flow.jump(to: .ticket)
+        enter(flow, "ses_2")
+        #expect(flow.choices.reshoot.offers.isEmpty && flow.owedReshoot == nil)
     }
 
-    /// As with the extras: the prices are shown, and nothing is sent.
     @Test func withoutAServerTheShotsAreSimplyThere() {
         let flow = FlowModel(layouts: Self.layouts, countdownSeconds: 0)
         flow.jump(to: .shoot)
         shoot(4, flow)
         flow.goForward()
-        flow.openReshoot()
         #expect(flow.choices.reshoot.offers == AddonPrices.sample.reshoots)
-        flow.choices.reshoot.wanted = Self.one
-        #expect(flow.nextPress == .goOn)
-        flow.goForward()
-        #expect(flow.step == .shoot)
+        buy(Self.one, flow)
         shoot(1, flow)
         #expect(flow.step == .select && flow.choices.shoot.count == 5 && !flow.canBuyReshoot)
+    }
+
+    // MARK: The sheet without them
+
+    struct Choosing: Sendable {
+        var before: [Int]
+        /// With three more photos: 9, 10 and 11.
+        var after: [Int]
+        /// When nobody pays.
+        var printed: [Int]
+    }
+
+    private static let choosing = [
+        // The new ones took the places of 2 and 4, so those come back.
+        Choosing(before: [1, 2, 3, 4], after: [1, 9, 3, 10], printed: [1, 2, 3, 4]),
+        // They moved some. Everything old stays where it is now.
+        Choosing(before: [1, 2, 3, 4], after: [9, 4, 10, 1], printed: [2, 4, 3, 1]),
+        Choosing(before: [5, 6], after: [11, 10, 9, 5], printed: [6, 1, 2, 5]),
+        Choosing(before: [], after: [9, 10, 11, 5], printed: [1, 2, 3, 5]),
+        // No new photo on the sheet.
+        Choosing(before: [1, 2, 3, 4], after: [8, 7, 6, 5], printed: [8, 7, 6, 5]),
+    ]
+
+    @Test(arguments: choosing)
+    func theSheetWithoutThemIsNeverShortOfAPhoto(sheet: Choosing) {
+        let flow = atSelect()
+        for number in sheet.before { flow.togglePhoto(number) }
+        buy(Self.three, flow)
+        shoot(3, flow)
+        for number in sheet.before { flow.togglePhoto(number) }
+        for number in sheet.after { flow.togglePhoto(number) }
+        flow.goForward()
+        #expect(flow.choices.select.numbers == sheet.after && flow.owedReshoot == Self.three)
+        #expect(flow.numbersWithoutReshoot == sheet.printed)
+    }
+
+    @Test func aPhotoComesTwiceBeforeAPlaceStaysEmpty() {
+        var picks = PhotoPicks()
+        for number in [3, 4, 5, 1] { picks.toggle(number, limit: 4) }
+        #expect(picks.numbersUsingOnly([1, 2], before: [2]) == [2, 1, 2, 1])
+        #expect(picks.numbersUsingOnly([], before: []) == [])
+    }
+
+    // MARK: The bill
+
+    /// At the extras, with one new photo on the sheet.
+    private func atExtras() -> FlowModel {
+        let flow = atSelect()
+        buy(Self.one, flow)
+        shoot(1, flow)
+        for number in [9, 1, 2, 3] { flow.togglePhoto(number) }
+        flow.goForward()
+        flow.choices.addons.offer = .open(.sample)
+        #expect(flow.step == .addons && flow.owedReshoot == Self.one)
+        return flow
+    }
+
+    private func bill(_ id: String, _ vnd: Int) -> Payment.Bill {
+        Payment.Bill(orderID: id, totalVnd: vnd)
+    }
+
+    @Test func morePhotosAloneNeedNoOrderHere() {
+        let flow = atExtras()
+        #expect(flow.billVnd == 15_000 && flow.unpaidVnd == 15_000)
+        #expect(flow.nextPress == .goOn)
+        flow.goForward()
+        flow.goForward()
+        #expect(flow.isLast && flow.unpaidVnd == 15_000)
+        flow.choices.reshoot.settle(isPaid: true)
+        #expect(flow.unpaidVnd == nil && flow.choices.reshoot.paid == Self.one)
+        flow.choices.reshoot.settle(isPaid: false)
+        #expect(flow.choices.reshoot.paid == Self.one, "the first answer counts")
+    }
+
+    @Test func extrasGoOnTheSameBill() {
+        let flow = atExtras()
+        flow.choices.addons.changeExtraPrints(by: 2)
+        #expect(flow.billVnd == 45_000 && flow.nextPress == .order)
+        flow.goForward()
+        flow.choices.addons.payment.wait(for: bill("add_1", 45_000))
+        #expect(flow.unpaidVnd == 45_000)
+
+        // Rather no extras. The counter still has them on the bill, so it needs a new one.
+        flow.choices.addons.payment.changeMind()
+        flow.choices.addons.chooseNothing()
+        #expect(flow.billVnd == 15_000 && flow.nextPress == .order)
+        flow.goForward()
+        #expect(flow.choices.addons.payment.order == .asking)
+        // Nobody is kept in the booth by a server that is down.
+        flow.choices.addons.payment.fail()
+        #expect(flow.nextPress == .goOn && flow.unpaidVnd == 15_000)
+    }
+
+    @Test func aCancelledBillLeavesNothingToPay() {
+        let flow = atExtras()
+        flow.choices.addons.changeExtraPrints(by: 1)
+        flow.goForward()
+        flow.choices.addons.payment.wait(for: bill("add_1", 30_000))
+        flow.choices.reshoot.settle(isPaid: false)
+        flow.choices.addons.payment.markEnded("add_1")
+        #expect(flow.owedReshoot == nil && flow.unpaidVnd == nil && flow.billVnd == 15_000)
+        flow.choices.addons.chooseNothing()
+        #expect(flow.nextPress == .goOn && flow.billVnd == 0)
     }
 }

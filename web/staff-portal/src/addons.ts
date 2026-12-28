@@ -25,7 +25,7 @@ export function addonUnpaid(orders: AddonOrder[]): AddonOrder[] {
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 }
 
-/** Its customers wait outside the booth and go back in once it is paid. */
+/** Its customers took more photos. The sheet of their package is printed once this is paid. */
 export function isReshoot(order: AddonOrder): boolean {
   return order.items.some((i) => i.id.startsWith("reshoot"));
 }

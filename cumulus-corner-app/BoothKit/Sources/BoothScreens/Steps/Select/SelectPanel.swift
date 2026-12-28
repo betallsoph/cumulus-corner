@@ -33,7 +33,7 @@ struct SelectPanel: View {
 
     private var shape: Double { flow.photoShape }
 
-    /// Paid shots that are not taken yet come before anything else that could be bought.
+    /// Shots that were bought and are not taken yet come first.
     @ViewBuilder private var reshoot: some View {
         let left = flow.choices.shoot.extraLeft
         if left > 0 && !flow.choices.select.isConfirmed {

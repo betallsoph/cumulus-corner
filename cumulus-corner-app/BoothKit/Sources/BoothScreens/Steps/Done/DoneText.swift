@@ -11,7 +11,11 @@ enum DoneText {
 
     static func unpaid(_ vnd: Int, _ language: Language) -> String {
         let total = CommonText.money(vnd)
-        return language.pick("Phần mua thêm: \(total)", "Your extras: \(total)")
+        return language.pick("Cần trả ở quầy: \(total)", "To pay at the counter: \(total)")
+    }
+    static func printedOncePaid(_ language: Language) -> String {
+        language.pick(
+            "Quầy nhận tiền xong là máy in ảnh.", "Your photos are printed once it is paid.")
     }
     static func scan(_ language: Language) -> String {
         language.pick("Quét mã này để xem ảnh trên điện thoại", "Scan to see your photos on your phone")

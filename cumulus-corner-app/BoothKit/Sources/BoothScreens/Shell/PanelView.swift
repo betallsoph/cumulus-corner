@@ -20,8 +20,6 @@ public struct PanelView: View {
         Group {
             if let visit = flow.interrupted {
                 ResumePanel(flow: flow, visit: visit)
-            } else if let notice = flow.awayNotice {
-                AwayPanel(flow: flow, notice: notice)
             } else {
                 step
             }
@@ -90,6 +88,7 @@ public struct PanelView: View {
         switch flow.nextPress {
         case .checkTicket where flow.choices.ticket.check == .noAnswer:
             return CommonText.tryAgain(language)
+        case .shootMore: return SelectText.shootNow(language)
         case .printSheet: return SelectText.print(language)
         case .order: return CommonText.order(language)
         case .checkTicket, .goOn: return CommonText.next(language)

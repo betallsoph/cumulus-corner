@@ -84,48 +84,59 @@ extension ShopLinkTests {
         #expect(shop.printed.count == 1)
     }
 
-    /// The Mac is started again while the customers are at the counter. Nobody in the booth is asked
-    /// about a visit that is not theirs.
-    @Test func theMacMayRestartWhileTheyPay() async throws {
+    /// The order goes out while the question is on the screen, and somebody pays right away.
+    @Test func moneyThatCameDuringTheQuestionStillCounts() async throws {
         defer { clean() }
         shop.tickets["123456"] = ticket("hoc-sinh")
         let old = try await start()
         try await chooseAfterAllPhotos(old, code: "123456")
         await old.shop?.readPrices()
-        // What is on disk when the app goes down before it could write that the booth is free.
+        await shootMore(shop.catalog.reshoots[0], old)
+        try await confirm([7, 1, 2, 3], old)
         await keep(old)
-        await order(shop.catalog.reshoots[0], old)
 
         let studio = try await start()
         let flow = studio.flow
-        #expect(flow.interrupted == nil && flow.isFirst)
-        await keep(studio)
+        let sender = try #require(studio.shop?.sender)
+        #expect(await sender.followOrders())
+        #expect(shop.wishes.map(\.reshootID) == ["reshoot_1"])
         shop.orders["add_1"] = .paid
-        await enter("123456", studio)
-        await studio.reopenVisit()
-        #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 1)
+        #expect(await sender.followOrders())
+        #expect(flow.interrupted != nil && sender.orders.isEmpty)
+        #expect(await sender.sendPrints())
 
-        // Down again, now with the customers in the booth.
-        let third = try await start()
-        #expect(third.flow.interrupted?.photoCount == 6)
-        await answer(.goOn, third)
-        #expect(third.flow.step == .shoot && third.flow.choices.shoot.extraLeft == 1)
-        #expect(third.shop?.overdueVisits(at: .now + 3600).isEmpty == true)
+        await answer(.goOn, studio)
+        #expect(flow.step == .addons && flow.unpaidVnd == 16_000)
+        studio.printSheet()
+        #expect(await sender.followOrders())
+        #expect(await sender.sendPrints())
+        #expect(flow.unpaidVnd == nil && sender.orders.isEmpty)
+        #expect(shop.printed.map(\.kind) == [.package], "and only once")
     }
 
-    /// The app went down after the running visit was on disk, but before the other file was gone.
-    @Test func theNewerOfTheTwoFilesIsRight() async throws {
+    /// Down after the choice was confirmed and before the sheets were drawn. Nobody comes back.
+    @Test func theCounterDecidesAlsoAfterARestart() async throws {
         defer { clean() }
         shop.tickets["123456"] = ticket("hoc-sinh")
         let old = try await start()
         try await chooseAfterAllPhotos(old, code: "123456")
-        let folder = try #require(old.folder)
-        try folder.keepAway(
-            AwayVisit(sessionID: "ses_9", leftAt: .now - 60, format: 1, state: Data()))
+        await old.shop?.readPrices()
+        await shootMore(shop.catalog.reshoots[0], old)
+        for number in [7, 1, 2, 3] { old.flow.togglePhoto(number) }
+        old.flow.goForward()
         await keep(old)
 
         let studio = try await start()
-        #expect(studio.flow.interrupted?.photoCount == 6 && folder.away == nil)
+        let sender = try #require(studio.shop?.sender)
+        await answer(.finish, studio)
+        studio.printSheet()
+        try await wait { studio.folder?.hasPackagePrint == true }
+        #expect(await sender.followOrders())
+        #expect(shop.orders == ["add_1": .awaitingCash], "nobody is there to buy extras")
+        shop.orders["add_1"] = .cancelled
+        #expect(await sender.followOrders())
+        #expect(await sender.sendPrints())
+        #expect(shop.printed.map(\.kind) == [.package])
     }
 
     @Test func afterHalfAnHourTheMachineFinishesTheVisit() async throws {

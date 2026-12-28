@@ -1,5 +1,5 @@
-/// How far an order from the price list is. The extras have one, and so have more photos. The booth
-/// only takes orders: customers pay at the counter, in cash or by scanning a code there.
+/// How far the order of the customers is. The booth only takes it: they pay at the counter, in cash
+/// or by scanning a code there.
 public struct Payment: Codable, Equatable, Sendable {
     /// An order the server knows.
     public struct Bill: Codable, Equatable, Sendable {
@@ -29,7 +29,16 @@ public struct Payment: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// What the counter asks for, or already has.
+    public var bill: Bill? {
+        switch order {
+        case .waiting(let bill), .paid(let bill): bill
+        case .choosing, .asking, .failed, .ended: nil
+        }
+    }
     public var isPaid: Bool { if case .paid = order { true } else { false } }
+    /// They changed their mind, but the counter still has what they ordered before.
+    var isBeingChanged: Bool { order == .choosing && !bills.isEmpty }
     public var isChoosing: Bool { [.choosing, .failed, .ended].contains(order) }
 
     /// The customers want nothing after all.

@@ -99,25 +99,22 @@ struct ResumeTests {
         #expect(!flow.choices.shoot.isBusy && flow.choices.shoot.canStart)
     }
 
+    private func buyThree(_ flow: FlowModel) {
+        flow.choices.reshoot.offers = AddonPrices.sample.reshoots
+        flow.openReshoot()
+        flow.choices.reshoot.wanted = flow.choices.reshoot.offers[1]
+        flow.goForward()
+    }
+
     @Test func photosThatWereBoughtAreStillThere() throws {
         let old = visit(at: .select, photos: 6)
-        old.choices.reshoot.offers = AddonPrices.sample.reshoots
-        old.openReshoot()
-        old.choices.reshoot.wanted = old.choices.reshoot.offers[1]
-        old.goForward()
-
-        // Down before the server had the order. They see their photos and can order again.
-        let choosing = try restart(old, photos: 6, .goOn)
-        #expect(choosing.step == .select && !choosing.isBuyingReshoot && choosing.canBuyReshoot)
-        #expect(choosing.choices.reshoot.order == .choosing)
-
-        choosing.startReshoot(3)
-        #expect(choosing.step == .shoot && choosing.choices.shoot.extraLeft == 3)
-        shoot(1, choosing)
-        let shooting = try restart(choosing, photos: 8, .goOn)
+        buyThree(old)
+        shoot(1, old)
+        let shooting = try restart(old, photos: 8, .goOn)
         #expect(shooting.step == .shoot && shooting.choices.shoot.extraLeft == 1)
         shoot(1, shooting)
         #expect(shooting.step == .select && shooting.choices.shoot.count == 9)
+        #expect(shooting.owedReshoot?.shots == 3 && !shooting.canBuyReshoot)
     }
 
     // MARK: Not going on
@@ -130,6 +127,29 @@ struct ResumeTests {
         #expect(flow.choices.select.numbers == [5, 1, 2, 3])
         for _ in 0..<60 { flow.tick() }
         #expect(flow.isFirst && flow.savedVisit == nil, "free for the next customers")
+    }
+
+    /// Nobody is there to pay, so nobody pays, and the sheet comes out.
+    @Test func whoLeavesOwesNothingForMorePhotos() throws {
+        let old = visit(at: .select, photos: 5)
+        old.togglePhoto(5)
+        buyThree(old)
+        shoot(3, old)
+        old.togglePhoto(7)
+        let flow = try restart(old, photos: 8, .finish)
+        #expect(flow.isLast && flow.choices.select.numbers == [5, 1, 2, 3])
+        #expect(flow.owedReshoot == nil && flow.unpaidVnd == nil)
+    }
+
+    @Test func aConfirmedSheetStillHasToBePaid() throws {
+        let old = visit(at: .select, photos: 5)
+        buyThree(old)
+        shoot(3, old)
+        for number in [6, 1, 2, 3] { old.togglePhoto(number) }
+        old.goForward()
+        let flow = try restart(old, photos: 8, .finish)
+        #expect(flow.isLast && flow.owedReshoot?.shots == 3)
+        #expect(flow.numbersWithoutReshoot == [4, 1, 2, 3])
     }
 
     @Test(arguments: [(1, [1, 1, 1, 1]), (2, [1, 2, 1, 2]), (3, [1, 2, 3, 1])])

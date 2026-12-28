@@ -19,11 +19,16 @@ struct OutboxTests {
             let order = OrderItem(
                 id: "a", orderID: "add_1", extraPrints: 1, hasDigital: true, sessionID: "ses_1",
                 createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+            let reshoot = OrderItem(
+                id: "b", orderID: nil, extraPrints: 0, hasDigital: false,
+                held: HeldSheet(reshootID: "reshoot_3", photos: [9, 10, 11], printID: "c", copies: 1),
+                sessionID: "ses_1", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
             var files = FilesItem(
                 code: "AAAAAAAAAAAAAAAAAAAAAA", sessionID: "ses_1", packageID: "hoc-sinh",
                 hasDigital: false, language: "vi", shotAt: "2026-12-25T10:00:00Z")
             try visit.keep(print)
             try visit.keep(order)
+            try visit.keep(reshoot)
             try visit.keep(files)
             files.hasDigital = true
             try visit.keep(files)
@@ -31,22 +36,23 @@ struct OutboxTests {
             let found = SessionFolder.all(in: root)
             #expect(found == [visit])
             #expect(found[0].waiting(PrintItem.self) == [print])
-            #expect(found[0].waiting(OrderItem.self) == [order])
+            #expect(found[0].waiting(OrderItem.self) == [order, reshoot])
             #expect(found[0].waiting(FilesItem.self) == [files])
         }
     }
 
-    /// Written by the app of 25/12, which sold more photos this way. Its extra print is still owed.
+    /// Written before the app sold more photos. Its extra print is still owed.
     @Test func anOrderOfAnOlderAppIsStillRead() throws {
         try inFolder { root in
             let visit = try SessionFolder.create(in: root)
             try visit.keep(print)
             let old = #"""
                 {"format":1,"item":{"id":"a","orderID":"add_1","extraPrints":2,"hasDigital":false,
-                "shots":3,"sessionID":"ses_1","createdAt":800000000}}
+                "sessionID":"ses_1","createdAt":800000000}}
                 """#
             try Data(old.utf8).write(to: visit.url.appending(path: "to-send/order-a.json"))
-            #expect(visit.waiting(OrderItem.self).map(\.extraPrints) == [2])
+            let found = visit.waiting(OrderItem.self)
+            #expect(found.map(\.extraPrints) == [2] && found.map(\.held) == [nil])
         }
     }
 
@@ -57,6 +63,7 @@ struct OutboxTests {
             try visit.finish(print)
             #expect(visit.waiting(PrintItem.self).isEmpty)
             #expect(visit.has("sent/print-\(print.id).json"))
+            #expect(visit.hasPackagePrint)
             // Once more, as after a crash between sending and moving the file.
             try visit.keep(print)
             try visit.finish(print)
@@ -73,6 +80,23 @@ struct OutboxTests {
             try Data("{".utf8).write(to: outbox.appending(path: "print-broken.json"))
             #expect(visit.waiting(PrintItem.self) == [print])
             #expect(visit.has("to-send/print-new.json") && visit.has("to-send/print-broken.json"))
+        }
+    }
+
+    /// Whether it waits for the money or was settled: the package is not handed over again.
+    @Test func aSheetThatWaitsForMoneyCountsAsHandedOver() throws {
+        try inFolder { root in
+            let visit = try SessionFolder.create(in: root)
+            var order = OrderItem(
+                id: "a", orderID: "add_1", extraPrints: 1, hasDigital: false, sessionID: "ses_1",
+                createdAt: .now)
+            try visit.keep(order)
+            #expect(!visit.hasPackagePrint, "only extras")
+            order.held = HeldSheet(reshootID: "reshoot_1", photos: [9], printID: "c", copies: 1)
+            try visit.keep(order)
+            #expect(visit.hasPackagePrint)
+            try visit.finish(order)
+            #expect(visit.hasPackagePrint)
         }
     }
 

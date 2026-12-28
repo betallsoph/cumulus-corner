@@ -11,13 +11,6 @@ public struct TicketEntry: Codable, Equatable, Sendable {
         case noAnswer
         /// The booth is not set up for this. Only staff can help.
         case needsStaff
-        /// These three are for customers who left to pay for more photos. The counter does not have
-        /// the money yet.
-        case reshootNotPaid
-        /// Their photos are on another booth.
-        case otherBooth
-        /// They were away too long, or nobody knows where their photos are.
-        case visitGone
     }
 
     public static let codeLength = 6
@@ -84,8 +77,7 @@ public struct TicketEntry: Codable, Equatable, Sendable {
     public mutating func refuse(_ reason: Check) {
         guard check == .asking else { return }
         check = reason
-        // Nor does the next one in the booth see the code of customers who have to leave again.
-        if isLocked || [.reshootNotPaid, .otherBooth, .visitGone].contains(reason) { digits = "" }
+        if isLocked { digits = "" }
     }
 
     /// One second of the lock went by.

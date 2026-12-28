@@ -11,8 +11,11 @@ struct DoneBig: View {
             VStack(spacing: 32) {
                 Text(DoneText.title(flow.language))
                     .font(Theme.bold(pictures.downloadCode == nil ? 64 : 48))
-                if case .waiting(let bill) = flow.choices.addons.payment.order {
-                    Text(DoneText.unpaid(bill.totalVnd, flow.language)).font(Theme.bold(32))
+                if let vnd = flow.unpaidVnd {
+                    Text(DoneText.unpaid(vnd, flow.language)).font(Theme.bold(32))
+                }
+                if flow.owedReshoot != nil {
+                    Text(DoneText.printedOncePaid(flow.language)).font(Theme.text(28))
                 }
             }
             .multilineTextAlignment(.center)

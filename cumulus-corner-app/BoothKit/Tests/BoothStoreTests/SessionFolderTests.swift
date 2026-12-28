@@ -52,6 +52,29 @@ struct SessionFolderTests {
         #expect(folder.has("aside/photo-3.heic") && folder.has("aside/photo-3-scene.jpg"))
     }
 
+    @Test func theSpareSheetTakesThePlaceOfTheUnpaidOne() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = try SessionFolder.create(in: root)
+        for number in 1...4 { try folder.savePhoto(Data([0, 0]), number: number) }
+        try folder.saveSheet(Data([1]))
+        try folder.savePrinterSheet(Data([2]))
+        try folder.saveSpareSheet(Data([3]))
+        try folder.saveSparePrinterSheet(Data([4]))
+        #expect(try folder.read(SessionFolder.sheet) == Data([1]))
+        #expect(try folder.read(folder.sheetForPrinter) == Data([2]))
+
+        // Twice, as after a crash in the middle.
+        for _ in 1...2 {
+            try folder.useSpareSheet()
+            try folder.setAside(photos: [3])
+            #expect(try folder.read(SessionFolder.sheet) == Data([3]))
+            #expect(try folder.read(folder.sheetForPrinter) == Data([4]))
+            #expect(try folder.photos() == ["photo-1.heic", "photo-2.heic", "photo-4.heic"])
+        }
+        #expect(folder.has("aside/photo-3.heic"))
+    }
+
     @Test func theFilmLeavesOnlyItselfBehind() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

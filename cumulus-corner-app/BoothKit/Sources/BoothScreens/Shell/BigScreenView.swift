@@ -22,8 +22,6 @@ public struct BigScreenView: View {
                 StandingBig(standing: flow.panel, language: flow.language)
             } else if let visit = flow.interrupted {
                 ResumeBig(visit: visit)
-            } else if let notice = flow.awayNotice {
-                AwayBig(notice: notice)
             } else {
                 StepCatalog.bigScreen(flow, pictures, mirror)
             }

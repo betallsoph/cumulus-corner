@@ -11,7 +11,7 @@ import os
 /// hold up a print.
 @Observable
 final class Sender {
-    nonisolated struct Errand<Item: OutboxItem>: Sendable {
+    nonisolated struct Errand<Item: OutboxItem>: Equatable, Sendable {
         let folder: SessionFolder
         var item: Item
 
@@ -24,8 +24,8 @@ final class Sender {
     /// The server said no to these. They stay on disk, and staff can have them sent again.
     private(set) var refused: Set<String> = []
 
-    /// Hears about every answer to an order, for the screens.
-    @ObservationIgnored var orderChanged: (OrderItem, ExtrasOrder.Status) -> Void = { _, _ in }
+    /// Hears how an order ended, for the screens: paid or not.
+    @ObservationIgnored var orderEnded: (OrderItem, Bool) -> Void = { _, _ in }
 
     /// The customers of this visit can still buy something.
     @ObservationIgnored private var openVisit: SessionFolder?
@@ -57,22 +57,44 @@ final class Sender {
 
     /// Keeps a confirmed visit on disk before the first try. The print comes last: from then on
     /// it will be printed, and pressing again after a failure cannot make a second job.
-    func add(
-        _ print: PrintItem, _ visit: FilesItem, in folder: SessionFolder, isOver: Bool = false
-    ) throws {
-        try folder.keep(visit)
-        try folder.keep(print)
-        if !isOver { openVisit = folder }
-        files.append(Errand(folder: folder, item: visit))
-        prints.append(Errand(folder: folder, item: print))
+    func add(_ print: PrintItem, _ visit: FilesItem, in folder: SessionFolder) throws {
+        try Self.put(visit, in: folder, on: &files)
+        try Self.put(print, in: folder, on: &prints)
+        openVisit = folder
+    }
+
+    /// The same for a sheet that waits for money. Nothing of the visit leaves before that is
+    /// settled, because it decides which photos the customers get.
+    func hold(_ order: OrderItem, _ visit: FilesItem, in folder: SessionFolder) throws {
+        try Self.put(visit, in: folder, on: &files)
+        try Self.put(order, in: folder, on: &orders)
+        openVisit = folder
     }
 
     func follow(_ order: OrderItem, in folder: SessionFolder) throws {
-        try folder.keep(order)
-        orders.append(Errand(folder: folder, item: order))
+        try Self.put(order, in: folder, on: &orders)
     }
 
-    /// Nothing more can be bought, so the files of the visit can be completed.
+    /// On disk first. An item with the same id is replaced.
+    private static func put<Item: OutboxItem>(
+        _ item: Item, in folder: SessionFolder, on list: inout [Errand<Item>]
+    ) throws {
+        try folder.keep(item)
+        let errand = Errand(folder: folder, item: item)
+        if let place = list.firstIndex(where: { $0.id == errand.id }) {
+            list[place] = errand
+        } else {
+            list.append(errand)
+        }
+    }
+
+    /// The customers go on after a restart.
+    func reopenVisit(in folder: SessionFolder) {
+        openVisit = folder
+    }
+
+    /// Nothing more can be bought. An order nobody placed goes out now, and the files of the visit
+    /// can be completed.
     func closeVisit() {
         openVisit = nil
     }
@@ -137,71 +159,139 @@ final class Sender {
         return (try? await servers.tickets.isReopened(item.sessionID)) == true
     }
 
+    // MARK: Orders
+
+    /// The customers confirmed extras. More photos that nobody paid for yet go on the same bill, and
+    /// that bill replaces the one the counter has.
+    func order(
+        extraPrints: Int, hasDigital: Bool, sessionID: String, in folder: SessionFolder
+    ) async throws -> ExtrasOrder {
+        let before = orders.first { $0.folder == folder && $0.item.held != nil }?.item
+        var item = OrderItem(
+            id: before?.id ?? UUID().uuidString.lowercased(), orderID: nil, extraPrints: 0,
+            hasDigital: false, held: before?.held, sessionID: sessionID, createdAt: .now)
+        // The answer may get lost, and the old order with it. Then the photos go out alone.
+        if before != nil { try follow(item, in: folder) }
+        do {
+            let order = try await servers.extras.order(
+                ExtrasWish(
+                    extraPrints: extraPrints, hasDigital: hasDigital,
+                    reshootID: item.held?.reshootID, sessionID: sessionID))
+            item.orderID = order.id
+            item.extraPrints = extraPrints
+            item.hasDigital = hasDigital
+            // On disk before anyone can pay, so money that came in is never forgotten.
+            try follow(item, in: folder)
+            return order
+        } catch ServerError.refused(let reason) {
+            // The server wants no new order, so the old one still counts.
+            if let before { try follow(before, in: folder) }
+            throw ServerError.refused(reason)
+        }
+    }
+
     /// Asks once about every unpaid order, and about old ones only now and then.
     func followOrders() async -> Bool {
         orderRounds += 1
         let asksAll = orderRounds % 15 == 1
         for errand in orders where asksAll || Self.age(errand.item) < Self.freshFor {
-            let item = errand.item
             do {
-                let status = try await status(of: item)
-                switch status {
-                case .awaitingCash, .awaitingPayment:
-                    guard Self.age(item) > Self.longestOrder else { continue }
-                case .paid: try fulfil(errand)
-                case .cancelled: break
-                }
-                finish(errand)
-                orders.removeAll { $0.id == errand.id }
-                orderChanged(item, status)
+                // Meanwhile the customers may order something else, and then this answer is old.
+                guard let isPaid = try await outcome(of: errand),
+                    orders.contains(where: { $0 == errand })
+                else { continue }
+                try end(errand, isPaid: isPaid)
             } catch {
-                log.error("order \(item.orderID, privacy: .public): \(Self.words(error), privacy: .public)")
+                log.error("order \(errand.id, privacy: .public): \(Self.words(error), privacy: .public)")
                 return false
             }
         }
         return true
     }
 
-    private func status(of item: OrderItem) async throws -> ExtrasOrder.Status {
+    /// Paid or not. `nil` while the counter waits for the customers.
+    private func outcome(of errand: Errand<OrderItem>) async throws -> Bool? {
+        guard let orderID = errand.item.orderID else { return try await placeAlone(errand) }
         do {
-            return try await servers.extras.order(id: item.orderID).status
+            switch try await servers.extras.order(id: orderID).status {
+            case .paid: return true
+            case .cancelled: return false
+            case .awaitingCash, .awaitingPayment:
+                return Self.age(errand.item) > Self.longestOrder ? false : nil
+            }
         } catch ServerError.refused {
             // The server does not know the order, so nobody can pay it.
-            return .cancelled
+            return false
         }
     }
 
-    /// The money is there. The order made the job id long ago, so a crash in the middle of this
-    /// only sends the same print once more.
-    private func fulfil(_ errand: Errand<OrderItem>) throws {
-        let item = errand.item
-        if item.hasDigital {
-            if let place = files.firstIndex(where: { $0.folder == errand.folder }) {
-                var visit = files[place].item
-                visit.hasDigital = true
-                try errand.folder.keep(visit)
-                files[place].item = visit
-            } else if var visit = errand.folder.finished(FilesItem.self).first {
-                // The files are complete already. Telling the server about the visit again opens them.
-                visit.hasDigital = true
-                try errand.folder.keep(visit)
-                files.append(Errand(folder: errand.folder, item: visit))
+    /// The visit ended without an order for extras, so only the photos are on the bill. `nil` when
+    /// the counter has it now, or when it is too early.
+    private func placeAlone(_ errand: Errand<OrderItem>) async throws -> Bool? {
+        guard errand.folder != openVisit, let held = errand.item.held else { return nil }
+        do {
+            let order = try await servers.extras.order(
+                ExtrasWish(reshootID: held.reshootID, sessionID: errand.item.sessionID))
+            guard orders.contains(where: { $0 == errand }) else { return nil }
+            var item = errand.item
+            item.orderID = order.id
+            item.createdAt = .now
+            try follow(item, in: errand.folder)
+            return nil
+        } catch ServerError.refused("invalid_state") {
+            // Somebody paid already, and only the answer to the order got lost.
+            return true
+        } catch ServerError.refused {
+            return false
+        }
+    }
+
+    /// The order made its job ids long ago, so a crash in the middle of this only sends the same
+    /// prints once more.
+    private func end(_ errand: Errand<OrderItem>, isPaid: Bool) throws {
+        let (item, folder) = (errand.item, errand.folder)
+        if let held = item.held {
+            if !isPaid {
+                try folder.useSpareSheet()
+                try folder.setAside(photos: held.photos)
             }
+            let print = PrintItem(
+                id: held.printID, purpose: .package, copies: held.copies,
+                sessionID: item.sessionID, sheet: folder.sheetForPrinter)
+            try Self.put(print, in: folder, on: &prints)
+        }
+        if isPaid { try fulfil(errand) }
+        finish(errand)
+        orders.removeAll { $0.id == errand.id }
+        orderEnded(item, isPaid)
+    }
+
+    private func fulfil(_ errand: Errand<OrderItem>) throws {
+        let (item, folder) = (errand.item, errand.folder)
+        // The files may be complete already. Telling the server about the visit again opens them.
+        if item.hasDigital,
+            var visit = files.first(where: { $0.folder == folder })?.item
+                ?? folder.finished(FilesItem.self).first
+        {
+            visit.hasDigital = true
+            try Self.put(visit, in: folder, on: &files)
         }
         if item.extraPrints > 0 {
             let print = PrintItem(
                 id: item.id, purpose: .extra, copies: item.extraPrints, sessionID: item.sessionID,
-                sheet: errand.folder.sheetForPrinter)
-            try errand.folder.keep(print)
-            let extra = Errand(folder: errand.folder, item: print)
-            if !prints.contains(where: { $0.id == extra.id }) { prints.append(extra) }
+                sheet: folder.sheetForPrinter)
+            try Self.put(print, in: folder, on: &prints)
         }
     }
+
+    // MARK: Files
 
     /// One try for the files of every visit. False when one has to be tried again.
     func sendFiles() async -> Bool {
         for id in files.map({ $0.id }) where !refused.contains(id) {
-            guard let errand = files.first(where: { $0.id == id }) else { continue }
+            guard let errand = files.first(where: { $0.id == id }), !isHeld(errand.folder) else {
+                continue
+            }
             let mayChange = errand.folder == openVisit || waitsForUpgrade(errand.folder)
             if mayChange && delivered.contains(id) { continue }
             // The print goes first, but a printer that is down does not hold up the files.
@@ -228,6 +318,10 @@ final class Sender {
             }
         }
         return true
+    }
+
+    private func isHeld(_ folder: SessionFolder) -> Bool {
+        orders.contains { $0.folder == folder && $0.item.held != nil }
     }
 
     private func waitsForUpgrade(_ folder: SessionFolder) -> Bool {

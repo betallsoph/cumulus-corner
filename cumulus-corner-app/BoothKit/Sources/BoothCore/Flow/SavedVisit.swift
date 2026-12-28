@@ -1,5 +1,5 @@
-/// A visit as it is kept on disk, so it can go on after the app or the Mac went down, or after the
-/// customers were at the counter.
+/// A visit as it is kept on disk while it goes on, so it can go on after the app or the Mac went
+/// down.
 public struct SavedVisit: Codable, Equatable, Sendable {
     /// Raise it when an old visit would still open but mean something else.
     public static let format = 1
@@ -8,8 +8,7 @@ public struct SavedVisit: Codable, Equatable, Sendable {
     let choices: Choices
 }
 
-/// A visit that was going on when the app or the Mac went down, or that the customers left to pay for
-/// more photos.
+/// A visit that was going on when the app or the Mac went down.
 public struct InterruptedVisit: Codable, Equatable, Sendable {
     public enum Answer: String, Codable, Sendable {
         case goOn
@@ -28,8 +27,6 @@ public struct InterruptedVisit: Codable, Equatable, Sendable {
     public internal(set) var answer: Answer?
     /// The server said that the visit still belongs to this booth.
     var isStillHere = false
-    /// Paid at the counter while they were away.
-    var reshootShots = 0
 
     /// `nil` while trying the app without a server.
     public var ticket: Ticket? { visit.choices.ticket.ticket }
@@ -83,25 +80,26 @@ extension FlowModel {
         choices = interrupted.visit.choices
         choices.shoot.settle(photos: found)
         switch answer {
-        case .goOn:
-            goOn(at: interrupted.visit.step)
-            if interrupted.reshootShots > 0 { startReshoot(interrupted.reshootShots) }
+        case .goOn: goOn(at: interrupted.visit.step)
         case .finish: finishAlone()
         }
     }
 
     private func goOn(at step: FlowStep) {
         guard !choices.select.isConfirmed else { return jump(to: step) }
-        choices.select.drop(after: choices.shoot.count)
+        choices.select.keepOnly(photosTaken)
         // A photo that is gone has to be taken again.
         jump(to: step == .select && choices.shoot.count < photoCount ? .shoot : step)
     }
 
+    /// Nobody is there to pay for more photos, so the sheet has only those of the package.
     private func finishAlone() {
         if !choices.select.isConfirmed {
-            guard choices.shoot.count > 0 else { return jump(to: journey.first) }
-            choices.select.drop(after: choices.shoot.count)
-            choices.select.fillAndRepeat(from: choices.shoot.count, limit: photoCount)
+            let photos = photosOfThePackage
+            guard !photos.isEmpty else { return jump(to: journey.first) }
+            choices.select.keepOnly(photos)
+            choices.select.fillAndRepeat(from: photos, limit: photoCount)
+            choices.reshoot.forget()
             choices.select.confirm()
         }
         jump(to: journey.last)

@@ -21,7 +21,7 @@ struct PayBill: View {
     }
 }
 
-/// The big screen while something is chosen and ordered.
+/// The big screen while something is chosen that costs money.
 struct PayBig: View {
     struct Line {
         var name: String
@@ -31,7 +31,7 @@ struct PayBig: View {
     let flow: FlowModel
     let lines: [Line]
     let totalVnd: Int
-    let isPaid: Bool
+    var isPaid = false
 
     private var language: Language { flow.language }
 

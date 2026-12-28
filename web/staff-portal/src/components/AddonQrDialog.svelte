@@ -39,9 +39,7 @@
   onMount(() => void show());
 
   const text = $derived.by(() => {
-    if (addon.status === "paid") {
-      return isReshoot(addon) ? copy.reshootPaid(addon.boothNumber) : copy.addonQrPaid;
-    }
+    if (addon.status === "paid") return isReshoot(addon) ? copy.reshootPaid : copy.addonQrPaid;
     if (addon.status === "cancelled") return copy.transferCancelled;
     if (busy) return copy.addonQrLoading;
     return shown ? copy.addonQrExpired : null;

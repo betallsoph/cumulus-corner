@@ -244,7 +244,7 @@
               <div class="text-sm mt-1">{copy.addonCardQr}</div>
             {/if}
             {#if isReshoot(a)}
-              <div class="text-sm mt-1">{copy.reshootHint(a.boothNumber)}</div>
+              <div class="text-sm mt-1">{copy.reshootHint}</div>
             {/if}
             <div class="text-sm mt-1 tabular">{clockTime(a.createdAt)}</div>
             <div class="text-sm mt-1 tabular {waitClass}">

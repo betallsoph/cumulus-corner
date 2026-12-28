@@ -8,6 +8,8 @@ public final class FlowModel {
     public enum NextPress: Equatable, Sendable {
         case goOn
         case checkTicket
+        /// More photos, right now.
+        case shootMore
         /// The choice is final and the sheet goes to the printer.
         case printSheet
         case order
@@ -32,8 +34,6 @@ public final class FlowModel {
     public var choices: Choices
     /// Asked before anything else: does this visit go on?
     public internal(set) var interrupted: InterruptedVisit?
-    /// For customers who are leaving to pay for more photos. `nil`: nobody is.
-    public internal(set) var awayNotice: AwayNotice?
     /// How well the customers copy the pose right now, 0 to 1. `nil` when nobody looks.
     public internal(set) var poseScore: Double?
     @ObservationIgnored var goodLooks = 0
@@ -82,7 +82,7 @@ public final class FlowModel {
     /// sheet at the printer cannot change, and the last screen ends the visit. A step whose time
     /// is up stays closed, unless photos that were bought still have to be taken there.
     public var canGoBack: Bool {
-        if isBuyingReshoot { return choices.reshoot.order != .asking }
+        if isBuyingReshoot { return true }
         guard let previous = journey.previous(before: step) else { return false }
         if let clock = choices.clock, choices.shoot.extraLeft == 0 {
             guard !clock.isOver(step), !clock.isOver(previous) else { return false }
@@ -98,7 +98,8 @@ public final class FlowModel {
         // The machine goes on shooting, but nobody has to wait until it is done.
         case .shoot: choices.shoot.count >= photoCount
         case .select:
-            isBuyingReshoot ? choices.reshoot.canOrder : choices.select.numbers.count == photoCount
+            isBuyingReshoot
+                ? choices.reshoot.wanted != nil : choices.select.numbers.count == photoCount
         case .addons: choices.addons.payment.order != .asking
         default: true
         }
@@ -106,10 +107,10 @@ public final class FlowModel {
 
     public var nextPress: NextPress {
         if step == .ticket { return mode == .tryOut ? .goOn : .checkTicket }
+        if isBuyingReshoot { return .shootMore }
         guard ticket != nil else { return .goOn }
-        if isBuyingReshoot { return .order }
         if step == .select && !choices.select.isConfirmed { return .printSheet }
-        if step == .addons && choices.addons.canOrder { return .order }
+        if step == .addons && hasToOrder { return .order }
         return .goOn
     }
 
@@ -175,31 +176,9 @@ public final class FlowModel {
         choices.select.toggle(number, limit: photoCount)
     }
 
-    // MARK: More photos for money
-
-    /// The offers cover the photos at the choosing step.
-    public var isBuyingReshoot: Bool { choices.reshoot.isOpen }
-
     /// The package still has photos left, and time to take them.
     public var canShootMore: Bool {
         choices.shoot.canStart && choices.clock?.isOver(.shoot) != true
-    }
-
-    /// Never after the sheet went to the printer.
-    public var canBuyReshoot: Bool {
-        step == .select && !choices.select.isConfirmed && choices.reshoot.isForSale
-    }
-
-    public func openReshoot() {
-        if canBuyReshoot { choices.reshoot.open() }
-    }
-
-    /// They are paid for. Customers who have to take a lost photo again are shooting already.
-    func startReshoot(_ shots: Int) {
-        choices.reshoot.markBought()
-        choices.shoot.add(shots)
-        choices.clock?.startNewPause()
-        if step == .select && !choices.select.isConfirmed { jump(to: .shoot) }
     }
 
     /// The camera is done. After the last photo of the package, or the last one that was bought,
@@ -219,19 +198,14 @@ public final class FlowModel {
         guard canContinue else { return }
         switch nextPress {
         case .checkTicket: choices.ticket.ask()
-        case .order where isBuyingReshoot: choices.reshoot.ask()
-        case .order: choices.addons.ask()
+        case .shootMore: shootMore()
+        case .order: choices.addons.payment.ask()
         case .printSheet:
             choices.select.confirm()
             goToNextStep()
         case .goOn:
-            // Without a ticket there is nobody to pay, so the shots are simply there.
-            if isBuyingReshoot, let wanted = choices.reshoot.wanted {
-                startReshoot(wanted.shots)
-            } else {
-                if step == .ticket { choices.clock = StepClock(.sample, journey: journey) }
-                goToNextStep()
-            }
+            if step == .ticket { choices.clock = StepClock(.sample, journey: journey) }
+            goToNextStep()
         }
     }
 
@@ -268,7 +242,6 @@ public final class FlowModel {
     public func jump(to target: FlowStep) {
         guard journey.steps.contains(target) else { return }
         interrupted = nil
-        awayNotice = nil
         step = target
         choices.shoot.cancel()
         choices.reshoot.close()

@@ -27,16 +27,12 @@ extension FlowModel {
     var isTakingBoughtPhotos: Bool { step == .shoot && choices.shoot.extraLeft > 0 }
 
     private var isClockPaused: Bool {
-        guard choices.clock?.isPauseOver == false else { return false }
-        return isTakingBoughtPhotos || (step == .select && choices.reshoot.order == .asking)
+        isTakingBoughtPhotos && choices.clock?.isPauseOver == false
     }
 
     /// One second went by.
     public func tick() {
         guard panel == .here else { return }
-        if let left = awayNotice?.secondsLeft {
-            if left > 1 { awayNotice?.secondsLeft = left - 1 } else { awayNotice = nil }
-        }
         if choices.clock?.left(in: step) != nil {
             if isClockPaused { choices.clock?.pause() } else { choices.clock?.tick(step) }
         }
@@ -73,7 +69,7 @@ extension FlowModel {
             return jump(to: .shoot)
         }
         choices.reshoot.close()
-        choices.select.fill(from: choices.shoot.count, limit: photoCount)
+        choices.select.fill(from: photosTaken, limit: photoCount)
         goForward()
     }
 }

@@ -15,13 +15,9 @@ struct ShopTasks: ViewModifier {
             .task(id: flow.choices.ticket.isLocked) { await shop?.waitForUnlock() }
             .task(id: flow.interrupted == nil) { await shop?.watchInterruptedVisit() }
             .task(id: flow.step) { await shop?.readPrices() }
-            .task(id: flow.choices.reshoot.order == .asking) {
-                await shop?.placeReshoot(in: studio.folder)
-            }
             .task(id: flow.choices.addons.payment.order == .asking) {
                 await shop?.placeOrder(in: studio.folder)
             }
-            .task { await studio.finishAwayVisits() }
             .onChange(of: flow.choices.select.isConfirmed) { studio.printSheet() }
             // The last screen has no way back, so the visit cannot change any more.
             .onChange(of: flow.isLast) { if flow.isLast { shop?.sender.closeVisit() } }

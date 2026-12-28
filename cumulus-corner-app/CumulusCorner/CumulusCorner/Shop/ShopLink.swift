@@ -11,7 +11,6 @@ final class ShopLink {
     let sender: Sender
     private let flow: FlowModel
     private let servers: Servers
-    private let root: URL
     private let log = Logger(subsystem: "com.theCumulusBrand.CumulusCorner", category: "shop")
 
     init(
@@ -21,13 +20,16 @@ final class ShopLink {
         self.flow = flow
         self.settings = settings
         self.servers = servers
-        self.root = root
         sender = Sender(servers: servers, root: root)
-        sender.orderChanged = { order, status in
-            switch status {
-            case .paid: flow.choices.addons.payment.markPaid(order.orderID)
-            case .cancelled: flow.choices.addons.payment.markEnded(order.orderID)
-            case .awaitingCash, .awaitingPayment: break
+        sender.orderEnded = { order, isPaid in
+            // Money for the last customers changes nothing for the next.
+            guard order.sessionID == flow.ticket?.sessionID else { return }
+            if order.held != nil { flow.choices.reshoot.settle(isPaid: isPaid) }
+            guard let orderID = order.orderID else { return }
+            if isPaid {
+                flow.choices.addons.payment.markPaid(orderID)
+            } else {
+                flow.choices.addons.payment.markEnded(orderID)
             }
         }
     }
@@ -37,13 +39,9 @@ final class ShopLink {
     func checkTicket() async {
         guard flow.choices.ticket.check == .asking else { return }
         do {
-            let redeemed = try await servers.tickets.redeem(flow.choices.ticket.digits)
+            let ticket = try await servers.tickets.redeem(flow.choices.ticket.digits)
             guard !Task.isCancelled else { return }
-            if let shots = redeemed.reshootShots {
-                comeBack(redeemed.ticket, shots: shots)
-            } else {
-                flow.open(with: redeemed.ticket)
-            }
+            flow.open(with: ticket)
         } catch {
             guard !Task.isCancelled else { return }
             log.error("ticket: \(String(describing: error), privacy: .public)")
@@ -58,8 +56,6 @@ final class ShopLink {
         case .tooManyAttempts(let seconds): return .locked(seconds)
         // The code may be used up by now, but the same booth can send it again for two minutes.
         case .noAnswer, .badAnswer: return .noAnswer
-        case .refused("reshoot_not_paid"): return .reshootNotPaid
-        case .refused("other_booth"): return .otherBooth
         case .notAllowed, .unknownPackage, .refused: return .needsStaff
         }
     }
@@ -69,39 +65,6 @@ final class ShopLink {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             flow.choices.ticket.tick()
-        }
-    }
-
-    /// The customers paid for more photos. `Studio` loads the ones they have.
-    private func comeBack(_ ticket: Ticket, shots: Int) {
-        let folder = awayFolder(of: ticket)
-        guard let folder, let visit = Self.visit(in: folder),
-            flow.comeBack(
-                to: visit, photoCount: (try? folder.photos().count) ?? 0, reshootShots: shots)
-        else {
-            log.error("no visit to come back to")
-            return flow.choices.ticket.refuse(.visitGone)
-        }
-        log.notice("customers are back for \(shots) more photos")
-    }
-
-    func awayFolder(of ticket: Ticket) -> SessionFolder? {
-        SessionFolder.away(ticket.sessionID, in: root)
-    }
-
-    /// `nil` when another version of the app wrote it.
-    private static func visit(in folder: SessionFolder) -> SavedVisit? {
-        guard let away = folder.away, away.format == SavedVisit.format else { return nil }
-        return try? JSONDecoder().decode(SavedVisit.self, from: away.state)
-    }
-
-    /// Visits whose customers did not come back in time.
-    func overdueVisits(at time: Date = .now) -> [(folder: SessionFolder, visit: SavedVisit?)] {
-        SessionFolder.all(in: root).compactMap { folder in
-            guard let away = folder.away, time.timeIntervalSince(away.leftAt) > AwayVisit.longest,
-                away.sessionID != flow.interrupted?.ticket?.sessionID
-            else { return nil }
-            return (folder: folder, visit: Self.visit(in: folder))
         }
     }
 
@@ -133,22 +96,39 @@ final class ShopLink {
 
     // MARK: Print and digital files
 
-    /// The sheet is in the folder. From here on it gets printed, whatever the network does. A visit
-    /// is over when its customers can buy nothing more.
-    func send(
-        _ folder: SessionFolder, of ticket: Ticket, code: String, isOver: Bool = false
-    ) throws {
-        let print = PrintItem(
-            id: UUID().uuidString.lowercased(), purpose: .package, copies: ticket.package.sheets,
-            sessionID: ticket.sessionID, sheet: folder.sheetForPrinter)
+    /// More photos that still have to be paid.
+    struct Owed {
+        var reshoot: Reshoot
+        var photos: [Int]
+    }
+
+    /// The sheet is in the folder. From here on it gets printed, whatever the network does. With
+    /// something owed there are two sheets, and the counter decides which one.
+    func send(_ folder: SessionFolder, of ticket: Ticket, code: String, owed: Owed?) throws {
+        let printID = UUID().uuidString.lowercased()
+        let copies = ticket.package.sheets
         let files = FilesItem(
             code: code, sessionID: ticket.sessionID, packageID: ticket.package.id,
             hasDigital: ticket.package.hasDigital, language: ticket.language.rawValue,
             shotAt: Date.now.formatted(.iso8601))
-        try sender.add(print, files, in: folder, isOver: isOver)
+        if let owed {
+            let held = HeldSheet(
+                reshootID: owed.reshoot.id, photos: owed.photos, printID: printID, copies: copies)
+            let order = OrderItem(
+                id: UUID().uuidString.lowercased(), orderID: nil, extraPrints: 0,
+                hasDigital: false, held: held, sessionID: ticket.sessionID, createdAt: .now)
+            try sender.hold(order, files, in: folder)
+        } else {
+            let print = PrintItem(
+                id: printID, purpose: .package, copies: copies, sessionID: ticket.sessionID,
+                sheet: folder.sheetForPrinter)
+            try sender.add(print, files, in: folder)
+        }
+        // The machine finished this visit alone, so nobody is there to buy anything.
+        if flow.isLast { sender.closeVisit() }
     }
 
-    // MARK: Extras
+    // MARK: Extras and more photos
 
     /// Asked anew on every visit to a step that sells something, unless the prices are already
     /// there.
@@ -175,22 +155,19 @@ final class ShopLink {
     func placeOrder(in folder: SessionFolder?) async {
         let addons = flow.choices.addons
         guard addons.payment.order == .asking, let ticket = flow.ticket else { return }
-        // Without a confirmed sheet there is nothing to print again.
-        guard let folder, flow.choices.select.isConfirmed else {
+        // Without a confirmed sheet there is nothing to print again. An order that comes before the
+        // sheet is on disk would miss what is owed for more photos.
+        for _ in 0..<100 where folder?.hasPackagePrint == false && !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        guard !Task.isCancelled else { return }
+        guard let folder, flow.choices.select.isConfirmed, folder.hasPackagePrint else {
             return flow.choices.addons.payment.fail()
         }
-        let wish = ExtrasWish(
-            extraPrints: addons.extraPrints, hasDigital: addons.wantsDigital,
-            sessionID: ticket.sessionID)
         do {
-            let order = try await servers.extras.order(wish)
-            // On disk before anyone can pay, so money that came in is never forgotten.
-            try sender.follow(
-                OrderItem(
-                    id: UUID().uuidString.lowercased(), orderID: order.id,
-                    extraPrints: wish.extraPrints, hasDigital: wish.hasDigital,
-                    sessionID: wish.sessionID, createdAt: .now),
-                in: folder)
+            let order = try await sender.order(
+                extraPrints: addons.extraPrints, hasDigital: addons.wantsDigital,
+                sessionID: ticket.sessionID, in: folder)
             guard flow.ticket == ticket else { return }
             flow.choices.addons.payment.wait(
                 for: Payment.Bill(orderID: order.id, totalVnd: order.totalVnd))
@@ -201,39 +178,15 @@ final class ShopLink {
         }
     }
 
-    /// The customers pay at the counter, so their visit goes to disk and the booth is free for
-    /// others.
-    func placeReshoot(in folder: SessionFolder?) async {
-        guard flow.choices.reshoot.order == .asking, let ticket = flow.ticket,
-            let wanted = flow.choices.reshoot.wanted
-        else { return }
-        // Without photos there is nothing to come back to.
-        guard let folder else { return flow.choices.reshoot.fail() }
-        do {
-            let order = try await servers.extras.order(
-                ExtrasWish(reshoot: wanted, sessionID: ticket.sessionID))
-            guard flow.ticket == ticket, let visit = flow.visitToSetAside else { return }
-            try folder.keepAway(
-                AwayVisit(
-                    sessionID: ticket.sessionID, leftAt: .now, format: SavedVisit.format,
-                    state: JSONEncoder().encode(visit)))
-            log.notice("customers left to pay for more photos")
-            flow.leave(toPay: order.totalVnd)
-        } catch {
-            guard !Task.isCancelled else { return }
-            log.error("more photos: \(String(describing: error), privacy: .public)")
-            flow.choices.reshoot.fail()
-        }
-    }
-
-    /// After a restart. Orders that were settled while the question was on the screen are asked
-    /// about once more, so the money still counts; nothing is printed twice, because an order
-    /// keeps its job id.
-    func reopenOrders(in folder: SessionFolder?) {
+    /// After a restart. Orders that ended while the question was on the screen are asked about once
+    /// more, so the screens hear of the money; nothing is printed twice, because an order keeps its
+    /// job ids.
+    func reopenVisit(in folder: SessionFolder?) {
         guard let folder else { return }
-        var paid: String?
-        if case .paid(let bill) = flow.choices.addons.payment.order { paid = bill.orderID }
-        for order in folder.finished(OrderItem.self) where order.orderID != paid {
+        if !flow.isLast { sender.reopenVisit(in: folder) }
+        let known = flow.choices.addons.payment.isPaid ? flow.choices.addons.payment.bill : nil
+        for order in folder.finished(OrderItem.self)
+        where order.orderID != nil && order.orderID != known?.orderID {
             try? sender.follow(order, in: folder)
         }
     }

@@ -7,20 +7,19 @@ import Testing
 struct ClientTests {
     private static let redeemed = """
         {"sessionId":"ses_1","packageId":"hoc-sinh","people":3,"lang":"en","queueNumber":"A07",\
-        "startedAt":"2026-12-25T17:00:00.000Z","resume":null}
+        "startedAt":"2026-12-25T17:00:00.000Z"}
         """
 
     // MARK: Ticket
 
     @Test func aRightCodeOpensAVisit() async throws {
         let (client, host) = try FakeGateway.client(.init(status: 200, body: Self.redeemed))
-        let redeemed = try await client.redeem("004211")
+        let ticket = try await client.redeem("004211")
         #expect(
-            redeemed
-                == RedeemedTicket(
-                    ticket: Ticket(
-                        sessionID: "ses_1", package: PhotoPackage.with(id: "hoc-sinh")!, people: 3,
-                        language: .en)))
+            ticket
+                == Ticket(
+                    sessionID: "ses_1", package: PhotoPackage.with(id: "hoc-sinh")!, people: 3,
+                    language: .en))
         let call = try #require(FakeGateway.calls(to: host).first)
         #expect(call.method == "POST" && call.path == "/api/payment/booth/tickets/redeem")
         #expect(call.json == #"{"code":"004211"}"#)
@@ -28,21 +27,8 @@ struct ClientTests {
         #expect(call.headers["Content-Type"] == "application/json")
     }
 
-    @Test(arguments: [0, 3])
-    func anOldCodeLeadsBackToItsVisit(shots: Int) async throws {
-        let (client, _) = try FakeGateway.client(
-            .init(
-                status: 200,
-                body: Self.redeemed.replacing(
-                    #""resume":null"#, with: #""resume":{"reshootShots":\#(shots)}"#)))
-        let redeemed = try await client.redeem("004211")
-        #expect(redeemed.ticket.sessionID == "ses_1" && redeemed.reshootShots == shots)
-    }
-
     static let problems: [(FakeGateway.Answer, ServerError)] = [
         (.no(404, "ticket_not_usable"), .ticketNotUsable),
-        (.no(409, "reshoot_not_paid"), .refused("reshoot_not_paid")),
-        (.no(409, "other_booth"), .refused("other_booth")),
         (.no(429, "too_many_attempts", headers: ["Retry-After": "287"]), .tooManyAttempts(seconds: 287)),
         (.no(429, "too_many_attempts"), .tooManyAttempts(seconds: 300)),
         (.no(429, "rate_limited", headers: ["Retry-After": "1"]), .noAnswer),
@@ -74,7 +60,7 @@ struct ClientTests {
         let (client, host) = try FakeGateway.client(
             .dropped, .init(status: 200, body: Self.redeemed))
         await #expect(throws: ServerError.noAnswer) { try await client.redeem("123456") }
-        #expect(try await client.redeem("123456").ticket.sessionID == "ses_1")
+        #expect(try await client.redeem("123456").sessionID == "ses_1")
         #expect(FakeGateway.calls(to: host).map(\.json) == Array(repeating: #"{"code":"123456"}"#, count: 2))
     }
 
@@ -147,21 +133,27 @@ struct ClientTests {
                 """)
     }
 
-    /// Alone on its order, once, and for a visit the server knows. It takes nothing else.
-    @Test func morePhotosAreOrderedAlone() async throws {
+    /// Once per visit, alone or on one bill with the extras.
+    @Test func morePhotosAreOrdered() async throws {
+        let waiting = #"{"id":"add_3","totalVnd":35000,"status":"awaiting_cash"}"#
         let (client, host) = try FakeGateway.client(
-            .init(status: 201, body: #"{"id":"add_3","totalVnd":20000,"status":"awaiting_cash"}"#),
+            .init(status: 201, body: waiting), .init(status: 201, body: waiting),
             .no(409, "invalid_state"))
-        let wish = ExtrasWish(
-            reshoot: Reshoot(id: "reshoot_3", priceVnd: 20_000, shots: 3), sessionID: "ses_1")
-        #expect(try await client.order(wish).status == .awaitingCash)
+        let alone = ExtrasWish(reshootID: "reshoot_3", sessionID: "ses_1")
+        #expect(try await client.order(alone).status == .awaitingCash)
+        _ = try await client.order(
+            ExtrasWish(extraPrints: 1, reshootID: "reshoot_3", sessionID: "ses_1"))
         await #expect(throws: ServerError.refused("invalid_state")) {
-            try await client.order(wish)
+            try await client.order(alone)
         }
         #expect(
-            FakeGateway.calls(to: host).first?.json == """
-                {"items":[{"id":"reshoot_3","quantity":1}],"sessionId":"ses_1"}
-                """)
+            FakeGateway.calls(to: host).prefix(2).map(\.json) == [
+                #"{"items":[{"id":"reshoot_3","quantity":1}],"sessionId":"ses_1"}"#,
+                """
+                {"items":[{"id":"extra_print","quantity":1},{"id":"reshoot_3","quantity":1}],\
+                "sessionId":"ses_1"}
+                """,
+            ])
     }
 
     // MARK: Print

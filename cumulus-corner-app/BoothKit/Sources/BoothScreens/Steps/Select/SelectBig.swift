@@ -17,7 +17,7 @@ struct SelectBig: View {
                 lines: reshoot.offers.map {
                     .init(name: SelectText.offer($0, flow.language), count: $0 == reshoot.wanted ? 1 : 0)
                 },
-                totalVnd: reshoot.wanted?.priceVnd ?? 0, isPaid: false)
+                totalVnd: reshoot.wanted?.priceVnd ?? 0)
         } else {
             sheet
         }

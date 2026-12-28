@@ -37,6 +37,11 @@ enum AddonsText {
             "Chưa đặt được. Bạn bấm Xác nhận lần nữa, hoặc mua ở quầy.",
             "The order did not go through. Press Confirm again, or buy at the counter.")
     }
+    static func payBeforePrinting(_ language: Language) -> String {
+        language.pick(
+            "Bạn trả tiền ở quầy khi ra khỏi buồng, tiền mặt hay quét mã đều được. Quầy nhận tiền xong máy mới in ảnh.",
+            "Pay at the counter when you leave the booth, in cash or by scanning a code. Your photos are printed once it is paid.")
+    }
     static func payLater(_ language: Language) -> String {
         language.pick(
             "Bạn trả tiền ở quầy khi ra khỏi buồng, tiền mặt hay quét mã đều được. Quầy nhận tiền rồi mới làm phần mua thêm.",
