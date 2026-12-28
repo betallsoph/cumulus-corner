@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { isReshoot } from "../addons.ts";
   import { loadStaffApi } from "../api/index.ts";
   import type {
     AddonOrder,
@@ -462,7 +463,9 @@
         title={pendingAddon
           ? pendingAddon.action === "confirm"
             ? copy.confirmAddonCashTitle
-            : copy.cancelAddonTitle
+            : isReshoot(pendingAddon.addon)
+              ? copy.cancelReshootTitle
+              : copy.cancelAddonTitle
           : ""}
         needsNote={pendingAddon?.action === "cancel"}
         onConfirm={async (note) => {

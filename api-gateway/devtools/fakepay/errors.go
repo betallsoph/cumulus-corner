@@ -16,10 +16,6 @@ var (
 	ErrTicketNotUsed = errors.New("no ticket used today")
 	// ErrDiscountTaken is returned when the used ticket already made another one cheaper.
 	ErrDiscountTaken = errors.New("this ticket already made another one cheaper")
-	// ErrReshootNotPaid is returned to customers who came back from the counter too early.
-	ErrReshootNotPaid = errors.New("pay at the counter first")
-	// ErrOtherBooth is returned when their photos are on another booth.
-	ErrOtherBooth = errors.New("the photos are on another booth")
 	// ErrReshootPaid is returned when the session already paid for a reshoot.
 	ErrReshootPaid = errors.New("this session already has a paid reshoot")
 )

@@ -1,4 +1,3 @@
-import { liveReshoot, shotsOf } from "./addons.ts";
 import { openGuard, tooManyAttempts } from "./codeGuard.ts";
 import type { Ctx } from "./context.ts";
 import { nextNumber, withTx, type Tx } from "./db.ts";
@@ -31,13 +30,11 @@ export async function issueTicket(ctx: Ctx, tx: Tx, orderId: string): Promise<Ti
   const shop = ctx.settings.shop.code;
   const day = shopDay(now);
   const queueNumber = queueLabel(await nextNumber(tx, shop, "queue", day));
-  // A code that is still in use at this shop is skipped by the unique index, and one that customers
-  // may come back with by the condition; just draw again.
+  // A code that is still in use at this shop is skipped by the unique index; just draw again.
   for (let i = 0; i < 50; i++) {
     const { rows } = await tx.query<TicketRow>(
       `INSERT INTO tickets (id, shop_code, order_id, queue_day, queue_number, pin, issued_at, expires_at)
-       SELECT $1, $2, $3, $4, $5, $6, $7, $8
-        WHERE NOT EXISTS (SELECT 1 FROM photo_sessions s WHERE s.shop_code = $2 AND s.return_code = $6)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (shop_code, pin) WHERE pin IS NOT NULL DO NOTHING
        RETURNING *`,
       [
@@ -59,7 +56,6 @@ export async function giveCode(ctx: Ctx, tx: Tx, ticketId: string): Promise<Tick
                           repeat_code = NULL, repeat_order_id = NULL
         WHERE id = $1 AND pin IS DISTINCT FROM $2
           AND NOT EXISTS (SELECT 1 FROM tickets x WHERE x.shop_code = $4 AND x.pin = $2)
-          AND NOT EXISTS (SELECT 1 FROM photo_sessions s WHERE s.shop_code = $4 AND s.return_code = $2)
        RETURNING *`,
       [ticketId, randomPin(), expires, ctx.settings.shop.code],
     );
@@ -75,8 +71,6 @@ export interface RedeemedTicket {
   lang: Lang;
   queueNumber: string;
   startedAt: string;
-  /** Set when the customers come back to a session they left to pay for more photos. */
-  resume: { reshootShots: number } | null;
 }
 
 export interface BoothLock {
@@ -84,31 +78,7 @@ export interface BoothLock {
   lockedUntil: string;
 }
 
-type Outcome = "ok" | "resent" | "returned" | "unknown" | "expired" | "used" | "locked";
-
-/**
- * The customers were at the counter to pay for more photos. Their photos are on the booth they left, so
- * only that one can go on. Nothing here counts as a wrong code: whoever types it has the right one.
- */
-async function comeBack(ctx: Ctx, tx: Tx, deviceId: string, code: string): Promise<{ ticketId: string; shots: number } | ApiError | null> {
-  const now = ctx.clock();
-  const { rows } = await tx.query<{ id: string; ticket_id: string; device_id: string }>(
-    `SELECT id, ticket_id, device_id FROM photo_sessions
-      WHERE shop_code = $1 AND return_code = $2 AND reopened_at IS NULL AND (away_since IS NOT NULL OR returned_at > $3)
-        FOR UPDATE`,
-    [ctx.settings.shop.code, code, addMs(now, -seconds(ctx.settings.times.redeemResendSeconds))],
-  );
-  const session = rows[0];
-  if (!session) return null;
-  if (session.device_id !== deviceId) return new ApiError(409, "other_booth", "the photos are on another booth");
-  const reshoot = await liveReshoot(tx, session.id);
-  if (reshoot && reshoot.status !== "paid") return new ApiError(409, "reshoot_not_paid", "pay at the counter first");
-  await tx.query("UPDATE photo_sessions SET away_since = NULL, returned_at = coalesce(returned_at, $2) WHERE id = $1", [
-    session.id,
-    now,
-  ]);
-  return { ticketId: session.ticket_id, shots: reshoot ? shotsOf(ctx, reshoot) : 0 };
-}
+type Outcome = "ok" | "resent" | "unknown" | "expired" | "used" | "locked";
 
 /**
  * A booth trades the 6-digit code for a photo session. Wrong, expired and used codes all get the
@@ -127,14 +97,6 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
     if (guard.lockedUntil) {
       await log("locked");
       return tooManyAttempts(guard.lockedUntil, now);
-    }
-
-    const back = await comeBack(ctx, tx, deviceId, pin);
-    if (back instanceof ApiError) return back;
-    if (back) {
-      await log("returned", back.ticketId);
-      await guard.right();
-      return { ...(await readSession(tx, back.ticketId)), resume: { reshootShots: back.shots } };
     }
 
     const ticket = (
@@ -169,9 +131,9 @@ export async function redeemTicket(ctx: Ctx, deviceId: string, booth: number, pi
       [ticket.id, now, deviceId],
     );
     await tx.query(
-      `INSERT INTO photo_sessions (id, shop_code, ticket_id, booth_number, device_id, started_at, return_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [newId("ses"), shop, ticket.id, booth, deviceId, now, ticket.pin],
+      `INSERT INTO photo_sessions (id, shop_code, ticket_id, booth_number, device_id, started_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [newId("ses"), shop, ticket.id, booth, deviceId, now],
     );
     await log("ok", ticket.id);
     await guard.right();
@@ -198,7 +160,6 @@ async function readSession(tx: Tx, ticketId: string): Promise<RedeemedTicket> {
     lang: r.lang,
     queueNumber: r.queue_number,
     startedAt: r.started_at.toISOString(),
-    resume: null,
   };
 }
 
@@ -232,15 +193,10 @@ export async function activeBoothLocks(ctx: Ctx): Promise<BoothLock[]> {
 /** Erases codes that can no longer be used. Only the history stays. */
 export async function eraseDeadPins(ctx: Ctx): Promise<number> {
   const now = ctx.clock();
-  const today = dayRange(shopDay(now))!.from;
   await ctx.pool.query("UPDATE tickets SET repeat_code = NULL WHERE shop_code = $1 AND repeat_code IS NOT NULL AND used_at < $2", [
     ctx.settings.shop.code,
-    today,
+    dayRange(shopDay(now))!.from,
   ]);
-  await ctx.pool.query(
-    "UPDATE photo_sessions SET return_code = NULL WHERE shop_code = $1 AND return_code IS NOT NULL AND started_at < $2",
-    [ctx.settings.shop.code, today],
-  );
   const { rowCount } = await ctx.pool.query(
     `UPDATE tickets SET pin = NULL
       WHERE shop_code = $1 AND pin IS NOT NULL

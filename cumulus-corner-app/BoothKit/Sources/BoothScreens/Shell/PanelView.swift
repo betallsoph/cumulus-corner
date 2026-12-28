@@ -20,8 +20,6 @@ public struct PanelView: View {
         Group {
             if let visit = flow.interrupted {
                 ResumePanel(flow: flow, visit: visit)
-            } else if let notice = flow.awayNotice {
-                AwayPanel(flow: flow, notice: notice)
             } else {
                 step
             }

@@ -77,7 +77,6 @@ interface RedeemedTicket {
   lang: "vi" | "en";
   queueNumber: string;
   startedAt: string;
-  resume: { reshootShots: number } | null; // khác null: khách quay lại lượt cũ sau khi ra quầy
 }
 
 interface BoothSession {
@@ -96,13 +95,12 @@ Buồng chỉ nhận đơn, không thu tiền. Khách ra quầy trả tiền m�
 | `GET {API}/catalog` | | 200 `AddonCatalog` |
 | `POST {API}/addons` | `CreateAddonOrderRequest` | 201 `AddonOrder`; 400 nếu mục lạ hoặc số lượng không hợp lệ; 404 `session_not_found`; 409 `invalid_state` |
 | `GET {API}/addons/{id}` | | 200 `AddonOrder`; 404 nếu không phải đơn của booth này |
-| `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 409 `reshoot_not_paid`, `other_booth`; 429 `too_many_attempts` |
+| `POST {API}/tickets/redeem` | `RedeemTicketRequest` | 200 `RedeemedTicket`; 404 `ticket_not_usable`; 429 `too_many_attempts` |
 | `GET {API}/sessions/{id}` | | 200 `BoothSession`; 404 `session_not_found` nếu không phải phiên của buồng này |
 
-- `sessionId` không bắt buộc với món in thêm và nâng cấp ảnh số, nhưng nên gửi để biết đơn thuộc phiên nào. Có `sessionId` thì đơn mới thay đơn cũ chưa trả của phiên đó (khách đổi ý trong buồng), nên quầy chỉ thấy một đơn. Đơn chụp lại tính riêng.
-- **Chụp lại** (`reshoot_1` là 1 tấm, `reshoot_3` là 3 tấm): phải có `sessionId`, số lượng là 1, và đi một mình trong đơn. Mỗi phiên trả tiền chụp lại một lần, chọn món nào thì thôi món kia. Buồng gửi lại khi đơn trước chưa trả (khách đổi ý hoặc rớt mạng) thì đơn trước tự hủy và buồng nhận đơn mới. Đặt đơn xong thì buồng cất lượt chụp và đón khách khác; khách trả tiền rồi nhập lại mã vé cũ thì được chụp tiếp.
+- `sessionId` không bắt buộc với món in thêm và nâng cấp ảnh số, nhưng nên gửi để biết đơn thuộc phiên nào. Có `sessionId` thì đơn mới thay đơn cũ chưa trả của phiên đó (khách đổi ý trong buồng), nên quầy chỉ thấy một đơn.
+- **Chụp lại** (`reshoot_1` là 1 tấm, `reshoot_3` là 3 tấm): phải có `sessionId`, số lượng là 1, đi chung đơn với món mua thêm được. Mỗi phiên trả tiền chụp lại một lần, chọn món nào thì thôi món kia. Buồng cho khách chụp luôn, chọn ảnh xong mới gửi đơn, và giữ tờ ảnh của gói lại: đơn `paid` thì in, `cancelled` thì in tờ chỉ có mấy tấm chụp lần đầu. Gửi lại khi đơn trước chưa trả (khách đổi ý hoặc rớt mạng) thì đơn trước tự hủy và buồng nhận đơn mới; đã trả rồi thì nhận 409 `invalid_state`.
 - Mỗi mã vé dùng được một lần. Hai buồng nhập cùng một mã cùng lúc thì chỉ một buồng được nhận.
 - Buồng gửi lại đúng mã đó trong 2 phút (ví dụ rớt mạng giữa chừng) thì nhận lại đúng `sessionId` cũ, không mất vé.
-- **Quay lại sau khi trả tiền chụp lại**: buồng đặt đơn chụp lại xong thì khách ra quầy, và mã vé cũ mở lại đúng phiên đó. Trả lời là `RedeemedTicket` với `sessionId` cũ và `resume.reshootShots` là số tấm đã trả tiền, hay 0 nếu nhân viên đã hủy đơn. Chưa trả tiền thì 409 `reshoot_not_paid`. Ảnh nằm ở buồng khác thì 409 `other_booth`. Hai lỗi này không tính là nhập sai. Quay lại rồi thì mã hết dùng, trừ 2 phút gửi lại như trên. Mã chỉ dùng được trong ngày.
 - Sai 5 lần liền thì buồng bị khóa 5 phút và bảng nhân viên hiện thẻ báo. Nhập đúng một lần thì đếm lại từ đầu. Hai con số này nằm trong cài đặt của payment.
 - `reopenedAt` khác `null` là nhân viên đã mở lại mã vé cho buồng khác, phiên này coi như hết. Buồng vừa bật lại sau khi tắt ngang thì hỏi trước khi tự làm nốt lượt đang dở, và hỏi trước khi gửi in tờ trong gói. Máy chủ không trả lời thì buồng không bỏ gì hết.

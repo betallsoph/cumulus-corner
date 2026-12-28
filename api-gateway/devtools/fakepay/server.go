@@ -653,10 +653,6 @@ func (s *Server) boothRedeem(w http.ResponseWriter, r *http.Request, deviceID st
 	case errors.As(err, &tooMany):
 		w.Header().Set("Retry-After", strconv.Itoa(tooMany.WaitSec))
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts", err.Error())
-	case errors.Is(err, ErrReshootNotPaid):
-		writeError(w, http.StatusConflict, "reshoot_not_paid", err.Error())
-	case errors.Is(err, ErrOtherBooth):
-		writeError(w, http.StatusConflict, "other_booth", err.Error())
 	case err != nil:
 		writeError(w, http.StatusNotFound, "ticket_not_usable", "this code cannot be used")
 	default:

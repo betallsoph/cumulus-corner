@@ -27,6 +27,8 @@ struct SelectPanel: View {
             }
             if flow.choices.select.hasFailed {
                 Text(SelectText.failed(flow.language)).font(Theme.bold())
+            } else if case .waiting = flow.choices.reshoot.payment.order {
+                Text(SelectText.unpaidReshoot(flow.language)).font(Theme.bold())
             }
         }
     }

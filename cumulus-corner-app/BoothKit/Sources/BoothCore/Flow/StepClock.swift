@@ -3,7 +3,7 @@
 public struct StepClock: Codable, Equatable, Sendable {
     /// One more minute for choosing photos, once per visit. The owner decided this on 26/12.
     public static let extraSeconds = 60
-    /// Ordering more photos and taking them stops the clock, each for at most this long.
+    /// Paying for more photos and taking them stops the clock, each for at most this long.
     public static let longestPause = 120
     /// From here on the screens warn the customers.
     public static let warningSeconds = 20

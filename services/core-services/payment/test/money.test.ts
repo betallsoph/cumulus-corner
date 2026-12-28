@@ -343,3 +343,23 @@ test("one reshoot per session, even when the booth asks many times at once", asy
   assert.equal((await w.booth("GET", `/addons/${live[0]!.id}`)).body.status, "paid");
   assert.equal((await ask()).status, 409);
 });
+
+test("a reshoot and extras are one bill, whatever the session ordered before", async (t) => {
+  const w = await startWorld(t);
+  const ticket = await buyTicket(w);
+  const { sessionId } = (await w.booth("POST", "/tickets/redeem", { code: ticket.pin })).body;
+  const ask = (...ids: string[]) =>
+    w.booth("POST", "/addons", { items: ids.map((id) => ({ id, quantity: 1 })), sessionId });
+  const statusOf = async (id: string) => (await w.booth("GET", `/addons/${id}`)).body.status;
+
+  assert.equal((await ask("reshoot_1", "reshoot_3")).status, 400);
+  const alone = (await ask("reshoot_3")).body;
+  const both = (await ask("reshoot_3", "extra_print")).body;
+  assert.equal(both.totalVnd, 35_000);
+  assert.deepEqual([await statusOf(alone.id), await statusOf(both.id)], ["cancelled", "awaiting_cash"]);
+
+  await w.bank({ amountVnd: 35_000, note: `${both.code} Cumulus` });
+  assert.equal(await statusOf(both.id), "paid");
+  assert.equal((await ask("reshoot_1", "extra_print")).status, 409);
+  assert.equal((await ask("extra_print")).status, 201);
+});

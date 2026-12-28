@@ -104,15 +104,18 @@ test.describe("Staff board part 2", () => {
     );
   });
 
-  test("customers who paid for more photos are sent back into their booth", async ({ page }) => {
+  test("the board says that a sheet waits for the money for more photos", async ({ page }) => {
     await openBoard(page, "quiet", { panel: true });
     await page.getByRole("button", { name: "Khách chụp lại 3 tấm" }).click();
     const card = page.getByTestId("needs-addon-addon-1");
     await expect(card).toContainText("Chụp lại 3 tấm, đợi thu 20.000đ");
-    await expect(card).toContainText(copy.reshootHint(1));
+    await expect(card).toContainText(copy.reshootHint);
+    await card.getByRole("button", { name: copy.actionAddonCancel }).click();
+    await expect(page.getByRole("dialog")).toContainText(copy.cancelReshootTitle);
+    await page.getByRole("dialog").getByRole("button", { name: copy.dialogCancel }).click();
     await card.getByRole("button", { name: copy.actionAddonQr }).click();
     await advance(page, 8_500);
-    await expect(page.getByTestId("addon-qr-result")).toHaveText(copy.reshootPaid(1));
+    await expect(page.getByTestId("addon-qr-result")).toHaveText(copy.reshootPaid);
   });
 
   test("an add-on order is paid by QR at the counter, without a shift", async ({ page }) => {

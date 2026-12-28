@@ -26,7 +26,7 @@ export interface AddonRow {
   session_id: string | null;
 }
 
-/** Shown on the staff board for a reshoot the customer started over, so it is in Vietnamese. */
+/** Shown on the staff board for an order the customer started over, so it is in Vietnamese. */
 const REPLACED_REASON = "Khách đặt lại đơn khác";
 
 function addonJson(a: AddonRow) {
@@ -83,17 +83,18 @@ async function lockSession(ctx: Ctx, q: Queryable, deviceId: string, sessionId: 
 }
 
 /**
- * The customers changed their mind in the booth, so the counter should only see the newest order of
- * each kind. A session pays for one reshoot.
+ * The customers changed their mind in the booth, so the counter should only see the newest order. A
+ * session pays for one reshoot.
  */
 async function dropUnpaid(ctx: Ctx, tx: Tx, sessionId: string, isReshoot: boolean): Promise<void> {
-  const { rows } = await tx.query<{ id: string; status: AddonRow["status"] }>(
-    "SELECT id, status FROM addon_orders WHERE session_id = $1 AND is_reshoot = $2 AND status <> 'cancelled' FOR UPDATE",
-    [sessionId, isReshoot],
+  const { rows } = await tx.query<{ id: string; status: AddonRow["status"]; is_reshoot: boolean }>(
+    "SELECT id, status, is_reshoot FROM addon_orders WHERE session_id = $1 AND status <> 'cancelled' FOR UPDATE",
+    [sessionId],
   );
-  const unpaid = rows.filter((r) => r.status !== "paid");
-  if (isReshoot && unpaid.length < rows.length) throw invalidState("this session already has a paid reshoot");
-  for (const { id } of unpaid) {
+  if (isReshoot && rows.some((r) => r.is_reshoot && r.status === "paid")) {
+    throw invalidState("this session already has a paid reshoot");
+  }
+  for (const { id } of rows.filter((r) => r.status !== "paid")) {
     await tx.query("UPDATE addon_orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1", [
       id,
       REPLACED_REASON,
@@ -102,35 +103,21 @@ async function dropUnpaid(ctx: Ctx, tx: Tx, sessionId: string, isReshoot: boolea
   }
 }
 
-/** The reshoot the session ordered, paid or not. Every session has at most one that was not cancelled. */
-export async function liveReshoot(tx: Tx, sessionId: string): Promise<AddonRow | null> {
-  const { rows } = await tx.query<AddonRow>(
-    "SELECT * FROM addon_orders WHERE session_id = $1 AND is_reshoot AND status <> 'cancelled'",
-    [sessionId],
-  );
-  return rows[0] ?? null;
-}
-
-export function shotsOf(ctx: Ctx, addon: AddonRow): number {
-  const shots = (id: string) => ctx.catalog.addons.items.find((i) => i.id === id)?.shots ?? 0;
-  return addon.items.reduce((sum, i) => sum + shots(i.id) * i.quantity, 0);
-}
-
 /** Booths only take orders. The customers pay at the counter, so the next ones can have the booth. */
 export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon): Promise<AddonOrder> {
   const booth = boothNumber(ctx, deviceId);
   // The same item listed twice counts together, so the limit per order cannot be stepped around.
   const wanted = new Map<string, number>();
   for (const { id, quantity } of req.items) wanted.set(id, (wanted.get(id) ?? 0) + quantity);
-  let isReshoot = false;
   const items = [...wanted].map(([id, quantity]) => {
     const item = ctx.catalog.addons.items.find((i) => i.id === id);
     if (!item) throw invalidRequest("unknown add-on");
     if (quantity > item.maxPerOrder) throw invalidRequest("too many of one add-on");
-    if (item.shots) isReshoot = true;
     return { id, quantity, amountVnd: item.priceVnd * quantity };
   });
-  if (isReshoot && items.length > 1) throw invalidRequest("a reshoot is ordered alone");
+  const reshoots = items.filter(({ id }) => ctx.catalog.addons.items.find((i) => i.id === id)?.shots);
+  if (reshoots.length > 1) throw invalidRequest("one reshoot per session");
+  const isReshoot = reshoots.length === 1;
   if (isReshoot && !req.sessionId) throw invalidRequest("a reshoot needs a session");
   const sessionId = req.sessionId ?? null;
   const total = items.reduce((sum, i) => sum + i.amountVnd, 0);
@@ -141,10 +128,6 @@ export async function createAddon(ctx: Ctx, deviceId: string, req: CreateAddon):
     if (sessionId) {
       await lockSession(ctx, tx, deviceId, sessionId);
       await dropUnpaid(ctx, tx, sessionId, isReshoot);
-      // From here on the customers are on their way to the counter, and their code opens the session again.
-      if (isReshoot) {
-        await tx.query("UPDATE photo_sessions SET away_since = $2, returned_at = NULL WHERE id = $1", [sessionId, now]);
-      }
     }
     const number = await nextNumber(tx, shop, "addon");
     // The M (for "mua thêm") keeps add-on codes apart from ticket codes in transfer notes.

@@ -84,48 +84,27 @@ extension ShopLinkTests {
         #expect(shop.printed.count == 1)
     }
 
-    /// The Mac is started again while the customers are at the counter. Nobody in the booth is asked
-    /// about a visit that is not theirs.
-    @Test func theMacMayRestartWhileTheyPay() async throws {
+    @Test func moneyThatCameDuringTheQuestionStillCounts() async throws {
         defer { clean() }
         shop.tickets["123456"] = ticket("hoc-sinh")
         let old = try await start()
         try await chooseAfterAllPhotos(old, code: "123456")
         await old.shop?.readPrices()
-        // What is on disk when the app goes down before it could write that the booth is free.
-        await keep(old)
         await order(shop.catalog.reshoots[0], old)
+        await keep(old)
 
         let studio = try await start()
         let flow = studio.flow
-        #expect(flow.interrupted == nil && flow.isFirst)
-        await keep(studio)
+        let sender = try #require(studio.shop?.sender)
         shop.orders["add_1"] = .paid
-        await enter("123456", studio)
-        await studio.reopenVisit()
+        #expect(await sender.followOrders())
+        #expect(flow.interrupted != nil && sender.orders.isEmpty)
+
+        await answer(.goOn, studio)
+        #expect(flow.step == .select)
+        #expect(await sender.followOrders())
         #expect(flow.step == .shoot && flow.choices.shoot.extraLeft == 1)
-
-        // Down again, now with the customers in the booth.
-        let third = try await start()
-        #expect(third.flow.interrupted?.photoCount == 6)
-        await answer(.goOn, third)
-        #expect(third.flow.step == .shoot && third.flow.choices.shoot.extraLeft == 1)
-        #expect(third.shop?.overdueVisits(at: .now + 3600).isEmpty == true)
-    }
-
-    /// The app went down after the running visit was on disk, but before the other file was gone.
-    @Test func theNewerOfTheTwoFilesIsRight() async throws {
-        defer { clean() }
-        shop.tickets["123456"] = ticket("hoc-sinh")
-        let old = try await start()
-        try await chooseAfterAllPhotos(old, code: "123456")
-        let folder = try #require(old.folder)
-        try folder.keepAway(
-            AwayVisit(sessionID: "ses_9", leftAt: .now - 60, format: 1, state: Data()))
-        await keep(old)
-
-        let studio = try await start()
-        #expect(studio.flow.interrupted?.photoCount == 6 && folder.away == nil)
+        #expect(sender.orders.isEmpty)
     }
 
     @Test func afterHalfAnHourTheMachineFinishesTheVisit() async throws {

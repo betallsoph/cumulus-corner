@@ -8,7 +8,7 @@ struct AddonsBig: View {
 
     var body: some View {
         PayBig(
-            flow: flow, lines: lines, totalVnd: addons.totalVnd, isPaid: addons.payment.isPaid)
+            flow: flow, lines: lines, totalVnd: addons.totalVnd, payment: addons.payment)
     }
 
     private var lines: [PayBig.Line] {

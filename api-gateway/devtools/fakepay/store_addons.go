@@ -24,7 +24,6 @@ type addonRecord struct {
 	bankExpiresAt   time.Time
 	sessionID       string
 	isReshoot       bool
-	shots           float64
 }
 
 func (s *Store) addonPriceTable() (map[string]map[string]any, error) {
@@ -58,7 +57,7 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		return nil, errors.New("invalid request")
 	}
 	sessionID, _ := body["sessionId"].(string)
-	shots := 0.0
+	reshoots := 0
 	lineItems := make([]map[string]any, 0, len(rawItems))
 	total := 0
 	for _, row := range rawItems {
@@ -78,8 +77,8 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		if max > 0 && qty > max {
 			return nil, errors.New("invalid quantity")
 		}
-		if more, ok := def["shots"].(float64); ok {
-			shots = more
+		if _, ok := def["shots"]; ok {
+			reshoots++
 		}
 		priceF, _ := def["priceVnd"].(float64)
 		price := int(priceF)
@@ -92,10 +91,10 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 	if total < 1 {
 		return nil, errors.New("invalid request")
 	}
-	isReshoot := shots > 0
-	if isReshoot && (len(rawItems) != 1 || sessionID == "") {
-		return nil, errors.New("a reshoot is ordered alone and needs a session")
+	if reshoots > 1 || reshoots == 1 && sessionID == "" {
+		return nil, errors.New("one reshoot per session")
 	}
+	isReshoot := reshoots == 1
 	now := s.now()
 	s.mu.Lock()
 	if sessionID != "" && !s.isSessionOfLocked(deviceID, sessionID) {
@@ -107,10 +106,6 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 			s.mu.Unlock()
 			return nil, err
 		}
-		if isReshoot {
-			session := s.sessionOfLocked(deviceID, sessionID)
-			session.isAway, session.returnedAt = true, time.Time{}
-		}
 	}
 	s.addonSeq++
 	id := fmt.Sprintf("addon-%d", s.addonSeq)
@@ -118,7 +113,7 @@ func (s *Store) createAddonOrder(deviceID string, body map[string]any) (map[stri
 		id: id, boothNumber: booth, deviceID: deviceID, items: lineItems,
 		totalVnd: total, paymentMethod: "cash", status: "awaiting_cash",
 		printState: "none", digitalUnlocked: false, createdAt: now,
-		sessionID: sessionID, isReshoot: isReshoot, shots: shots,
+		sessionID: sessionID, isReshoot: isReshoot,
 	}
 	s.addons[id] = rec
 	out := addonToJSON(rec)
@@ -159,16 +154,15 @@ func (s *Store) showAddonQr(id string) (map[string]any, error) {
 }
 
 // dropUnpaidLocked cancels what the session ordered before and did not pay: the counter only sees
-// the newest order of each kind. A session pays for one reshoot.
+// the newest order. A session pays for one reshoot.
 func (s *Store) dropUnpaidLocked(sessionID string, isReshoot bool) error {
 	for _, rec := range s.addons {
-		if rec.isReshoot != isReshoot || rec.sessionID != sessionID || rec.status == "cancelled" {
-			continue
+		if isReshoot && rec.isReshoot && rec.sessionID == sessionID && rec.status == "paid" {
+			return ErrReshootPaid
 		}
-		if rec.status == "paid" {
-			if isReshoot {
-				return ErrReshootPaid
-			}
+	}
+	for _, rec := range s.addons {
+		if rec.sessionID != sessionID || !rec.isUnpaid() {
 			continue
 		}
 		reason := "Khách đặt lại đơn khác"

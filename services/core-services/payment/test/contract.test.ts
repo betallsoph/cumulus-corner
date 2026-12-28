@@ -320,12 +320,11 @@ test("the booth starts a session and sells a few more shots", async () => {
   await expectError(booth("POST", "/addons", { items }), 400, "invalid_request");
   await expectError(ask({ items: [{ id: "reshoot_3", quantity: 2 }] }), 400, "invalid_request");
   await expectError(ask({ items: [...items, { id: "reshoot_1", quantity: 1 }] }), 400, "invalid_request");
-  await expectError(ask({ items: [...items, { id: "extra_print", quantity: 1 }] }), 400, "invalid_request");
   await expectError(ask({ sessionId: "nope" }), 404, "session_not_found");
 
-  const first = await ask({ items: [{ id: "reshoot_1", quantity: 1 }] });
+  const first = await ask({ items: [{ id: "reshoot_1", quantity: 1 }, { id: "extra_print", quantity: 2 }] });
   assertShape("staff.AddonOrder", first.body);
-  assert.deepEqual([first.status, first.body.totalVnd, first.body.status], [201, 15_000, "awaiting_cash"]);
+  assert.deepEqual([first.status, first.body.totalVnd, first.body.status], [201, 45_000, "awaiting_cash"]);
   const second = await ask();
   assertShape("staff.AddonOrder", second.body);
   assert.deepEqual([second.body.status, second.body.totalVnd, second.body.sessionId], ["awaiting_cash", 20_000, sessionId]);
@@ -359,30 +358,6 @@ test("the booth trades a ticket code for a session, once", async () => {
   // The same booth asking again right away gets the same session, not an error.
   assert.deepEqual((await booth("POST", "/tickets/redeem", { code: handover.pin })).body, first.body);
   await staff("POST", "/shift/close", { countedAmountVnd: 652_000, note: null });
-});
-
-test("customers pay for more photos at the counter and come back with their old code", async () => {
-  await staff("POST", "/shift/open", { staffName: "Lan", openingAmountVnd: 652_000 });
-  const { handover } = (await staff("POST", "/tickets", { packageId: "hoc-sinh", people: 2, note: null })).body;
-  const redeem = (device?: string) => booth("POST", "/tickets/redeem", { code: handover.pin }, device);
-  const session = (await redeem()).body;
-  assert.equal(session.resume, null);
-  const order = async (id: string) =>
-    (await booth("POST", "/addons", { items: [{ id, quantity: 1 }], sessionId: session.sessionId })).body;
-
-  const first = await order("reshoot_1");
-  await expectError(redeem(), 409, "reshoot_not_paid");
-  await staff("POST", `/addons/${first.id}/cancel`, { reason: "Khách đổi ý" });
-  assert.deepEqual((await redeem()).body, { ...session, resume: { reshootShots: 0 } });
-
-  const second = await order("reshoot_3");
-  await staff("POST", `/addons/${second.id}/confirm-cash`);
-  await expectError(redeem(BOOTH_2), 409, "other_booth");
-  const back = await redeem();
-  assertShape("booth.RedeemedTicket", back.body);
-  assert.deepEqual(back.body, { ...session, resume: { reshootShots: 3 } });
-  assert.deepEqual((await redeem()).body, back.body);
-  await staff("POST", "/shift/close", { countedAmountVnd: 711_000, note: null });
 });
 
 test("payments without an order", async () => {

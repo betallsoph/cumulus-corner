@@ -28,15 +28,17 @@ extension FlowModel {
 
     private var isClockPaused: Bool {
         guard choices.clock?.isPauseOver == false else { return false }
-        return isTakingBoughtPhotos || (step == .select && choices.reshoot.order == .asking)
+        if isTakingBoughtPhotos { return true }
+        guard step == .select && isBuyingReshoot else { return false }
+        switch choices.reshoot.payment.order {
+        case .asking, .waiting: return true
+        case .choosing, .paid, .failed, .ended: return false
+        }
     }
 
     /// One second went by.
     public func tick() {
         guard panel == .here else { return }
-        if let left = awayNotice?.secondsLeft {
-            if left > 1 { awayNotice?.secondsLeft = left - 1 } else { awayNotice = nil }
-        }
         if choices.clock?.left(in: step) != nil {
             if isClockPaused { choices.clock?.pause() } else { choices.clock?.tick(step) }
         }

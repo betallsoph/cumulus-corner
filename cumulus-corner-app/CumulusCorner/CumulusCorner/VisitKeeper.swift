@@ -49,12 +49,6 @@ final class VisitKeeper {
             let visit = try? JSONDecoder().decode(SavedVisit.self, from: found.state)
         else { return false }
         let folder = found.folder.map { SessionFolder.named($0, in: root) }
-        if let folder, let away = folder.away {
-            // The app went down just as the customers left for the counter, or just as they came
-            // back. The newer of the two is right.
-            guard found.savedAt > away.leftAt else { return false }
-            folder.endAway()
-        }
         let photoCount = (try? folder?.photos().count) ?? 0
         guard flow.ask(about: visit, photoCount: photoCount) else { return false }
         log.notice("a visit was interrupted after \(photoCount) photos")
